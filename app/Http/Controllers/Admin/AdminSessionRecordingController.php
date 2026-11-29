@@ -48,13 +48,21 @@ class AdminSessionRecordingController extends Controller
                 $query->where('is_starred', true);
             }
 
+            if ($request->filled('source') && $request->source !== 'all') {
+                SessionRecordingService::applySourceFilter($query, (string) $request->source);
+            }
+
             if ($request->filled('search')) {
                 $s = trim($request->search);
                 $query->where(function ($q) use ($s) {
                     $q->where('session_id', 'like', "%{$s}%")
                       ->orWhere('client_ip', 'like', "%{$s}%")
                       ->orWhere('city', 'like', "%{$s}%")
-                      ->orWhere('landing_page', 'like', "%{$s}%");
+                      ->orWhere('landing_page', 'like', "%{$s}%")
+                      ->orWhere('traffic_channel', 'like', "%{$s}%")
+                      ->orWhere('utm_source', 'like', "%{$s}%")
+                      ->orWhere('utm_campaign', 'like', "%{$s}%")
+                      ->orWhere('referrer_url', 'like', "%{$s}%");
                 });
             }
 
@@ -64,6 +72,7 @@ class AdminSessionRecordingController extends Controller
 
             $recordings = $query->paginate(25)->withQueryString();
             $stats = $this->recordingService->getStorageStats();
+            $sourceInsights = $this->recordingService->getTrafficSourceInsights();
 
             // Get unique countries for filter dropdown
             $countries = VisitorSessionRecording::whereNotNull('country')
@@ -72,7 +81,7 @@ class AdminSessionRecordingController extends Controller
                 ->orderBy('country')
                 ->pluck('country');
 
-            return view('admin.analytics.recordings.index', compact('recordings', 'stats', 'countries'));
+            return view('admin.analytics.recordings.index', compact('recordings', 'stats', 'sourceInsights', 'countries'));
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Admin recordings index error: ' . $e->getMessage(), [
                 'exception' => $e,
@@ -90,9 +99,17 @@ class AdminSessionRecordingController extends Controller
                 'retention_days' => 14,
                 'is_enabled' => true,
             ];
+            $sourceInsights = [
+                'total_sessions' => 0,
+                'google_ads' => ['count' => 0, 'leads' => 0, 'percent' => 0.0],
+                'social' => ['count' => 0, 'leads' => 0, 'percent' => 0.0, 'facebook' => 0, 'instagram' => 0, 'meta_ads' => 0, 'tiktok' => 0, 'other' => 0],
+                'direct' => ['count' => 0, 'leads' => 0, 'percent' => 0.0],
+                'organic' => ['count' => 0, 'leads' => 0, 'percent' => 0.0],
+                'referral' => ['count' => 0, 'leads' => 0, 'percent' => 0.0],
+            ];
             $countries = collect();
 
-            return view('admin.analytics.recordings.index', compact('recordings', 'stats', 'countries'));
+            return view('admin.analytics.recordings.index', compact('recordings', 'stats', 'sourceInsights', 'countries'));
         }
     }
 
@@ -131,6 +148,14 @@ class AdminSessionRecordingController extends Controller
                 'os_name' => $recording->os_name,
                 'landing_page' => $recording->landing_page,
                 'exit_page' => $recording->exit_page,
+                'traffic_channel' => $recording->normalized_channel,
+                'source_detail' => $recording->source_detail,
+                'utm_source' => $recording->utm_source,
+                'utm_campaign' => $recording->utm_campaign,
+                'referrer_url' => $recording->referrer_url,
+                'max_scroll_percent' => (int) ($recording->max_scroll_percent ?? 0),
+                'clicks_count' => (int) ($recording->clicks_count ?? 0),
+                'pages_count' => (int) ($recording->pages_count ?: 1),
                 'duration_seconds' => $recording->duration_seconds,
                 'formatted_duration' => $recording->formatted_duration,
                 'events_count' => $recording->events_count,

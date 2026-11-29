@@ -102,6 +102,12 @@ class SessionTelemetryController extends Controller
             $currentPage = $request->input('current_page', $bodyData['current_page'] ?? $request->header('referer'));
             $isFinal = $request->boolean('is_final') || ! empty($bodyData['is_final']);
 
+            $pickStr = static function (string $key, int $max = 500) use ($request, $bodyData): ?string {
+                $val = $request->input($key, $bodyData[$key] ?? null);
+
+                return is_string($val) && trim($val) !== '' ? mb_substr(trim($val), 0, $max) : null;
+            };
+
             $meta = [
                 'client_ip' => $clientIp,
                 'country' => $geo['country'] ?? null,
@@ -110,6 +116,20 @@ class SessionTelemetryController extends Controller
                 'browser_name' => $uaData['browser_name'] ?? null,
                 'os_name' => $uaData['os_name'] ?? null,
                 'current_page' => is_string($currentPage) ? mb_substr($currentPage, 0, 500) : null,
+                'landing_url' => $pickStr('landing_url', 500),
+                'traffic_channel' => $pickStr('traffic_channel', 120),
+                'utm_source' => $pickStr('utm_source', 100),
+                'utm_medium' => $pickStr('utm_medium', 100),
+                'utm_campaign' => $pickStr('utm_campaign', 150),
+                'referrer_url' => $pickStr('referrer_url', 500),
+                'gclid' => $pickStr('gclid', 150),
+                'fbclid' => $pickStr('fbclid', 150),
+                'gad_source' => $pickStr('gad_source', 50),
+                'ttclid' => $pickStr('ttclid', 150),
+                'msclkid' => $pickStr('msclkid', 150),
+                'max_scroll_percent' => (int) ($request->input('max_scroll_percent', $bodyData['max_scroll_percent'] ?? 0)),
+                'clicks_count' => (int) ($request->input('clicks_count', $bodyData['clicks_count'] ?? 0)),
+                'pages_count' => (int) ($request->input('pages_count', $bodyData['pages_count'] ?? 1)),
                 'is_final' => $isFinal,
                 'is_bot' => false,
             ];

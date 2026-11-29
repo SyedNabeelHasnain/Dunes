@@ -60,6 +60,110 @@
     const ENDPOINT_HEATMAP_CLICK = '/api/telemetry/heatmaps/click';
     const ENDPOINT_HEATMAP_SCROLL = '/api/telemetry/heatmaps/scroll';
 
+    function getSessionAttribution() {
+        try {
+            const rawAttr = sessionStorage.getItem('dunes_attribution') || sessionStorage.getItem('dunes_telemetry_attr');
+            if (rawAttr) {
+                const parsed = JSON.parse(rawAttr);
+                if (parsed && typeof parsed === 'object') {
+                    return parsed;
+                }
+            }
+        } catch (e) {}
+
+        try {
+            const sp = new URLSearchParams(window.location.search || '');
+            let rawRef = document.referrer ? String(document.referrer).trim() : '';
+            if (rawRef) {
+                try {
+                    const refHost = new URL(rawRef).hostname.replace(/^www\./, '');
+                    const curHost = window.location.hostname.replace(/^www\./, '');
+                    if (refHost === curHost) {
+                        rawRef = '';
+                    }
+                } catch (err) {}
+            }
+
+            const attr = {
+                traffic_channel: null,
+                utm_source: sp.get('utm_source') || null,
+                utm_medium: sp.get('utm_medium') || null,
+                utm_campaign: sp.get('utm_campaign') || null,
+                gclid: sp.get('gclid') || sp.get('gbraid') || sp.get('wbraid') || null,
+                fbclid: sp.get('fbclid') || null,
+                gad_source: sp.get('gad_source') || null,
+                ttclid: sp.get('ttclid') || null,
+                msclkid: sp.get('msclkid') || null,
+                referrer_url: rawRef || null,
+                landing_url: window.location.pathname + window.location.search
+            };
+            sessionStorage.setItem('dunes_telemetry_attr', JSON.stringify(attr));
+            return attr;
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function trackVisitedPage() {
+        try {
+            const p = window.location.pathname || '/';
+            let pages = JSON.parse(sessionStorage.getItem('dunes_telemetry_pages') || '[]');
+            if (!Array.isArray(pages)) pages = [];
+            if (pages.indexOf(p) === -1) {
+                pages.push(p);
+                sessionStorage.setItem('dunes_telemetry_pages', JSON.stringify(pages.slice(0, 50)));
+            }
+            return pages.length;
+        } catch (e) {
+            return 1;
+        }
+    }
+
+    function getSessionClicksCount() {
+        try {
+            return parseInt(sessionStorage.getItem('dunes_telemetry_clicks') || '0', 10) || 0;
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    function incrementSessionClicksCount() {
+        const next = getSessionClicksCount() + 1;
+        try {
+            sessionStorage.setItem('dunes_telemetry_clicks', String(next));
+        } catch (e) {}
+        return next;
+    }
+
+    function buildSessionMeta(isFinal) {
+        const attr = getSessionAttribution() || {};
+        return {
+            session_id: sessionId,
+            current_page: window.location.pathname,
+            landing_url: attr.landing_page || attr.landing_url || (window.location.pathname + window.location.search),
+            traffic_channel: attr.traffic_channel || null,
+            utm_source: attr.utm_source || null,
+            utm_medium: attr.utm_medium || null,
+            utm_campaign: attr.utm_campaign || null,
+            referrer_url: attr.initial_referrer && attr.initial_referrer !== 'Direct / None'
+                ? attr.initial_referrer
+                : (attr.referrer_url || null),
+            gclid: attr.gclid || null,
+            fbclid: attr.fbclid || null,
+            gad_source: attr.gad_source || null,
+            ttclid: attr.ttclid || null,
+            msclkid: attr.msclkid || null,
+            max_scroll_percent: maxScrollPercent || 0,
+            clicks_count: getSessionClicksCount(),
+            pages_count: trackVisitedPage(),
+            is_final: !!isFinal,
+            is_webdriver: !!navigator.webdriver,
+            device_type: getDeviceType()
+        };
+    }
+
+    trackVisitedPage();
+
     function getDeviceType() {
         const w = window.innerWidth;
         if (w < 768) return 'mobile';
@@ -143,14 +247,9 @@
 
         for (let c = 0; c < chunks.length; c++) {
             const chunkIsFinal = isFinal && (c === chunks.length - 1);
-            const payload = {
-                session_id: sessionId,
-                events: chunks[c],
-                current_page: window.location.pathname,
-                is_final: !!chunkIsFinal,
-                is_webdriver: !!navigator.webdriver,
-                device_type: getDeviceType()
-            };
+            const payload = Object.assign(buildSessionMeta(chunkIsFinal), {
+                events: chunks[c]
+            });
             const body = JSON.stringify(payload);
 
             // sendBeacon / keepalive ONLY if strictly below 64 KB browser limit
@@ -191,13 +290,7 @@
             return;
         }
 
-        const baseMeta = {
-            session_id: sessionId,
-            current_page: window.location.pathname,
-            is_final: false,
-            is_webdriver: !!navigator.webdriver,
-            device_type: getDeviceType()
-        };
+        const baseMeta = buildSessionMeta(false);
 
         try {
             const rawEventsJson = JSON.stringify(eventsToSend);
@@ -244,6 +337,7 @@
         const now = Date.now();
         if (now - lastClickTime < 300) return;
         lastClickTime = now;
+        incrementSessionClicksCount();
 
         const docW = Math.max(document.documentElement.scrollWidth, window.innerWidth);
         const docH = Math.max(document.documentElement.scrollHeight, window.innerHeight);

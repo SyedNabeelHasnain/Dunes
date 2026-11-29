@@ -50,8 +50,10 @@ class HeatmapService
         $xRatio = max(0, min(1, (float) ($data['x_ratio'] ?? 0)));
         $yRatio = max(0, min(1, (float) ($data['y_ratio'] ?? 0)));
 
+        $sid = ! empty($data['session_id']) ? substr((string) $data['session_id'], 0, 64) : null;
+
         VisitorHeatmapClick::create([
-            'session_id' => ! empty($data['session_id']) ? substr((string) $data['session_id'], 0, 64) : null,
+            'session_id' => $sid,
             'page_path' => $pagePath,
             'device_type' => in_array($data['device_type'] ?? '', ['desktop', 'mobile', 'tablet']) ? $data['device_type'] : 'desktop',
             'x_ratio' => $xRatio,
@@ -64,6 +66,16 @@ class HeatmapService
             'target_text' => ! empty($data['target_text']) ? mb_substr(trim((string) $data['target_text']), 0, 100) : null,
             'created_at' => now(),
         ]);
+
+        if ($sid) {
+            try {
+                DB::table('visitor_session_recordings')
+                    ->where('session_id', $sid)
+                    ->increment('clicks_count');
+            } catch (\Throwable $e) {
+                Log::debug('HeatmapService click sync skipped: ' . $e->getMessage());
+            }
+        }
 
         return true;
     }
@@ -85,8 +97,10 @@ class HeatmapService
         $pagePath = $this->sanitizePath($data['page_path'] ?? '/');
         $maxPercent = max(0, min(100, (int) ($data['max_scroll_percent'] ?? 0)));
 
+        $sid = ! empty($data['session_id']) ? substr((string) $data['session_id'], 0, 64) : null;
+
         VisitorHeatmapScroll::create([
-            'session_id' => ! empty($data['session_id']) ? substr((string) $data['session_id'], 0, 64) : null,
+            'session_id' => $sid,
             'page_path' => $pagePath,
             'device_type' => in_array($data['device_type'] ?? '', ['desktop', 'mobile', 'tablet']) ? $data['device_type'] : 'desktop',
             'max_scroll_percent' => $maxPercent,
@@ -94,6 +108,17 @@ class HeatmapService
             'page_height' => (int) ($data['page_height'] ?? 0),
             'created_at' => now(),
         ]);
+
+        if ($sid && $maxPercent > 0) {
+            try {
+                DB::table('visitor_session_recordings')
+                    ->where('session_id', $sid)
+                    ->where('max_scroll_percent', '<', $maxPercent)
+                    ->update(['max_scroll_percent' => $maxPercent]);
+            } catch (\Throwable $e) {
+                Log::debug('HeatmapService scroll sync skipped: ' . $e->getMessage());
+            }
+        }
 
         return true;
     }

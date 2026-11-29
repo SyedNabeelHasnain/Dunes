@@ -146,9 +146,169 @@
         </div>
     </div>
 
+    <!-- Traffic Sources & Acquisition Insights Card -->
+    @php
+        $si = $sourceInsights ?? [];
+        $siTotal = (int) ($si['total_sessions'] ?? 0);
+        $gads = $si['google_ads'] ?? ['count' => 0, 'leads' => 0, 'percent' => 0];
+        $social = $si['social'] ?? ['count' => 0, 'leads' => 0, 'percent' => 0, 'facebook' => 0, 'instagram' => 0, 'meta_ads' => 0, 'tiktok' => 0, 'other' => 0];
+        $direct = $si['direct'] ?? ['count' => 0, 'leads' => 0, 'percent' => 0];
+        $organic = $si['organic'] ?? ['count' => 0, 'leads' => 0, 'percent' => 0];
+        $referral = $si['referral'] ?? ['count' => 0, 'leads' => 0, 'percent' => 0];
+        $activeSource = request('source', 'all');
+        $toggleSourceUrl = static fn (string $srcKey) => route(
+            'admin.analytics.recordings.index',
+            array_filter(array_merge(request()->except('page'), [
+                'source' => $activeSource === $srcKey ? null : $srcKey,
+            ]), static fn ($v) => $v !== null && $v !== '')
+        );
+    @endphp
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-orange-50 text-primary border border-orange-200/70 flex items-center justify-center shrink-0">
+                    <i class="bi bi-diagram-3-fill text-sm"></i>
+                </span>
+                <div>
+                    <h2 class="text-sm font-black text-slate-900">Traffic Sources &amp; Acquisition Insights</h2>
+                    <p class="text-[11px] text-slate-500">
+                        Attributed click volume across Google Ads, Social Media (Facebook, Instagram, Meta Ads, TikTok), Direct, and Search — click any card to filter.
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">
+                    {{ number_format($siTotal) }} Attributed Sessions
+                </span>
+                @if($activeSource !== 'all' && $activeSource !== '')
+                    <a href="{{ route('admin.analytics.recordings.index', request()->except(['source', 'page'])) }}"
+                       class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold transition">
+                        <i class="bi bi-x-circle me-0.5"></i> Clear Source
+                    </a>
+                @endif
+            </div>
+        </div>
+
+        <!-- Proportional Acquisition Distribution Bar -->
+        <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex">
+            @if($siTotal > 0)
+                @if(($gads['percent'] ?? 0) > 0)
+                    <div class="bg-amber-500 h-full transition-all" style="width: {{ $gads['percent'] }}%" title="Google Ads: {{ $gads['count'] }} ({{ $gads['percent'] }}%)"></div>
+                @endif
+                @if(($social['percent'] ?? 0) > 0)
+                    <div class="bg-blue-600 h-full transition-all" style="width: {{ $social['percent'] }}%" title="Social Media: {{ $social['count'] }} ({{ $social['percent'] }}%)"></div>
+                @endif
+                @if(($direct['percent'] ?? 0) > 0)
+                    <div class="bg-slate-600 h-full transition-all" style="width: {{ $direct['percent'] }}%" title="Direct: {{ $direct['count'] }} ({{ $direct['percent'] }}%)"></div>
+                @endif
+                @if(($organic['percent'] ?? 0) > 0)
+                    <div class="bg-emerald-500 h-full transition-all" style="width: {{ $organic['percent'] }}%" title="Organic Search: {{ $organic['count'] }} ({{ $organic['percent'] }}%)"></div>
+                @endif
+                @if(($referral['percent'] ?? 0) > 0)
+                    <div class="bg-purple-500 h-full transition-all" style="width: {{ $referral['percent'] }}%" title="Referral & Other: {{ $referral['count'] }} ({{ $referral['percent'] }}%)"></div>
+                @endif
+            @endif
+        </div>
+
+        <!-- 5 Clickable Channel Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <!-- Google Ads -->
+            <a href="{{ $toggleSourceUrl('google_ads') }}"
+               class="block rounded-xl border p-3.5 transition hover:shadow-xs {{ $activeSource === 'google_ads' ? 'border-amber-500 bg-amber-50/70 ring-2 ring-amber-400/40' : 'border-slate-200 bg-slate-50/40 hover:bg-amber-50/30 hover:border-amber-300' }}">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+                        <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center"><i class="bi bi-google text-xs"></i></span>
+                        Google Ads
+                    </span>
+                    <span class="text-[11px] font-bold text-amber-700">{{ $gads['percent'] }}%</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                    <span class="text-xl font-black text-slate-900">{{ number_format($gads['count']) }}</span>
+                    <span class="text-[11px] font-bold text-emerald-700">{{ number_format($gads['leads']) }} leads</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-1">GCLID &bull; Paid Search</div>
+            </a>
+
+            <!-- Social Media (FB, Insta, Meta Ads, TikTok) -->
+            <a href="{{ $toggleSourceUrl('social') }}"
+               class="block rounded-xl border p-3.5 transition hover:shadow-xs {{ in_array($activeSource, ['social', 'facebook', 'instagram', 'tiktok'], true) ? 'border-blue-500 bg-blue-50/70 ring-2 ring-blue-400/40' : 'border-slate-200 bg-slate-50/40 hover:bg-blue-50/30 hover:border-blue-300' }}">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+                        <span class="w-6 h-6 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center"><i class="bi bi-share-fill text-xs"></i></span>
+                        Social Media
+                    </span>
+                    <span class="text-[11px] font-bold text-blue-700">{{ $social['percent'] }}%</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                    <span class="text-xl font-black text-slate-900">{{ number_format($social['count']) }}</span>
+                    <span class="text-[11px] font-bold text-emerald-700">{{ number_format($social['leads']) }} leads</span>
+                </div>
+                <div class="text-[10px] text-slate-600 mt-1.5 flex items-center gap-1.5 flex-wrap font-semibold">
+                    <span class="px-1.5 py-0.5 rounded bg-blue-100/80 text-blue-800">FB {{ $social['facebook'] }}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-pink-100/80 text-pink-800">IG {{ $social['instagram'] }}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-indigo-100/80 text-indigo-800">Meta {{ $social['meta_ads'] }}</span>
+                    @if(($social['tiktok'] ?? 0) > 0)
+                        <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800">TT {{ $social['tiktok'] }}</span>
+                    @endif
+                </div>
+            </a>
+
+            <!-- Direct -->
+            <a href="{{ $toggleSourceUrl('direct') }}"
+               class="block rounded-xl border p-3.5 transition hover:shadow-xs {{ $activeSource === 'direct' ? 'border-slate-600 bg-slate-100 ring-2 ring-slate-400/40' : 'border-slate-200 bg-slate-50/40 hover:bg-slate-100/70 hover:border-slate-300' }}">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+                        <span class="w-6 h-6 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center"><i class="bi bi-globe2 text-xs"></i></span>
+                        Direct
+                    </span>
+                    <span class="text-[11px] font-bold text-slate-700">{{ $direct['percent'] }}%</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                    <span class="text-xl font-black text-slate-900">{{ number_format($direct['count']) }}</span>
+                    <span class="text-[11px] font-bold text-emerald-700">{{ number_format($direct['leads']) }} leads</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-1">Typed URL &bull; Bookmarks</div>
+            </a>
+
+            <!-- Organic Search -->
+            <a href="{{ $toggleSourceUrl('organic') }}"
+               class="block rounded-xl border p-3.5 transition hover:shadow-xs {{ $activeSource === 'organic' ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-400/40' : 'border-slate-200 bg-slate-50/40 hover:bg-emerald-50/30 hover:border-emerald-300' }}">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="bi bi-search text-xs"></i></span>
+                        Organic Search
+                    </span>
+                    <span class="text-[11px] font-bold text-emerald-700">{{ $organic['percent'] }}%</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                    <span class="text-xl font-black text-slate-900">{{ number_format($organic['count']) }}</span>
+                    <span class="text-[11px] font-bold text-emerald-700">{{ number_format($organic['leads']) }} leads</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-1">Google &amp; Bing SEO</div>
+            </a>
+
+            <!-- Referral & Other -->
+            <a href="{{ $toggleSourceUrl('referral') }}"
+               class="block rounded-xl border p-3.5 transition hover:shadow-xs {{ $activeSource === 'referral' ? 'border-purple-500 bg-purple-50/70 ring-2 ring-purple-400/40' : 'border-slate-200 bg-slate-50/40 hover:bg-purple-50/30 hover:border-purple-300' }}">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+                        <span class="w-6 h-6 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center"><i class="bi bi-link-45deg text-xs"></i></span>
+                        Referral &amp; Other
+                    </span>
+                    <span class="text-[11px] font-bold text-purple-700">{{ $referral['percent'] }}%</span>
+                </div>
+                <div class="flex items-baseline justify-between">
+                    <span class="text-xl font-black text-slate-900">{{ number_format($referral['count']) }}</span>
+                    <span class="text-[11px] font-bold text-emerald-700">{{ number_format($referral['leads']) }} leads</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-1">Partners &bull; Email &bull; Bing</div>
+            </a>
+        </div>
+    </div>
+
     <!-- Filter & Search Bar -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
-        <form method="GET" action="{{ route('admin.analytics.recordings.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <form method="GET" action="{{ route('admin.analytics.recordings.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
             
             <!-- Search -->
             <div class="lg:col-span-2">
@@ -158,9 +318,25 @@
                     <input type="text" 
                            name="search" 
                            value="{{ request('search') }}" 
-                           placeholder="Session ID, IP, City, or URL..." 
+                           placeholder="Session ID, IP, City, URL, or Source..." 
                            class="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
                 </div>
+            </div>
+
+            <!-- Traffic Source -->
+            <div>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Traffic Source</label>
+                <select name="source" class="w-full py-2 px-3 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary">
+                    <option value="all">All Sources</option>
+                    <option value="google_ads" {{ request('source') === 'google_ads' ? 'selected' : '' }}>Google Ads</option>
+                    <option value="social" {{ request('source') === 'social' ? 'selected' : '' }}>Social Media (All)</option>
+                    <option value="facebook" {{ request('source') === 'facebook' ? 'selected' : '' }}>Facebook / Meta Ads</option>
+                    <option value="instagram" {{ request('source') === 'instagram' ? 'selected' : '' }}>Instagram</option>
+                    <option value="tiktok" {{ request('source') === 'tiktok' ? 'selected' : '' }}>TikTok</option>
+                    <option value="direct" {{ request('source') === 'direct' ? 'selected' : '' }}>Direct</option>
+                    <option value="organic" {{ request('source') === 'organic' ? 'selected' : '' }}>Organic Search</option>
+                    <option value="referral" {{ request('source') === 'referral' ? 'selected' : '' }}>Referral &amp; Other</option>
+                </select>
             </div>
 
             <!-- Device -->
@@ -200,7 +376,7 @@
                 <button type="submit" class="flex-1 py-2 px-3 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-xl transition cursor-pointer">
                     <i class="bi bi-funnel-fill me-1"></i> Filter
                 </button>
-                @if(request()->anyFilled(['search', 'device', 'country', 'inquiry', 'starred', 'days']))
+                @if(request()->anyFilled(['search', 'source', 'device', 'country', 'inquiry', 'starred', 'days']))
                     <a href="{{ route('admin.analytics.recordings.index') }}" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-xl transition" title="Clear Filters">
                         <i class="bi bi-x-lg"></i>
                     </a>
@@ -211,6 +387,18 @@
         <!-- Quick filter pills -->
         <div class="flex items-center gap-2 mt-3 pt-3 border-t border-slate-100 text-xs overflow-x-auto">
             <span class="text-slate-400 text-[11px] font-bold uppercase tracking-wider shrink-0">Quick Views:</span>
+            <a href="{{ route('admin.analytics.recordings.index', ['source' => 'google_ads']) }}" 
+               class="px-2.5 py-1 rounded-lg text-xs font-semibold transition shrink-0 {{ request('source') === 'google_ads' ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200' }}">
+                <i class="bi bi-google text-amber-600 me-1"></i> Google Ads
+            </a>
+            <a href="{{ route('admin.analytics.recordings.index', ['source' => 'social']) }}" 
+               class="px-2.5 py-1 rounded-lg text-xs font-semibold transition shrink-0 {{ request('source') === 'social' ? 'bg-blue-100 text-blue-900 border border-blue-300' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200' }}">
+                <i class="bi bi-share-fill text-blue-600 me-1"></i> Social Media
+            </a>
+            <a href="{{ route('admin.analytics.recordings.index', ['source' => 'direct']) }}" 
+               class="px-2.5 py-1 rounded-lg text-xs font-semibold transition shrink-0 {{ request('source') === 'direct' ? 'bg-slate-200 text-slate-900 border border-slate-300' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200' }}">
+                <i class="bi bi-globe2 text-slate-600 me-1"></i> Direct
+            </a>
             <a href="{{ route('admin.analytics.recordings.index', ['starred' => '1']) }}" 
                class="px-2.5 py-1 rounded-lg text-xs font-semibold transition shrink-0 {{ request('starred') === '1' ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200' }}">
                 <i class="bi bi-star-fill text-amber-500 me-1"></i> Starred Sessions Only
@@ -254,8 +442,10 @@
                         <tr>
                             <th class="py-3 px-3 w-10 text-center">Pin</th>
                             <th class="py-3 px-4">Visitor &amp; Location</th>
+                            <th class="py-3 px-4">Traffic Source</th>
                             <th class="py-3 px-4">Device &amp; System</th>
                             <th class="py-3 px-4">Journey / Pages</th>
+                            <th class="py-3 px-4">Engagement</th>
                             <th class="py-3 px-4">Duration &amp; Events</th>
                             <th class="py-3 px-4">Lead Status</th>
                             <th class="py-3 px-4 text-end">Replay Actions</th>
@@ -296,6 +486,16 @@
                                     </div>
                                 </td>
 
+                                <!-- Traffic Source -->
+                                <td class="py-3.5 px-4">
+                                    <div>
+                                        @include('partials.admin.channel-badge', ['channel' => $rec->normalized_channel])
+                                    </div>
+                                    <div class="text-[11px] text-slate-400 truncate max-w-[165px] mt-1" title="{{ $rec->source_detail }}">
+                                        {{ $rec->source_detail }}
+                                    </div>
+                                </td>
+
                                 <!-- Device & System -->
                                 <td class="py-3.5 px-4">
                                     <div class="flex items-center gap-2">
@@ -320,6 +520,23 @@
                                             <span>{{ $rec->clean_exit_page }}</span>
                                         </div>
                                     @endif
+                                </td>
+
+                                <!-- Engagement (Scroll Depth, Clicks & Page Depth) -->
+                                @php $eng = $rec->engagement_meta; @endphp
+                                <td class="py-3.5 px-4 whitespace-nowrap">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-16 h-1.5 rounded-full bg-slate-100 overflow-hidden shrink-0">
+                                            <div class="h-full rounded-full {{ $eng['bar_class'] }}" style="width: {{ min(100, (int) ($rec->max_scroll_percent ?? 0)) }}%"></div>
+                                        </div>
+                                        <span class="text-[11px] font-bold text-slate-800">{{ (int) ($rec->max_scroll_percent ?? 0) }}%</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5">
+                                        <span>{{ number_format((int) ($rec->clicks_count ?? 0)) }} clicks</span>
+                                        <span>&bull;</span>
+                                        <span>{{ (int) ($rec->pages_count ?: 1) }} {{ ((int) ($rec->pages_count ?: 1)) === 1 ? 'pg' : 'pgs' }}</span>
+                                        <span class="px-1.5 py-0.5 rounded border text-[9px] font-bold {{ $eng['badge_class'] }}">{{ $eng['label'] }}</span>
+                                    </div>
                                 </td>
 
                                 <!-- Duration & Activity -->
@@ -497,7 +714,13 @@
 
             <!-- Footer Details Bar -->
             <div class="px-6 py-3 border-t border-slate-800 bg-slate-900/90 text-xs text-slate-400 flex items-center justify-between flex-wrap gap-2 shrink-0">
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <span>Source: <strong class="text-amber-300" x-text="currentSession?.traffic_channel || 'Direct'"></strong></span>
+                    <span>&bull;</span>
+                    <span>Scroll: <strong class="text-white" x-text="(currentSession?.max_scroll_percent || 0) + '%'"></strong></span>
+                    <span>&bull;</span>
+                    <span>Clicks: <strong class="text-white" x-text="currentSession?.clicks_count || 0"></strong></span>
+                    <span>&bull;</span>
                     <span>Events: <strong class="text-white" x-text="currentSession?.events_count || 0"></strong></span>
                     <span>&bull;</span>
                     <span>Landing: <strong class="text-white" x-text="currentSession?.landing_page || '/'"></strong></span>

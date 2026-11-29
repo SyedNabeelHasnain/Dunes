@@ -1435,7 +1435,7 @@
     <!-- Scripts -->
     <script defer src="{{ asset('assets/vendor/intl-tel-input/26.0.6/build/intlTelInput.min.js') }}"></script>
     <!-- Real-time Session Recording & Heatmap Telemetry (Self-Hosted, Consent-Gated) -->
-    <script defer src="{{ asset('assets/js/dunes-telemetry.js') }}"></script>
+    <script defer src="{{ asset('assets/js/dunes-telemetry.js') }}?v=20261129"></script>
     <!-- Core Web Vitals Real-User Monitoring (RUM) Beacon -->
     <script defer src="{{ asset('assets/js/dunes-rum.js') }}"></script>
 

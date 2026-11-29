@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Booking;
 use App\Models\Contact;
+use App\Models\RequestLog;
 use App\Models\Setting;
 use App\Models\VisitorSessionRecording;
 use App\Models\WhatsappInquiry;
@@ -160,6 +161,40 @@ class SessionRecordingService
                 Log::debug('SessionRecordingService inquiry lookup failed: ' . $e->getMessage());
             }
 
+            // Resolve traffic attribution (with bounded RequestLog fallback if client payload omitted it)
+            $attribution = self::classifyTrafficSource($meta);
+            if ($attribution['traffic_channel'] === 'Direct'
+                && empty($attribution['utm_source'])
+                && empty($attribution['referrer_url'])
+                && empty($attribution['gclid'])
+                && empty($attribution['fbclid'])
+            ) {
+                try {
+                    $recentLogs = RequestLog::where('client_ip', $clientIp)
+                        ->where('request_timestamp', '>=', now()->subMinutes(20))
+                        ->orderByDesc('request_timestamp')
+                        ->limit(5)
+                        ->get(['utm_source', 'utm_medium', 'utm_campaign', 'referrer_url', 'query_string']);
+
+                    foreach ($recentLogs as $rLog) {
+                        $cand = self::classifyTrafficSource([
+                            'utm_source' => $rLog->utm_source,
+                            'utm_medium' => $rLog->utm_medium,
+                            'utm_campaign' => $rLog->utm_campaign,
+                            'referrer_url' => $rLog->referrer_url,
+                            'query_string' => $rLog->query_string,
+                            'landing_page' => $meta['current_page'] ?? null,
+                        ]);
+                        if ($cand['traffic_channel'] !== 'Direct' || ! empty($cand['referrer_url']) || ! empty($cand['utm_source'])) {
+                            $attribution = $cand;
+                            break;
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    Log::debug('SessionRecordingService RequestLog fallback failed: ' . $e->getMessage());
+                }
+            }
+
             // Upsert database record inside the lock so concurrent batches stay consistent
             $recording = VisitorSessionRecording::firstOrNew(['session_id' => $safeSessionId]);
             $isNew = ! $recording->exists;
@@ -171,13 +206,35 @@ class SessionRecordingService
                 $recording->device_type = $meta['device_type'] ?? 'desktop';
                 $recording->browser_name = $meta['browser_name'] ?? null;
                 $recording->os_name = $meta['os_name'] ?? null;
-                $recording->landing_page = $meta['current_page'] ?? null;
+                $recording->landing_page = $meta['landing_url'] ?? ($meta['current_page'] ?? null);
                 $recording->started_at = now();
+            }
+
+            // Preserve stronger first-touch non-Direct attribution if an earlier or later batch detects it
+            $existingChannel = $recording->traffic_channel;
+            if ($isNew || empty($existingChannel) || ($existingChannel === 'Direct' && $attribution['traffic_channel'] !== 'Direct')) {
+                $recording->traffic_channel = $attribution['traffic_channel'];
+                $recording->utm_source = $attribution['utm_source'] ?: $recording->utm_source;
+                $recording->utm_medium = $attribution['utm_medium'] ?: $recording->utm_medium;
+                $recording->utm_campaign = $attribution['utm_campaign'] ?: $recording->utm_campaign;
+                $recording->referrer_url = $attribution['referrer_url'] ?: $recording->referrer_url;
+                $recording->gclid = $attribution['gclid'] ?: $recording->gclid;
+                $recording->fbclid = $attribution['fbclid'] ?: $recording->fbclid;
             }
 
             $recording->exit_page = $meta['current_page'] ?? $recording->exit_page;
             $recording->duration_seconds = max((int) ($recording->duration_seconds ?? 0), $durationSeconds);
             $recording->events_count = $eventsCount;
+
+            $incomingScroll = max(0, min(100, (int) ($meta['max_scroll_percent'] ?? 0)));
+            $incomingClicks = max(0, (int) ($meta['clicks_count'] ?? 0));
+            $incomingPages = max(1, (int) ($meta['pages_count'] ?? 1));
+            $minMultiPage = ($recording->clean_exit_page !== '' && $recording->clean_exit_page !== $recording->clean_landing_page) ? 2 : 1;
+
+            $recording->max_scroll_percent = max((int) ($recording->max_scroll_percent ?? 0), $incomingScroll);
+            $recording->clicks_count = max((int) ($recording->clicks_count ?? 0), $incomingClicks);
+            $recording->pages_count = max((int) ($recording->pages_count ?: 1), $incomingPages, $minMultiPage);
+
             $recording->storage_path = $relativeFilePath;
             $recording->file_size_bytes = $fileSizeBytes;
             $recording->has_inquiry = $hasInquiry || (bool) $recording->has_inquiry;
@@ -545,6 +602,260 @@ class SessionRecordingService
             'formatted_duration' => $formattedDuration,
             'retention_days' => $this->getRetentionDays(),
             'is_enabled' => $this->isEnabled(),
+        ];
+    }
+
+    /**
+     * Classify canonical traffic channel & sanitized attribution metadata from request/query/referrer signals.
+     *
+     * @return array{
+     *   traffic_channel: string,
+     *   utm_source: ?string,
+     *   utm_medium: ?string,
+     *   utm_campaign: ?string,
+     *   referrer_url: ?string,
+     *   gclid: ?string,
+     *   fbclid: ?string
+     * }
+     */
+    public static function classifyTrafficSource(array $data): array
+    {
+        $cleanSentinel = static function ($val, int $maxLen = 250): ?string {
+            if (! is_string($val) && ! is_numeric($val)) {
+                return null;
+            }
+            $s = trim((string) $val);
+            if ($s === '' || in_array(strtolower($s), ['not available', 'direct / none', 'null', 'undefined', 'none'], true)) {
+                return null;
+            }
+
+            return mb_substr($s, 0, $maxLen);
+        };
+
+        $utmSource = $cleanSentinel($data['utm_source'] ?? null, 100);
+        $utmMedium = $cleanSentinel($data['utm_medium'] ?? null, 100);
+        $utmCampaign = $cleanSentinel($data['utm_campaign'] ?? null, 150);
+        $gclid = $cleanSentinel($data['gclid'] ?? ($data['gbraid'] ?? ($data['wbraid'] ?? null)), 150);
+        $fbclid = $cleanSentinel($data['fbclid'] ?? null, 150);
+        $gadSource = $cleanSentinel($data['gad_source'] ?? null, 50);
+        $ttclid = $cleanSentinel($data['ttclid'] ?? null, 150);
+        $msclkid = $cleanSentinel($data['msclkid'] ?? null, 150);
+        $igshid = $cleanSentinel($data['igshid'] ?? null, 150);
+        $rawChannel = $cleanSentinel($data['traffic_channel'] ?? null, 120);
+
+        // Extract campaign suffix from labels like "Google Ads (Desert Campaign)"
+        if ($rawChannel && empty($utmCampaign) && preg_match('/^[^(]+\((.+)\)$/', $rawChannel, $m)) {
+            $extractedCamp = $cleanSentinel($m[1], 150);
+            if ($extractedCamp && strtolower($extractedCamp) !== 'twitter') {
+                $utmCampaign = $extractedCamp;
+            }
+        }
+
+        // Parse query parameters from query_string, landing_url, and landing_page
+        foreach (['query_string', 'landing_url', 'landing_page'] as $urlKey) {
+            $rawVal = $cleanSentinel($data[$urlKey] ?? null, 1000);
+            if (! $rawVal) {
+                continue;
+            }
+            $qs = $urlKey === 'query_string'
+                ? ltrim($rawVal, '?')
+                : (string) (parse_url($rawVal, PHP_URL_QUERY) ?? '');
+            if ($qs === '') {
+                continue;
+            }
+            parse_str($qs, $qp);
+            if (! is_array($qp)) {
+                continue;
+            }
+            $gclid = $gclid ?: $cleanSentinel($qp['gclid'] ?? ($qp['gbraid'] ?? ($qp['wbraid'] ?? null)), 150);
+            $gadSource = $gadSource ?: $cleanSentinel($qp['gad_source'] ?? null, 50);
+            $fbclid = $fbclid ?: $cleanSentinel($qp['fbclid'] ?? null, 150);
+            $ttclid = $ttclid ?: $cleanSentinel($qp['ttclid'] ?? null, 150);
+            $msclkid = $msclkid ?: $cleanSentinel($qp['msclkid'] ?? null, 150);
+            $igshid = $igshid ?: $cleanSentinel($qp['igshid'] ?? null, 150);
+            $utmSource = $utmSource ?: $cleanSentinel($qp['utm_source'] ?? null, 100);
+            $utmMedium = $utmMedium ?: $cleanSentinel($qp['utm_medium'] ?? null, 100);
+            $utmCampaign = $utmCampaign ?: $cleanSentinel($qp['utm_campaign'] ?? null, 150);
+        }
+
+        // Filter out internal domain referrers
+        $referrer = $cleanSentinel($data['referrer_url'] ?? ($data['initial_referrer'] ?? null), 500);
+        if ($referrer) {
+            $refHost = strtolower((string) (parse_url($referrer, PHP_URL_HOST) ?? ''));
+            if ($refHost !== '' && (str_contains($refHost, 'dunesdiscoverytourism.com') || in_array($refHost, ['localhost', '127.0.0.1'], true))) {
+                $referrer = null;
+            }
+        }
+
+        $src = strtolower((string) $utmSource);
+        $med = strtolower((string) $utmMedium);
+        $ref = strtolower((string) $referrer);
+        $chanHint = strtolower((string) $rawChannel);
+
+        $isPaidMedium = in_array($med, ['cpc', 'ppc', 'paid', 'ad', 'ads', 'sponsored', 'paidsearch', 'paid_social'], true);
+
+        if (! empty($gclid) || ! empty($gadSource)
+            || str_starts_with($chanHint, 'google ads')
+            || str_contains($src, 'google ads') || str_contains($src, 'google_ads') || str_contains($src, 'adwords')
+            || (str_contains($src, 'google') && $isPaidMedium)
+            || str_contains($ref, 'syndicatedsearch.goog')
+        ) {
+            $channel = 'Google Ads';
+        } elseif ($chanHint === 'meta ads' || $chanHint === 'facebook ads' || $chanHint === 'instagram ads'
+            || ((! empty($fbclid) || in_array($src, ['facebook', 'instagram', 'meta', 'fb', 'ig'], true) || str_contains($ref, 'facebook.com') || str_contains($ref, 'instagram.com')) && $isPaidMedium)
+        ) {
+            $channel = 'Meta Ads';
+        } elseif ($chanHint === 'instagram' || ! empty($igshid) || in_array($src, ['instagram', 'ig'], true) || str_contains($src, 'instagram') || str_contains($ref, 'instagram.com') || str_contains($ref, 'l.instagram.com')) {
+            $channel = 'Instagram';
+        } elseif ($chanHint === 'facebook' || ! empty($fbclid) || in_array($src, ['facebook', 'fb'], true) || str_contains($src, 'facebook') || str_contains($ref, 'facebook.com') || str_contains($ref, 'fb.com') || str_contains($ref, 'fb.me')) {
+            $channel = 'Facebook';
+        } elseif (str_contains($chanHint, 'tiktok') && $isPaidMedium || (str_contains($src, 'tiktok') && $isPaidMedium)) {
+            $channel = 'TikTok Ads';
+        } elseif ($chanHint === 'tiktok' || ! empty($ttclid) || str_contains($src, 'tiktok') || str_contains($ref, 'tiktok.com')) {
+            $channel = 'TikTok';
+        } elseif ($chanHint === 'youtube' || str_contains($src, 'youtube') || str_contains($ref, 'youtube.com') || str_contains($ref, 'youtu.be')) {
+            $channel = 'YouTube';
+        } elseif (str_contains($chanHint, 'twitter') || $chanHint === 'x (twitter)' || in_array($src, ['twitter', 'x'], true) || str_contains($ref, 'twitter.com') || str_contains($ref, 'x.com') || str_contains($ref, 't.co')) {
+            $channel = 'X (Twitter)';
+        } elseif ($chanHint === 'linkedin' || str_contains($src, 'linkedin') || str_contains($ref, 'linkedin.com') || str_contains($ref, 'lnkd.in')) {
+            $channel = 'LinkedIn';
+        } elseif (str_contains($chanHint, 'social') || in_array($med, ['social', 'organic_social'], true) || str_contains($src, 'pinterest') || str_contains($src, 'threads') || str_contains($src, 'snapchat') || str_contains($ref, 'pinterest.')) {
+            $channel = 'Social';
+        } elseif ($chanHint === 'bing ads' || ! empty($msclkid) || (str_contains($src, 'bing') && $isPaidMedium)) {
+            $channel = 'Bing Ads';
+        } elseif (str_contains($chanHint, 'organic') || $med === 'organic' || str_contains($src, 'organic')
+            || str_contains($ref, 'google.') || str_contains($ref, 'bing.com') || str_contains($ref, 'duckduckgo.com')
+            || str_contains($ref, 'yandex.') || str_contains($ref, 'yahoo.com') || str_contains($ref, 'ecosia.org') || str_contains($ref, 'baidu.com')
+        ) {
+            $channel = 'Organic Search';
+        } elseif (str_starts_with($chanHint, 'email') || in_array($med, ['email', 'newsletter'], true) || str_contains($src, 'newsletter') || str_contains($src, 'email')) {
+            $channel = 'Email';
+        } elseif (str_starts_with($chanHint, 'referral') || $med === 'referral' || ! empty($referrer) || (! empty($src) && $src !== 'direct')) {
+            $channel = 'Referral';
+        } else {
+            $channel = 'Direct';
+        }
+
+        return [
+            'traffic_channel' => $channel,
+            'utm_source' => ($utmSource && strtolower($utmSource) !== 'direct') ? $utmSource : null,
+            'utm_medium' => $utmMedium,
+            'utm_campaign' => $utmCampaign,
+            'referrer_url' => $referrer,
+            'gclid' => $gclid,
+            'fbclid' => $fbclid,
+        ];
+    }
+
+    /**
+     * Apply source channel filter to VisitorSessionRecording query.
+     */
+    public static function applySourceFilter($query, string $source): void
+    {
+        $key = strtolower(trim($source));
+
+        match ($key) {
+            'google_ads' => $query->where(function ($q) {
+                $q->whereRaw("LOWER(COALESCE(traffic_channel, '')) LIKE 'google ads%'")
+                    ->orWhere(function ($q2) {
+                        $q2->whereNotNull('gclid')->where('gclid', '!=', '');
+                    });
+            }),
+            'social' => $query->where(function ($q) {
+                $q->whereRaw("LOWER(COALESCE(traffic_channel, '')) IN ('facebook', 'instagram', 'meta ads', 'facebook ads', 'instagram ads', 'tiktok', 'tiktok ads', 'youtube', 'x (twitter)', 'linkedin', 'social')")
+                    ->orWhere(function ($q2) {
+                        $q2->whereNotNull('fbclid')->where('fbclid', '!=', '');
+                    });
+            }),
+            'facebook' => $query->whereRaw("LOWER(COALESCE(traffic_channel, '')) IN ('facebook', 'facebook ads', 'meta ads')"),
+            'instagram' => $query->whereRaw("LOWER(COALESCE(traffic_channel, '')) IN ('instagram', 'instagram ads')"),
+            'tiktok' => $query->whereRaw("LOWER(COALESCE(traffic_channel, '')) IN ('tiktok', 'tiktok ads')"),
+            'organic' => $query->whereRaw("LOWER(COALESCE(traffic_channel, '')) LIKE '%organic%'"),
+            'referral' => $query->where(function ($q) {
+                $q->whereRaw("LOWER(COALESCE(traffic_channel, '')) IN ('referral', 'email', 'bing ads')")
+                    ->orWhereRaw("LOWER(COALESCE(traffic_channel, '')) LIKE 'referral%'");
+            }),
+            'direct' => $query->where(function ($q) {
+                $q->whereNull('traffic_channel')
+                    ->orWhere('traffic_channel', '')
+                    ->orWhereRaw("LOWER(traffic_channel) = 'direct'");
+            }),
+            default => null,
+        };
+    }
+
+    /**
+     * Aggregate traffic source & conversion breakdown across recorded human sessions in one SQL query.
+     */
+    public function getTrafficSourceInsights(): array
+    {
+        $gadsExpr = "(LOWER(COALESCE(traffic_channel, '')) LIKE 'google ads%' OR (gclid IS NOT NULL AND gclid != ''))";
+        $socialExpr = "(LOWER(COALESCE(traffic_channel, '')) IN ('facebook', 'instagram', 'meta ads', 'facebook ads', 'instagram ads', 'tiktok', 'tiktok ads', 'youtube', 'x (twitter)', 'linkedin', 'social') OR (fbclid IS NOT NULL AND fbclid != ''))";
+        $organicExpr = "(LOWER(COALESCE(traffic_channel, '')) LIKE '%organic%')";
+        $referralExpr = "(LOWER(COALESCE(traffic_channel, '')) IN ('referral', 'email', 'bing ads') OR LOWER(COALESCE(traffic_channel, '')) LIKE 'referral%')";
+
+        $row = VisitorSessionRecording::query()
+            ->selectRaw("
+                COUNT(*) as total_count,
+                SUM(CASE WHEN {$gadsExpr} THEN 1 ELSE 0 END) as gads_count,
+                SUM(CASE WHEN {$gadsExpr} AND has_inquiry = 1 THEN 1 ELSE 0 END) as gads_leads,
+                SUM(CASE WHEN {$socialExpr} THEN 1 ELSE 0 END) as social_count,
+                SUM(CASE WHEN {$socialExpr} AND has_inquiry = 1 THEN 1 ELSE 0 END) as social_leads,
+                SUM(CASE WHEN LOWER(COALESCE(traffic_channel, '')) IN ('facebook', 'facebook ads') THEN 1 ELSE 0 END) as fb_count,
+                SUM(CASE WHEN LOWER(COALESCE(traffic_channel, '')) IN ('instagram', 'instagram ads') THEN 1 ELSE 0 END) as ig_count,
+                SUM(CASE WHEN LOWER(COALESCE(traffic_channel, '')) = 'meta ads' THEN 1 ELSE 0 END) as meta_ads_count,
+                SUM(CASE WHEN LOWER(COALESCE(traffic_channel, '')) IN ('tiktok', 'tiktok ads') THEN 1 ELSE 0 END) as tiktok_count,
+                SUM(CASE WHEN LOWER(COALESCE(traffic_channel, '')) IN ('youtube', 'x (twitter)', 'linkedin', 'social') THEN 1 ELSE 0 END) as other_social_count,
+                SUM(CASE WHEN {$organicExpr} THEN 1 ELSE 0 END) as organic_count,
+                SUM(CASE WHEN {$organicExpr} AND has_inquiry = 1 THEN 1 ELSE 0 END) as organic_leads,
+                SUM(CASE WHEN {$referralExpr} THEN 1 ELSE 0 END) as referral_count,
+                SUM(CASE WHEN {$referralExpr} AND has_inquiry = 1 THEN 1 ELSE 0 END) as referral_leads,
+                SUM(CASE WHEN NOT {$gadsExpr} AND NOT {$socialExpr} AND NOT {$organicExpr} AND NOT {$referralExpr} THEN 1 ELSE 0 END) as direct_count,
+                SUM(CASE WHEN NOT {$gadsExpr} AND NOT {$socialExpr} AND NOT {$organicExpr} AND NOT {$referralExpr} AND has_inquiry = 1 THEN 1 ELSE 0 END) as direct_leads
+            ")
+            ->first();
+
+        $total = (int) ($row->total_count ?? 0);
+        $pct = static fn (int $n): float => $total > 0 ? round(($n / $total) * 100, 1) : 0.0;
+
+        $gadsCount = (int) ($row->gads_count ?? 0);
+        $socialCount = (int) ($row->social_count ?? 0);
+        $directCount = (int) ($row->direct_count ?? 0);
+        $organicCount = (int) ($row->organic_count ?? 0);
+        $referralCount = (int) ($row->referral_count ?? 0);
+
+        return [
+            'total_sessions' => $total,
+            'google_ads' => [
+                'count' => $gadsCount,
+                'leads' => (int) ($row->gads_leads ?? 0),
+                'percent' => $pct($gadsCount),
+            ],
+            'social' => [
+                'count' => $socialCount,
+                'leads' => (int) ($row->social_leads ?? 0),
+                'percent' => $pct($socialCount),
+                'facebook' => (int) ($row->fb_count ?? 0),
+                'instagram' => (int) ($row->ig_count ?? 0),
+                'meta_ads' => (int) ($row->meta_ads_count ?? 0),
+                'tiktok' => (int) ($row->tiktok_count ?? 0),
+                'other' => (int) ($row->other_social_count ?? 0),
+            ],
+            'direct' => [
+                'count' => $directCount,
+                'leads' => (int) ($row->direct_leads ?? 0),
+                'percent' => $pct($directCount),
+            ],
+            'organic' => [
+                'count' => $organicCount,
+                'leads' => (int) ($row->organic_leads ?? 0),
+                'percent' => $pct($organicCount),
+            ],
+            'referral' => [
+                'count' => $referralCount,
+                'leads' => (int) ($row->referral_leads ?? 0),
+                'percent' => $pct($referralCount),
+            ],
         ];
     }
 }

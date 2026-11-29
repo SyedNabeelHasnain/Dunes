@@ -3,11 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\IpRule;
+use App\Models\RequestLog;
 use App\Models\User;
+use App\Models\VisitorHeatmapClick;
+use App\Models\VisitorHeatmapScroll;
 use App\Models\VisitorSessionRecording;
 use App\Services\IpSecurityService;
 use App\Services\SessionRecordingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -340,5 +344,325 @@ class SessionRecordingTest extends TestCase
         $this->assertSame([2, 3], array_column($repairedEvents, 'type'));
         $this->assertSame(390, $repairedRes->json('recommended_meta.width'));
         $this->recordingService->deleteRecording($noMeta);
+    }
+
+    public function test_recording_ingestion_classifies_traffic_sources_and_falls_back_to_request_logs(): void
+    {
+        $events = [
+            ['type' => 4, 'data' => ['href' => 'https://dunesdiscoverytourism.com/', 'width' => 1280, 'height' => 800], 'timestamp' => 1730600000000],
+            ['type' => 2, 'data' => ['node' => ['id' => 1]], 'timestamp' => 1730600001000],
+        ];
+
+        $headers = ['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'];
+
+        // 1. Google Ads via gclid & campaign
+        $gadsSid = 'gads-' . uniqid();
+        $this->postJson('/api/telemetry/recordings/batch', [
+            'session_id' => $gadsSid,
+            'events' => $events,
+            'current_page' => '/evening-desert-safari-dubai',
+            'landing_url' => '/evening-desert-safari-dubai?gclid=CjwKCAj123&utm_campaign=dubai_safari_search',
+            'gclid' => 'CjwKCAj123',
+            'utm_campaign' => 'dubai_safari_search',
+        ], array_merge($headers, ['REMOTE_ADDR' => '198.51.100.71']))->assertStatus(200);
+
+        $gadsRec = VisitorSessionRecording::where('session_id', $gadsSid)->firstOrFail();
+        $this->assertSame('Google Ads', $gadsRec->traffic_channel);
+        $this->assertSame('CjwKCAj123', $gadsRec->gclid);
+        $this->assertSame('dubai_safari_search', $gadsRec->utm_campaign);
+
+        // 2. Instagram via referrer & igshid
+        $igSid = 'ig-' . uniqid();
+        $this->postJson('/api/telemetry/recordings/batch', [
+            'session_id' => $igSid,
+            'events' => $events,
+            'current_page' => '/tours',
+            'referrer_url' => 'https://l.instagram.com/',
+        ], array_merge($headers, ['REMOTE_ADDR' => '198.51.100.72']))->assertStatus(200);
+
+        $igRec = VisitorSessionRecording::where('session_id', $igSid)->firstOrFail();
+        $this->assertSame('Instagram', $igRec->traffic_channel);
+
+        // 3. Facebook via fbclid without paid medium
+        $fbSid = 'fb-' . uniqid();
+        $this->postJson('/api/telemetry/recordings/batch', [
+            'session_id' => $fbSid,
+            'events' => $events,
+            'current_page' => '/',
+            'fbclid' => 'IwAR_fb_999',
+            'referrer_url' => 'https://m.facebook.com/',
+        ], array_merge($headers, ['REMOTE_ADDR' => '198.51.100.73']))->assertStatus(200);
+
+        $fbRec = VisitorSessionRecording::where('session_id', $fbSid)->firstOrFail();
+        $this->assertSame('Facebook', $fbRec->traffic_channel);
+        $this->assertSame('IwAR_fb_999', $fbRec->fbclid);
+
+        // 4. Organic Search
+        $orgSid = 'org-' . uniqid();
+        $this->postJson('/api/telemetry/recordings/batch', [
+            'session_id' => $orgSid,
+            'events' => $events,
+            'current_page' => '/',
+            'referrer_url' => 'https://www.google.ae/',
+        ], array_merge($headers, ['REMOTE_ADDR' => '198.51.100.74']))->assertStatus(200);
+
+        $orgRec = VisitorSessionRecording::where('session_id', $orgSid)->firstOrFail();
+        $this->assertSame('Organic Search', $orgRec->traffic_channel);
+
+        // 5. Fallback to recent RequestLog when telemetry omits attribution
+        $fallbackIp = '198.51.100.75';
+        RequestLog::create([
+            'entity_type' => 'pageview',
+            'request_method' => 'GET',
+            'request_uri' => '/morning-desert-safari-dubai',
+            'query_string' => 'gad_source=1&gclid=FALLBACK_GCLID_77',
+            'client_ip' => $fallbackIp,
+            'request_timestamp' => now()->subMinutes(2),
+            'utm_source' => 'google_ads',
+            'utm_campaign' => 'morning_campaign',
+        ]);
+
+        $fbkSid = 'fbk-' . uniqid();
+        $this->postJson('/api/telemetry/recordings/batch', [
+            'session_id' => $fbkSid,
+            'events' => $events,
+            'current_page' => '/morning-desert-safari-dubai',
+        ], array_merge($headers, ['REMOTE_ADDR' => $fallbackIp]))->assertStatus(200);
+
+        $fbkRec = VisitorSessionRecording::where('session_id', $fbkSid)->firstOrFail();
+        $this->assertSame('Google Ads', $fbkRec->traffic_channel);
+        $this->assertSame('FALLBACK_GCLID_77', $fbkRec->gclid);
+
+        foreach ([$gadsRec, $igRec, $fbRec, $orgRec, $fbkRec] as $rec) {
+            $this->recordingService->deleteRecording($rec);
+        }
+    }
+
+    public function test_engagement_metrics_sync_from_batch_and_heatmap_endpoints(): void
+    {
+        $sid = 'eng-' . uniqid();
+        $headers = ['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'REMOTE_ADDR' => '198.51.100.81'];
+
+        $this->postJson('/api/telemetry/recordings/batch', [
+            'session_id' => $sid,
+            'events' => [
+                ['type' => 4, 'data' => ['href' => 'https://dunesdiscoverytourism.com/', 'width' => 1280, 'height' => 800], 'timestamp' => 1730600000000],
+                ['type' => 2, 'data' => ['node' => ['id' => 1]], 'timestamp' => 1730600001000],
+            ],
+            'current_page' => '/',
+            'max_scroll_percent' => 45,
+            'clicks_count' => 2,
+            'pages_count' => 2,
+        ], $headers)->assertStatus(200);
+
+        $rec = VisitorSessionRecording::where('session_id', $sid)->firstOrFail();
+        $this->assertSame(45, $rec->max_scroll_percent);
+        $this->assertSame(2, $rec->clicks_count);
+        $this->assertSame(2, $rec->pages_count);
+
+        // Heatmap click and deeper scroll endpoints increment & advance recording engagement metrics
+        $this->postJson('/api/telemetry/heatmaps/click', [
+            'session_id' => $sid,
+            'page_path' => '/tours',
+            'x_ratio' => 0.5,
+            'y_ratio' => 0.4,
+            'click_x' => 500,
+            'click_y' => 400,
+            'viewport_width' => 1280,
+            'viewport_height' => 800,
+            'target_tag' => 'BUTTON',
+            'target_text' => 'Book Now',
+        ], $headers)->assertStatus(200)->assertJson(['success' => true]);
+
+        $this->postJson('/api/telemetry/heatmaps/scroll', [
+            'session_id' => $sid,
+            'page_path' => '/tours',
+            'max_scroll_percent' => 88,
+            'viewport_height' => 800,
+            'page_height' => 3200,
+        ], $headers)->assertStatus(200)->assertJson(['success' => true]);
+
+        $rec->refresh();
+        $this->assertSame(3, $rec->clicks_count);
+        $this->assertSame(88, $rec->max_scroll_percent);
+
+        $this->recordingService->deleteRecording($rec);
+    }
+
+    public function test_backfill_migration_populates_legacy_attribution_and_engagement(): void
+    {
+        $sid = 'legacy-' . uniqid();
+        $ip = '198.51.100.85';
+        $created = now()->subHours(2);
+
+        $rec = VisitorSessionRecording::create([
+            'session_id' => $sid,
+            'client_ip' => $ip,
+            'device_type' => 'mobile',
+            'landing_page' => '/',
+            'exit_page' => '/tours',
+            'traffic_channel' => null,
+            'max_scroll_percent' => 0,
+            'clicks_count' => 0,
+            'pages_count' => 1,
+            'started_at' => $created,
+            'last_event_at' => $created->copy()->addMinutes(2),
+        ]);
+        DB::table('visitor_session_recordings')->where('id', $rec->id)->update(['created_at' => $created]);
+
+        RequestLog::create([
+            'entity_type' => 'pageview',
+            'request_method' => 'GET',
+            'request_uri' => '/',
+            'client_ip' => $ip,
+            'request_timestamp' => $created->copy()->subMinutes(1),
+            'referrer_url' => 'https://www.instagram.com/',
+            'utm_source' => 'instagram',
+        ]);
+
+        VisitorHeatmapClick::create([
+            'session_id' => $sid,
+            'page_path' => '/',
+            'device_type' => 'mobile',
+            'created_at' => $created->copy()->addSeconds(20),
+        ]);
+        VisitorHeatmapClick::create([
+            'session_id' => $sid,
+            'page_path' => '/tours',
+            'device_type' => 'mobile',
+            'created_at' => $created->copy()->addSeconds(50),
+        ]);
+        VisitorHeatmapScroll::create([
+            'session_id' => $sid,
+            'page_path' => '/tours',
+            'device_type' => 'mobile',
+            'max_scroll_percent' => 76,
+            'created_at' => $created->copy()->addSeconds(55),
+        ]);
+
+        $migration = require database_path('migrations/2026_11_29_000002_add_attribution_and_engagement_to_visitor_session_recordings.php');
+        $migration->up();
+
+        $rec->refresh();
+        $this->assertSame('Instagram', $rec->traffic_channel);
+        $this->assertSame(2, $rec->clicks_count);
+        $this->assertSame(76, $rec->max_scroll_percent);
+        $this->assertSame(2, $rec->pages_count);
+    }
+
+    public function test_admin_recordings_hub_displays_source_insights_columns_filters_and_event_meta(): void
+    {
+        $gadsRec = VisitorSessionRecording::create([
+            'session_id' => 'hub-gads-' . uniqid(),
+            'client_ip' => '198.51.100.91',
+            'country' => 'United Arab Emirates',
+            'city' => 'Dubai',
+            'device_type' => 'desktop',
+            'traffic_channel' => 'Google Ads',
+            'utm_campaign' => 'desert_search_2026',
+            'gclid' => 'GADS_999',
+            'landing_page' => '/evening-desert-safari-dubai',
+            'duration_seconds' => 140,
+            'events_count' => 120,
+            'max_scroll_percent' => 82,
+            'clicks_count' => 5,
+            'pages_count' => 3,
+            'has_inquiry' => true,
+        ]);
+
+        $fbRec = VisitorSessionRecording::create([
+            'session_id' => 'hub-fb-' . uniqid(),
+            'client_ip' => '198.51.100.92',
+            'country' => 'United Kingdom',
+            'city' => 'London',
+            'device_type' => 'mobile',
+            'traffic_channel' => 'Facebook',
+            'fbclid' => 'FB_888',
+            'landing_page' => '/',
+            'duration_seconds' => 55,
+            'events_count' => 45,
+            'max_scroll_percent' => 48,
+            'clicks_count' => 2,
+            'pages_count' => 1,
+            'has_inquiry' => false,
+        ]);
+
+        $igRec = VisitorSessionRecording::create([
+            'session_id' => 'hub-ig-' . uniqid(),
+            'client_ip' => '198.51.100.93',
+            'country' => 'Saudi Arabia',
+            'city' => 'Riyadh',
+            'device_type' => 'mobile',
+            'traffic_channel' => 'Instagram',
+            'landing_page' => '/tours',
+            'duration_seconds' => 35,
+            'events_count' => 30,
+            'max_scroll_percent' => 60,
+            'clicks_count' => 1,
+            'pages_count' => 1,
+            'has_inquiry' => false,
+        ]);
+
+        $directRec = VisitorSessionRecording::create([
+            'session_id' => 'hub-direct-' . uniqid(),
+            'client_ip' => '198.51.100.94',
+            'country' => 'India',
+            'city' => 'Mumbai',
+            'device_type' => 'desktop',
+            'traffic_channel' => 'Direct',
+            'landing_page' => '/',
+            'duration_seconds' => 10,
+            'events_count' => 15,
+            'max_scroll_percent' => 15,
+            'clicks_count' => 0,
+            'pages_count' => 1,
+            'has_inquiry' => false,
+        ]);
+
+        // Main dashboard renders insight card, source breakdown counts, and both new table columns
+        $res = $this->actingAs($this->admin)->get('/admin/analytics/recordings');
+        $res->assertStatus(200);
+        $res->assertSee('Traffic Sources &amp; Acquisition Insights', false);
+        $res->assertSee('Traffic Source');
+        $res->assertSee('Engagement');
+        $res->assertSee('FB 1');
+        $res->assertSee('IG 1');
+        $res->assertSee('desert_search_2026');
+        $res->assertSee('82%');
+        $res->assertSee('5 clicks');
+
+        // Filter by ?source=google_ads
+        $gRes = $this->actingAs($this->admin)->get('/admin/analytics/recordings?source=google_ads');
+        $gRes->assertStatus(200)
+            ->assertSee($gadsRec->client_ip)
+            ->assertDontSee($fbRec->client_ip)
+            ->assertDontSee($directRec->client_ip);
+
+        // Filter by ?source=social (returns FB + IG)
+        $sRes = $this->actingAs($this->admin)->get('/admin/analytics/recordings?source=social');
+        $sRes->assertStatus(200)
+            ->assertSee($fbRec->client_ip)
+            ->assertSee($igRec->client_ip)
+            ->assertDontSee($gadsRec->client_ip)
+            ->assertDontSee($directRec->client_ip);
+
+        // Filter by ?source=instagram
+        $iRes = $this->actingAs($this->admin)->get('/admin/analytics/recordings?source=instagram');
+        $iRes->assertStatus(200)
+            ->assertSee($igRec->client_ip)
+            ->assertDontSee($fbRec->client_ip);
+
+        // Filter by ?source=direct
+        $dRes = $this->actingAs($this->admin)->get('/admin/analytics/recordings?source=direct');
+        $dRes->assertStatus(200)
+            ->assertSee($directRec->client_ip)
+            ->assertDontSee($gadsRec->client_ip);
+
+        // Replay events JSON exposes new attribution & engagement fields
+        $eventsRes = $this->actingAs($this->admin)->getJson("/admin/analytics/recordings/{$gadsRec->id}/events");
+        $eventsRes->assertStatus(200)->assertJsonPath('recording.traffic_channel', 'Google Ads')
+            ->assertJsonPath('recording.max_scroll_percent', 82)
+            ->assertJsonPath('recording.clicks_count', 5)
+            ->assertJsonPath('recording.pages_count', 3);
     }
 }

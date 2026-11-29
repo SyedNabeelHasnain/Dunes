@@ -11,9 +11,29 @@
     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-900 border border-blue-300 shadow-2xs" title="Meta / Facebook / Instagram Ads">
         <i class="bi bi-meta text-blue-600"></i> Meta Ads
     </span>
+@elseif(str_contains($cLower, 'instagram'))
+    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-pink-100 text-pink-900 border border-pink-300 shadow-2xs" title="Instagram Traffic">
+        <i class="bi bi-instagram text-pink-600"></i> Instagram
+    </span>
+@elseif(str_contains($cLower, 'facebook'))
+    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200 shadow-2xs" title="Facebook Traffic">
+        <i class="bi bi-facebook text-blue-600"></i> Facebook
+    </span>
 @elseif(str_contains($cLower, 'tiktok'))
-    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white shadow-2xs" title="TikTok Campaign">
-        <i class="bi bi-tiktok text-rose-400"></i> TikTok Ads
+    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white shadow-2xs" title="TikTok Traffic">
+        <i class="bi bi-tiktok text-rose-400"></i> {{ str_contains($cLower, 'ads') ? 'TikTok Ads' : 'TikTok' }}
+    </span>
+@elseif(str_contains($cLower, 'youtube'))
+    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200" title="YouTube Referral">
+        <i class="bi bi-youtube text-rose-600"></i> YouTube
+    </span>
+@elseif(str_contains($cLower, 'linkedin'))
+    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200" title="LinkedIn Traffic">
+        <i class="bi bi-linkedin text-sky-600"></i> LinkedIn
+    </span>
+@elseif(str_contains($cLower, 'twitter') || $cLower === 'x')
+    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800 border border-slate-300" title="X / Twitter Traffic">
+        <i class="bi bi-twitter-x text-slate-700"></i> X (Twitter)
     </span>
 @elseif(str_contains($cLower, 'bing'))
     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-100 text-cyan-900 border border-cyan-300 shadow-2xs" title="Microsoft / Bing Ads">
