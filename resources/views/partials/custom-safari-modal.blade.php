@@ -46,9 +46,9 @@
                             DET #1430583
                         </span>
                     </div>
-                    <h5 class="text-base sm:text-lg font-black text-white" id="customSafariModalLabel">
+                    <h2 class="text-base sm:text-lg font-black text-white" id="customSafariModalLabel">
                         {{ __('ui.customizer.title') }}
-                    </h5>
+                    </h2>
                 </div>
                 <button type="button" 
                         class="w-11 h-11 rounded-full bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer" 
@@ -195,7 +195,7 @@
                                      class="p-2.5 rounded-xl cursor-pointer transition-all border flex items-center justify-between"
                                      :class="hasAddon('vip_table') ? 'bg-orange-500/15 border-primary' : 'bg-slate-900/90 border-slate-700/80 hover:border-slate-500'">
                                     <div class="flex items-center gap-2">
-                                        <input type="checkbox" :checked="hasAddon('vip_table')" class="rounded border-slate-700 text-primary focus:ring-0 pointer-events-none">
+                                        <input type="checkbox" :checked="hasAddon('vip_table')" aria-label="VIP Table Service" tabindex="-1" class="rounded border-slate-700 text-primary focus:ring-0 pointer-events-none">
                                         <span class="text-white text-xs font-semibold">VIP Table</span>
                                     </div>
                                     <span class="text-amber-400 text-[10px] font-bold" data-aed="60">+AED 60</span>
@@ -204,7 +204,7 @@
                                      class="p-2.5 rounded-xl cursor-pointer transition-all border flex items-center justify-between"
                                      :class="hasAddon('shisha') ? 'bg-orange-500/15 border-primary' : 'bg-slate-900/90 border-slate-700/80 hover:border-slate-500'">
                                     <div class="flex items-center gap-2">
-                                        <input type="checkbox" :checked="hasAddon('shisha')" class="rounded border-slate-700 text-primary focus:ring-0 pointer-events-none">
+                                        <input type="checkbox" :checked="hasAddon('shisha')" aria-label="Private Table Shisha" tabindex="-1" class="rounded border-slate-700 text-primary focus:ring-0 pointer-events-none">
                                         <span class="text-white text-xs font-semibold">Table Shisha</span>
                                     </div>
                                     <span class="text-amber-400 text-[10px] font-bold" data-aed="50">+AED 50</span>

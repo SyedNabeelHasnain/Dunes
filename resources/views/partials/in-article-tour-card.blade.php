@@ -246,6 +246,8 @@
                     <div class="relative overflow-hidden rounded-xl aspect-[16/10] shadow-md">
                         <img src="{{ $tourImgUrl }}" 
                              alt="{{ $tour->name }}" 
+                             width="400"
+                             height="250"
                              class="w-full h-full object-cover" 
                              loading="lazy">
                         <span class="absolute top-2.5 end-2.5 bg-slate-900/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
@@ -318,7 +320,7 @@
                 @endphp
                 <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center justify-between gap-3 hover:bg-white/10 transition-colors">
                     <div class="flex items-center gap-3 min-w-0">
-                        <img src="{{ $recImgUrl }}" alt="{{ $recTour->name }}" class="w-12 h-12 rounded-lg object-cover shrink-0" loading="lazy">
+                        <img src="{{ $recImgUrl }}" alt="{{ $recTour->name }}" width="48" height="48" class="w-12 h-12 rounded-lg object-cover shrink-0" loading="lazy">
                         <div class="min-w-0">
                             <div class="text-xs font-bold text-white truncate leading-snug">{{ $recTour->name }}</div>
                             <div class="text-[11px] text-primary font-black mt-0.5">From <span data-aed="{{ $recMinPrice }}">AED {{ number_format($recMinPrice) }}</span></div>
@@ -358,6 +360,8 @@
         <div class="relative rounded-xl overflow-hidden aspect-[16/10] mb-3 shadow-md">
             <img src="{{ $tourImgUrl }}" 
                  alt="{{ $tour->name }}" 
+                 width="360"
+                 height="225"
                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
                  loading="lazy">
             <span class="absolute bottom-2 start-2 bg-slate-950/80 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-full">

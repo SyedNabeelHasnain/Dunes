@@ -196,6 +196,8 @@
                         <template x-for="cat in availableCategories" :key="cat.slug">
                             <button type="button" 
                                     @click="selectCategory(cat.slug)"
+                                    aria-label="Filter search results by category"
+                                    :aria-label="'Filter by ' + cat.name"
                                     class="px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 inline-flex items-center gap-1"
                                     :class="categoryFilter === cat.slug ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'">
                                 <span x-text="cat.name"></span>
@@ -226,7 +228,7 @@
                                 <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
                                     <!-- Tour Thumbnail -->
                                     <div class="w-16 h-14 sm:w-20 sm:h-16 rounded-xl overflow-hidden bg-slate-100 shrink-0 relative border border-slate-200/80 shadow-2xs">
-                                        <img :src="tour.image" :alt="tour.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
+                                        <img :src="tour.image" :alt="tour.name" width="80" height="64" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
                                         <span x-show="tour.badge" 
                                               class="absolute bottom-1 start-1 px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-white shadow-2xs"
                                               :class="tour.is_bestseller ? 'bg-orange-500' : 'bg-slate-900/80'"
@@ -246,7 +248,7 @@
                                                 <span class="text-slate-400 font-normal">(<span x-text="tour.reviews_count"></span>)</span>
                                             </span>
                                         </div>
-                                        <h6 class="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-primary transition-colors truncate" x-html="highlightMatch(tour.name)"></h6>
+                                        <div class="text-xs sm:text-sm font-extrabold text-slate-900 group-hover:text-primary transition-colors truncate" x-html="highlightMatch(tour.name)"></div>
                                         <p class="text-[11px] text-slate-500 truncate hidden sm:block mt-0.5" x-text="tour.highlights"></p>
                                     </div>
                                 </div>
@@ -267,9 +269,9 @@
                             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-primary border border-amber-200/60 flex items-center justify-center mx-auto mb-3 text-xl shadow-2xs">
                                 <i class="bi bi-search"></i>
                             </div>
-                            <h6 class="text-sm font-extrabold text-slate-900 mb-1">
+                            <h3 class="text-sm font-extrabold text-slate-900 mb-1">
                                 No safaris found matching "<span class="text-primary font-black" x-text="query"></span>"
-                            </h6>
+                            </h3>
                             <p class="text-xs text-slate-500 max-w-sm mx-auto mb-4">
                                 Try searching for terms like <button type="button" @click="setQuery('safari')" class="text-primary font-bold hover:underline">safari</button>, <button type="button" @click="setQuery('buggy')" class="text-primary font-bold hover:underline">buggy</button>, <button type="button" @click="setQuery('quad')" class="text-primary font-bold hover:underline">quad</button>, or <button type="button" @click="setQuery('dinner')" class="text-primary font-bold hover:underline">dinner</button>.
                             </p>

@@ -510,6 +510,8 @@
                             <div class="relative w-full h-full flex items-center justify-center">
                                 <img :src="item.thumbnail_url" 
                                      :alt="item.review_title || 'Guest Safari Video'" 
+                                     width="400"
+                                     height="300"
                                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
                                      loading="lazy"
                                      referrerpolicy="no-referrer"
@@ -679,6 +681,8 @@
                     <img :src="activeItem.url" 
                          :alt="activeItem.alt || activeItem.review_title || 'Guest Safari Photo'" 
                          :title="activeItem.title || activeItem.review_title"
+                         width="1200"
+                         height="800"
                          class="max-w-full max-h-[46vh] sm:max-h-[58vh] lg:max-h-[80vh] rounded-xl object-contain select-none"
                          referrerpolicy="no-referrer"
                          x-on:error="reportBrokenLink(activeItem.url); nextItem();">

@@ -34,6 +34,9 @@ class UxChecker implements AuditCheckerInterface
 
                 foreach ($topMissing as $row) {
                     $norm = RedirectRule::normalizePath((string) parse_url((string) $row->request_uri, PHP_URL_PATH));
+                    if (str_starts_with($norm, '/.well-known/')) {
+                        continue;
+                    }
                     if (! isset($activeSources[$norm]) && $norm !== '/') {
                         $issues[] = [
                             'category' => 'ux',

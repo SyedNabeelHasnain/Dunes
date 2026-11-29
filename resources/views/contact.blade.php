@@ -162,11 +162,11 @@
                         <!-- Multi-Trap Invisible Honeypot Fields (never filled by real humans) -->
                         <div style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;" aria-hidden="true">
                             <label for="hp_website_url">Website</label>
-                            <input type="text" id="hp_website_url" name="website_url" value="" tabindex="-1" autocomplete="new-password">
+                            <input type="text" id="hp_website_url" name="website_url" value="" tabindex="-1" autocomplete="new-password" aria-hidden="true">
                             <label for="hp_company_fax">Fax</label>
-                            <input type="text" id="hp_company_fax" name="company_fax" value="" tabindex="-1" autocomplete="new-password">
+                            <input type="text" id="hp_company_fax" name="company_fax" value="" tabindex="-1" autocomplete="new-password" aria-hidden="true">
                             <label for="hp_confirm_email_alt">Confirm Alternate Email</label>
-                            <input type="email" id="hp_confirm_email_alt" name="confirm_email_alt" value="" tabindex="-1" autocomplete="new-password">
+                            <input type="email" id="hp_confirm_email_alt" name="confirm_email_alt" value="" tabindex="-1" autocomplete="new-password" aria-hidden="true">
                         </div>
                         <input type="hidden" name="action" value="contact">
                         <input type="hidden" name="_dunes_token" id="contactSecurityToken" value="{{ $contactSecurityChallenge['token'] ?? '' }}">

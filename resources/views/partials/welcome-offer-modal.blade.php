@@ -132,7 +132,7 @@
                             <!-- STATE 1: Lead Capture Form -->
                             <div id="welcomeOfferFormState">
                                 <div class="text-center mb-5">
-                                    <h4 class="font-extrabold text-slate-900 text-lg mb-1">Claim Your Voucher</h4>
+                                    <h3 class="font-extrabold text-slate-900 text-lg mb-1">Claim Your Voucher</h3>
                                     <p class="text-slate-500 text-xs">Enter your details to receive your exclusive {{ (int)$popupDiscount }}% promo voucher instantly.</p>
                                 </div>
 
@@ -140,8 +140,8 @@
                                     @csrf
                                     <!-- Invisible anti-bot honeypot traps -->
                                     <div style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;" aria-hidden="true">
-                                        <input type="text" id="welcomeWebsiteUrl" name="website_url" value="" tabindex="-1" autocomplete="new-password">
-                                        <input type="text" id="welcomeCompanyFax" name="company_fax" value="" tabindex="-1" autocomplete="new-password">
+                                        <input type="text" id="welcomeWebsiteUrl" name="website_url" value="" tabindex="-1" autocomplete="new-password" aria-hidden="true">
+                                        <input type="text" id="welcomeCompanyFax" name="company_fax" value="" tabindex="-1" autocomplete="new-password" aria-hidden="true">
                                     </div>
                                     <div>
                                         <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1" for="welcomeName">{{ __('ui.booking.name') }} <span class="text-red-500">*</span></label>

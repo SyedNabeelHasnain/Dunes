@@ -75,7 +75,25 @@ Route::redirect('/faqs', '/faq', 301);
 Route::get('/rate-card', [RateCardController::class, 'index'])->name('rate-card');
 Route::redirect('/pricing-guide', '/rate-card', 301);
 Route::redirect('/pricing', '/rate-card', 301);
+Route::redirect('/contact-us', '/contact', 301);
+Route::redirect('/trips/experience-the-dhow-cruise-in-dubai-marina', '/dhow-cruise-catamaran-cruise-dinner-dubai', 301);
+Route::redirect('/togo_trip_destinations/cruise', '/dhow-cruise-catamaran-cruise-dinner-dubai', 301);
 Route::redirect('/admin/login', '/login', 301);
+Route::get('/.well-known/traffic-advice', function () {
+    return response()->json([[
+        'user_agent' => 'prefetch-proxy',
+        'google_prefetch_proxy_eap' => ['fraction' => 1.0],
+    ]], 200, [
+        'Content-Type' => 'application/trafficadvice+json',
+        'Cache-Control' => 'public, max-age=86400',
+    ]);
+})->name('well-known.traffic-advice');
+Route::get('/.well-known/assetlinks.json', function () {
+    return response()->json([], 200, [
+        'Content-Type' => 'application/json',
+        'Cache-Control' => 'public, max-age=86400',
+    ]);
+})->name('well-known.assetlinks');
 Route::get('/dubai-desert-sunset-times', [SunsetGuideController::class, 'index'])->name('sunset.guide');
 Route::get('/press-kit', [PageController::class, 'pressKit'])->name('press.kit');
 Route::redirect('/cron-status', '/api/v1/cron/status', 302);

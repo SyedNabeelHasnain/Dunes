@@ -153,7 +153,7 @@
                     <i class="bi bi-shuffle text-lg"></i>
                 </span>
                 <div>
-                    <h5 id="compareDrawerTitle" class="font-extrabold text-sm sm:text-base text-white leading-tight">{{ __('ui.comparison.title') }}</h5>
+                    <h2 id="compareDrawerTitle" class="font-extrabold text-sm sm:text-base text-white leading-tight">{{ __('ui.comparison.title') }}</h2>
                     <p class="text-slate-300 text-xs hidden sm:block">{{ __('ui.comparison.empty_msg') }}</p>
                 </div>
             </div>
@@ -181,7 +181,7 @@
                 <div class="w-16 h-16 rounded-full bg-slate-900 border border-slate-800 text-slate-300 flex items-center justify-center mx-auto mb-4 text-2xl">
                     <i class="bi bi-compass"></i>
                 </div>
-                <h5 class="text-base sm:text-lg font-bold text-white mb-2">{{ __('ui.comparison.title') }}</h5>
+                <h3 class="text-base sm:text-lg font-bold text-white mb-2">{{ __('ui.comparison.title') }}</h3>
                 <p class="text-slate-300 text-xs sm:text-sm max-w-md mx-auto mb-6">
                     {{ __('ui.comparison.empty_msg') }}
                 </p>

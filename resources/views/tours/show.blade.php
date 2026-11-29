@@ -717,8 +717,8 @@ if(window.fbq){
                         <div id="tourDescriptionText" :class="expanded ? '' : 'line-clamp-4'" class="text-slate-600 text-base leading-relaxed page-summary">
                             {!! nl2br(e($tour->full_desc)) !!}
                         </div>
-                        <button type="button" class="mt-3 text-sm font-bold text-primary hover:text-primary-hover inline-flex items-center gap-1.5 border border-primary/30 rounded-full px-4 py-1.5 cursor-pointer shadow-xs transition-colors" @click="expanded = !expanded">
-                            <span x-text="expanded ? '{{ __('ui.common.view_all') }}' : '{{ __('ui.common.view_details') }}'"></span>
+                        <button type="button" class="mt-3 text-sm font-bold text-primary hover:text-primary-hover inline-flex items-center gap-1.5 border border-primary/30 rounded-full px-4 py-1.5 cursor-pointer shadow-xs transition-colors" @click="expanded = !expanded" aria-label="{{ __('ui.common.view_details') }}">
+                            <span x-text="expanded ? '{{ __('ui.common.view_all') }}' : '{{ __('ui.common.view_details') }}'">{{ __('ui.common.view_details') }}</span>
                             <i class="bi" :class="expanded ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
                         </button>
                     </div>
@@ -1327,7 +1327,7 @@ if(window.fbq){
                                 <span class="text-emerald-400 font-semibold">Verified Guest</span>
                             </div>
                         </div>
-                        <button type="button" @click="closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors">
+                        <button type="button" @click="closeModal()" aria-label="{{ __('ui.common.close') ?? 'Close video preview' }}" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors">
                             <i class="bi bi-x-lg text-xs"></i>
                         </button>
                     </div>
@@ -1449,6 +1449,8 @@ if(window.fbq){
                         <div class="relative w-full h-full flex items-center justify-center">
                             <img :src="item.thumbnail_url" 
                                  :alt="item.review_title || 'Guest Safari Video'" 
+                                 width="400"
+                                 height="300"
                                  class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" 
                                  loading="lazy"
                                  referrerpolicy="no-referrer"
@@ -1464,6 +1466,8 @@ if(window.fbq){
                         <img :src="item.url" 
                              :alt="item.alt || item.review_title || 'Guest Safari Photo'" 
                              :title="item.title || item.review_title"
+                             width="400"
+                             height="300"
                              class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" 
                              loading="lazy"
                              referrerpolicy="no-referrer"
@@ -1563,6 +1567,8 @@ if(window.fbq){
                 <template x-if="activeItem && activeItem.type !== 'video'">
                     <img :src="activeItem.url" 
                          :alt="activeItem.review_title || 'Guest Safari Photo'" 
+                         width="1200"
+                         height="800"
                          class="max-w-full max-h-[58vh] lg:max-h-[80vh] rounded-xl object-contain select-none"
                          referrerpolicy="no-referrer"
                          x-on:error="reportBrokenLink(activeItem.url)">
@@ -1577,7 +1583,7 @@ if(window.fbq){
                                 <span x-text="activeItem && activeItem.reviewer_name ? activeItem.reviewer_name.charAt(0).toUpperCase() : 'T'"></span>
                             </div>
                             <div>
-                                <h4 class="font-bold text-white text-sm sm:text-base leading-tight" x-text="activeItem ? activeItem.reviewer_name : 'Verified Guest'"></h4>
+                                <h3 class="font-bold text-white text-sm sm:text-base leading-tight" x-text="activeItem ? activeItem.reviewer_name : 'Verified Guest'"></h3>
                                 <div class="flex items-center gap-1.5 mt-0.5">
                                     <template x-if="activeItem && activeItem.source === 'google'">
                                         <span class="text-blue-400 font-bold text-xs inline-flex items-center gap-1">
@@ -1600,7 +1606,7 @@ if(window.fbq){
                     </div>
 
                     <template x-if="activeItem && activeItem.review_title">
-                        <h5 class="text-base sm:text-lg font-bold text-white mb-2 leading-snug" x-text="activeItem.review_title"></h5>
+                        <h4 class="text-base sm:text-lg font-bold text-white mb-2 leading-snug" x-text="activeItem.review_title"></h4>
                     </template>
                     <p class="text-white/80 text-xs sm:text-sm leading-relaxed mb-6 whitespace-pre-line" x-text="activeItem ? (activeItem.full_review_text || activeItem.review_text) : ''"></p>
                 </div>
@@ -1730,7 +1736,7 @@ if(window.fbq){
                 </div>
 
                 @if($rev->review_title)
-                <h4 class="font-bold text-slate-900 text-sm mb-2">"{{ $rev->review_title }}"</h4>
+                <h3 class="font-bold text-slate-900 text-sm mb-2">"{{ $rev->review_title }}"</h3>
                 @endif
 
                 <p class="text-slate-600 text-xs sm:text-sm mb-4 flex-grow leading-relaxed">

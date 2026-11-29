@@ -1005,7 +1005,7 @@ if (!function_exists('renderReviewCardMarkup')) {
                                 <span class="text-emerald-400 font-semibold">Verified Review</span>
                             </div>
                         </div>
-                        <button type="button" @click="closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors">
+                        <button type="button" @click="closeModal()" aria-label="{{ __('ui.common.close') ?? 'Close video preview' }}" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors">
                             <i class="bi bi-x-lg text-xs"></i>
                         </button>
                     </div>
@@ -1294,6 +1294,8 @@ if (!function_exists('renderReviewCardMarkup')) {
                 <template x-if="activeItem && activeItem.type !== 'video'">
                     <img :src="activeItem.url" 
                          :alt="activeItem.review_title || 'Guest Safari Photo'" 
+                         width="1200"
+                         height="800"
                          class="max-w-full max-h-[58vh] lg:max-h-[80vh] rounded-xl object-contain select-none"
                          referrerpolicy="no-referrer"
                          x-on:error="reportBrokenLink(activeItem.url); nextItem();">
@@ -1308,7 +1310,7 @@ if (!function_exists('renderReviewCardMarkup')) {
                                 <span x-text="activeItem ? activeItem.reviewer_name.charAt(0).toUpperCase() : 'T'"></span>
                             </div>
                             <div>
-                                <h4 class="font-bold text-white text-sm sm:text-base leading-tight" x-text="activeItem ? activeItem.reviewer_name : 'Verified Guest'"></h4>
+                                <h3 class="font-bold text-white text-sm sm:text-base leading-tight" x-text="activeItem ? activeItem.reviewer_name : 'Verified Guest'"></h3>
                                 <div class="flex items-center gap-1.5 mt-0.5">
                                     <template x-if="activeItem && activeItem.source === 'google'">
                                         <span class="text-blue-400 font-bold text-xs inline-flex items-center gap-1">
@@ -1339,7 +1341,7 @@ if (!function_exists('renderReviewCardMarkup')) {
                     </div>
 
                     <template x-if="activeItem && activeItem.review_title">
-                        <h5 class="text-base sm:text-lg font-bold text-white mb-2 leading-snug" x-text="activeItem.review_title"></h5>
+                        <h4 class="text-base sm:text-lg font-bold text-white mb-2 leading-snug" x-text="activeItem.review_title"></h4>
                     </template>
                     <p class="text-white/80 text-xs sm:text-sm leading-relaxed mb-6 whitespace-pre-line" x-text="activeItem ? (activeItem.full_review_text || activeItem.review_text) : ''"></p>
                 </div>

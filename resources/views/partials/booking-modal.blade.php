@@ -57,7 +57,7 @@
                         <i class="bi bi-chevron-left rtl:rotate-180 text-sm"></i>
                     </button>
                     <div>
-                        <h5 class="text-base sm:text-lg font-black text-slate-900 leading-tight" id="bookingModalTitle">{{ __('ui.booking.title') }}</h5>
+                        <h2 class="text-base sm:text-lg font-black text-slate-900 leading-tight" id="bookingModalTitle">{{ __('ui.booking.title') }}</h2>
                         <div class="text-primary text-xs font-extrabold hidden" id="bookingModalSubtitle" data-step1="{{ __('ui.booking.step_1_of_2') }}" data-step2="{{ __('ui.booking.step_2_of_2') }}">{{ __('ui.booking.step_1_of_2') }}</div>
                     </div>
                 </div>
@@ -73,8 +73,8 @@
             <form id="bookingForm" autocomplete="off" class="flex-1 flex flex-col min-h-0 needs-validation m-0 p-0">
                 @csrf
                 <!-- Honeypot anti-spam field -->
-                <div style="position:absolute;left:-9999px">
-                    <input type="text" name="website_url" value="" tabindex="-1" autocomplete="off">
+                <div style="position:absolute;left:-9999px" aria-hidden="true">
+                    <input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true">
                 </div>
                 <input type="hidden" name="action" value="booking">
                 <input type="hidden" name="utm_source" id="utmSource">
@@ -155,7 +155,7 @@
                                     </div>
                                 </div>
                                 <div class="date-cards-wrapper flex gap-2.5 overflow-x-auto pb-2 scrollbar-none" id="dateCardsWrapper"></div>
-                                <input type="date" class="sr-only" name="date" id="bookingDate" required min="{{ $minDate }}" autocomplete="off">
+                                <input type="date" class="sr-only" name="date" id="bookingDate" aria-label="{{ __('ui.booking.select_date') }}" required min="{{ $minDate }}" autocomplete="off">
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-3">

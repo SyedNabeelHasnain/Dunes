@@ -27,7 +27,7 @@
                 @csrf
                 <!-- Anti-Bot Honeypot -->
                 <div style="display: none !important;" aria-hidden="true">
-                    <input type="text" name="website_url" tabindex="-1" autocomplete="off">
+                    <input type="text" name="website_url" tabindex="-1" autocomplete="off" aria-hidden="true">
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">

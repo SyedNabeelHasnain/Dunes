@@ -64,9 +64,9 @@
                             </span>
                             <span class="text-[10px] font-bold text-slate-400">DET #{{ $detLicenseNum }}</span>
                         </div>
-                        <h5 class="text-base sm:text-lg font-black text-slate-900 tracking-tight font-display" id="whatsappModalLabel">
+                        <h2 class="text-base sm:text-lg font-black text-slate-900 tracking-tight font-display" id="whatsappModalLabel">
                             {{ __('ui.whatsapp_modal.title') }}
-                        </h5>
+                        </h2>
                         <p class="text-xs text-slate-500 font-medium mt-0.5">
                             {{ $waGreeting }}
                         </p>
@@ -94,8 +94,8 @@
             <!-- WhatsApp Form -->
             <form id="whatsappForm" action="/ajax.php" method="POST" autocomplete="off" class="p-5 sm:p-6 space-y-4">
                 @csrf
-                <div style="display:none;">
-                    <input type="text" name="website_url" value="" autocomplete="off" tabindex="-1">
+                <div style="display:none;" aria-hidden="true">
+                    <input type="text" name="website_url" value="" autocomplete="off" tabindex="-1" aria-hidden="true">
                 </div>
 
                 <input type="hidden" name="action" value="logWhatsApp">

@@ -115,7 +115,7 @@
 <article class="blog-article">
     <header class="hero-subpage bg-slate-950 text-white relative overflow-hidden min-h-[420px]" style="padding-top: calc(var(--header-h, 72px) + 2.5rem);">
         @if ($post->featured_image)
-        <img src="{{ $featImgPath }}" class="absolute inset-0 w-full h-full object-cover opacity-25" alt="{{ $post->featured_image_alt ?: $post->title }}" fetchpriority="high">
+        <img src="{{ $featImgPath }}" class="absolute inset-0 w-full h-full object-cover opacity-25" alt="{{ $post->featured_image_alt ?: $post->title }}" width="1600" height="900" fetchpriority="high">
         @endif
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <!-- Breadcrumbs -->
@@ -329,14 +329,28 @@
 
                     <!-- Categories Sidebar -->
                     @php
-                        $cats = \Illuminate\Support\Facades\Cache::remember('blog_sidebar_categories_counts', 3600, function () {
+                        $cats = \Illuminate\Support\Facades\Cache::remember('blog_sidebar_categories_counts_v2_' . $currentLocale, 3600, function () {
+                            $countsByCat = \App\Models\BlogPost::where('status', 'published')
+                                ->whereNotNull('category_id')
+                                ->selectRaw('category_id, COUNT(*) as cnt')
+                                ->groupBy('category_id')
+                                ->pluck('cnt', 'category_id')
+                                ->all();
+
                             return \App\Models\BlogCategory::where('status', 'active')
-                                ->withCount(['posts' => fn ($q) => $q->where('status', 'published')])
                                 ->orderBy('priority', 'asc')
-                                ->get();
+                                ->get()
+                                ->map(fn ($c) => [
+                                    'id' => (int) $c->id,
+                                    'slug' => (string) $c->slug,
+                                    'name' => (string) $c->name,
+                                    'posts_count' => (int) ($countsByCat[$c->id] ?? 0),
+                                ])
+                                ->values()
+                                ->all();
                         });
                     @endphp
-                    @if ($cats->count() > 0)
+                    @if (count($cats) > 0)
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                         <div class="p-4 border-b border-slate-200">
                             <h3 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
@@ -345,9 +359,9 @@
                         </div>
                         <div class="divide-y divide-slate-200">
                             @foreach ($cats as $catItem)
-                            <a href="{{ localized_route('blog.index', ['category' => $catItem->slug]) }}" rel="nofollow" class="flex justify-between items-center px-4 py-3 text-xs text-slate-700 hover:text-primary hover:bg-slate-50 transition-colors">
-                                <span>{{ $catItem->name }}</span>
-                                <span class="bg-slate-100 text-slate-600 rounded-full px-2 py-0.5 font-semibold text-[10px]">{{ (int) ($catItem->posts_count ?? 0) }}</span>
+                            <a href="{{ localized_route('blog.index', ['category' => $catItem['slug']]) }}" rel="nofollow" class="flex justify-between items-center px-4 py-3 text-xs text-slate-700 hover:text-primary hover:bg-slate-50 transition-colors">
+                                <span>{{ $catItem['name'] }}</span>
+                                <span class="bg-slate-100 text-slate-600 rounded-full px-2 py-0.5 font-semibold text-[10px]">{{ (int) ($catItem['posts_count'] ?? 0) }}</span>
                             </a>
                             @endforeach
                         </div>
@@ -366,7 +380,7 @@
                             @foreach ($relatedPosts as $rp)
                             @php $rpImg = $rp->featured_image_url; @endphp
                             <a href="{{ localized_route('blog.show', $rp->slug) }}" class="flex gap-3 p-4 hover:bg-slate-50 transition-colors group">
-                                <img src="{{ $rpImg }}" class="w-13 h-13 object-cover rounded-xl shrink-0" loading="lazy" alt="{{ $rp->title }}">
+                                <img src="{{ $rpImg }}" class="w-13 h-13 object-cover rounded-xl shrink-0" width="52" height="52" loading="lazy" alt="{{ $rp->title }}">
                                 <div>
                                     <div class="font-bold text-slate-900 text-xs line-clamp-2 group-hover:text-primary transition-colors leading-snug">{{ $rp->title }}</div>
                                     <span class="text-slate-500 text-[11px] mt-1 block"><i class="bi bi-clock me-1 text-primary"></i>{{ $rp->read_time }} {{ __('ui.blog.read_time') }}</span>
@@ -401,7 +415,7 @@
             @php $rpImg = $rp->featured_image_url; @endphp
             <article class="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 border border-slate-200 flex flex-col h-full group">
                 <a href="{{ localized_route('blog.show', $rp->slug) }}" class="block relative aspect-[16/10] overflow-hidden">
-                    <img src="{{ $rpImg }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="{{ $rp->featured_image_alt ?: $rp->title }}" loading="lazy">
+                    <img src="{{ $rpImg }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="{{ $rp->featured_image_alt ?: $rp->title }}" width="640" height="400" loading="lazy">
                     @if ($rp->category)
                         <span class="absolute top-3 start-3 bg-primary text-white rounded-full px-2.5 py-0.5 text-xs font-bold shadow-sm">{{ $rp->category?->name }}</span>
                     @endif
