@@ -32,7 +32,7 @@ return new class extends Migration
                 $table->string('source_feed', 40)->default('google_trends_ae')->index();
                 $table->unsignedSmallInteger('rank_position')->default(1);
                 $table->string('keyword', 200);
-                $table->string('normalized_key', 200)->index();
+                $table->string('normalized_key', 150)->index();
                 $table->string('approx_traffic', 40)->nullable();
                 $table->unsignedInteger('traffic_numeric')->default(0);
                 $table->json('news_context_json')->nullable();

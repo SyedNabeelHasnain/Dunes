@@ -351,7 +351,7 @@ class DubaiTrendDiscoveryService
             if ($norm === '') {
                 continue;
             }
-            $norm = mb_substr($norm, 0, 195);
+            $norm = mb_substr($norm, 0, 145);
 
             $haystack = mb_strtolower($keyword . ' ' . implode(' ', (array) ($item['news_context'] ?? [])), 'UTF-8');
             $safetyStatus = 'safe';

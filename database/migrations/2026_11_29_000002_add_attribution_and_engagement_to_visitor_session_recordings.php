@@ -66,6 +66,26 @@ return new class extends Migration
         $hasClicks = Schema::hasTable('visitor_heatmap_clicks');
         $hasScrolls = Schema::hasTable('visitor_heatmap_scrolls');
 
+        $attrCandidateCols = ['traffic_channel', 'utm_source', 'utm_medium', 'utm_campaign', 'initial_referrer', 'referrer_url', 'referrer', 'gclid', 'fbclid'];
+
+        $requestLogCols = $hasRequestLogs ? Schema::getColumnListing('request_logs') : [];
+        $requestLogSelect = array_values(array_intersect(['utm_source', 'utm_medium', 'utm_campaign', 'referrer_url', 'query_string'], $requestLogCols));
+        $canQueryRequestLogs = $hasRequestLogs && ! empty($requestLogSelect) && in_array('client_ip', $requestLogCols, true) && in_array('request_timestamp', $requestLogCols, true);
+
+        $bookingCols = $hasBookings ? Schema::getColumnListing('bookings') : [];
+        $bookingSelect = array_values(array_intersect($attrCandidateCols, $bookingCols));
+        $bookingHasDraft = in_array('draft_token', $bookingCols, true);
+        $bookingHasIp = in_array('ip_address', $bookingCols, true);
+        $canQueryBookings = $hasBookings && ! empty($bookingSelect) && ($bookingHasDraft || $bookingHasIp) && in_array('created_at', $bookingCols, true);
+
+        $waCols = $hasWhatsapp ? Schema::getColumnListing('whatsapp_inquiries') : [];
+        $waSelect = array_values(array_intersect($attrCandidateCols, $waCols));
+        $canQueryWa = $hasWhatsapp && ! empty($waSelect) && in_array('client_ip', $waCols, true) && in_array('created_at', $waCols, true);
+
+        $contactCols = $hasContacts ? Schema::getColumnListing('contacts') : [];
+        $contactSelect = array_values(array_intersect($attrCandidateCols, $contactCols));
+        $canQueryContacts = $hasContacts && ! empty($contactSelect) && in_array('ip_address', $contactCols, true) && in_array('created_at', $contactCols, true);
+
         DB::table('visitor_session_recordings')
             ->where(function ($q) {
                 $q->whereNull('traffic_channel')
@@ -74,7 +94,20 @@ return new class extends Migration
                     });
             })
             ->orderBy('id')
-            ->chunkById(100, function ($rows) use ($hasRequestLogs, $hasBookings, $hasWhatsapp, $hasContacts, $hasClicks, $hasScrolls) {
+            ->chunkById(100, function ($rows) use (
+                $canQueryRequestLogs,
+                $requestLogSelect,
+                $canQueryBookings,
+                $bookingSelect,
+                $bookingHasDraft,
+                $bookingHasIp,
+                $canQueryWa,
+                $waSelect,
+                $canQueryContacts,
+                $contactSelect,
+                $hasClicks,
+                $hasScrolls
+            ) {
                 $sessionIds = $rows->pluck('session_id')->filter()->unique()->values()->all();
 
                 $clickStats = collect();
@@ -109,16 +142,16 @@ return new class extends Migration
                         $anchorStart = Carbon::parse($rec->started_at ?: $rec->created_at ?: now())->subMinutes(30)->toDateTimeString();
                         $anchorEnd = Carbon::parse($rec->last_event_at ?: $rec->created_at ?: now())->addMinutes(15)->toDateTimeString();
 
-                        if ($hasRequestLogs && ! empty($rec->client_ip)) {
+                        if ($canQueryRequestLogs && ! empty($rec->client_ip)) {
                             $logRows = DB::table('request_logs')
                                 ->where('client_ip', $rec->client_ip)
                                 ->whereBetween('request_timestamp', [$anchorStart, $anchorEnd])
                                 ->orderBy('request_timestamp')
                                 ->limit(20)
-                                ->get(['utm_source', 'utm_medium', 'utm_campaign', 'referrer_url', 'query_string']);
+                                ->get($requestLogSelect);
 
                             foreach ($logRows as $log) {
-                                $candidates['query_string'] = $candidates['query_string'] ?? $log->query_string;
+                                $candidates['query_string'] = $candidates['query_string'] ?? ($log->query_string ?? null);
                                 if (empty($candidates['utm_source']) && ! empty($log->utm_source) && ! in_array($log->utm_source, ['Not Available', 'Direct'], true)) {
                                     $candidates['utm_source'] = $log->utm_source;
                                 }
@@ -135,43 +168,49 @@ return new class extends Migration
                         }
 
                         // Fallback attribution from bookings / whatsapp / contact leads tied to this session or IP
-                        if ($hasBookings) {
+                        if ($canQueryBookings && ((! empty($rec->session_id) && $bookingHasDraft) || (! empty($rec->client_ip) && $bookingHasIp))) {
                             $booking = DB::table('bookings')
-                                ->where(function ($q) use ($rec) {
-                                    if (! empty($rec->session_id)) {
+                                ->where(function ($q) use ($rec, $bookingHasDraft, $bookingHasIp) {
+                                    $applied = false;
+                                    if ($bookingHasDraft && ! empty($rec->session_id)) {
                                         $q->where('draft_token', $rec->session_id);
+                                        $applied = true;
                                     }
-                                    if (! empty($rec->client_ip)) {
-                                        $q->orWhere('ip_address', $rec->client_ip);
+                                    if ($bookingHasIp && ! empty($rec->client_ip)) {
+                                        if ($applied) {
+                                            $q->orWhere('ip_address', $rec->client_ip);
+                                        } else {
+                                            $q->where('ip_address', $rec->client_ip);
+                                        }
                                     }
                                 })
                                 ->whereBetween('created_at', [$anchorStart, $anchorEnd])
                                 ->orderByDesc('id')
-                                ->first(['traffic_channel', 'utm_source', 'utm_medium', 'utm_campaign', 'initial_referrer', 'referrer_url', 'gclid', 'fbclid']);
+                                ->first($bookingSelect);
 
                             if ($booking) {
                                 $candidates = $this->mergeFallbackAttribution($candidates, (array) $booking);
                             }
                         }
 
-                        if ($hasWhatsapp && ! empty($rec->client_ip)) {
+                        if ($canQueryWa && ! empty($rec->client_ip)) {
                             $wa = DB::table('whatsapp_inquiries')
                                 ->where('client_ip', $rec->client_ip)
                                 ->whereBetween('created_at', [$anchorStart, $anchorEnd])
                                 ->orderByDesc('id')
-                                ->first(['traffic_channel', 'utm_source', 'utm_medium', 'utm_campaign', 'initial_referrer', 'referrer_url', 'gclid', 'fbclid']);
+                                ->first($waSelect);
 
                             if ($wa) {
                                 $candidates = $this->mergeFallbackAttribution($candidates, (array) $wa);
                             }
                         }
 
-                        if ($hasContacts && ! empty($rec->client_ip)) {
+                        if ($canQueryContacts && ! empty($rec->client_ip)) {
                             $contact = DB::table('contacts')
                                 ->where('ip_address', $rec->client_ip)
                                 ->whereBetween('created_at', [$anchorStart, $anchorEnd])
                                 ->orderByDesc('id')
-                                ->first(['traffic_channel', 'utm_source', 'utm_medium', 'utm_campaign', 'initial_referrer', 'referrer_url', 'gclid', 'fbclid']);
+                                ->first($contactSelect);
 
                             if ($contact) {
                                 $candidates = $this->mergeFallbackAttribution($candidates, (array) $contact);
@@ -226,7 +265,7 @@ return new class extends Migration
                 $base[$key] = $fallback[$key];
             }
         }
-        $ref = $fallback['initial_referrer'] ?? ($fallback['referrer_url'] ?? null);
+        $ref = $fallback['initial_referrer'] ?? ($fallback['referrer_url'] ?? ($fallback['referrer'] ?? null));
         if (empty($base['referrer_url']) && ! empty($ref) && ! in_array($ref, ['Not Available', 'Direct / None'], true)) {
             $base['referrer_url'] = $ref;
         }

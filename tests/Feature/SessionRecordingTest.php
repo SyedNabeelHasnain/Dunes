@@ -548,6 +548,53 @@ class SessionRecordingTest extends TestCase
         $this->assertSame(2, $rec->clicks_count);
         $this->assertSame(76, $rec->max_scroll_percent);
         $this->assertSame(2, $rec->pages_count);
+
+        // Also verify fallback attribution from bookings (uses `referrer`, NOT `initial_referrer`)
+        $bookingSid = 'legacy-booking-' . uniqid();
+        $bookingIp = '198.51.100.86';
+        $rec2 = VisitorSessionRecording::create([
+            'session_id' => $bookingSid,
+            'client_ip' => $bookingIp,
+            'device_type' => 'desktop',
+            'landing_page' => '/evening-desert-safari-dubai',
+            'traffic_channel' => null,
+            'started_at' => $created,
+            'last_event_at' => $created->copy()->addMinutes(1),
+        ]);
+        DB::table('visitor_session_recordings')->where('id', $rec2->id)->update(['created_at' => $created]);
+
+        $tourId = DB::table('tours')->value('id');
+        DB::table('bookings')->insert([
+            'reference' => 'DDT-MIG-' . strtoupper(substr(uniqid(), -6)),
+            'tour_id' => $tourId,
+            'tour_name' => 'Evening Desert Safari Dubai',
+            'tour_date' => now()->addDays(2)->toDateString(),
+            'adults' => 2,
+            'name' => 'Migration Attribution Guest',
+            'email' => 'mig-attr@example.com',
+            'phone' => '+971500000001',
+            'original_total' => 450,
+            'subtotal' => 450,
+            'addons_total' => 0,
+            'discount_amount' => 0,
+            'total' => 450,
+            'payment_amount' => 0,
+            'balance_due' => 450,
+            'currency' => 'AED',
+            'status' => 'confirmed',
+            'draft_token' => $bookingSid,
+            'ip_address' => $bookingIp,
+            'referrer' => 'https://www.google.ae/search?q=dubai+desert+safari',
+            'gclid' => 'GCLID_BOOKING_FALLBACK_1',
+            'created_at' => $created->copy()->addSeconds(30),
+            'updated_at' => $created->copy()->addSeconds(30),
+        ]);
+
+        $migration->up();
+
+        $rec2->refresh();
+        $this->assertSame('Google Ads', $rec2->traffic_channel);
+        $this->assertSame('GCLID_BOOKING_FALLBACK_1', $rec2->gclid);
     }
 
     public function test_admin_recordings_hub_displays_source_insights_columns_filters_and_event_meta(): void
