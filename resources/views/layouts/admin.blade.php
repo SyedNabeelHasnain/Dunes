@@ -577,6 +577,10 @@
                                 <span class="flex items-center gap-2"><i class="bi bi-journal-richtext text-emerald-500"></i> Blog Articles & Posts</span>
                                 <span class="text-[10px] text-slate-400 font-mono">/admin/blogs</span>
                             </a>
+                            <a href="{{ route('admin.blog-automation.index') }}" class="cmd-entry flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 text-xs font-medium text-slate-700 transition" data-category="navigation" data-keywords="auto blog automation ai google trends dubai keywords workflow studio">
+                                <span class="flex items-center gap-2"><i class="bi bi-cpu-fill text-primary"></i> Autonomous Blog Studio</span>
+                                <span class="text-[10px] text-slate-400 font-mono">/admin/blog-automation</span>
+                            </a>
                             <a href="{{ route('admin.blog-categories.index') }}" class="cmd-entry flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 text-xs font-medium text-slate-700 transition" data-category="navigation" data-keywords="blog categories topics tags taxonomy">
                                 <span class="flex items-center gap-2"><i class="bi bi-folder-fill text-amber-500"></i> Blog Categories</span>
                                 <span class="text-[10px] text-slate-400 font-mono">/admin/blog-categories</span>

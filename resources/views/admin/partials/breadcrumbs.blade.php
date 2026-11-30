@@ -242,6 +242,15 @@
                 ['label' => 'Content & Portal', 'url' => route('admin.blogs.index')],
                 ['label' => 'Blog Categories'],
             ],
+            'admin.blog-automation.index' => [
+                ['label' => 'Content & Portal', 'url' => route('admin.blogs.index')],
+                ['label' => 'Autonomous Blog Studio'],
+            ],
+            'admin.blog-automation.runs.show' => [
+                ['label' => 'Content & Portal', 'url' => route('admin.blogs.index')],
+                ['label' => 'Autonomous Blog Studio', 'url' => route('admin.blog-automation.index')],
+                ['label' => 'Run Waterfall & Preview'],
+            ],
             'admin.wiki.index' => [
                 ['label' => 'Knowledge Hub', 'url' => route('admin.wiki.index')],
                 ['label' => 'Wiki Articles'],

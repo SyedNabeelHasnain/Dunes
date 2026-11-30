@@ -57,3 +57,6 @@ Schedule::command('audit:run --type=full')->weeklyOn(0, '05:30')->timezone('Asia
 Schedule::command('qa:run-synthetic-tests --scheduled')->everyMinute()->withoutOverlapping(15);
 Schedule::command('qa:run-synthetic-tests --prune')->dailyAt('03:55')->timezone('Asia/Dubai')->withoutOverlapping(30);
 
+// Autonomous Intelligent Blog Engine (checks configurable Asia/Dubai schedule slots & daily cap)
+Schedule::command('blog:auto-generate --scheduled')->everyFiveMinutes()->withoutOverlapping(30);
+

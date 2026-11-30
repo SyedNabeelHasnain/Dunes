@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminAuditController;
+use App\Http\Controllers\Admin\AdminAutoBlogController;
 use App\Http\Controllers\Admin\AdminBacklinkController;
 use App\Http\Controllers\Admin\AdminBlogCategoryController;
 use App\Http\Controllers\Admin\AdminBlogController;
@@ -457,6 +458,26 @@ Route::middleware(['auth', AdminNoCacheMiddleware::class])->prefix('admin')->nam
     Route::post('/qa-simulator/runs/{id}/cleanup', [AdminSyntheticTestController::class, 'cleanup'])->name('qa-simulator.cleanup');
     Route::get('/qa-simulator/runs/{id}/export', [AdminSyntheticTestController::class, 'export'])->name('qa-simulator.export');
     Route::delete('/qa-simulator/runs/{id}', [AdminSyntheticTestController::class, 'destroy'])->name('qa-simulator.destroy');
+
+    // ── Autonomous Intelligent Blog Studio (UAE Trends + Niche Keywords + Multi-Language RTL) ──
+    Route::get('/blog-automation', [AdminAutoBlogController::class, 'index'])->name('blog-automation.index');
+    Route::get('/blog-automation/runs/{id}', [AdminAutoBlogController::class, 'showRun'])->name('blog-automation.runs.show');
+    Route::post('/blog-automation/run', [AdminAutoBlogController::class, 'startRun'])->name('blog-automation.run');
+    Route::post('/blog-automation/runs/{id}/step', [AdminAutoBlogController::class, 'stepRun'])->name('blog-automation.runs.step');
+    Route::post('/blog-automation/runs/{id}/resume', [AdminAutoBlogController::class, 'resumeRun'])->name('blog-automation.runs.resume');
+    Route::post('/blog-automation/runs/{id}/approve', [AdminAutoBlogController::class, 'approveRun'])->name('blog-automation.runs.approve');
+    Route::delete('/blog-automation/runs/{id}', [AdminAutoBlogController::class, 'deleteRun'])->name('blog-automation.runs.destroy');
+    Route::post('/blog-automation/toggle-master', [AdminAutoBlogController::class, 'toggleMaster'])->name('blog-automation.toggle-master');
+    Route::post('/blog-automation/trends/refresh', [AdminAutoBlogController::class, 'refreshTrends'])->name('blog-automation.trends.refresh');
+    Route::post('/blog-automation/trends/{id}/pin', [AdminAutoBlogController::class, 'togglePinTrend'])->name('blog-automation.trends.pin');
+    Route::post('/blog-automation/trends/{id}/block', [AdminAutoBlogController::class, 'toggleBlockTrend'])->name('blog-automation.trends.block');
+    Route::post('/blog-automation/keywords', [AdminAutoBlogController::class, 'storeKeyword'])->name('blog-automation.keywords.store');
+    Route::post('/blog-automation/keywords/bulk', [AdminAutoBlogController::class, 'bulkImportKeywords'])->name('blog-automation.keywords.bulk');
+    Route::post('/blog-automation/keywords/{id}/toggle', [AdminAutoBlogController::class, 'toggleKeyword'])->name('blog-automation.keywords.toggle');
+    Route::delete('/blog-automation/keywords/{id}', [AdminAutoBlogController::class, 'destroyKeyword'])->name('blog-automation.keywords.destroy');
+    Route::post('/blog-automation/settings', [AdminAutoBlogController::class, 'updateSettings'])->name('blog-automation.settings.update');
+    Route::post('/blog-automation/test-llm', [AdminAutoBlogController::class, 'testLlm'])->name('blog-automation.test-llm');
+    Route::post('/blog-automation/test-stock', [AdminAutoBlogController::class, 'testStock'])->name('blog-automation.test-stock');
 
     // Integrations & Portal Settings (General, SEO, Marketing, Google, Meta, Currency, Cache)
     Route::get('/settings', [AdminSettingController::class, 'general'])->name('settings.index');
