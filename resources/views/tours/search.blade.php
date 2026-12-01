@@ -252,7 +252,7 @@
             <div class="flex items-start gap-3">
                 <i class="bi bi-info-circle-fill text-2xl text-amber-500 shrink-0 mt-0.5"></i>
                 <div>
-                    <h5 class="font-bold text-slate-900 text-sm sm:text-base mb-1">No direct package named "{{ $cleanQuery }}"</h5>
+                    <p class="font-bold text-slate-900 text-sm sm:text-base mb-1">No direct package named "{{ $cleanQuery }}"</p>
                     <p class="text-slate-600 text-xs sm:text-sm mb-0">
                         We didn't find an exact title match for your query, but here are Dubai's #1 rated Desert Safari packages hand-selected by our licensed guides:
                     </p>

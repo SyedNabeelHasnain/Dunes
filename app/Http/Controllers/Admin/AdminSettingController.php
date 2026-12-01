@@ -8,7 +8,9 @@ use App\Models\Coupon;
 use App\Models\Setting;
 use App\Models\Tour;
 use App\Services\IndexNowService;
+use App\Services\Seo\SeoResolverService;
 use App\Services\SettingsService;
+use App\Services\SocialProfileService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -26,7 +28,8 @@ class AdminSettingController extends Controller
             'site_name', 'site_phone', 'site_whatsapp', 'site_email', 'site_support_email',
             'site_address', 'company_license_number', 'google_maps_embed_url',
             'social_tripadvisor', 'social_google', 'social_facebook', 'social_instagram',
-            'social_youtube', 'social_tiktok', 'footer_about', 'site_copyright',
+            'social_youtube', 'social_tiktok', 'social_twitter', 'social_x', 'social_linkedin',
+            'social_pinterest', 'social_snapchat', 'social_threads', 'footer_about', 'site_copyright',
             'site_latitude', 'site_longitude', 'site_postal_code',
             'google_place_id', 'google_cid', 'google_review_url',
             'tripadvisor_location_id', 'tripadvisor_api_key',
@@ -354,7 +357,8 @@ class AdminSettingController extends Controller
             'site_name', 'site_description', 'twitter_handle', 'site_phone', 'site_whatsapp', 'site_email', 'site_support_email',
             'site_address', 'company_license_number', 'google_maps_embed_url',
             'social_tripadvisor', 'social_google', 'social_facebook', 'social_instagram',
-            'social_youtube', 'social_tiktok', 'footer_about', 'site_copyright',
+            'social_youtube', 'social_tiktok', 'social_twitter', 'social_x', 'social_linkedin',
+            'social_pinterest', 'social_snapchat', 'social_threads', 'footer_about', 'site_copyright',
             'site_hero_poster', 'site_hero_video', 'site_default_image', 'site_logo', 'site_logo_white', 'site_favicon', 'about_story_image',
 
             // Global & Per-Page SEO
@@ -660,12 +664,16 @@ class AdminSettingController extends Controller
 
         Cache::forget('site_settings_cache');
         Cache::forget('site_home_cache');
+        Cache::forget('site_tours_header_cache');
+        Cache::forget('site_home_reviews_feed');
+        Cache::forget('site_promo_coupon_status_v1');
         app(SettingsService::class)->clearCache();
+        SeoResolverService::flushCache();
         app(IndexNowService::class)->ensureKeyFileExists();
         GoogleThingsToDoFeedController::flushCache();
         \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
 
-        return back()->with('success', 'Settings updated successfully.');
+        return back()->with('success', 'Settings updated successfully.')->header('X-LiteSpeed-Purge', '*');
     }
 
     /**
@@ -678,6 +686,16 @@ class AdminSettingController extends Controller
         Artisan::call('config:clear');
         Artisan::call('route:clear');
 
+        if (! app()->runningUnitTests()) {
+            try {
+                Artisan::call('view:cache');
+                Artisan::call('config:cache');
+                Artisan::call('route:cache');
+            } catch (\Throwable $e) {
+                Log::warning('Admin clearCache rebuild warning: ' . $e->getMessage());
+            }
+        }
+
         if (function_exists('opcache_reset')) {
             @opcache_reset();
         }
@@ -685,17 +703,19 @@ class AdminSettingController extends Controller
         Cache::forget('site_settings_cache');
         Cache::forget('site_tours_header_cache');
         Cache::forget('site_home_cache');
+        Cache::forget('site_home_reviews_feed');
         Cache::forget('admin_dashboard_kpis');
         Cache::forget('admin_dashboard_top_tours');
+        SeoResolverService::flushCache();
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'All system, route, configuration, and view caches purged successfully.',
-            ]);
+                'message' => 'All system, route, configuration, view, and LiteSpeed caches purged and rebuilt successfully.',
+            ])->header('X-LiteSpeed-Purge', '*');
         }
 
-        return back()->with('success', 'Application and view cache cleared successfully.');
+        return back()->with('success', 'Application, view, and LiteSpeed caches purged and rebuilt successfully.')->header('X-LiteSpeed-Purge', '*');
     }
 
     /**

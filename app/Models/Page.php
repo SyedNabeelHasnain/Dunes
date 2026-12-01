@@ -28,6 +28,12 @@ class Page extends Model
         'status',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(static fn () => \App\Services\Seo\SeoResolverService::flushCache());
+        static::deleted(static fn () => \App\Services\Seo\SeoResolverService::flushCache());
+    }
+
     public function sections()
     {
         return $this->hasMany(PageSection::class, 'page_id')->orderBy('order', 'asc');

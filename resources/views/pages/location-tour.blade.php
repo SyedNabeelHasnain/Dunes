@@ -1,6 +1,12 @@
 @extends('layouts.app')
 
 @push('schema')
+@php
+    $locTourPrices = collect($safariTours ?? [])->flatMap(fn ($t) => collect($t->tiers ?? [])->pluck('pivot.price'))->filter(fn ($p) => is_numeric($p) && (float) $p > 0);
+    $locLowPrice = $locTourPrices->isNotEmpty() ? number_format((float) $locTourPrices->min(), 2, '.', '') : '79.00';
+    $locHighPrice = $locTourPrices->isNotEmpty() ? number_format((float) $locTourPrices->max(), 2, '.', '') : '599.00';
+    $locAvgRating = count($reviews) > 0 ? number_format(max(4.5, min(5.0, (float) collect($reviews)->avg('rating'))), 1, '.', '') : '4.9';
+@endphp
 <script type="application/ld+json">
 {
   "@@context": "https://schema.org",
@@ -13,10 +19,7 @@
       "description": {!! json_encode($pageDesc ?? $locationData['meta_desc'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
       "inLanguage": {!! json_encode($currentLocale ?? app()->getLocale() ?? 'en', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
       "isPartOf": {
-        "@type": "WebSite",
-        "@id": {!! json_encode(url('/') . '#website', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "name": "Dunes Discovery Tourism",
-        "url": {!! json_encode(url('/'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+        "@id": {!! json_encode(url('/') . '#website', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
       },
       "breadcrumb": {
         "@type": "BreadcrumbList",
@@ -47,18 +50,12 @@
       "@id": {!! json_encode($canonical . '#trip', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
       "name": {!! json_encode($locationData['headline'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
       "description": {!! json_encode($locationData['subheadline'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "image": {!! json_encode(resolve_og_image($ogImage ?? ($settings['seo_default_og_image'] ?? 'images/evening-desert-safari-dubai-dune-discovery-tourism.avif')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "inLanguage": {!! json_encode($currentLocale ?? app()->getLocale() ?? 'en', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+      "image": {!! json_encode(resolve_og_image($ogImage ?? ($settings['seo_default_og_image'] ?? 'images/evening-desert-safari-dubai-4x4-land-cruiser-lahbab-dunes.webp')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+      "brand": {
+        "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+      },
       "provider": {
-        "@type": "TravelAgency",
-        "name": "Dunes Discovery Tourism LLC",
-        "url": {!! json_encode(url('/'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "telephone": "+971502456056",
-        "identifier": {
-          "@type": "PropertyValue",
-          "name": "DET Tourism License",
-          "value": "1430583"
-        }
+        "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
       },
       "touristType": ["Adventure Tourists", "Couples", "Families", "Luxury Travelers"],
       "itinerary": {
@@ -97,28 +94,18 @@
           }
         ]
       },
-      "areaServed": {
-        "@type": "Place",
-        "name": {!! json_encode($locationData['district'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        @if(!empty($locationData['wikidata_uri']))
-        "sameAs": {!! json_encode($locationData['wikidata_uri'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        @endif
-        "geo": {
-          "@type": "GeoCoordinates",
-          "latitude": {{ $locationData['geo']['lat'] }},
-          "longitude": {{ $locationData['geo']['lng'] }}
-        }
-      },
       "offers": {
         "@type": "AggregateOffer",
+        "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
         "priceCurrency": "AED",
-        "lowPrice": "99",
-        "highPrice": "450",
-        "offerCount": {{ count($safariTours) }}
+        "lowPrice": {!! json_encode($locLowPrice, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+        "highPrice": {!! json_encode($locHighPrice, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+        "offerCount": {{ max(1, count($safariTours)) }},
+        "availability": "https://schema.org/InStock"
       }@if(count($reviews) > 0),
       "aggregateRating": {
         "@type": "AggregateRating",
-        "ratingValue": "5.0",
+        "ratingValue": {!! json_encode($locAvgRating, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
         "reviewCount": {{ count($reviews) }},
         "bestRating": "5",
         "worstRating": "1"
@@ -148,15 +135,7 @@
       "name": {!! json_encode('Doorstep 4x4 Desert Safari Hotel Pickup from ' . $locationData['name'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
       "serviceType": "Tourist Transfer & Desert Safari Tour Pickup",
       "provider": {
-        "@type": "TravelAgency",
-        "name": "Dunes Discovery Tourism LLC",
-        "url": {!! json_encode(url('/'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "telephone": "+971502456056",
-        "identifier": {
-          "@type": "PropertyValue",
-          "name": "DET Tourism License",
-          "value": "1430583"
-        }
+        "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
       },
       "areaServed": {
         "@type": "Place",
@@ -283,8 +262,8 @@
                                 <i class="bi bi-patch-check-fill"></i>
                             </div>
                             <div>
-                                <h4 class="font-bold text-white text-base leading-tight">Doorstep Guaranteed</h4>
-                                <span class="text-white/50 text-xs">Zero bus transfers or walking</span>
+                                <p class="font-bold text-white text-base leading-tight">Doorstep Guaranteed</p>
+                                <span class="text-white/60 text-xs">Zero bus transfers or walking</span>
                             </div>
                         </div>
 
@@ -362,9 +341,9 @@
             <!-- Landmarks Covered -->
             <div class="p-5 sm:p-6 rounded-2xl bg-slate-800/60 border border-white/10 flex flex-col md:flex-row items-start md:items-center gap-4">
                 <div class="md:w-1/3">
-                    <h4 class="font-bold text-white text-sm sm:text-base flex items-center gap-2 mb-0.5">
+                    <p class="font-bold text-white text-sm sm:text-base flex items-center gap-2 mb-0.5">
                         <i class="bi bi-pin-map text-amber-400"></i> {{ __('ui.location_hubs.prime_landmarks') }}
-                    </h4>
+                    </p>
                     <span class="text-slate-400 text-xs">Any hotel, resort, or tower across {{ $locationData['district'] }}</span>
                 </div>
                 <div class="md:w-2/3 flex flex-wrap gap-2">
@@ -858,15 +837,15 @@
                         </p>
                         <div class="flex items-center gap-3 pt-4 border-t border-white/10">
                             @if($avatarUrl)
-                                <img src="{{ $avatarUrl }}" alt="{{ $rev->reviewer_name ?? 'Traveler' }}" class="w-9 h-9 rounded-full object-cover shrink-0 border border-white/10" referrerpolicy="no-referrer" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('images/avatar-default.svg') }}'">
+                                <img src="{{ $avatarUrl }}" alt="{{ $rev->reviewer_name ?? 'Traveler' }}" width="36" height="36" class="w-9 h-9 rounded-full object-cover shrink-0 border border-white/10" referrerpolicy="no-referrer" loading="lazy" onerror="this.onerror=null;this.src='{{ asset('images/avatar-default.svg') }}'">
                             @else
                                 <div class="w-9 h-9 rounded-full bg-amber-400 text-slate-950 font-bold flex items-center justify-center text-xs shrink-0">
                                     {{ strtoupper(substr($rev->reviewer_name ?: 'G', 0, 1)) }}
                                 </div>
                             @endif
                             <div class="min-w-0">
-                                <h4 class="text-white font-bold text-xs sm:text-sm mb-0 truncate">{{ $rev->reviewer_name ?: 'Verified Traveler' }}</h4>
-                                <span class="text-slate-400 text-[11px] block">{{ $rev->published_date ? (\Carbon\Carbon::parse($rev->published_date)->format('M Y')) : ($locationData['name'] . ' Guest') }}</span>
+                                <p class="text-white font-bold text-sm mb-0 truncate">{{ $rev->reviewer_name ?: 'Verified Traveler' }}</p>
+                                <span class="text-slate-400 text-xs block">{{ $rev->published_date ? (\Carbon\Carbon::parse($rev->published_date)->format('M Y')) : ($locationData['name'] . ' Guest') }}</span>
                             </div>
                         </div>
                     </div>

@@ -39,74 +39,78 @@
 
                 <!-- Step 1: Category -->
                 <div x-show="step === 1" x-cloak>
-                    <h3 class="font-black text-slate-900 text-base sm:text-lg mb-4 text-center">{{ __('ui.safari_quiz.step1_title') }}</h3>
+                    <p class="font-black text-slate-900 text-base sm:text-lg mb-4 text-center">{{ __('ui.safari_quiz.step1_title') }}</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div @click="selectChoice(1, 'desert')" class="p-4 rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
+                        <button type="button" @click="selectChoice(1, 'desert')" class="p-4 min-h-[44px] rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
                             <i class="bi bi-compass text-3xl text-amber-500 mb-2 block group-hover:scale-110 transition-transform"></i>
-                            <h4 class="font-bold text-slate-900 text-sm mb-1">{{ __('ui.home_categories.evening_title') }}</h4>
-                            <p class="text-slate-500 text-xs leading-relaxed">{{ __('ui.safari_quiz.package_includes') }}</p>
-                        </div>
-                        <div @click="selectChoice(1, 'city')" class="p-4 rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
+                            <span class="block font-bold text-slate-900 text-sm mb-1">{{ __('ui.home_categories.evening_title') }}</span>
+                            <span class="block text-slate-500 text-xs leading-relaxed">{{ __('ui.safari_quiz.package_includes') }}</span>
+                        </button>
+                        <button type="button" @click="selectChoice(1, 'city')" class="p-4 min-h-[44px] rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
                             <i class="bi bi-buildings text-3xl text-amber-500 mb-2 block group-hover:scale-110 transition-transform"></i>
-                            <h4 class="font-bold text-slate-900 text-sm mb-1">City Sightseeing & Landmarks</h4>
-                            <p class="text-slate-500 text-xs leading-relaxed">Dubai & Abu Dhabi iconic tours, Burj Khalifa & Grand Mosque</p>
-                        </div>
-                        <div @click="selectChoice(1, 'water')" class="p-4 rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
+                            <span class="block font-bold text-slate-900 text-sm mb-1">City Sightseeing & Landmarks</span>
+                            <span class="block text-slate-500 text-xs leading-relaxed">Dubai & Abu Dhabi iconic tours, Burj Khalifa & Grand Mosque</span>
+                        </button>
+                        <button type="button" @click="selectChoice(1, 'water')" class="p-4 min-h-[44px] rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
                             <i class="bi bi-water text-3xl text-amber-500 mb-2 block group-hover:scale-110 transition-transform"></i>
-                            <h4 class="font-bold text-slate-900 text-sm mb-1">Marina Dhow & Luxury Cruise</h4>
-                            <p class="text-slate-500 text-xs leading-relaxed">Dubai Marina dinner cruise with skyline views & entertainment</p>
-                        </div>
-                        <div @click="selectChoice(1, 'quad_buggy')" class="p-4 rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
+                            <span class="block font-bold text-slate-900 text-sm mb-1">Marina Dhow & Luxury Cruise</span>
+                            <span class="block text-slate-500 text-xs leading-relaxed">Dubai Marina dinner cruise with skyline views & entertainment</span>
+                        </button>
+                        <button type="button" @click="selectChoice(1, 'quad_buggy')" class="p-4 min-h-[44px] rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
                             <i class="bi bi-speedometer2 text-3xl text-amber-500 mb-2 block group-hover:scale-110 transition-transform"></i>
-                            <h4 class="font-bold text-slate-900 text-sm mb-1">Quad Bike & Buggy Rentals</h4>
-                            <p class="text-slate-500 text-xs leading-relaxed">Self-drive 1000cc Buggy & 400cc ATV adrenaline in open red dunes</p>
-                        </div>
+                            <span class="block font-bold text-slate-900 text-sm mb-1">Quad Bike & Buggy Rentals</span>
+                            <span class="block text-slate-500 text-xs leading-relaxed">Self-drive 1000cc Buggy & 400cc ATV adrenaline in open red dunes</span>
+                        </button>
                     </div>
                 </div>
 
-                <!-- Step 2: Timing -->
-                <div x-show="step === 2" x-cloak>
-                    <h3 class="font-black text-slate-900 text-base sm:text-lg mb-4 text-center">{{ __('ui.safari_quiz.step2_title') }}</h3>
+                <!-- Step 2: Timing (lazy-mounted on step 2 to minimize initial DOM) -->
+                <template x-if="step === 2">
+                <div>
+                    <p class="font-black text-slate-900 text-base sm:text-lg mb-4 text-center">{{ __('ui.safari_quiz.step2_title') }}</p>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                        <div @click="selectChoice(2, 'morning')" class="p-4 rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
+                        <button type="button" @click="selectChoice(2, 'morning')" class="p-4 min-h-[44px] rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
                             <i class="bi bi-sunrise text-3xl text-amber-500 mb-2 block group-hover:scale-110 transition-transform"></i>
-                            <h4 class="font-bold text-slate-900 text-sm mb-1">Morning Experience</h4>
-                            <p class="text-slate-500 text-xs leading-relaxed">7:00 AM – 11:00 AM • Crisp breeze & cool weather</p>
-                        </div>
-                        <div @click="selectChoice(2, 'evening')" class="p-4 rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
+                            <span class="block font-bold text-slate-900 text-sm mb-1">Morning Experience</span>
+                            <span class="block text-slate-500 text-xs leading-relaxed">7:00 AM – 11:00 AM • Crisp breeze & cool weather</span>
+                        </button>
+                        <button type="button" @click="selectChoice(2, 'evening')" class="p-4 min-h-[44px] rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
                             <i class="bi bi-sunset text-3xl text-amber-500 mb-2 block group-hover:scale-110 transition-transform"></i>
-                            <h4 class="font-bold text-slate-900 text-sm mb-1">Evening & Sunset</h4>
-                            <p class="text-slate-500 text-xs leading-relaxed">2:30 PM – 9:30 PM • Sunset, 5-Star Buffet & Shows</p>
-                        </div>
-                        <div @click="selectChoice(2, 'overnight')" class="p-4 rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
+                            <span class="block font-bold text-slate-900 text-sm mb-1">Evening & Sunset</span>
+                            <span class="block text-slate-500 text-xs leading-relaxed">2:30 PM – 9:30 PM • Sunset, 5-Star Buffet & Shows</span>
+                        </button>
+                        <button type="button" @click="selectChoice(2, 'overnight')" class="p-4 min-h-[44px] rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
                             <i class="bi bi-moon-stars text-3xl text-amber-500 mb-2 block group-hover:scale-110 transition-transform"></i>
-                            <h4 class="font-bold text-slate-900 text-sm mb-1">Overnight Stay</h4>
-                            <p class="text-slate-500 text-xs leading-relaxed">2:45 PM – 7:00 AM Next Day • Camp under stars & breakfast</p>
-                        </div>
+                            <span class="block font-bold text-slate-900 text-sm mb-1">Overnight Stay</span>
+                            <span class="block text-slate-500 text-xs leading-relaxed">2:45 PM – 7:00 AM Next Day • Camp under stars & breakfast</span>
+                        </button>
                     </div>
                 </div>
+                </template>
 
                 <!-- Step 3: Style -->
-                <div x-show="step === 3" x-cloak>
-                    <h3 class="font-black text-slate-900 text-base sm:text-lg mb-4 text-center">{{ __('ui.safari_quiz.step3_title') }}</h3>
+                <template x-if="step === 3">
+                <div>
+                    <p class="font-black text-slate-900 text-base sm:text-lg mb-4 text-center">{{ __('ui.safari_quiz.step3_title') }}</p>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                        <div @click="selectChoice(3, 'family')" class="p-4 rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
+                        <button type="button" @click="selectChoice(3, 'family')" class="p-4 min-h-[44px] rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
                             <i class="bi bi-people text-3xl text-amber-500 mb-2 block group-hover:scale-110 transition-transform"></i>
-                            <h4 class="font-bold text-slate-900 text-sm mb-1">Family & Friends</h4>
-                            <p class="text-slate-500 text-xs leading-relaxed">Relaxed sightseeing, photo stops & family-friendly fun</p>
-                        </div>
-                        <div @click="selectChoice(3, 'thrill')" class="p-4 rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
+                            <span class="block font-bold text-slate-900 text-sm mb-1">Family & Friends</span>
+                            <span class="block text-slate-500 text-xs leading-relaxed">Relaxed sightseeing, photo stops & family-friendly fun</span>
+                        </button>
+                        <button type="button" @click="selectChoice(3, 'thrill')" class="p-4 min-h-[44px] rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
                             <i class="bi bi-speedometer2 text-3xl text-amber-500 mb-2 block group-hover:scale-110 transition-transform"></i>
-                            <h4 class="font-bold text-slate-900 text-sm mb-1">Thrill & Adrenaline</h4>
-                            <p class="text-slate-500 text-xs leading-relaxed">Dune bashing, quad biking, sandboarding & high excitement</p>
-                        </div>
-                        <div @click="selectChoice(3, 'luxury')" class="p-4 rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
+                            <span class="block font-bold text-slate-900 text-sm mb-1">Thrill & Adrenaline</span>
+                            <span class="block text-slate-500 text-xs leading-relaxed">Dune bashing, quad biking, sandboarding & high excitement</span>
+                        </button>
+                        <button type="button" @click="selectChoice(3, 'luxury')" class="p-4 min-h-[44px] rounded-2xl border border-slate-200 hover:border-primary hover:bg-orange-50/50 cursor-pointer transition-all text-center group">
                             <i class="bi bi-award text-3xl text-amber-400 mb-2 block group-hover:scale-110 transition-transform"></i>
-                            <h4 class="font-bold text-slate-900 text-sm mb-1">VIP Luxury & Romance</h4>
-                            <p class="text-slate-500 text-xs leading-relaxed">Private 4x4, reserved VIP dining & premium comfort</p>
-                        </div>
+                            <span class="block font-bold text-slate-900 text-sm mb-1">VIP Luxury & Romance</span>
+                            <span class="block text-slate-500 text-xs leading-relaxed">Private 4x4, reserved VIP dining & premium comfort</span>
+                        </button>
                     </div>
                 </div>
+                </template>
 
                 <!-- Step 4: Result -->
                 <div x-show="step === 4" x-cloak>
@@ -114,7 +118,7 @@
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-2">
                             <i class="bi bi-patch-check-fill text-emerald-500"></i> {{ __('ui.safari_quiz.recommendation_badge') }}
                         </span>
-                        <h3 class="text-xl sm:text-2xl font-black text-slate-900 mb-1" x-text="matchedTour.title">Evening Desert Safari Dubai</h3>
+                        <p class="text-xl sm:text-2xl font-black text-slate-900 mb-1" x-text="matchedTour.title">Evening Desert Safari Dubai</p>
                         <div class="flex items-center justify-center gap-3 text-xs text-slate-500 mb-2">
                             <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold" x-text="matchedTour.category">Desert Safari</span>
                             <span class="flex items-center gap-1"><i class="bi bi-clock"></i><span x-text="matchedTour.duration"></span></span>

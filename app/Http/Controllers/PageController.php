@@ -39,8 +39,8 @@ class PageController extends Controller
         $currentYear = date('Y');
 
         if ($currentLocale === 'en' || empty($currentLocale)) {
-            $defaultTitle = "About Dunes Discovery Tourism ({$currentYear}) | Leading Dubai Desert Safari Operator";
-            $defaultDesc = "Learn about Dunes Discovery Tourism LLC, Dubai's premier DTCM-licensed desert safari & adventure operator since 2018. Over 25+ luxury 4x4 Land Cruisers, 5-star live BBQ camps, and 10,000+ happy travelers.";
+            $defaultTitle = 'About Dunes Discovery Tourism | Licensed Dubai Operator';
+            $defaultDesc = 'Meet Dunes Discovery Tourism LLC, DET-licensed (#1430583) Dubai desert safari operator since 2018 with 25+ 4x4 Land Cruisers.';
             $defaultKeys = 'about dunes discovery tourism, dubai desert safari operator, licensed tourism company dubai, luxury desert safaris';
 
             $pageTitle = $settings->get('seo_about_title') ?: $defaultTitle;
@@ -72,8 +72,8 @@ class PageController extends Controller
         $currentYear = date('Y');
 
         if ($currentLocale === 'en' || empty($currentLocale)) {
-            $defaultTitle = "Contact Dunes Discovery Tourism ({$currentYear}) | 24/7 Dubai Support & Booking";
-            $defaultDesc = 'Get in touch with Dunes Discovery Tourism Dubai. 24/7 WhatsApp assistance (+971 50 245 6056), instant bookings, custom group tours, and corporate desert safaris.';
+            $defaultTitle = 'Contact Dunes Discovery Tourism | 24/7 Dubai Safari Desk';
+            $defaultDesc = 'Contact Dunes Discovery Tourism in Dubai 24/7 via WhatsApp (+971 50 245 6056), phone, or email for instant safari bookings.';
             $defaultKeys = 'contact dunes discovery, dubai desert safari contact, book desert safari whatsapp, tourism office dubai';
 
             $pageTitle = $settings->get('seo_contact_title') ?: $defaultTitle;
@@ -143,8 +143,8 @@ class PageController extends Controller
         $currentYear = date('Y');
 
         if ($currentLocale === 'en' || empty($currentLocale)) {
-            $defaultTitle = "Dubai Desert Safari FAQs ({$currentYear}) | Complete Traveler Guide | Dunes Discovery";
-            $defaultDesc = 'Find instant answers to all questions about Dubai desert safaris, what to wear, dune bashing safety, child booster seats, 100% Halal live BBQ dining, and free 24h cancellations.';
+            $defaultTitle = "Dubai Desert Safari FAQs ({$currentYear}) | Complete Traveler Guide";
+            $defaultDesc = 'Get answers on Dubai desert safari dress code, pickup times, dune bashing safety, Halal BBQ dining, and 24h free cancellation.';
             $defaultKeys = 'dubai desert safari faq, desert safari questions, what to wear desert safari dubai, halal bbq desert safari';
 
             $pageTitle = $settings->get('seo_faq_title') ?: $defaultTitle;
@@ -810,8 +810,8 @@ class PageController extends Controller
             ],
         ];
 
-        $pageTitle = $localizedPressMeta[$currentLocale]['title'] ?? ($settings->get('seo_press_title') ?: "Official Press Kit & Media Resources ({$currentYear}) | Dunes Discovery Tourism Dubai");
-        $pageDesc = $localizedPressMeta[$currentLocale]['desc'] ?? ($settings->get('seo_press_description') ?: 'Download official high-resolution brand assets, DTCM licensing credentials, fact sheet, and embeddable partner badges for Dunes Discovery Tourism.');
+        $pageTitle = $localizedPressMeta[$currentLocale]['title'] ?? ($settings->get('seo_press_title') ?: "Official Press Kit & Media Assets ({$currentYear}) | Dunes Discovery");
+        $pageDesc = $localizedPressMeta[$currentLocale]['desc'] ?? ($settings->get('seo_press_description') ?: 'Download Dunes Discovery Tourism press assets, DET license #1430583 credentials, company fact sheet, and partner media kit.');
         $pageKeys = $settings->get('seo_press_keywords') ?: 'dunes discovery press kit, dubai desert safari media kit, dtcm license verification, dunes discovery logo, desert safari partner badges';
 
         $ogImageSetting = $settings->get('seo_press_og_image');

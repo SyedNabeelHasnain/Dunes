@@ -1,39 +1,40 @@
 @extends('layouts.app')
 
 @push('schema')
-<script type="application/ld+json">
-{!! json_encode([
-  '@context' => 'https://schema.org',
-  '@graph' => array_values(array_filter(array_merge([
-    !empty($schemaImages) ? [
-      '@type' => 'ImageGallery',
-      '@id' => $canonical . '#gallery',
-      'name' => $pageTitle,
-      'description' => $pageDesc,
-      'url' => $canonical,
-      'image' => $schemaImages,
-    ] : null,
-    [
-      '@type' => 'BreadcrumbList',
-      '@id' => $canonical . '#breadcrumb',
-      'itemListElement' => [
-        [
-          '@type' => 'ListItem',
-          'position' => 1,
-          'name' => __('ui.nav.home') ?? 'Home',
-          'item' => localized_route('home'),
-        ],
-        [
-          '@type' => 'ListItem',
-          'position' => 2,
-          'name' => __('ui.gallery_section.eyebrow') ?? 'Guest Moments Gallery',
-          'item' => $canonical,
-        ],
-      ],
-    ],
-  ], $schemaVideos ?? []))),
-], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
-</script>
+@php
+    $gallerySchemaGraph = [
+        '@context' => 'https://schema.org',
+        '@graph' => array_values(array_filter(array_merge([
+            ! empty($schemaImages) ? [
+                '@type' => 'ImageGallery',
+                '@id' => $canonical . '#gallery',
+                'name' => $pageTitle,
+                'description' => $pageDesc,
+                'url' => $canonical,
+                'image' => $schemaImages,
+            ] : null,
+            [
+                '@type' => 'BreadcrumbList',
+                '@id' => $canonical . '#breadcrumb',
+                'itemListElement' => [
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 1,
+                        'name' => __('ui.nav.home') ?? 'Home',
+                        'item' => localized_route('home'),
+                    ],
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 2,
+                        'name' => __('ui.gallery_section.eyebrow') ?? 'Guest Moments Gallery',
+                        'item' => $canonical,
+                    ],
+                ],
+            ],
+        ], $schemaVideos ?? []))),
+    ];
+@endphp
+<script type="application/ld+json">{!! json_encode($gallerySchemaGraph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 @endpush
 
 @section('content')
@@ -129,14 +130,15 @@
     </div>
 </section>
 
-<!-- Main Gallery Section with Alpine Filter & Lightbox -->
+<!-- Main Gallery Section with Alpine Filter & Lightbox (JSON moved out of HTML attribute to cut ~180KB bloat) -->
+<script id="galleryItemsData" type="application/json">{!! json_encode($filteredItems ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 <section class="py-10 sm:py-16 bg-white min-h-screen" 
     x-data="{
         category: @js($category ?? 'all'),
         source: @js($source ?? 'all'),
         activeItem: null,
         lightboxOpen: false,
-        items: @js($filteredItems),
+        items: [],
         currentIndex: 0,
         touchStartX: 0,
         copiedShare: false,
@@ -148,6 +150,10 @@
         dragStartX: 0,
         dragScrollLeft: 0,
         init() {
+            const dataEl = document.getElementById('galleryItemsData');
+            if (dataEl) {
+                try { this.items = JSON.parse(dataEl.textContent || '[]'); } catch (e) { this.items = []; }
+            }
             try {
                 const params = new URLSearchParams(window.location.search);
                 const targetId = params.get('item') || (window.location.hash ? window.location.hash.replace('#', '') : null);
@@ -614,7 +620,7 @@
             <div class="w-16 h-16 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center text-3xl mx-auto mb-4">
                 <i class="bi bi-camera"></i>
             </div>
-            <h3 class="text-lg font-bold text-slate-800 mb-1">No media found for this filter</h3>
+            <p class="text-lg font-bold text-slate-800 mb-1">No media found for this filter</p>
             <p class="text-sm text-slate-500 mb-4">Try selecting "All Moments" to view our complete collection of verified guest photos.</p>
             <button type="button" @click="category = 'all'; source = 'all';" class="btn-desert-animated text-xs font-bold rounded-full px-5 py-2 text-white shadow-xs">
                 Reset Filters
@@ -623,16 +629,9 @@
 
     </div>
 
-    <!-- ── Fullscreen Interactive Lightbox Modal ─────────────────────────────── -->
-    <div x-show="lightboxOpen" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 select-none"
-         x-transition:enter="ease-out duration-200"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="ease-in duration-150"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0"
+    <!-- ── Fullscreen Interactive Lightbox Modal (Lazy-mounted on open) ─────────────────────────────── -->
+    <template x-if="lightboxOpen">
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 select-none"
          @touchstart.passive="touchStartX = $event.changedTouches[0].screenX"
          @touchend.passive="const diff = $event.changedTouches[0].screenX - touchStartX; if (diff > 45) prevItem(); else if (diff < -45) nextItem();"
          role="dialog"
@@ -699,7 +698,7 @@
                                 <span x-text="activeItem ? activeItem.reviewer_name.charAt(0).toUpperCase() : 'T'"></span>
                             </div>
                             <div>
-                                <h4 class="font-bold text-white text-base leading-tight" x-text="activeItem ? activeItem.reviewer_name : 'Verified Guest'"></h4>
+                                <p class="font-bold text-white text-base leading-tight" x-text="activeItem ? activeItem.reviewer_name : 'Verified Guest'"></p>
                                 <div class="flex items-center gap-1.5 mt-0.5">
                                     <template x-if="activeItem && activeItem.source === 'ddt'">
                                         <span class="text-amber-400 font-bold text-xs inline-flex items-center gap-1">
@@ -747,7 +746,7 @@
 
                     <!-- Title & Full Review Text -->
                     <template x-if="activeItem && activeItem.review_title">
-                        <h5 class="text-lg font-bold text-white mb-2 leading-snug" x-text="activeItem.review_title"></h5>
+                        <p class="text-lg font-bold text-white mb-2 leading-snug" x-text="activeItem.review_title"></p>
                     </template>
                     <p class="text-white/80 text-sm leading-relaxed mb-4 whitespace-pre-line" x-text="activeItem ? (activeItem.full_review_text || activeItem.review_text) : ''"></p>
 
@@ -827,15 +826,25 @@
             </div>
         </div>
     </div>
+    </template>
 </section>
 
 <!-- ── Dedicated Guest Video Reviews Section ({All Videos}) ────────────────────── -->
 @if(!empty($videoReviews) && count($videoReviews) > 0 && $cmsSvc->isSectionVisible('gallery', 'video_reels'))
+<script id="galleryVideoReelsData" type="application/json">{!! json_encode($videoReviews, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 <section class="py-12 sm:py-20 bg-slate-900 text-white relative overflow-hidden border-t border-slate-800" id="guest-video-reels"
     x-data="{
-        videos: @js($videoReviews),
+        videos: [],
         activeVideo: null,
         modalOpen: false,
+        init() {
+            const el = document.getElementById('galleryVideoReelsData');
+            if (el) { try { this.videos = JSON.parse(el.textContent || '[]'); } catch (e) { this.videos = []; } }
+        },
+        openByIndex(idx) {
+            const v = this.videos[idx];
+            if (v) this.openModal(v);
+        },
         openModal(v) {
             this.activeVideo = v;
             this.modalOpen = true;
@@ -866,8 +875,7 @@
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-12">
             <div>
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-bold border border-rose-500/30 mb-3">
-                    <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
-                    <span class="w-2 h-2 rounded-full bg-rose-500 -ml-4"></span>
+                    <span class="w-2 h-2 rounded-full bg-rose-500"></span>
                     <span>{{ $cmsSvc->getSectionBody('gallery', 'video_reels') ?: 'Real Customer Video Reviews' }}</span>
                 </div>
                 <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight">
@@ -882,13 +890,13 @@
             <div class="flex items-center gap-2 shrink-0">
                 <button type="button" 
                         @click="scrollReels(-320)" 
-                        class="w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center border border-slate-700 transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
+                        class="w-11 h-11 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center border border-slate-700 transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
                         aria-label="Previous videos">
                     <i class="bi bi-chevron-left text-sm"></i>
                 </button>
                 <button type="button" 
                         @click="scrollReels(320)" 
-                        class="w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center border border-slate-700 transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
+                        class="w-11 h-11 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center border border-slate-700 transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
                         aria-label="Next videos">
                     <i class="bi bi-chevron-right text-sm"></i>
                 </button>
@@ -898,14 +906,17 @@
         <!-- Horizontal Scrolling Reels Track -->
         <div x-ref="reelsTrack"
              class="flex gap-4 sm:gap-6 overflow-x-auto pb-4 snap-x snap-mandatory scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0">
-            @foreach($videoReviews as $v)
+            @foreach($videoReviews as $vIdx => $v)
                 <div class="shrink-0 w-64 sm:w-72 group relative bg-slate-800 rounded-2xl overflow-hidden shadow-lg border border-slate-700 hover:border-amber-500/60 transition-all duration-300 cursor-pointer snap-start flex flex-col"
-                     @click="openModal(@js($v))">
+                     @click="openByIndex({{ $vIdx }})">
                     
                     <!-- 9:16 Video Thumbnail Container -->
                     <div class="relative aspect-9/16 w-full overflow-hidden bg-slate-950">
                         <img src="{{ $v['poster_url'] }}" 
                              alt="{{ $v['title'] }}" 
+                             width="288"
+                             height="512"
+                             decoding="async"
                              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                              loading="lazy">
                         
@@ -1018,7 +1029,7 @@
                             <i class="bi bi-patch-check-fill text-amber-400"></i>
                             <span x-text="activeVideo ? activeVideo.tour_name : 'Dubai Desert Safari'"></span>
                         </div>
-                        <h3 class="text-base sm:text-lg font-bold text-white line-clamp-2" x-text="activeVideo ? activeVideo.title : ''"></h3>
+                        <p class="text-base sm:text-lg font-bold text-white line-clamp-2" x-text="activeVideo ? activeVideo.title : ''"></p>
                         <p class="text-xs text-slate-400 mt-0.5" x-text="activeVideo ? (activeVideo.reviewer_name + ' • ' + activeVideo.reviewer_country + ' • ' + activeVideo.formatted_date) : ''"></p>
                     </div>
                     <div class="text-right shrink-0">

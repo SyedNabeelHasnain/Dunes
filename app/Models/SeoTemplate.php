@@ -34,6 +34,12 @@ class SeoTemplate extends Model
         'is_active' => 'boolean',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(static fn () => \App\Services\Seo\SeoResolverService::flushCache());
+        static::deleted(static fn () => \App\Services\Seo\SeoResolverService::flushCache());
+    }
+
     /**
      * Built-in baseline defaults for every content type.
      */

@@ -73,8 +73,8 @@ class GalleryController extends Controller
             ],
         ];
 
-        $pageTitle = $localizedGalleryMeta[$currentLocale]['title'] ?? "Customer Safari Gallery {$currentYear} | Real Traveler Photos & Videos | Dunes Discovery";
-        $pageDesc = $localizedGalleryMeta[$currentLocale]['desc'] ?? 'Browse authentic, unfiltered desert safari photos and videos uploaded by verified guests on Google Maps and TripAdvisor. Experience real red dunes adventures, quad biking, and camp evenings in Dubai.';
+        $pageTitle = $localizedGalleryMeta[$currentLocale]['title'] ?? "Dubai Desert Safari Guest Gallery ({$currentYear}) | Real Photos";
+        $pageDesc = $localizedGalleryMeta[$currentLocale]['desc'] ?? 'Browse authentic Dubai desert safari photos and videos from verified Google and TripAdvisor guests in Lahbab red sand dunes.';
         $pageKeys = 'dubai desert safari gallery, desert safari photos, customer reviews photos dubai, real dunes discovery photos, buggy rental pictures, evening safari camp images';
 
         $pageRobots = (! empty($request->query()))
@@ -133,7 +133,7 @@ class GalleryController extends Controller
                 'name' => $item['title'] ?? ($item['review_title'] ?: 'Dubai Desert Safari Customer Video Review'),
                 'description' => ! empty($item['description']) ? $item['description'] : (! empty($item['caption']) ? $item['caption'] : ($item['review_text'] ?? 'Dubai Desert Safari Guest Video Review')),
                 'thumbnailUrl' => [
-                    $item['poster_url'] ?? $item['thumbnail_url'] ?? asset('images/desert-safari-poster.avif'),
+                    $item['poster_url'] ?? $item['thumbnail_url'] ?? asset('images/desert-safari-poster.webp'),
                 ],
                 'uploadDate' => ! empty($item['upload_date_iso'])
                     ? $item['upload_date_iso']
@@ -142,7 +142,6 @@ class GalleryController extends Controller
                         : now('Asia/Dubai')->format('Y-m-d\TH:i:s+04:00')),
                 'duration' => $item['duration_iso'] ?? 'PT30S',
                 'contentUrl' => $item['url'],
-                'embedUrl' => $canonical . '?item=' . $item['id'],
                 'interactionStatistic' => [
                     '@type' => 'InteractionCounter',
                     'interactionType' => [

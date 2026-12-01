@@ -593,8 +593,8 @@ return [
   ],
   'seo' => 
   [
-    'home_title' => 'Dubai Desert Safari Tours :year | Best Price from AED 79 | Dunes Discovery Tourism',
-    'home_description' => 'Book top-rated Dubai Desert Safari, 1000cc Dune Buggy, Quad Biking, & Dhow Cruise dinners from AED 79. 4x4 Land Cruiser pickup, live BBQ, & 24h free cancellation.',
+    'home_title' => 'Dubai Desert Safari from AED 79 (:year) | Dunes Discovery',
+    'home_description' => '4.9/5 rated Dubai desert safari from AED 79. Enjoy 4x4 Lahbab red dunes, camel rides, BBQ dinner & hotel pickup. Book now!',
     'home_keywords' => 'dubai desert safari, desert safari dubai, evening desert safari dubai, dune buggy rental dubai, quad biking dubai, dhow cruise dubai, abu dhabi city tour',
     'tours_title' => 'Top Dubai Desert Safari & City Tours (:year) | Best Deals | Dunes Discovery',
     'tours_description' => 'Explore top-rated Dubai desert safaris, 1000cc dune buggy rentals, dhow cruise dinners, and luxury Abu Dhabi city tours. Instant confirmation & 24h free cancellation.',

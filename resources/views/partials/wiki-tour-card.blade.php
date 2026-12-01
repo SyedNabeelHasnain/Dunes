@@ -9,9 +9,9 @@
             <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-2">
                 <i class="bi bi-star-fill text-amber-400"></i> Recommended Desert Experience
             </div>
-            <h4 class="text-base sm:text-lg font-bold text-white mb-1.5">
+            <p class="text-base sm:text-lg font-bold text-white mb-1.5">
                 {{ $tour->name }}
-            </h4>
+            </p>
             <p class="text-xs text-slate-300 line-clamp-2 mb-3">
                 {{ $tour->short_desc }}
             </p>

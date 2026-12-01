@@ -25,14 +25,15 @@ class HomeController extends Controller
         $currentLocale = app()->getLocale() ?: 'en';
 
         try {
-            $categories = Category::with(['tours' => function ($query) {
-                $query->where('status', 'active')->with(['tiers', 'category'])->orderBy('priority', 'asc');
-            }])->orderBy('priority', 'asc')->get();
-
             $activeTourModels = Tour::where('status', 'active')
                 ->with(['tiers', 'category'])
                 ->orderBy('priority', 'asc')
                 ->get();
+
+            $toursByCategory = $activeTourModels->groupBy('category_id');
+            $categories = Category::orderBy('priority', 'asc')->get()->each(function ($category) use ($toursByCategory) {
+                $category->setRelation('tours', $toursByCategory->get($category->id, collect())->values());
+            });
 
             $bestsellers = $activeTourModels->where('is_bestseller', true)->values();
 
@@ -125,7 +126,7 @@ class HomeController extends Controller
                     }
                 }
 
-                return $featured->unique('review_text')->values();
+                return collect($featured->unique('review_text')->values()->all());
             });
 
             if (! ($cachedReviews instanceof \Illuminate\Support\Collection) && ! is_array($cachedReviews)) {
@@ -140,8 +141,11 @@ class HomeController extends Controller
         }
 
         try {
-            $generalFaqIds = FaqAssignment::where('entity_type', 'general')->pluck('faq_id');
-            $faqs = Faq::whereIn('id', $generalFaqIds)->where('status', 'active')->orderBy('priority', 'asc')->limit(6)->get();
+            $faqs = Faq::where('status', 'active')
+                ->whereIn('id', FaqAssignment::where('entity_type', 'general')->select('faq_id'))
+                ->orderBy('priority', 'asc')
+                ->limit(6)
+                ->get();
         } catch (\Throwable $e) {
             $faqs = collect();
         }
@@ -150,8 +154,8 @@ class HomeController extends Controller
         $currentYear = date('Y');
 
         if ($currentLocale === 'en' || empty($currentLocale)) {
-            $defaultTitle = "Dubai Desert Safari from AED 79 ({$currentYear}) | 4x4 Lahbab Red Dunes | Dunes Discovery";
-            $defaultDesc = '★ 4.9/5 Rated (2,800+ Reviews). Book Dubai Desert Safari from AED 79. Includes 4x4 Lahbab Red Dunes bashing, camel ride, live BBQ & pickup. Instant WhatsApp voucher & pay on arrival.';
+            $defaultTitle = "Dubai Desert Safari from AED 79 ({$currentYear}) | Dunes Discovery";
+            $defaultDesc = '4.9/5 rated Dubai desert safari from AED 79. Enjoy 4x4 Lahbab red dunes, camel rides, BBQ dinner & hotel pickup. Book now!';
             $defaultKeys = 'dubai desert safari, desert safari dubai, evening desert safari dubai, dune buggy rental dubai, quad biking dubai, dhow cruise dubai, abu dhabi city tour';
 
             $pageTitle = $settingsService->get('seo_home_title') ?: $defaultTitle;

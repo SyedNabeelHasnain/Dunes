@@ -51,6 +51,7 @@ use App\Http\Controllers\LocationLandingController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RateCardController;
+use App\Http\Controllers\RedirectAndWellKnownController;
 use App\Http\Controllers\SecurityAppealController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SubscriberController;
@@ -80,21 +81,8 @@ Route::redirect('/contact-us', '/contact', 301);
 Route::redirect('/trips/experience-the-dhow-cruise-in-dubai-marina', '/dhow-cruise-catamaran-cruise-dinner-dubai', 301);
 Route::redirect('/togo_trip_destinations/cruise', '/dhow-cruise-catamaran-cruise-dinner-dubai', 301);
 Route::redirect('/admin/login', '/login', 301);
-Route::get('/.well-known/traffic-advice', function () {
-    return response()->json([[
-        'user_agent' => 'prefetch-proxy',
-        'google_prefetch_proxy_eap' => ['fraction' => 1.0],
-    ]], 200, [
-        'Content-Type' => 'application/trafficadvice+json',
-        'Cache-Control' => 'public, max-age=86400',
-    ]);
-})->name('well-known.traffic-advice');
-Route::get('/.well-known/assetlinks.json', function () {
-    return response()->json([], 200, [
-        'Content-Type' => 'application/json',
-        'Cache-Control' => 'public, max-age=86400',
-    ]);
-})->name('well-known.assetlinks');
+Route::get('/.well-known/traffic-advice', [RedirectAndWellKnownController::class, 'trafficAdvice'])->name('well-known.traffic-advice');
+Route::get('/.well-known/assetlinks.json', [RedirectAndWellKnownController::class, 'assetLinks'])->name('well-known.assetlinks');
 Route::get('/dubai-desert-sunset-times', [SunsetGuideController::class, 'index'])->name('sunset.guide');
 Route::get('/press-kit', [PageController::class, 'pressKit'])->name('press.kit');
 Route::redirect('/cron-status', '/api/v1/cron/status', 302);
@@ -145,58 +133,8 @@ Route::get('/build-your-own-safari', [TourController::class, 'customizer'])->nam
 Route::redirect('/custom-safari', '/build-your-own-safari', 301);
 
 // ── Universal Legacy Tour Redirect Engine (Preserves Inbound Backlinks & PageRank) ──
-$resolveLegacyTourRedirect = function (Request $request, string $slug, ?string $locale = null) {
-    $canonicalMap = [
-        'morning-desert-safari' => 'morning-desert-safari-dubai',
-        'overnight-desert-safari' => 'overnight-desert-safari-dubai',
-        'evening-desert-safari' => 'evening-desert-safari-dubai',
-        'copy-of-dubai-city-tour-1' => 'dubai-city-tour',
-        'luxury-vip-desert-safari-dubai' => 'evening-desert-safari-dubai',
-        'vip-desert-safari-dubai' => 'evening-desert-safari-dubai',
-        'desert-safari-dubai' => 'evening-desert-safari-dubai',
-        'dubai-desert-safari' => 'evening-desert-safari-dubai',
-        'desert-safari' => 'evening-desert-safari-dubai',
-        'safari-dubai' => 'evening-desert-safari-dubai',
-        'desert-safaris-dubai' => 'tours',
-        'dubai-desert-safaris' => 'tours',
-        'packages' => 'tours',
-        'tour' => 'tours',
-        'dubai-marina-dhow-cruise' => 'dhow-cruise-catamaran-cruise-dinner-dubai',
-        'ocean-empress-dhow-cruise' => 'dhow-cruise-catamaran-cruise-dinner-dubai',
-        'dhow-cruise-marina' => 'dhow-cruise-catamaran-cruise-dinner-dubai',
-        'dhow-cruise-dubai' => 'dhow-cruise-catamaran-cruise-dinner-dubai',
-        'dhow-cruise' => 'dhow-cruise-catamaran-cruise-dinner-dubai',
-        'abu-dhabi-city-tour' => 'abu-dhabi-city-tour-from-dubai',
-        'abu-dhabi-tour' => 'abu-dhabi-city-tour-from-dubai',
-        'city-tour-dubai' => 'dubai-city-tour',
-        'dubai-city-tours' => 'dubai-city-tour',
-        'quad-bike-tour-dubai' => 'desert-safari-quad-biking-dubai',
-        'quad-biking-safari' => 'desert-safari-quad-biking-dubai',
-        'quad-biking-dubai' => 'desert-safari-quad-biking-dubai',
-        'quad-bike-dubai' => 'desert-safari-quad-biking-dubai',
-        'quad-biking' => 'desert-safari-quad-biking-dubai',
-        'buggy-tour-dubai' => 'dune-buggy-rental-dubai',
-        'dune-buggy-dubai' => 'dune-buggy-rental-dubai',
-        'dune-buggy-rental' => 'dune-buggy-rental-dubai',
-        'dune-buggies-dubai' => 'dune-buggy-rental-dubai',
-    ];
-
-    if (str_starts_with($slug, 'copy-of-')) {
-        $slug = 'dubai-city-tour';
-    } elseif (isset($canonicalMap[$slug])) {
-        $slug = $canonicalMap[$slug];
-    }
-
-    $safeSlug = ltrim(str_replace('\\', '', $slug), '/');
-    $prefix = $locale ? '/'.ltrim(str_replace('\\', '', $locale), '/') : '';
-    $path = $safeSlug === 'tours' ? $prefix.'/tours' : $prefix.'/'.$safeSlug;
-    $queryString = $request->getQueryString();
-
-    return redirect($path.($queryString ? '?'.$queryString : ''), 301);
-};
-
-Route::get('/tour/{slug}', fn (Request $request, string $slug) => $resolveLegacyTourRedirect($request, $slug));
-Route::get('/tours/{slug}', fn (Request $request, string $slug) => $resolveLegacyTourRedirect($request, $slug));
+Route::get('/tour/{slug}', [RedirectAndWellKnownController::class, 'legacyTourRedirect']);
+Route::get('/tours/{slug}', [RedirectAndWellKnownController::class, 'legacyTourRedirect']);
 Route::redirect('/morning-desert-safari', '/morning-desert-safari-dubai', 301);
 Route::redirect('/overnight-desert-safari', '/overnight-desert-safari-dubai', 301);
 Route::redirect('/evening-desert-safari', '/evening-desert-safari-dubai', 301);
@@ -411,9 +349,7 @@ Route::middleware(['auth', AdminNoCacheMiddleware::class])->prefix('admin')->nam
 
     // Legal Pages Manager
     Route::get('/legal-pages', [AdminLegalController::class, 'index'])->name('legal.index');
-    Route::get('/legal', function () {
-        return redirect()->route('admin.legal.index');
-    })->name('legal.alias');
+    Route::get('/legal', [RedirectAndWellKnownController::class, 'adminLegalRedirect'])->name('legal.alias');
     Route::get('/legal-pages/{id}/edit', [AdminLegalController::class, 'edit'])->name('legal.edit');
     Route::post('/legal-pages/{id}/update', [AdminLegalController::class, 'update'])->name('legal.update');
     Route::post('/legal-pages/{id}/section/add', [AdminLegalController::class, 'addSection'])->name('legal.section.add');
@@ -613,12 +549,7 @@ Route::get('/feeds/google-things-to-do/feed.json', [GoogleThingsToDoFeedControll
 Route::get('/feeds/google-things-to-do/proto.json', [GoogleThingsToDoFeedController::class, 'protoJson'])->name('feeds.gttd.proto');
 
 // ── RFC 9116 Vulnerability Disclosure & Security Policy ──────────────────────
-Route::get('/.well-known/security.txt', function () {
-    return response()->file(public_path('.well-known/security.txt'), [
-        'Content-Type' => 'text/plain; charset=utf-8',
-        'Cache-Control' => 'public, max-age=604800',
-    ]);
-})->name('security.txt');
+Route::get('/.well-known/security.txt', [RedirectAndWellKnownController::class, 'securityTxt'])->name('security.txt');
 Route::redirect('/security.txt', '/.well-known/security.txt', 301);
 
 // ── AI Search Engine & LLM Markdown Endpoints (GEO Optimization) ─────────────
@@ -678,18 +609,16 @@ Route::redirect('/images/og-contact.jpg', '/images/dubai-desert-safari-camp-dune
 Route::redirect('/images/og-faq.jpg', '/images/dubai-desert-safari-dune-bashing-dune-discovery-tourism.avif', 301);
 Route::redirect('/images/og-rate-card.jpg', '/images/dubai-desert-safari-bbq-dune-discovery-tourism.avif', 301);
 
-Route::get('/blog/images/{path}', function (string $path) {
-    return redirect('/images/'.ltrim($path, '/\\'), 301);
-})->where('path', '.*');
+Route::get('/blog/images/{path}', [RedirectAndWellKnownController::class, 'blogImageRedirect'])->where('path', '.*');
 
 // Canonical Redirect for English (Default Locale is served at root /)
-Route::get('/en', fn () => redirect('/', 301));
-Route::get('/en/{any}', fn (string $any) => redirect('/'.ltrim($any, '/\\'), 301))->where('any', '.*');
+Route::get('/en', [RedirectAndWellKnownController::class, 'stripDefaultLocale']);
+Route::get('/en/{any}', [RedirectAndWellKnownController::class, 'stripDefaultLocale'])->where('any', '.*');
 
 // ── Multi-Language Localized Route Group (Non-Default Locales, e.g. /ar) ─────
 Route::prefix('{locale}')
     ->where(['locale' => '^(?!admin|api|ajax|storage|images|css|js|favicon\.ico|en(?:/|$))[a-z]{2}(-[a-z]{2})?$'])
-    ->group(function () use ($resolveLegacyTourRedirect) {
+    ->group(function () {
         Route::get('/', [HomeController::class, 'index'])->name('locale.home');
         Route::get('/gallery', [GalleryController::class, 'index'])->name('locale.gallery.index');
         Route::get('/about', [PageController::class, 'about'])->name('locale.about');
@@ -711,26 +640,22 @@ Route::prefix('{locale}')
 
         // Tours & search
         Route::get('/tours', [TourController::class, 'index'])->name('locale.tours.index');
-        Route::get('/tour/{slug}', fn (Request $request, string $locale, string $slug) => $resolveLegacyTourRedirect($request, $slug, $locale));
-        Route::get('/tours/{slug}', fn (Request $request, string $locale, string $slug) => $resolveLegacyTourRedirect($request, $slug, $locale));
-        Route::get('/morning-desert-safari', fn (Request $request, string $locale) => $resolveLegacyTourRedirect($request, 'morning-desert-safari-dubai', $locale));
-        Route::get('/overnight-desert-safari', fn (Request $request, string $locale) => $resolveLegacyTourRedirect($request, 'overnight-desert-safari-dubai', $locale));
-        Route::get('/evening-desert-safari', fn (Request $request, string $locale) => $resolveLegacyTourRedirect($request, 'evening-desert-safari-dubai', $locale));
-        Route::get('/copy-of-dubai-city-tour-1', fn (Request $request, string $locale) => $resolveLegacyTourRedirect($request, 'dubai-city-tour', $locale));
+        Route::get('/tour/{slug}', [RedirectAndWellKnownController::class, 'localizedLegacyTourRedirect']);
+        Route::get('/tours/{slug}', [RedirectAndWellKnownController::class, 'localizedLegacyTourRedirect']);
+        Route::get('/morning-desert-safari', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'morning-desert-safari-dubai');
+        Route::get('/overnight-desert-safari', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'overnight-desert-safari-dubai');
+        Route::get('/evening-desert-safari', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'evening-desert-safari-dubai');
+        Route::get('/copy-of-dubai-city-tour-1', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'dubai-city-tour');
         Route::get('/search', [TourController::class, 'search'])->name('locale.tours.search');
         Route::get('/search/live', [TourController::class, 'liveSearch'])->name('locale.tours.search.live');
         Route::get('/build-your-own-safari', [TourController::class, 'customizer'])->name('locale.tours.customizer');
 
         // Blog & Feeds
-        Route::get('/blogs', function (string $locale) {
-            return redirect('/'.$locale.'/blog', 301);
-        });
+        Route::get('/blogs', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'blog');
         Route::get('/blog', [BlogController::class, 'index'])->name('locale.blog.index');
         Route::get('/blog/feed.xml', [BlogController::class, 'feed'])->name('locale.blog.feed');
         Route::get('/feed.xml', [BlogController::class, 'feed'])->name('locale.feed.unified');
-        Route::get('/blog/images/{path}', function (string $locale, string $path) {
-            return redirect('/images/'.ltrim($path, '/\\'), 301);
-        })->where('path', '.*');
+        Route::get('/blog/images/{path}', [RedirectAndWellKnownController::class, 'localizedBlogImageRedirect'])->where('path', '.*');
         Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('locale.blog.show');
 
         // Localized Knowledge Portal & Wiki
@@ -751,47 +676,47 @@ Route::prefix('{locale}')
         Route::get('/review/{ref}', [PageController::class, 'reviewRate'])->name('locale.review.rate');
         Route::post('/review/{ref}', [PageController::class, 'submitReview'])->middleware('throttle:10,1')->name('locale.review.submit');
         Route::post('/review/{ref}/feedback', [PageController::class, 'submitFeedback'])->middleware('throttle:10,1')->name('locale.review.feedback');
-        Route::get('/submit-review', fn(string $locale) => redirect('/'.$locale.'/review/guest', 301));
-        Route::get('/review', fn(string $locale) => redirect('/'.$locale.'/review/guest', 301));
+        Route::get('/submit-review', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'review/guest');
+        Route::get('/review', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'review/guest');
 
         // Localized Legal Aliases & Quick Redirects
-        Route::get('/faqs', fn(string $locale) => redirect('/'.$locale.'/faq', 301));
-        Route::get('/pricing', fn(string $locale) => redirect('/'.$locale.'/rate-card', 301));
-        Route::get('/pricing-guide', fn(string $locale) => redirect('/'.$locale.'/rate-card', 301));
-        Route::get('/terms', fn(string $locale) => redirect('/'.$locale.'/terms-condition', 301));
-        Route::get('/terms-and-conditions', fn(string $locale) => redirect('/'.$locale.'/terms-condition', 301));
-        Route::get('/privacy', fn(string $locale) => redirect('/'.$locale.'/privacy-policy', 301));
-        Route::get('/cookies', fn(string $locale) => redirect('/'.$locale.'/cookie-policy', 301));
-        Route::get('/cancellation-policy', fn(string $locale) => redirect('/'.$locale.'/cancellation-refund-policy', 301));
-        Route::get('/refund-policy', fn(string $locale) => redirect('/'.$locale.'/cancellation-refund-policy', 301));
-        Route::get('/safety-policy', fn(string $locale) => redirect('/'.$locale.'/safety-liability-waiver', 301));
-        Route::get('/ai-policy', fn(string $locale) => redirect('/'.$locale.'/ai-editorial-policy', 301));
-        Route::get('/sustainability', fn(string $locale) => redirect('/'.$locale.'/responsible-tourism-policy', 301));
+        Route::get('/faqs', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'faq');
+        Route::get('/pricing', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'rate-card');
+        Route::get('/pricing-guide', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'rate-card');
+        Route::get('/terms', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'terms-condition');
+        Route::get('/terms-and-conditions', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'terms-condition');
+        Route::get('/privacy', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'privacy-policy');
+        Route::get('/cookies', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'cookie-policy');
+        Route::get('/cancellation-policy', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'cancellation-refund-policy');
+        Route::get('/refund-policy', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'cancellation-refund-policy');
+        Route::get('/safety-policy', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'safety-liability-waiver');
+        Route::get('/ai-policy', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'ai-editorial-policy');
+        Route::get('/sustainability', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'responsible-tourism-policy');
 
         // Localized Commercial Search Keyword Redirects
-        Route::get('/desert-safari', fn(string $locale) => redirect('/'.$locale.'/evening-desert-safari-dubai', 301));
-        Route::get('/desert-safari-dubai', fn(string $locale) => redirect('/'.$locale.'/evening-desert-safari-dubai', 301));
-        Route::get('/dubai-desert-safari', fn(string $locale) => redirect('/'.$locale.'/evening-desert-safari-dubai', 301));
-        Route::get('/safari-dubai', fn(string $locale) => redirect('/'.$locale.'/evening-desert-safari-dubai', 301));
-        Route::get('/desert-safaris-dubai', fn(string $locale) => redirect('/'.$locale.'/tours', 301));
-        Route::get('/dubai-desert-safaris', fn(string $locale) => redirect('/'.$locale.'/tours', 301));
-        Route::get('/packages', fn(string $locale) => redirect('/'.$locale.'/tours', 301));
-        Route::get('/tour', fn(string $locale) => redirect('/'.$locale.'/tours', 301));
-        Route::get('/dhow-cruise-dubai', fn(string $locale) => redirect('/'.$locale.'/dhow-cruise-catamaran-cruise-dinner-dubai', 301));
-        Route::get('/dhow-cruise', fn(string $locale) => redirect('/'.$locale.'/dhow-cruise-catamaran-cruise-dinner-dubai', 301));
-        Route::get('/dhow-cruise-marina', fn(string $locale) => redirect('/'.$locale.'/dhow-cruise-catamaran-cruise-dinner-dubai', 301));
-        Route::get('/abu-dhabi-tour', fn(string $locale) => redirect('/'.$locale.'/abu-dhabi-city-tour-from-dubai', 301));
-        Route::get('/abu-dhabi-city-tour', fn(string $locale) => redirect('/'.$locale.'/abu-dhabi-city-tour-from-dubai', 301));
-        Route::get('/city-tour-dubai', fn(string $locale) => redirect('/'.$locale.'/dubai-city-tour', 301));
-        Route::get('/dubai-city-tours', fn(string $locale) => redirect('/'.$locale.'/dubai-city-tour', 301));
-        Route::get('/quad-biking-dubai', fn(string $locale) => redirect('/'.$locale.'/desert-safari-quad-biking-dubai', 301));
-        Route::get('/quad-bike-dubai', fn(string $locale) => redirect('/'.$locale.'/desert-safari-quad-biking-dubai', 301));
-        Route::get('/quad-biking', fn(string $locale) => redirect('/'.$locale.'/desert-safari-quad-biking-dubai', 301));
-        Route::get('/quad-biking-safari', fn(string $locale) => redirect('/'.$locale.'/desert-safari-quad-biking-dubai', 301));
-        Route::get('/dune-buggy-dubai', fn(string $locale) => redirect('/'.$locale.'/dune-buggy-rental-dubai', 301));
-        Route::get('/dune-buggy-rental', fn(string $locale) => redirect('/'.$locale.'/dune-buggy-rental-dubai', 301));
-        Route::get('/dune-buggies-dubai', fn(string $locale) => redirect('/'.$locale.'/dune-buggy-rental-dubai', 301));
-        Route::get('/buggy-tour-dubai', fn(string $locale) => redirect('/'.$locale.'/dune-buggy-rental-dubai', 301));
+        Route::get('/desert-safari', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'evening-desert-safari-dubai');
+        Route::get('/desert-safari-dubai', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'evening-desert-safari-dubai');
+        Route::get('/dubai-desert-safari', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'evening-desert-safari-dubai');
+        Route::get('/safari-dubai', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'evening-desert-safari-dubai');
+        Route::get('/desert-safaris-dubai', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'tours');
+        Route::get('/dubai-desert-safaris', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'tours');
+        Route::get('/packages', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'tours');
+        Route::get('/tour', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'tours');
+        Route::get('/dhow-cruise-dubai', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'dhow-cruise-catamaran-cruise-dinner-dubai');
+        Route::get('/dhow-cruise', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'dhow-cruise-catamaran-cruise-dinner-dubai');
+        Route::get('/dhow-cruise-marina', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'dhow-cruise-catamaran-cruise-dinner-dubai');
+        Route::get('/abu-dhabi-tour', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'abu-dhabi-city-tour-from-dubai');
+        Route::get('/abu-dhabi-city-tour', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'abu-dhabi-city-tour-from-dubai');
+        Route::get('/city-tour-dubai', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'dubai-city-tour');
+        Route::get('/dubai-city-tours', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'dubai-city-tour');
+        Route::get('/quad-biking-dubai', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'desert-safari-quad-biking-dubai');
+        Route::get('/quad-bike-dubai', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'desert-safari-quad-biking-dubai');
+        Route::get('/quad-biking', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'desert-safari-quad-biking-dubai');
+        Route::get('/quad-biking-safari', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'desert-safari-quad-biking-dubai');
+        Route::get('/dune-buggy-dubai', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'dune-buggy-rental-dubai');
+        Route::get('/dune-buggy-rental', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'dune-buggy-rental-dubai');
+        Route::get('/dune-buggies-dubai', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'dune-buggy-rental-dubai');
+        Route::get('/buggy-tour-dubai', [RedirectAndWellKnownController::class, 'localizedAliasRedirect'])->defaults('target', 'dune-buggy-rental-dubai');
 
         // High-Value & Geo
         Route::get('/dune-buggy-rental-dubai', [TourController::class, 'showBuggy'])->name('locale.tours.buggy');

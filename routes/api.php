@@ -3,9 +3,11 @@
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\ApiController;
 use App\Http\Controllers\Api\CouponController;
+use App\Http\Controllers\Api\CronWebhookController;
 use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\SessionTelemetryController;
 use App\Http\Controllers\Api\SyndicationController;
+use App\Http\Controllers\Api\TelemetryPageviewController;
 use App\Http\Controllers\Api\WelcomeOfferController;
 use App\Http\Controllers\Api\ZiinaWebhookController;
 use App\Http\Controllers\BookingController;
@@ -65,61 +67,18 @@ Route::prefix('v1')->group(function () {
     Route::post('/telemetry/recordings/batch', [SessionTelemetryController::class, 'ingestRecordingBatch'])->middleware('throttle:180,1');
     Route::post('/telemetry/heatmaps/click', [SessionTelemetryController::class, 'recordHeatmapClick'])->middleware('throttle:300,1');
     Route::post('/telemetry/heatmaps/scroll', [SessionTelemetryController::class, 'recordHeatmapScroll'])->middleware('throttle:120,1');
+    Route::post('/telemetry/pageview', [TelemetryPageviewController::class, 'store'])->middleware('throttle:120,1');
 
     // Scheduler Crontab Health Check Endpoint
-    Route::get('/cron/status', function () {
-        $lastHeartbeat = \Illuminate\Support\Facades\Cache::get('scheduler_last_heartbeat');
-        $isRecent = $lastHeartbeat && \Carbon\Carbon::parse($lastHeartbeat)->diffInMinutes(now()) <= 3;
-
-        return response()->json([
-            'status' => $isRecent ? 'active' : ($lastHeartbeat ? 'stale' : 'pending'),
-            'cron_active' => (bool) $isRecent,
-            'last_heartbeat' => $lastHeartbeat,
-            'server_time' => now()->toIso8601String(),
-            'minutes_ago' => $lastHeartbeat ? (int) floor(\Carbon\Carbon::parse($lastHeartbeat)->diffInMinutes(now())) : null,
-            'message' => $isRecent
-                ? 'Scheduler crontab is active and executing successfully.'
-                : ($lastHeartbeat ? 'Scheduler crontab was seen earlier but heartbeat is stale.' : 'No scheduler heartbeat recorded yet. Ensure cron is running with proper directory and PHP path.'),
-        ]);
-    })->middleware('throttle:30,1');
+    Route::get('/cron/status', [CronWebhookController::class, 'status'])->middleware('throttle:30,1');
 
     // Trigger scheduler runner via Web / Cron HTTP request
-    Route::match(['get', 'post'], '/cron/run', function (\Illuminate\Http\Request $request) {
-        $token = $request->bearerToken() ?: $request->post('token', $request->query('token'));
-        $validToken = (string) config('services.cron.secret_token', '');
-        if ($validToken === '' && app()->environment('testing')) {
-            $validToken = 'dunes_cron_2026';
-        }
-
-        if (app()->isProduction() && ($validToken === '' || $validToken === 'dunes_cron_2026')) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Cron secret token must be configured in production.',
-            ], 503, ['Cache-Control' => 'no-store, private', 'X-Robots-Tag' => 'noindex, nofollow']);
-        }
-
-        if (empty($token) || empty($validToken) || ! hash_equals($validToken, (string) $token)) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Unauthorized cron token.',
-            ], 403, ['Cache-Control' => 'no-store, private', 'X-Robots-Tag' => 'noindex, nofollow']);
-        }
-
-        \Illuminate\Support\Facades\Artisan::call('schedule:run');
-        \Illuminate\Support\Facades\Cache::put('scheduler_last_heartbeat', now()->toIso8601String(), 86400);
-
-        return response()->json([
-            'status' => 'success',
-            'cron_active' => true,
-            'server_time' => now()->toIso8601String(),
-            'heartbeat' => now()->toIso8601String(),
-            'message' => 'Scheduler executed successfully.',
-        ], 200, ['Cache-Control' => 'no-store, private', 'X-Robots-Tag' => 'noindex, nofollow']);
-    })->middleware('throttle:10,1');
+    Route::match(['get', 'post'], '/cron/run', [CronWebhookController::class, 'run'])->middleware('throttle:10,1');
 });
 
 // Top-level aliases for direct /api/telemetry calls
 Route::post('/telemetry/recordings/batch', [SessionTelemetryController::class, 'ingestRecordingBatch'])->middleware('throttle:180,1');
 Route::post('/telemetry/heatmaps/click', [SessionTelemetryController::class, 'recordHeatmapClick'])->middleware('throttle:300,1');
 Route::post('/telemetry/heatmaps/scroll', [SessionTelemetryController::class, 'recordHeatmapScroll'])->middleware('throttle:120,1');
+Route::post('/telemetry/pageview', [TelemetryPageviewController::class, 'store'])->middleware('throttle:120,1');
 

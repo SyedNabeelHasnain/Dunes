@@ -1,42 +1,32 @@
 @extends('layouts.app')
 
 @push('schema')
-<script type="application/ld+json">
-{!! json_encode([
-  '@context' => 'https://schema.org',
-  '@graph' => [
-    [
-      '@type' => 'WebPage',
-      '@id' => $canonical . '#presskit',
-      'url' => $canonical,
-      'name' => $pageTitle,
-      'description' => $pageDesc,
-      'inLanguage' => $currentLocale ?? 'en',
-      'publisher' => [
-        '@id' => url('/') . '#organization',
-      ],
-    ],
-    [
-      '@type' => 'BreadcrumbList',
-      '@id' => $canonical . '#breadcrumb',
-      'itemListElement' => [
-        [
-          '@type' => 'ListItem',
-          'position' => 1,
-          'name' => __('ui.nav.home') ?? 'Home',
-          'item' => localized_route('home'),
+@php
+    $pressSchemaGraph = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'BreadcrumbList',
+                '@id' => $canonical . '#breadcrumb',
+                'itemListElement' => [
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 1,
+                        'name' => __('ui.nav.home') ?? 'Home',
+                        'item' => localized_route('home'),
+                    ],
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 2,
+                        'name' => 'Press Kit & Brand Assets',
+                        'item' => $canonical,
+                    ],
+                ],
+            ],
         ],
-        [
-          '@type' => 'ListItem',
-          'position' => 2,
-          'name' => 'Press Kit & Brand Assets',
-          'item' => $canonical,
-        ],
-      ],
-    ],
-  ],
-], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
-</script>
+    ];
+@endphp
+<script type="application/ld+json">{!! json_encode($pressSchemaGraph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 @endpush
 
 @section('content')
@@ -312,7 +302,7 @@
                 </div>
                 <div class="p-4 flex flex-col justify-between flex-1">
                     <div>
-                        <h4 class="text-xs font-bold text-slate-900 leading-snug line-clamp-2 mb-1">{{ $img['title'] }}</h4>
+                        <h3 class="text-xs font-bold text-slate-900 leading-snug line-clamp-2 mb-1">{{ $img['title'] }}</h3>
                         <div class="text-[10px] text-slate-500 mb-3">{{ $img['credit'] }}</div>
                     </div>
                     <a href="{{ asset('images/' . $img['filename']) }}" download class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-all inline-flex items-center justify-center gap-1.5">

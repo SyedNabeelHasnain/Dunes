@@ -124,12 +124,11 @@
                         $emSupportEmail = !empty($emailSettings['site_support_email'])
                             ? $emailSettings['site_support_email']
                             : ($emailSettings['site_email'] ?? 'reservations@dunesdiscoverytourism.com');
-                        $emAddress = $emailSettings['site_address'] ?? 'Dubai, United Arab Emirates';
+                        $emAddress = $emailSettings['site_address'] ?? 'Al Fahidi, Bur Dubai, Dubai, United Arab Emirates';
                         $emCopyright = $emailSettings['site_copyright'] ?? 'All rights reserved.';
-                        $emIg = !empty($emailSettings['social_instagram']) ? $emailSettings['social_instagram'] : 'https://www.instagram.com/dunesdiscoverytourism';
-                        $emFb = !empty($emailSettings['social_facebook']) ? $emailSettings['social_facebook'] : 'https://www.facebook.com/dunesdiscoverytourism';
-                        $emTa = !empty($emailSettings['social_tripadvisor']) ? $emailSettings['social_tripadvisor'] : 'https://www.tripadvisor.com/Attraction_Review-g295424-d29026644-Reviews-Dunes_Discovery-Dubai_Emirate_of_Dubai.html';
-                        $emTt = !empty($emailSettings['social_tiktok']) ? $emailSettings['social_tiktok'] : 'https://www.tiktok.com/@dunesdiscoverytourism';
+                        $emSettingsArr = is_array($emailSettings) ? $emailSettings : (method_exists($emailSettings, 'toArray') ? $emailSettings->toArray() : []);
+                        $emActiveSocials = \App\Services\SocialProfileService::getActiveProfiles($emSettingsArr);
+                        $emTa = \App\Services\SocialProfileService::getCanonicalTripAdvisorUrl($emSettingsArr);
                     @endphp
                     <tr>
                         <td style="background-color: #090d16; border-top: 1px solid #1e293b; padding: 36px 28px 30px 28px; text-align: center; color: #94a3b8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
@@ -139,35 +138,19 @@
                                 Follow Our Desert Adventures & Real-Time Stories
                             </div>
 
-                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin: 0 auto 22px auto;">
-                                <tr>
-                                    <td align="center" style="padding: 3px;">
-                                        <a href="{{ $emIg }}" target="_blank" style="display: inline-block; background-color: #1e293b; color: #f8fafc; font-size: 11px; font-weight: 700; padding: 7px 14px; border-radius: 6px; border: 1px solid #334155; text-decoration: none; margin: 2px;">
-                                            Instagram
-                                        </a>
-                                    </td>
-                                    <td align="center" style="padding: 3px;">
-                                        <a href="{{ $emFb }}" target="_blank" style="display: inline-block; background-color: #1e293b; color: #f8fafc; font-size: 11px; font-weight: 700; padding: 7px 14px; border-radius: 6px; border: 1px solid #334155; text-decoration: none; margin: 2px;">
-                                            Facebook
-                                        </a>
-                                    </td>
-                                    <td align="center" style="padding: 3px;">
-                                        <a href="{{ $emTa }}" target="_blank" style="display: inline-block; background-color: #1e293b; color: #f8fafc; font-size: 11px; font-weight: 700; padding: 7px 14px; border-radius: 6px; border: 1px solid #334155; text-decoration: none; margin: 2px;">
-                                            TripAdvisor
-                                        </a>
-                                    </td>
-                                    <td align="center" style="padding: 3px;">
-                                        <a href="https://wa.me/{{ $emWaDigits }}" target="_blank" style="display: inline-block; background-color: #064e3b; color: #6ee7b7; font-size: 11px; font-weight: 700; padding: 7px 14px; border-radius: 6px; border: 1px solid #047857; text-decoration: none; margin: 2px;">
-                                            WhatsApp Concierge
-                                        </a>
-                                    </td>
-                                    <td align="center" style="padding: 3px;">
-                                        <a href="{{ $emTt }}" target="_blank" style="display: inline-block; background-color: #1e293b; color: #f8fafc; font-size: 11px; font-weight: 700; padding: 7px 14px; border-radius: 6px; border: 1px solid #334155; text-decoration: none; margin: 2px;">
-                                            TikTok
-                                        </a>
-                                    </td>
-                                </tr>
-                            </table>
+                            <div style="margin: 0 auto 22px auto; text-align: center;">
+                                @foreach($emActiveSocials as $emSocial)
+                                    <a href="{{ $emSocial['url'] }}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #1e293b; color: #f8fafc; font-size: 11px; font-weight: 700; padding: 7px 14px; border-radius: 6px; border: 1px solid #334155; text-decoration: none; margin: 3px;">
+                                        {{ $emSocial['label'] }}
+                                    </a>
+                                @endforeach
+                                <a href="{{ $emTa }}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #1e293b; color: #f8fafc; font-size: 11px; font-weight: 700; padding: 7px 14px; border-radius: 6px; border: 1px solid #334155; text-decoration: none; margin: 3px;">
+                                    TripAdvisor
+                                </a>
+                                <a href="https://wa.me/{{ $emWaDigits }}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background-color: #064e3b; color: #6ee7b7; font-size: 11px; font-weight: 700; padding: 7px 14px; border-radius: 6px; border: 1px solid #047857; text-decoration: none; margin: 3px;">
+                                    WhatsApp Concierge
+                                </a>
+                            </div>
 
                             <!-- Divider Line -->
                             <div style="height: 1px; background-color: #1e293b; width: 100%; margin: 20px 0;"></div>

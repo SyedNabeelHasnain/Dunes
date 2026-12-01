@@ -169,8 +169,8 @@
             <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl text-slate-500">
                 <i class="bi bi-search"></i>
             </div>
-            <h3 class="text-base font-bold text-slate-900 mb-1">{{ __('ui.faq.no_results_title') }}</h3>
-            <p class="text-slate-500 text-xs">{{ __('ui.faq.no_results_desc') }}</p>
+            <p class="text-base font-bold text-slate-900 mb-1">{{ __('ui.faq.no_results_title') }}</p>
+            <p class="text-slate-500 text-sm">{{ __('ui.faq.no_results_desc') }}</p>
         </div>
         @endif
 

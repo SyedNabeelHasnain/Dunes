@@ -1,4 +1,4 @@
-<div class="inline-flex items-center gap-2 bg-slate-950/80 text-white backdrop-blur-md rounded-full px-3.5 py-1.5 mb-3 border border-white/10 shadow-sm text-xs">
+<div class="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-slate-950/80 text-white backdrop-blur-md rounded-2xl sm:rounded-full px-3.5 py-1.5 mb-3 border border-white/10 shadow-sm text-xs max-w-full">
     <span class="flex items-center gap-1.5 text-amber-400 font-bold">
         <i class="bi bi-sunset-fill"></i>
         <span id="sunsetCountdownLabel">Sunset in Dubai: 6:38 PM</span>

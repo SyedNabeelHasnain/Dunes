@@ -116,7 +116,7 @@
                         </span>
                         @endif
                     </div>
-                    <h2 class="font-extrabold text-white text-xl sm:text-2xl mb-1.5">{{ __('ui.home_concierge.heading') }}</h2>
+                    <p class="font-extrabold text-white text-xl sm:text-2xl mb-1.5">{{ __('ui.home_concierge.heading') }}</p>
                     <p class="text-slate-300 text-xs sm:text-sm max-w-2xl leading-relaxed">
                         {{ __('ui.home_concierge.subheading') }}
                     </p>
@@ -140,14 +140,14 @@
                         <input type="text" 
                                id="tourSearchInput" 
                                aria-label="{{ __('ui.nav.search_placeholder') }}"
-                               class="w-full bg-transparent border-none text-xs sm:text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-0 p-0" 
+                               class="w-full bg-transparent border-none text-base sm:text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-0 py-1.5" 
                                placeholder="{{ __('ui.nav.search_placeholder') }}" 
                                oninput="handleTourSearch(this.value)">
                         <button type="button" 
                                 id="tourSearchClearBtn"
                                 onclick="resetFilters()" 
                                 title="{{ __('ui.common.clear_search') ?? 'Clear search' }}"
-                                class="text-slate-300 hover:text-slate-500 p-1 mx-1 transition-colors text-xs items-center justify-center shrink-0 cursor-pointer hidden">
+                                class="text-slate-400 hover:text-slate-600 w-9 h-9 transition-colors text-sm items-center justify-center shrink-0 cursor-pointer hidden">
                             <i class="bi bi-x-circle-fill"></i>
                         </button>
                     </div>
@@ -157,8 +157,8 @@
                 <div class="hidden lg:block h-7 w-px bg-slate-200/90 shrink-0"></div>
 
                 <!-- Category Filter Pills with Smooth Snap Scroll -->
-                <div class="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar scrollbar-none pb-1 -mx-2 px-2 sm:mx-0 sm:px-0 snap-x justify-start lg:justify-end">
-                    <button type="button" onclick="filterTours('')" data-category="" class="filter-btn {{ !$selectedCategorySlug ? 'bg-slate-900 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300' }} rounded-full px-4 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition-colors min-h-[38px] snap-start">
+                <div class="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none pb-1 -mx-2 px-2 sm:mx-0 sm:px-0 snap-x justify-start lg:justify-end">
+                    <button type="button" onclick="filterTours('')" data-category="" class="filter-btn {{ !$selectedCategorySlug ? 'bg-slate-900 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300' }} rounded-full px-4 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition-colors min-h-[44px] snap-start">
                         <i class="bi bi-grid-fill"></i> {{ __('ui.common.view_all') }} ({{ $tours->count() }})
                     </button>
                     @foreach($categories as $cat)
@@ -172,7 +172,7 @@
                             ];
                             $icon = $iconMap[$cat->slug] ?? 'bi-compass-fill';
                         @endphp
-                        <button type="button" onclick="filterTours('{{ $cat->slug }}')" data-category="{{ $cat->slug }}" class="filter-btn {{ $selectedCategorySlug === $cat->slug ? 'bg-slate-900 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300' }} rounded-full px-4 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition-colors min-h-[38px] snap-start">
+                        <button type="button" onclick="filterTours('{{ $cat->slug }}')" data-category="{{ $cat->slug }}" class="filter-btn {{ $selectedCategorySlug === $cat->slug ? 'bg-slate-900 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300' }} rounded-full px-4 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition-colors min-h-[44px] snap-start">
                             <i class="bi {{ $icon }}"></i> {{ $cat->name }} ({{ $catCount }})
                         </button>
                     @endforeach
@@ -248,16 +248,16 @@
             <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl text-slate-500">
                 <i class="bi bi-search"></i>
             </div>
-            <h2 class="text-2xl font-bold text-slate-900 mb-2">No Tours Found</h2>
+            <p class="text-2xl font-bold text-slate-900 mb-2">No Tours Found</p>
             <p class="text-slate-500 mb-6 text-sm">We couldn't find any tours matching your criteria.</p>
-            <button onclick="resetFilters()" class="btn-desert-animated-dark font-bold text-white text-sm rounded-full px-6 py-3 cursor-pointer shadow-md">{{ __('ui.common.view_all_tours') }}</button>
+            <button onclick="resetFilters()" class="btn-desert-animated-dark font-bold text-white text-sm rounded-full px-6 py-3 min-h-[44px] cursor-pointer shadow-md">{{ __('ui.common.view_all_tours') }}</button>
         </div>
         @else
         <div class="text-center py-12">
             <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl text-slate-500">
                 <i class="bi bi-search"></i>
             </div>
-            <h2 class="text-2xl font-bold text-slate-900 mb-2">No Tours Found</h2>
+            <p class="text-2xl font-bold text-slate-900 mb-2">No Tours Found</p>
             <p class="text-slate-500 mb-6 text-sm">We couldn't find any tours matching your search query. Try exploring all our amazing experiences!</p>
             <a href="{{ localized_route('tours.index') }}" class="btn-desert-animated-dark font-bold text-white text-sm rounded-full px-6 py-3 inline-block shadow-md">{{ __('ui.common.view_all_tours') }}</a>
         </div>

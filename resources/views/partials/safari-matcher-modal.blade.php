@@ -32,16 +32,10 @@
          class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm transition-opacity z-0"
          @click="$store.modal.close()"></div>
 
-    <!-- Modal Dialog Panel -->
+    <!-- Modal Dialog Panel (lazy-mounted on open to save ~160 DOM nodes on initial load) -->
+    <template x-if="$store.modal.active === 'safari-matcher'">
     <div class="relative z-10 min-h-full flex items-center justify-center p-3 sm:p-4 text-center">
-        <div x-show="$store.modal.active === 'safari-matcher'"
-             x-transition:enter="ease-out duration-200"
-             x-transition:enter-start="opacity-0 scale-95 translate-y-4"
-             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-             x-transition:leave="ease-in duration-150"
-             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-             x-transition:leave-end="opacity-0 scale-95 translate-y-4"
-             class="relative z-10 w-full max-w-2xl transform overflow-hidden rounded-3xl bg-slate-950 p-5 sm:p-7 text-start align-middle shadow-2xl transition-all border border-orange-500/40 text-white flex flex-col min-h-[500px]"
+        <div class="relative z-10 w-full max-w-2xl transform overflow-hidden rounded-3xl bg-slate-950 p-5 sm:p-7 text-start align-middle shadow-2xl transition-all border border-orange-500/40 text-white flex flex-col min-h-[500px]"
              @click.stop>
             
             <!-- Modal Header -->
@@ -50,9 +44,9 @@
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/20 text-primary border border-primary/40 mb-1">
                         <i class="bi bi-compass-fill"></i> {{ __('ui.safari_quiz.badge') }}
                     </span>
-                    <h2 id="safariMatcherModalLabel" class="text-lg sm:text-xl font-black text-white">
+                    <p id="safariMatcherModalLabel" class="text-lg sm:text-xl font-black text-white mb-0">
                         {{ __('ui.safari_quiz.title_prefix') }} <span class="bg-gradient-to-r from-orange-500 to-amber-400 bg-clip-text text-transparent">{{ __('ui.safari_quiz.title_highlight') }}</span>
-                    </h2>
+                    </p>
                 </div>
                 <button type="button" 
                         class="w-11 h-11 rounded-full bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer" 
@@ -79,7 +73,7 @@
                 
                 <!-- Step 1: Group Style -->
                 <div x-show="step === 1">
-                    <h3 class="font-extrabold text-base sm:text-lg text-white mb-1">{{ __('ui.safari_quiz.step1_title') }}</h3>
+                    <p class="font-extrabold text-base sm:text-lg text-white mb-1">{{ __('ui.safari_quiz.step1_title') }}</p>
                     <p class="text-slate-300 text-xs mb-4">{{ __('ui.safari_quiz.step1_subtitle') }}</p>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -135,7 +129,7 @@
 
                 <!-- Step 2: Time & Vibe -->
                 <div x-show="step === 2">
-                    <h3 class="font-extrabold text-base sm:text-lg text-white mb-1">{{ __('ui.safari_quiz.step2_title') }}</h3>
+                    <p class="font-extrabold text-base sm:text-lg text-white mb-1">{{ __('ui.safari_quiz.step2_title') }}</p>
                     <p class="text-slate-300 text-xs mb-4">{{ __('ui.safari_quiz.step2_subtitle') }}</p>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -191,7 +185,7 @@
 
                 <!-- Step 3: Must-Haves -->
                 <div x-show="step === 3" x-cloak>
-                    <h3 class="font-extrabold text-base sm:text-lg text-white mb-1">{{ __('ui.safari_quiz.step3_title') }}</h3>
+                    <p class="font-extrabold text-base sm:text-lg text-white mb-1">{{ __('ui.safari_quiz.step3_title') }}</p>
                     <p class="text-slate-300 text-xs mb-4">{{ __('ui.safari_quiz.step3_subtitle') }}</p>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -248,7 +242,7 @@
                 <!-- Loading State -->
                 <div x-show="loading" x-cloak class="text-center py-12">
                     <div class="inline-block w-12 h-12 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mb-4"></div>
-                    <h3 class="text-lg font-bold text-white mb-2">{{ __('ui.safari_quiz.calculating_title') }}</h3>
+                    <p class="text-lg font-bold text-white mb-2">{{ __('ui.safari_quiz.calculating_title') }}</p>
                     <p class="text-slate-300 text-xs max-w-sm mx-auto">{{ __('ui.safari_quiz.calculating_desc') }}</p>
                 </div>
 
@@ -258,7 +252,7 @@
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold mb-2">
                             <i class="bi bi-patch-check-fill"></i> {{ __('ui.safari_quiz.recommendation_badge') }}
                         </span>
-                        <h2 class="text-xl font-black text-white">{{ __('ui.safari_quiz.recommendation_badge') }}</h2>
+                        <p class="text-xl font-black text-white mb-0">{{ __('ui.safari_quiz.recommendation_badge') }}</p>
                         <p class="text-slate-300 text-xs">{{ __('ui.safari_quiz.match_confidence') }}</p>
                     </div>
 
@@ -266,12 +260,12 @@
                     <div class="p-4 rounded-2xl bg-slate-900 border border-orange-500/30 mb-4">
                         <div class="flex flex-col sm:flex-row items-center gap-4">
                             <div class="w-full sm:w-32 h-24 rounded-xl overflow-hidden shrink-0 relative bg-slate-800">
-                                <img :src="(result && result.thumb) ? result.thumb : '{{ asset('images/desert-safari-poster.avif') }}'" :alt="result ? result.name : 'Dunes Discovery Tour'" width="128" height="96" class="w-full h-full object-cover">
-                                <span class="absolute top-1 start-1 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-[9px]">{{ __('ui.safari_quiz.recommendation_badge') }}</span>
+                                <img :src="(result && result.thumb) ? result.thumb : '{{ asset('images/desert-safari-poster.webp') }}'" :alt="result ? result.name : 'Dunes Discovery Tour'" width="128" height="96" class="w-full h-full object-cover">
+                                <span class="absolute top-1 start-1 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-xs">{{ __('ui.safari_quiz.recommendation_badge') }}</span>
                             </div>
                             <div class="flex-1 min-w-0 text-start">
                                 <div class="flex items-start justify-between gap-2">
-                                    <h3 class="font-extrabold text-white text-base truncate" x-text="result ? result.name : ''">Evening Desert Safari</h3>
+                                    <p class="font-extrabold text-white text-base truncate mb-0" x-text="result ? result.name : ''">Evening Desert Safari</p>
                                     <div class="text-end shrink-0">
                                         <div class="text-lg font-black text-amber-400 font-mono" x-text="'{{ __('ui.common.aed') }} ' + ((result && result.min_price) ? result.min_price : 120)">{{ __('ui.common.aed') }} 150</div>
                                         <small class="text-slate-400 text-[10px]">{{ __('ui.rate_card.per_person') }}</small>
@@ -364,6 +358,7 @@
 
          </div>
     </div>
+    </template>
 </div>
 
 <script>

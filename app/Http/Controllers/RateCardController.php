@@ -24,8 +24,8 @@ class RateCardController extends Controller
         $currentYear = date('Y');
 
         if ($currentLocale === 'en' || empty($currentLocale)) {
-            $defaultTitle = "Official Rate Card & Pricing Guide {$currentYear} | Dunes Discovery Tourism";
-            $defaultDesc = 'View transparent, all-inclusive rates for all Dubai Desert Safari packages, VIP majlis upgrades, buggy rentals, and private transport options.';
+            $defaultTitle = "Dubai Desert Safari Rate Card {$currentYear} | Official Price List";
+            $defaultDesc = 'View official rates for Dubai desert safaris, VIP majlis camps, 1000cc buggies, quad bikes, and private 4x4 transfers.';
             $defaultKeys = 'desert safari prices dubai, safari rate card 2026, dubai buggy prices, vip safari rates';
 
             $pageTitle = $settingsService->get('seo_rate_card_title') ?: $defaultTitle;

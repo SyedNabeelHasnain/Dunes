@@ -13,7 +13,7 @@
 @endphp
 
 @push('preloads')
-    <link rel="preload" as="image" href="{{ $heroAvifUrl }}" type="{{ $heroMime }}">
+    <link rel="preload" as="image" href="{{ $heroAvifUrl }}" type="{{ $heroMime }}" fetchpriority="high">
 @endpush
 
 
@@ -76,10 +76,19 @@
           "@type": ["Product", "TouristTrip"],
           "@id": {!! json_encode($canonical . '#trip', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
           "name": {!! json_encode($tour->name, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-          "inLanguage": {!! json_encode($currentLocale ?? app()->getLocale() ?? 'en', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
           "description": {!! json_encode(Str::limit(strip_tags($tour->short_desc ?: $tour->full_desc), 300), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+          @php
+            $tourSchemaImg = $heroAvifUrl;
+            if (str_ends_with(strtolower((string) $tourSchemaImg), '.avif')) {
+                $tourWebpCand = preg_replace('/\.avif$/i', '.webp', (string) $tourSchemaImg);
+                $tourWebpRel = ltrim((string) parse_url((string) $tourWebpCand, PHP_URL_PATH), '/');
+                if ($tourWebpRel !== '' && file_exists(public_path($tourWebpRel))) {
+                    $tourSchemaImg = $tourWebpCand;
+                }
+            }
+          @endphp
           "image": [
-            {!! json_encode($heroAvifUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+            {!! json_encode($tourSchemaImg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
           ],
           "sku": {!! json_encode('DDT-TOUR-' . $tour->id, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
           "mpn": {!! json_encode('DDT-' . $tour->slug, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
@@ -90,35 +99,6 @@
             "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
           },
           "touristType": ["Adventure Tourism", "Family Friendly", "Couples", "Solo Travelers"],
-          "about": [
-            {
-              "@type": "Place",
-              "name": "Lahbab High Red Dunes",
-              "sameAs": "https://www.wikidata.org/wiki/Q6473133"
-            },
-            {
-              "@type": "Thing",
-              "name": "Dune Bashing",
-              "sameAs": "https://www.wikidata.org/wiki/Q5315003"
-            }
-          ],
-          "mentions": [
-            {
-              "@type": "Brand",
-              "name": "Can-Am Off-Road",
-              "sameAs": "https://www.wikidata.org/wiki/Q1032873"
-            },
-            {
-              "@type": "Brand",
-              "name": "Polaris Inc.",
-              "sameAs": "https://www.wikidata.org/wiki/Q2102146"
-            },
-            {
-              "@type": "Place",
-              "name": "Dubai",
-              "sameAs": "https://www.wikidata.org/wiki/Q612"
-            }
-          ],
           @if(($tour->review_count ?? 0) > 0)
           "aggregateRating": {
             "@type": "AggregateRating",
@@ -149,28 +129,17 @@
           ],
           @endif
           "offers": {
+            @if($tour->tiers->count() > 1)
             "@type": "AggregateOffer",
             "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
             "priceCurrency": "AED",
-            "price": {!! json_encode(number_format($activePrice, 2, '.', ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
             "lowPrice": {!! json_encode(number_format($minPrice, 2, '.', ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
             "highPrice": {!! json_encode(number_format($tour->tiers->max('pivot.price') ?? $minPrice, 2, '.', ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-            "offerCount": {!! json_encode((string) ($tour->tiers->count() ?: 1), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-            "priceValidUntil": {!! json_encode(now()->addYear()->endOfYear()->format('Y-m-d'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-            "validFrom": {!! json_encode(now()->startOfYear()->toIso8601String(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-            "itemCondition": "https://schema.org/NewCondition",
+            "offerCount": "{{ (int) $tour->tiers->count() }}",
             "availability": "https://schema.org/InStock",
-            "valueAddedTaxIncluded": true,
+            "priceValidUntil": {!! json_encode(now()->addYear()->endOfYear()->format('Y-m-d'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
             "seller": {
               "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-            },
-            "hasMerchantReturnPolicy": {
-              "@type": "MerchantReturnPolicy",
-              "applicableCountry": "AE",
-              "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
-              "merchantReturnDays": 1,
-              "returnMethod": "https://schema.org/ReturnInStore",
-              "returnFees": "https://schema.org/FreeReturn"
             },
             "priceSpecification": {
               "@type": "PriceSpecification",
@@ -185,12 +154,29 @@
                 "name": {!! json_encode($tierItem->name, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
                 "price": {!! json_encode(number_format($tierItem->pivot?->price ?? $minPrice, 2, '.', ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
                 "priceCurrency": "AED",
-                "valueAddedTaxIncluded": true,
                 "availability": "https://schema.org/InStock",
-                "url": {!! json_encode($canonical . '?tier=' . $tierItem->slug, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+                "priceValidUntil": {!! json_encode(now()->addYear()->endOfYear()->format('Y-m-d'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+                "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
               }{{ $loop->last ? '' : ',' }}
               @endforeach
             ]
+            @else
+            "@type": "Offer",
+            "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+            "priceCurrency": "AED",
+            "price": {!! json_encode(number_format($activePrice, 2, '.', ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+            "availability": "https://schema.org/InStock",
+            "priceValidUntil": {!! json_encode(now()->addYear()->endOfYear()->format('Y-m-d'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+            "seller": {
+              "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+            },
+            "priceSpecification": {
+              "@type": "PriceSpecification",
+              "price": {!! json_encode(number_format($activePrice, 2, '.', ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+              "priceCurrency": "AED",
+              "valueAddedTaxIncluded": true
+            }
+            @endif
           }
           @if($tour->itineraries->count() > 0)
           ,
@@ -281,7 +267,6 @@
             "uploadDate": {!! json_encode($tvFinalUploadDate, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
             "duration": {!! json_encode($tv['duration_iso'] ?? 'PT30S', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
             "contentUrl": {!! json_encode($tv['url'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-            "embedUrl": {!! json_encode($canonical . '#guest-video-reviews', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
             @if(!empty($tv['transcript']))
             "transcript": {!! json_encode($tv['transcript'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
             @endif
@@ -380,17 +365,18 @@ if(window.fbq){
          @if($totalHeroImages >= 2)
          x-data="{
              heroIdx: 0,
+             heroInteracted: false,
              total: {{ $totalHeroImages }},
              startX: 0,
              timer: null,
-             prevHero() { this.resetTimer(); this.heroIdx = (this.heroIdx - 1 + this.total) % this.total; },
-             nextHero() { this.resetTimer(); this.heroIdx = (this.heroIdx + 1) % this.total; },
-             goHero(i) { this.resetTimer(); this.heroIdx = i; },
+             prevHero() { this.heroInteracted = true; this.resetTimer(); this.heroIdx = (this.heroIdx - 1 + this.total) % this.total; },
+             nextHero() { this.heroInteracted = true; this.resetTimer(); this.heroIdx = (this.heroIdx + 1) % this.total; },
+             goHero(i) { this.heroInteracted = true; this.resetTimer(); this.heroIdx = i; },
              resetTimer() {
                  if (this.timer) clearInterval(this.timer);
-                 this.timer = setInterval(() => { this.heroIdx = (this.heroIdx + 1) % this.total; }, 7000);
+                 this.timer = setInterval(() => { this.heroInteracted = true; this.heroIdx = (this.heroIdx + 1) % this.total; }, 7000);
              },
-             touchStart(e) { this.startX = e.changedTouches[0].screenX; },
+             touchStart(e) { this.heroInteracted = true; this.startX = e.changedTouches[0].screenX; },
              touchEnd(e) {
                  const diff = e.changedTouches[0].screenX - this.startX;
                  if (diff > 40) { this.prevHero(); }
@@ -406,35 +392,57 @@ if(window.fbq){
          @touchend.passive="touchEnd($event)"
          @endif>
 
-    <!-- Background Slider Slides -->
+    <!-- Background Slider Slides (Primary LCP image eager+high-priority; secondary slides lazy-mounted) -->
     <div class="absolute inset-0 z-1 overflow-hidden pointer-events-none">
-        @foreach($tourImages as $idx => $imgUrl)
-            <img src="{{ $imgUrl }}"
-                 alt="{{ $tour->name }} Dubai Desert Safari photo {{ $idx + 1 }}"
+        @if($totalHeroImages > 0)
+            <img src="{{ $tourImages[0] }}"
+                 alt="{{ $tour->name }} Dubai Desert Safari photo 1"
                  width="1920" height="1080"
-                 loading="{{ $idx === 0 ? 'eager' : 'lazy' }}"
+                 loading="eager"
+                 fetchpriority="high"
+                 decoding="async"
                  class="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ease-in-out will-change-transform"
-                 :class="{ 'opacity-100 z-2 hero-slide-zoom': heroIdx === {{ $idx }}, 'opacity-0 z-1 pointer-events-none': heroIdx !== {{ $idx }} }"
-                 :style="heroIdx === {{ $idx }} ? 'opacity: 1; z-index: 2;' : 'opacity: 0; z-index: 1; pointer-events: none;'"
-                 style="opacity: {{ $idx === 0 ? '1' : '0' }}; z-index: {{ $idx === 0 ? '2' : '1' }}; pointer-events: {{ $idx === 0 ? 'auto' : 'none' }};">
-        @endforeach
+                 @if($totalHeroImages >= 2)
+                 :class="{ 'opacity-100 z-2 hero-slide-zoom': heroIdx === 0, 'opacity-0 z-1 pointer-events-none': heroIdx !== 0 }"
+                 :style="heroIdx === 0 ? 'opacity: 1; z-index: 2;' : 'opacity: 0; z-index: 1; pointer-events: none;'"
+                 @endif
+                 style="opacity: 1; z-index: 2; pointer-events: auto;">
+        @endif
+        @if($totalHeroImages >= 2)
+            <template x-if="heroInteracted || heroIdx > 0">
+                <div class="contents">
+                    @foreach(array_slice($tourImages, 1) as $offset => $imgUrl)
+                        @php $idx = $offset + 1; @endphp
+                        <img src="{{ $imgUrl }}"
+                             alt="{{ $tour->name }} Dubai Desert Safari photo {{ $idx + 1 }}"
+                             width="1920" height="1080"
+                             loading="lazy"
+                             decoding="async"
+                             class="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ease-in-out will-change-transform"
+                             :class="{ 'opacity-100 z-2 hero-slide-zoom': heroIdx === {{ $idx }}, 'opacity-0 z-1 pointer-events-none': heroIdx !== {{ $idx }} }"
+                             :style="heroIdx === {{ $idx }} ? 'opacity: 1; z-index: 2;' : 'opacity: 0; z-index: 1; pointer-events: none;'"
+                             style="opacity: 0; z-index: 1; pointer-events: none;">
+                    @endforeach
+                </div>
+            </template>
+        @endif
     </div>
 
     <!-- Gradient Overlay -->
     <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-black/30 z-3 pointer-events-none"></div>
 
     @if($totalHeroImages >= 2)
-        <!-- Previous / Next Navigation Arrows -->
+        <!-- Previous / Next Navigation Arrows (>= 44x44px touch targets) -->
         <button type="button"
                 @click="prevHero()"
                 aria-label="Previous photo"
-                class="absolute start-3 sm:start-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full glass-dark hover:bg-primary text-white flex items-center justify-center transition-all duration-200 shadow-xl cursor-pointer hover:scale-110 active:scale-95 group focus:outline-hidden">
+                class="absolute start-3 sm:start-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-12 sm:h-12 rounded-full glass-dark hover:bg-primary text-white flex items-center justify-center transition-all duration-200 shadow-xl cursor-pointer hover:scale-110 active:scale-95 group focus:outline-hidden">
             <i class="bi bi-chevron-left text-sm sm:text-base group-hover:-translate-x-0.5 transition-transform rtl:rotate-180"></i>
         </button>
         <button type="button"
                 @click="nextHero()"
                 aria-label="Next photo"
-                class="absolute end-3 sm:end-6 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-12 sm:h-12 rounded-full glass-dark hover:bg-primary text-white flex items-center justify-center transition-all duration-200 shadow-xl cursor-pointer hover:scale-110 active:scale-95 group focus:outline-hidden">
+                class="absolute end-3 sm:end-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-12 sm:h-12 rounded-full glass-dark hover:bg-primary text-white flex items-center justify-center transition-all duration-200 shadow-xl cursor-pointer hover:scale-110 active:scale-95 group focus:outline-hidden">
             <i class="bi bi-chevron-right text-sm sm:text-base group-hover:translate-x-0.5 transition-transform rtl:rotate-180"></i>
         </button>
 
@@ -497,14 +505,16 @@ if(window.fbq){
             </div>
 
             @if($totalHeroImages >= 2)
-                <!-- Hero Pagination Dots -->
-                <div class="flex items-center gap-1.5 mt-5 z-20 relative">
+                <!-- Hero Pagination Dots (Accessible >= 44x44px touch area wrapping visual pill) -->
+                <div class="flex items-center flex-wrap gap-1 mt-3 z-20 relative">
                     @foreach($tourImages as $idx => $imgUrl)
                         <button type="button"
                                 @click="goHero({{ $idx }})"
                                 aria-label="Photo {{ $idx + 1 }}"
-                                class="h-2 rounded-full transition-all duration-300 cursor-pointer"
-                                :class="heroIdx === {{ $idx }} ? 'w-8 bg-amber-400 shadow-md' : 'w-2 bg-white/40 hover:bg-white/80'"></button>
+                                class="min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer">
+                            <span class="block h-2 rounded-full transition-all duration-300"
+                                  :class="heroIdx === {{ $idx }} ? 'w-8 bg-amber-400 shadow-md' : 'w-2.5 bg-white/50 hover:bg-white/80'"></span>
+                        </button>
                     @endforeach
                 </div>
             @endif
@@ -1017,23 +1027,23 @@ if(window.fbq){
 
                 <!-- Contextual Cross-Tour Internal Links -->
                 <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs mb-8">
-                    <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                    <h2 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
                         <i class="bi bi-compass text-primary"></i>{{ __('ui.tour.similar_tours') }}
-                    </h3>
+                    </h2>
                     <div class="flex flex-wrap gap-2">
-                        <a href="{{ localized_route('tours.buggy') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors">
+                        <a href="{{ localized_route('tours.buggy') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-2.5 min-h-[44px] text-xs font-semibold transition-colors">
                             <i class="bi bi-truck text-primary"></i>1000cc Dune Buggy Rental
                         </a>
-                        <a href="{{ localized_route('tours.show', 'evening-desert-safari-dubai') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors">
+                        <a href="{{ localized_route('tours.show', 'evening-desert-safari-dubai') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-2.5 min-h-[44px] text-xs font-semibold transition-colors">
                             <i class="bi bi-sunset text-primary"></i>Evening Desert Safari
                         </a>
-                        <a href="{{ localized_route('tours.show', 'desert-safari-quad-biking-dubai') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors">
+                        <a href="{{ localized_route('tours.show', 'desert-safari-quad-biking-dubai') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-2.5 min-h-[44px] text-xs font-semibold transition-colors">
                             <i class="bi bi-speedometer2 text-primary"></i>Quad Biking Adventure
                         </a>
-                        <a href="{{ localized_route('tours.show', 'dhow-cruise-catamaran-cruise-dinner-dubai') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors">
+                        <a href="{{ localized_route('tours.show', 'dhow-cruise-catamaran-cruise-dinner-dubai') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-2.5 min-h-[44px] text-xs font-semibold transition-colors">
                             <i class="bi bi-water text-primary"></i>Marina Dhow Cruise Dinner
                         </a>
-                        <a href="{{ localized_route('tours.show', 'abu-dhabi-city-tour-from-dubai') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors">
+                        <a href="{{ localized_route('tours.show', 'abu-dhabi-city-tour-from-dubai') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-2.5 min-h-[44px] text-xs font-semibold transition-colors">
                             <i class="bi bi-building text-primary"></i>Abu Dhabi City Tour
                         </a>
                     </div>
@@ -1075,9 +1085,9 @@ if(window.fbq){
 
                         <!-- Package Selector -->
                         <div class="mb-5">
-                            <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                            <p class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
                                 <i class="bi bi-box-seam text-primary"></i>{{ __('ui.tour_sidebar.select_package') }}
-                            </h3>
+                            </p>
                             <div class="space-y-2.5">
                                 @foreach($tour->tiers->sortBy('priority') as $tier)
                                 @php
@@ -1185,7 +1195,7 @@ if(window.fbq){
                     @endphp
                     <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-xl relative overflow-hidden">
                         <div class="relative z-10">
-                            <h3 class="text-lg font-bold text-white mb-2">{{ $needHelpTitle }}</h3>
+                            <p class="text-lg font-bold text-white mb-2">{{ $needHelpTitle }}</p>
                             <p class="text-xs text-slate-300 mb-4 leading-relaxed">{{ $needHelpDesc }}</p>
                             <a href="tel:{{ preg_replace('/[^0-9+]/','',$phoneVal) }}" class="flex items-center gap-3 text-white group">
                                 <div class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
@@ -1332,7 +1342,7 @@ if(window.fbq){
                         </button>
                     </div>
 
-                    <h3 class="font-bold text-base text-white mb-2 leading-snug" x-text="activeVideo ? activeVideo.title : ''"></h3>
+                    <p class="font-bold text-base text-white mb-2 leading-snug" x-text="activeVideo ? activeVideo.title : ''"></p>
 
                     <div class="flex items-center gap-1 text-amber-400 text-xs mb-3">
                         <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
@@ -1583,7 +1593,7 @@ if(window.fbq){
                                 <span x-text="activeItem && activeItem.reviewer_name ? activeItem.reviewer_name.charAt(0).toUpperCase() : 'T'"></span>
                             </div>
                             <div>
-                                <h3 class="font-bold text-white text-sm sm:text-base leading-tight" x-text="activeItem ? activeItem.reviewer_name : 'Verified Guest'"></h3>
+                                <p class="font-bold text-white text-sm sm:text-base leading-tight" x-text="activeItem ? activeItem.reviewer_name : 'Verified Guest'"></p>
                                 <div class="flex items-center gap-1.5 mt-0.5">
                                     <template x-if="activeItem && activeItem.source === 'google'">
                                         <span class="text-blue-400 font-bold text-xs inline-flex items-center gap-1">
@@ -1606,7 +1616,7 @@ if(window.fbq){
                     </div>
 
                     <template x-if="activeItem && activeItem.review_title">
-                        <h4 class="text-base sm:text-lg font-bold text-white mb-2 leading-snug" x-text="activeItem.review_title"></h4>
+                        <p class="text-base sm:text-lg font-bold text-white mb-2 leading-snug" x-text="activeItem.review_title"></p>
                     </template>
                     <p class="text-white/80 text-xs sm:text-sm leading-relaxed mb-6 whitespace-pre-line" x-text="activeItem ? (activeItem.full_review_text || activeItem.review_text) : ''"></p>
                 </div>
@@ -1712,7 +1722,7 @@ if(window.fbq){
                     <div class="flex items-center gap-3">
                         <img src="{{ $avatar }}" width="44" height="44" loading="lazy" alt="{{ $rev->reviewer_name }}" class="w-11 h-11 rounded-full object-cover shadow-xs shrink-0" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='{{ asset('images/avatar-default.svg') }}'">
                         <div>
-                            <h3 class="font-bold text-slate-900 text-sm mb-0.5">{{ $rev->reviewer_name }}</h3>
+                            <p class="font-bold text-slate-900 text-sm mb-0.5">{{ $rev->reviewer_name }}</p>
                             @if($isGoogle)
                                 <span class="text-blue-600 font-bold text-xs inline-flex items-center gap-1"><img src="{{ asset('images/Google-G.avif') }}" alt="Google" class="w-3 h-3 inline-block" width="12" height="12"> Google Verified</span>
                             @elseif($isTrip)
@@ -1736,7 +1746,7 @@ if(window.fbq){
                 </div>
 
                 @if($rev->review_title)
-                <h3 class="font-bold text-slate-900 text-sm mb-2">"{{ $rev->review_title }}"</h3>
+                <p class="font-bold text-slate-900 text-sm mb-2">"{{ $rev->review_title }}"</p>
                 @endif
 
                 <p class="text-slate-600 text-xs sm:text-sm mb-4 flex-grow leading-relaxed">
@@ -1817,12 +1827,12 @@ if(window.fbq){
                                 <span class="block text-[10px] uppercase font-bold text-slate-500">{{ __('ui.common.starting_from') }}</span>
                                 <span class="text-lg font-black text-primary" data-aed="{{ $minPriceRel }}">{{ __('ui.common.aed') }} {{ number_format($minPriceRel) }}</span>
                             </div>
-                            <div class="flex items-center gap-1.5">
-                                <span role="button" tabindex="0" class="btn-circle-whatsapp fab-whatsapp w-9 h-9 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center cursor-pointer shadow-xs transition-transform hover:scale-105 shrink-0" data-tour-name="{{ $t->name }}" aria-label="Book {{ $t->name }} via WhatsApp" onclick="event.preventDefault(); event.stopPropagation(); if(window.App && typeof window.App.openWhatsApp === 'function'){ window.App.openWhatsApp(this.dataset.tourName); }" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();if(window.App&&typeof window.App.openWhatsApp==='function'){window.App.openWhatsApp(this.dataset.tourName);}}">
-                                    <i class="bi bi-whatsapp text-sm"></i>
+                            <div class="flex items-center gap-2">
+                                <span role="button" tabindex="0" class="btn-circle-whatsapp fab-whatsapp w-11 h-11 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center cursor-pointer shadow-xs transition-transform hover:scale-105 shrink-0" data-tour-name="{{ $t->name }}" aria-label="Book {{ $t->name }} via WhatsApp" onclick="event.preventDefault(); event.stopPropagation(); if(window.App && typeof window.App.openWhatsApp === 'function'){ window.App.openWhatsApp(this.dataset.tourName); }" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();if(window.App&&typeof window.App.openWhatsApp==='function'){window.App.openWhatsApp(this.dataset.tourName);}}">
+                                    <i class="bi bi-whatsapp text-base"></i>
                                 </span>
-                                <div class="w-9 h-9 rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-colors shrink-0">
-                                    <i class="bi bi-arrow-right rtl:rotate-180 text-sm"></i>
+                                <div class="w-11 h-11 rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-colors shrink-0">
+                                    <i class="bi bi-arrow-right rtl:rotate-180 text-base"></i>
                                 </div>
                             </div>
                         </div>
@@ -1836,13 +1846,13 @@ if(window.fbq){
 @endif
 
 <!-- Mobile Book Bar Sticky bottom (visible on screens below lg) -->
-<div x-data x-show="!$store.modal.active && !$store.mobileNav.open" x-cloak class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md px-4 py-3 border-t border-slate-200 shadow-2xl lg:hidden flex items-center justify-between z-40 pb-safe" style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));">
+<div x-data x-show="!$store.modal.active && !$store.mobileNav.open" x-cloak class="mobile-sticky-bar fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md px-4 py-3 border-t border-slate-200 shadow-2xl lg:hidden flex items-center justify-between z-40 pb-safe" style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));">
     <div>
         @if($activeTier)
-        <span class="text-emerald-700 block text-[9px] uppercase font-extrabold tracking-wider truncate max-w-[140px]">{{ $activeTier->name }}</span>
+        <span class="text-emerald-700 block text-xs uppercase font-extrabold tracking-wider truncate max-w-[150px]">{{ $activeTier->name }}</span>
         <div class="text-xl font-black text-primary" data-aed="{{ $activePrice }}">{{ __('ui.common.aed') }} {{ number_format($activePrice) }}</div>
         @else
-        <span class="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">{{ __('ui.common.starting_from') }}</span>
+        <span class="text-slate-600 block text-xs uppercase font-bold tracking-wider">{{ __('ui.common.starting_from') }}</span>
         <div class="text-xl font-black text-primary" data-aed="{{ $minPrice }}">{{ __('ui.common.aed') }} {{ number_format($minPrice) }}</div>
         @endif
     </div>

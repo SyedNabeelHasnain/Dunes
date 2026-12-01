@@ -59,7 +59,7 @@
                     <div class="bg-gradient-to-br from-blue-500/10 to-emerald-500/10 border border-blue-500/30 rounded-2xl p-6 text-start mb-6">
                         <div class="flex items-center gap-2.5 mb-2">
                             <img src="{{ asset('images/Google-G.avif') }}" alt="Google" class="w-6 h-6 object-contain">
-                            <h3 class="font-bold text-white text-base mb-0">Help Fellow Travelers on Google!</h3>
+                            <h2 class="font-bold text-white text-base mb-0">Help Fellow Travelers on Google!</h2>
                         </div>
                         <p class="text-slate-400 text-xs sm:text-sm leading-relaxed mb-4">
                             Your 5-star review helps tourists from around the world choose safe, DTCM-licensed desert operators. Would you take 10 seconds to share your feedback on Google Maps?

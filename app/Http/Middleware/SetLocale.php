@@ -91,10 +91,6 @@ class SetLocale
             $this->clearLocaleUrlDefault();
         }
 
-        if (! InternalHttpProbeService::isProbing() && $request->hasSession()) {
-            $request->session()->put('locale', $currentLocale);
-        }
-
         $isRtl = $currentLanguage ? $currentLanguage->isRtl() : false;
         $textDir = $isRtl ? 'rtl' : 'ltr';
 

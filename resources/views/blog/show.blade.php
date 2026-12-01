@@ -12,7 +12,7 @@
 @endphp
 
 @push('preloads')
-    <link rel="preload" as="image" href="{{ $featImgPath }}" type="{{ $featMime }}">
+    <link rel="preload" as="image" href="{{ $featImgPath }}" type="{{ $featMime }}" fetchpriority="high">
 @endpush
 
 @section('content')
@@ -36,80 +36,85 @@
         ? (str_starts_with($settings['site_logo'], 'http') ? $settings['site_logo'] : url(ltrim($settings['site_logo'], '/')))
         : asset('images/logo.png');
 
-    // Breadcrumb Schema
+    // Breadcrumb Schema (strictly indexable canonical levels; omit noindex ?category= filter)
     $breadcrumbItems = [
         ['@type' => 'ListItem', 'position' => 1, 'name' => __('ui.nav.home') ?? 'Home', 'item' => localized_route('home')],
-        ['@type' => 'ListItem', 'position' => 2, 'name' => __('ui.nav.blog') ?? 'Blog', 'item' => localized_route('blog.index')]
-    ];
-    if ($post->category) {
-        $breadcrumbItems[] = ['@type' => 'ListItem', 'position' => 3, 'name' => $post->category?->name, 'item' => localized_route('blog.index', ['category' => $post->category?->slug])];
-        $breadcrumbItems[] = ['@type' => 'ListItem', 'position' => 4, 'name' => $post->title, 'item' => $canonical];
-    } else {
-        $breadcrumbItems[] = ['@type' => 'ListItem', 'position' => 3, 'name' => $post->title, 'item' => $canonical];
-    }
-    
-    // Article Schema
-    $articleSchema = [
-        '@context' => 'https://schema.org',
-        '@type' => $post->schema_type ?? 'BlogPosting',
-        'headline' => $post->title,
-        'description' => $pageDesc,
-        'image' => [$ogImageUrl],
-        'author' => [
-            '@type' => 'Person',
-            'name' => $authorName,
-            'jobTitle' => $authorTitle,
-            'worksFor' => ['@type' => 'Organization', 'name' => 'Dunes Discovery Tourism', 'url' => localized_route('home')]
-        ],
-        'publisher' => [
-            '@type' => 'TravelAgency',
-            '@id' => url('/') . '#organization',
-            'name' => 'Dunes Discovery Tourism',
-            'url' => url('/'),
-            'logo' => ['@type' => 'ImageObject', 'url' => $siteLogoUrl, 'width' => 160, 'height' => 46]
-        ],
-        'datePublished' => $publishedAt ? $publishedAt->toIso8601String() : now()->toIso8601String(),
-        'dateModified' => $modifiedAt ? $modifiedAt->toIso8601String() : now()->toIso8601String(),
-        'mainEntityOfPage' => ['@id' => $canonical . '#webpage'],
-        'url' => $canonical,
-        'wordCount' => str_word_count(strip_tags($post->content ?? '')),
-        'timeRequired' => 'PT' . (int)($post->read_time ?: 5) . 'M',
-        'inLanguage' => $currentLocale,
-        'keywords' => $pageKeys,
-        'articleSection' => $post->category ? $post->category->name : 'Travel'
+        ['@type' => 'ListItem', 'position' => 2, 'name' => __('ui.nav.blog') ?? 'Blog', 'item' => localized_route('blog.index')],
+        ['@type' => 'ListItem', 'position' => 3, 'name' => $post->title, 'item' => $canonical],
     ];
 
-    $breadcrumbSchema = [
+    $schemaImgUrl = $ogImageUrl;
+    if (str_ends_with(strtolower((string) $schemaImgUrl), '.avif')) {
+        $webpCand = preg_replace('/\.avif$/i', '.webp', (string) $schemaImgUrl);
+        $webpRel = ltrim((string) parse_url((string) $webpCand, PHP_URL_PATH), '/');
+        if ($webpRel !== '' && file_exists(public_path($webpRel))) {
+            $schemaImgUrl = $webpCand;
+        }
+    }
+
+    // Unified Blog Graph (no duplicate @id nodes, single JSON-LD script)
+    $blogGraph = [
+        [
+            '@type' => $post->schema_type ?? 'BlogPosting',
+            '@id' => $canonical . '#article',
+            'headline' => $post->title,
+            'description' => $pageDesc,
+            'image' => [$schemaImgUrl],
+            'author' => [
+                '@type' => 'Person',
+                'name' => $authorName,
+                'jobTitle' => $authorTitle,
+                'url' => localized_route('about'),
+                'worksFor' => ['@id' => url('/') . '#organization'],
+            ],
+            'publisher' => [
+                '@id' => url('/') . '#organization',
+            ],
+            'datePublished' => $publishedAt ? $publishedAt->toIso8601String() : now()->toIso8601String(),
+            'dateModified' => $modifiedAt ? $modifiedAt->toIso8601String() : now()->toIso8601String(),
+            'mainEntityOfPage' => ['@id' => $canonical . '#webpage'],
+            'url' => $canonical,
+            'wordCount' => str_word_count(strip_tags($post->content ?? '')),
+            'timeRequired' => 'PT' . (int)($post->read_time ?: 5) . 'M',
+            'inLanguage' => $currentLocale,
+            'keywords' => $pageKeys,
+            'articleSection' => $post->category ? $post->category->name : 'Travel',
+        ],
+        [
+            '@type' => 'BreadcrumbList',
+            '@id' => $canonical . '#breadcrumb',
+            'itemListElement' => $breadcrumbItems,
+        ],
+    ];
+
+    if ($post->faqs->count() > 0) {
+        $faqEntities = [];
+        foreach ($post->faqs as $faq) {
+            $faqEntities[] = [
+                '@type' => 'Question',
+                'name' => $faq->question,
+                'acceptedAnswer' => [
+                    '@type' => 'Answer',
+                    'text' => $faq->answer,
+                ],
+            ];
+        }
+        $blogGraph[] = [
+            '@type' => 'FAQPage',
+            '@id' => $canonical . '#faq',
+            'inLanguage' => $currentLocale,
+            'mainEntity' => $faqEntities,
+        ];
+    }
+
+    $blogSchemaPayload = [
         '@context' => 'https://schema.org',
-        '@type' => 'BreadcrumbList',
-        'itemListElement' => $breadcrumbItems
+        '@graph' => $blogGraph,
     ];
 @endphp
 
 @push('schema')
-<script type="application/ld+json">{!! json_encode($articleSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
-<script type="application/ld+json">{!! json_encode($breadcrumbSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
-@if ($post->faqs->count() > 0)
-<script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@type": "FAQPage",
-  "inLanguage": {!! json_encode($currentLocale, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-  "mainEntity": [
-    @foreach($post->faqs as $fi => $faq)
-    {
-      "@type": "Question",
-      "name": {!! json_encode($faq->question, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": {!! json_encode($faq->answer, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-      }
-    }{{ $loop->last ? '' : ',' }}
-    @endforeach
-  ]
-}
-</script>
-@endif
+<script type="application/ld+json">{!! json_encode($blogSchemaPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_PRETTY_PRINT) !!}</script>
 @endpush
 
 <article class="blog-article">
@@ -353,15 +358,15 @@
                     @if (count($cats) > 0)
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                         <div class="p-4 border-b border-slate-200">
-                            <h3 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                            <p class="font-bold text-sm text-slate-900 flex items-center gap-1.5 mb-0">
                                 <i class="bi bi-tags text-primary"></i>Categories
-                            </h3>
+                            </p>
                         </div>
                         <div class="divide-y divide-slate-200">
                             @foreach ($cats as $catItem)
-                            <a href="{{ localized_route('blog.index', ['category' => $catItem['slug']]) }}" rel="nofollow" class="flex justify-between items-center px-4 py-3 text-xs text-slate-700 hover:text-primary hover:bg-slate-50 transition-colors">
+                            <a href="{{ localized_route('blog.index', ['category' => $catItem['slug']]) }}" rel="nofollow" class="flex justify-between items-center px-4 py-3 min-h-[44px] text-xs text-slate-700 hover:text-primary hover:bg-slate-50 transition-colors">
                                 <span>{{ $catItem['name'] }}</span>
-                                <span class="bg-slate-100 text-slate-600 rounded-full px-2 py-0.5 font-semibold text-[10px]">{{ (int) ($catItem['posts_count'] ?? 0) }}</span>
+                                <span class="bg-slate-100 text-slate-600 rounded-full px-2 py-0.5 font-semibold text-xs">{{ (int) ($catItem['posts_count'] ?? 0) }}</span>
                             </a>
                             @endforeach
                         </div>
@@ -372,9 +377,9 @@
                     @if ($relatedPosts->count() > 0)
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                         <div class="p-4 border-b border-slate-200">
-                            <h3 class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                            <p class="font-bold text-sm text-slate-900 flex items-center gap-1.5 mb-0">
                                 <i class="bi bi-newspaper text-primary"></i>{{ __('ui.blog.related_posts') }}
-                            </h3>
+                            </p>
                         </div>
                         <div class="divide-y divide-slate-200">
                             @foreach ($relatedPosts as $rp)
@@ -469,7 +474,7 @@
 .blog-content img { max-width: 100%; border-radius: 16px; height: auto; margin: 1.5rem 0; }
 .blog-content a { color: #F69044; text-decoration: none; font-weight: 600; }
 .blog-content a:hover { text-decoration: underline; }
-.blog-content table { width: 100% !important; border-collapse: collapse !important; margin: 1.5rem 0 !important; font-size: .95rem !important; box-shadow: 0 4px 12px rgba(0,0,0,0.06) !important; border-radius: 12px !important; overflow: hidden !important; }
+.blog-content table { display: block; width: 100% !important; max-width: 100%; overflow-x: auto !important; -webkit-overflow-scrolling: touch; border-collapse: collapse !important; margin: 1.5rem 0 !important; font-size: .95rem !important; box-shadow: 0 4px 12px rgba(0,0,0,0.06) !important; border-radius: 12px !important; }
 .blog-content table th, .blog-content table td { padding: .75rem 1rem !important; border: 1px solid #e2e8f0 !important; text-align: start !important; }
 .blog-content table th, .blog-content table thead th, .blog-content table .table-dark th, .blog-content table tr th { background-color: #0f172a !important; color: #ffffff !important; font-weight: 700 !important; }
 .blog-content table td { background-color: #ffffff !important; color: #1e293b !important; }

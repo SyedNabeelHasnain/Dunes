@@ -380,7 +380,9 @@ class GoogleSearchConsoleRemediationTest extends TestCase
         $response->assertStatus(200);
 
         $content = $response->getContent();
-        $this->assertStringContainsString('"hasMap": "https://maps.google.com/?q=25.2048,55.2708"', $content);
+        $lat = app(\App\Services\SettingsService::class)->get('site_latitude', '25.2528');
+        $lng = app(\App\Services\SettingsService::class)->get('site_longitude', '55.2972');
+        $this->assertStringContainsString('"hasMap": "https://maps.google.com/?q='.$lat.','.$lng.'"', $content);
     }
 
     /**

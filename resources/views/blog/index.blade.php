@@ -1,37 +1,40 @@
 @extends('layouts.app')
 
-@section('content')
 @php
     $cat = $categorySlug ? $categories->firstWhere('slug', $categorySlug) : null;
     $total = $posts->total();
     $totalPages = $posts->lastPage();
     $page = $posts->currentPage();
+    $blogIndexCrumbs = [
+        ['@type' => 'ListItem', 'position' => 1, 'name' => __('ui.nav.home') ?? 'Home', 'item' => localized_route('home')],
+        ['@type' => 'ListItem', 'position' => 2, 'name' => __('ui.nav.blog') ?? 'Blog', 'item' => localized_route('blog.index')],
+    ];
+    $blogIndexSchema = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'BreadcrumbList',
+                '@id' => $canonical . '#breadcrumb',
+                'itemListElement' => $blogIndexCrumbs,
+            ],
+            [
+                '@type' => 'CollectionPage',
+                '@id' => $canonical . '#collection',
+                'name' => $cat ? $cat->name . ' Blog' : ($pageTitle ?? 'Dubai Travel Blog'),
+                'description' => $cat ? $cat->description : ($pageDesc ?? 'Expert guides and travel tips.'),
+                'inLanguage' => $currentLocale ?? app()->getLocale() ?? 'en',
+                'url' => $canonical,
+                'publisher' => ['@id' => url('/') . '#organization'],
+            ],
+        ],
+    ];
 @endphp
 
-<script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    {"@type":"ListItem","position":1,"name":{!! json_encode(__('ui.nav.home') ?? 'Home', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},"item":{!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}},
-    {"@type":"ListItem","position":2,"name":{!! json_encode(__('ui.nav.blog') ?? 'Blog', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},"item":{!! json_encode(localized_route('blog.index'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}}
-    @if ($cat)
-    ,{"@type":"ListItem","position":3,"name":{!! json_encode($cat->name, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},"item":{!! json_encode(localized_route('blog.index', ['category' => $cat->slug]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}}
-    @endif
-  ]
-}
-</script>
+@push('schema')
+<script type="application/ld+json">{!! json_encode($blogIndexSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+@endpush
 
-<script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@type": "CollectionPage",
-  "name": {!! json_encode($cat ? $cat->name . ' Blog' : ($pageTitle ?? 'Dubai Travel Blog'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-  "description": {!! json_encode($cat ? $cat->description : ($pageDesc ?? 'Expert guides and travel tips.'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-  "inLanguage": {!! json_encode($currentLocale ?? app()->getLocale() ?? 'en', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-  "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-}
-</script>
+@section('content')
 
 <!-- Blog Hero -->
 <section class="hero-subpage bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white relative overflow-hidden" style="padding-top: calc(var(--header-h, 72px) + 2.5rem);">
@@ -89,8 +92,8 @@
                     <input type="hidden" name="category" value="{{ $categorySlug }}">
                 @endif
                 <div class="relative w-full">
-                    <input type="search" name="search" aria-label="{{ __('ui.nav.search') }}" class="w-full rounded-full ps-4 pe-11 py-2 bg-slate-50 border border-slate-200 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:bg-white min-h-[42px] transition-colors" placeholder="{{ __('ui.nav.search') }}..." value="{{ $search }}">
-                    <button type="submit" class="absolute end-0 top-0 bottom-0 px-3.5 flex items-center justify-center text-slate-500 hover:text-primary transition-colors min-w-[42px] min-h-[42px] cursor-pointer" aria-label="{{ __('ui.nav.search') }}">
+                    <input type="search" name="search" aria-label="{{ __('ui.nav.search') }}" class="w-full rounded-full ps-4 pe-11 py-2.5 bg-slate-50 border border-slate-200 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:bg-white min-h-[44px] transition-colors" placeholder="{{ __('ui.nav.search') }}..." value="{{ $search }}">
+                    <button type="submit" class="absolute end-0 top-0 bottom-0 px-3.5 flex items-center justify-center text-slate-500 hover:text-primary transition-colors min-w-[44px] min-h-[44px] cursor-pointer" aria-label="{{ __('ui.nav.search') }}">
                         <i class="bi bi-search text-xs"></i>
                     </button>
                 </div>
@@ -112,21 +115,22 @@
             @php
                 $featuredImg = $featuredPost->featured_image_url;
             @endphp
+            <h2 class="sr-only">Featured Safari Guides</h2>
             <!-- Main Hero Featured Card -->
             <div class="lg:col-span-7">
                 <a href="{{ localized_route('blog.show', $featuredPost->slug) }}" class="block h-full group text-inherit">
                     <div class="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-200 flex flex-col h-full">
                         <div class="relative overflow-hidden aspect-[16/9]">
-                            <img src="{{ $featuredImg }}" width="800" height="450" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="{{ $featuredPost->featured_image_alt ?: $featuredPost->title }}">
+                            <img src="{{ $featuredImg }}" width="800" height="450" fetchpriority="high" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt="{{ $featuredPost->featured_image_alt ?: $featuredPost->title }}">
                             @if ($featuredPost->category)
                             <span class="absolute top-4 start-4 bg-primary text-white rounded-full px-3 py-1 text-xs font-bold shadow-md">{{ $featuredPost->category?->name }}</span>
                             @endif
                         </div>
                         <div class="p-6 flex flex-col justify-between flex-grow">
                             <div>
-                                <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2 line-clamp-2 group-hover:text-primary transition-colors">{{ $featuredPost->title }}</h2>
+                                <h3 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2 line-clamp-2 group-hover:text-primary transition-colors">{{ $featuredPost->title }}</h3>
                                 @if ($featuredPost->excerpt)
-                                    <p class="text-slate-600 text-xs sm:text-sm line-clamp-2 mb-4 leading-relaxed">{{ $featuredPost->excerpt }}</p>
+                                    <p class="text-slate-600 text-sm line-clamp-2 mb-4 leading-relaxed">{{ $featuredPost->excerpt }}</p>
                                 @endif
                             </div>
                             <div class="flex items-center gap-4 text-slate-500 text-xs pt-3 border-t border-slate-200">
@@ -185,24 +189,26 @@
     @if ($posts->count() === 0)
     <div class="text-center py-16">
         <i class="bi bi-search text-5xl text-slate-300 block mb-4"></i>
-        <h3 class="text-xl font-bold text-slate-900 mb-1">{{ __('ui.blog_journal.no_articles_title') }}</h3>
+        <p class="text-xl font-bold text-slate-900 mb-1">{{ __('ui.blog_journal.no_articles_title') }}</p>
         <p class="text-slate-500 text-sm mb-6">{{ __('ui.blog_journal.no_articles_desc') }}</p>
-        <a href="{{ localized_route('blog.index') }}" class="btn-desert-animated-dark text-white rounded-full px-6 py-2.5 text-xs font-bold inline-block shadow-md">{{ __('ui.blog_journal.browse_all') }}</a>
+        <a href="{{ localized_route('blog.index') }}" class="btn-desert-animated-dark text-white rounded-full px-6 py-3 min-h-[44px] text-xs font-bold inline-flex items-center shadow-md">{{ __('ui.blog_journal.browse_all') }}</a>
     </div>
     @else
 
     @if ($total > 0)
     <div class="flex justify-between items-center mb-6 flex-wrap gap-2">
-        <h2 class="text-xs uppercase font-extrabold tracking-wider text-slate-500">
-            @if ($cat)
-                {{ __('ui.blog_journal.articles_in', ['category' => $cat->name]) }}
-            @elseif ($search)
-                {{ __('ui.blog_journal.search_results') }}
-            @else
-                {{ __('ui.blog_journal.latest_articles') }}
-            @endif
-            <span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full text-xs font-bold ms-1.5">{{ $total }}</span>
-        </h2>
+        <div class="flex items-center gap-2">
+            <h2 class="text-xs uppercase font-extrabold tracking-wider text-slate-500">
+                @if ($cat)
+                    {{ __('ui.blog_journal.articles_in', ['category' => $cat->name]) }}
+                @elseif ($search)
+                    {{ __('ui.blog_journal.search_results') }}
+                @else
+                    {{ __('ui.blog_journal.latest_articles') }}
+                @endif
+            </h2>
+            <span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full text-xs font-bold">{{ $total }}</span>
+        </div>
         <div class="text-slate-500 text-xs">{{ __('ui.blog_journal.page_x_of_y', ['current' => $page, 'total' => $totalPages]) }}</div>
     </div>
     @endif

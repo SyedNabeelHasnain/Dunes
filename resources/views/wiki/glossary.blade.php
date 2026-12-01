@@ -66,9 +66,9 @@
         @foreach($groupedTerms as $letter => $terms)
         <div id="letter-{{ $letter }}" class="scroll-mt-24">
             <div class="flex items-center gap-4 mb-6 pb-2 border-b-2 border-primary/20">
-                <span class="w-10 h-10 rounded-xl bg-primary text-white font-black text-lg flex items-center justify-center shadow-xs">
+                <h2 class="w-10 h-10 rounded-xl bg-primary text-white font-black text-lg flex items-center justify-center shadow-xs">
                     {{ $letter }}
-                </span>
+                </h2>
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ $terms->count() }} {{ Str::plural('Term', $terms->count()) }}</span>
             </div>
 

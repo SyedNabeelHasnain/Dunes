@@ -23,13 +23,20 @@ class TrackVisitor
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Persist lightweight session attribution BEFORE StartSession writes the session cookie
+        // Persist lightweight session attribution only when campaign parameters or an existing session exist
+        $hasCampaignParams = $request->filled('gclid')
+            || $request->filled('fbclid')
+            || $request->filled('utm_source')
+            || $request->filled('utm_campaign');
+        $hasExistingSessionCookie = $request->cookies->has((string) config('session.cookie', 'laravel_session'));
+
         if (
             ! app()->runningUnitTests()
             && ! InternalHttpProbeService::isProbing()
             && $request->isMethod('GET')
             && ! $request->ajax()
             && ! $request->is('admin*', 'api*', 'assets/*', 'build/*', 'storage/*', 'images/*', 'uploads/*')
+            && ($hasCampaignParams || $hasExistingSessionCookie)
             && $request->hasSession()
         ) {
             try {
@@ -44,14 +51,17 @@ class TrackVisitor
                 if ($request->filled('fbclid')) {
                     $session->put('meta_ads_fbclid', mb_substr((string) $request->query('fbclid'), 0, 150));
                 }
-                $pages = (array) $session->get('tracking_pages', []);
+                $pages = $session->get('tracking_page_history', []);
+                if (! is_array($pages)) {
+                    $pages = [];
+                }
                 $currentUri = $request->getRequestUri();
                 if (empty($pages) || end($pages) !== $currentUri) {
                     $pages[] = mb_substr($currentUri, 0, 250);
                     if (count($pages) > 25) {
                         $pages = array_slice($pages, -25);
                     }
-                    $session->put('tracking_pages', $pages);
+                    $session->put('tracking_page_history', $pages);
                 }
             } catch (\Throwable) {
             }
@@ -96,6 +106,13 @@ class TrackVisitor
 
                 $ctx = $this->tracker->collectRequestContext('navigation');
                 $this->tracker->logRequest('page_view', 0, 'navigation', $ctx);
+
+                // Prevent client-side LSCache pageview beacon from double-counting an origin cache miss
+                $normPath = '/'.ltrim((string) $request->path(), '/');
+                if ($normPath === '//') {
+                    $normPath = '/';
+                }
+                \Illuminate\Support\Facades\Cache::put('pv_dedupe_'.md5($clientIp.'|'.$normPath), 1, 5);
             } catch (\Throwable $e) {
                 // Fail silently so tracking errors do not crash user experience
             }

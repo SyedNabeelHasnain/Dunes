@@ -14,11 +14,19 @@
 
     $topBannerCode = trim($settingsService->get('promo_top_banner_code', $settingsService->get('top_promo_banner_code', 'DUNESWELCOME')));
 
-    // If promo code exists in DB and is marked inactive, do NOT display banner
+    // If promo code exists in DB and is marked inactive, do NOT display banner (cached 300s to avoid per-request SQL)
     if ($topBannerActive && !empty($topBannerCode)) {
         try {
-            $coupon = \App\Models\Coupon::where('code', $topBannerCode)->first();
-            if ($coupon && $coupon->status !== 'active') {
+            $couponStatuses = \Illuminate\Support\Facades\Cache::remember('site_promo_coupon_status_v1', 300, function () {
+                return \App\Models\Coupon::whereIn('code', ['DUNESWELCOME', 'FIRST25', 'MATCH5', 'SAVE5'])
+                    ->pluck('status', 'code')
+                    ->all();
+            });
+            $upperCode = strtoupper($topBannerCode);
+            $status = is_array($couponStatuses) && array_key_exists($upperCode, $couponStatuses)
+                ? $couponStatuses[$upperCode]
+                : \App\Models\Coupon::where('code', $topBannerCode)->value('status');
+            if ($status !== null && $status !== 'active') {
                 $topBannerActive = false;
             }
         } catch (\Throwable $e) {}
@@ -38,7 +46,7 @@
         <i class="bi bi-tag-fill text-amber-400 shrink-0"></i>
         <span class="line-clamp-2 sm:line-clamp-none max-w-[260px] sm:max-w-none text-start sm:text-center">{{ $topBannerText }}</span>
     </span>
-    <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-sm transition-all top-banner-copy-btn cursor-pointer shrink-0" data-code="{{ $topBannerCode }}">
+    <button type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-full text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-sm transition-all top-banner-copy-btn cursor-pointer shrink-0" data-code="{{ $topBannerCode }}">
         <span>CODE: <strong class="font-mono font-black">{{ $topBannerCode }}</strong></span>
         <i class="bi bi-clipboard"></i>
     </button>
@@ -46,4 +54,27 @@
         <i class="bi bi-x-lg"></i>
     </button>
 </div>
+<script>
+document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.top-banner-copy-btn');
+    if (!btn) return;
+    e.preventDefault();
+    var code = btn.dataset.code || 'FIRST25';
+    var openBooking = function() {
+        if (window.Alpine && Alpine.store('modal')) {
+            Alpine.store('modal').open('booking', { promo: code });
+        }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(function() {
+            var orig = btn.innerHTML;
+            btn.innerHTML = '<span class="text-emerald-950 font-bold">COPIED!</span> <i class="bi bi-check-lg text-emerald-950"></i>';
+            setTimeout(function() { btn.innerHTML = orig; }, 2000);
+            openBooking();
+        }).catch(openBooking);
+    } else {
+        openBooking();
+    }
+});
+</script>
 @endif

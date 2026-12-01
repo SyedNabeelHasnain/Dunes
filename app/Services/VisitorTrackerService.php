@@ -118,7 +118,7 @@ class VisitorTrackerService
     /**
      * Lookup IP details from resilient 3-tier free, keyless open-source APIs (with 24h caching & client fallback).
      */
-    public function ipLookup(string $ip, array $fallbackGeo = []): ?array
+    public function ipLookup(string $ip, array $fallbackGeo = [], bool $allowExternalHttp = true): ?array
     {
         $hasFallback = ! empty($fallbackGeo['country']) || ! empty($fallbackGeo['city']);
 
@@ -144,6 +144,12 @@ class VisitorTrackerService
             if ($uaLower !== '' && str_contains($uaLower, $botToken)) {
                 return null;
             }
+        }
+
+        if (! $allowExternalHttp) {
+            $cached = Cache::get("geoip_{$ip}");
+
+            return is_array($cached) ? $cached : null;
         }
 
         // Cache the lookup results for 24 hours to prevent API rate limiting
@@ -334,7 +340,8 @@ class VisitorTrackerService
             'isp' => $submitData['client_isp'] ?? request()->input('client_isp'),
             'timezone' => $submitData['client_timezone'] ?? request()->input('client_timezone'),
         ];
-        $ipMeta = $this->ipLookup($ipInfo['client_ip'], $fallbackGeo);
+        $allowExternalHttp = empty($submitData['skip_geoip_http']);
+        $ipMeta = $this->ipLookup($ipInfo['client_ip'], $fallbackGeo, $allowExternalHttp);
 
         $gpsLat = $submitData['gps_lat'] ?? 'Not Available';
         $gpsLng = $submitData['gps_lng'] ?? 'Not Available';
@@ -475,7 +482,8 @@ class VisitorTrackerService
             ]);
         }
 
-        $pagesCount = (int) session('tracking_pages', 0) + 1;
+        $rawPages = session('tracking_pages', 0);
+        $pagesCount = (is_array($rawPages) ? count($rawPages) : (int) $rawPages) + 1;
         session(['tracking_pages' => $pagesCount]);
 
         $now = microtime(true);

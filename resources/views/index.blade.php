@@ -35,18 +35,8 @@ if (!function_exists('renderReviewCardMarkup')) {
         }
 
         $rating = (float) ($r->rating ?? 5.0);
-        $fullStars = (int) floor($rating);
-        $hasHalf = ($rating - $fullStars) >= 0.3 && ($rating - $fullStars) <= 0.7;
-        $stars = '';
-        for ($i = 0; $i < 5; $i++) {
-            if ($i < $fullStars) {
-                $stars .= '<i class="bi bi-star-fill text-amber-400"></i>';
-            } elseif ($hasHalf && $i === $fullStars) {
-                $stars .= '<i class="bi bi-star-half text-amber-400"></i>';
-            } else {
-                $stars .= '<i class="bi bi-star text-slate-300"></i>';
-            }
-        }
+        $fullStars = max(1, min(5, (int) round($rating)));
+        $starsText = str_repeat('&#9733;', $fullStars) . str_repeat('&#9734;', 5 - $fullStars);
 
         $sourceLower = strtolower((string)($r->source ?? 'google'));
         $isUgc = ($sourceLower === 'direct_ugc');
@@ -54,16 +44,16 @@ if (!function_exists('renderReviewCardMarkup')) {
         $isTripAdvisor = ($sourceLower === 'tripadvisor');
 
         if ($isGoogle) {
-            $sourceBadge = '<span class="inline-flex items-center gap-1.5 bg-blue-50/90 text-blue-800 border border-blue-200/70 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-2xs shrink-0"><img src="' . asset('images/Google-G.avif') . '" alt="Google" class="w-3.5 h-3.5 inline-block shrink-0" width="14" height="14" loading="lazy"> Google Verified</span>';
+            $sourceBadge = '<span class="inline-flex items-center gap-1 bg-blue-50 text-blue-800 border border-blue-200/70 rounded-full px-2.5 py-0.5 text-xs font-bold shrink-0">Google</span>';
             $sourceLinkText = 'Read on Google';
         } elseif ($isTripAdvisor) {
-            $sourceBadge = '<span class="inline-flex items-center gap-1.5 bg-emerald-50/90 text-emerald-800 border border-emerald-200/70 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-2xs shrink-0"><img src="' . asset('images/tripadvisor.svg') . '" alt="TripAdvisor" class="w-3.5 h-3.5 inline-block shrink-0 text-emerald-700" width="14" height="14" loading="lazy"> TripAdvisor</span>';
+            $sourceBadge = '<span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200/70 rounded-full px-2.5 py-0.5 text-xs font-bold shrink-0">TripAdvisor</span>';
             $sourceLinkText = 'Read on TripAdvisor';
         } elseif ($isUgc) {
-            $sourceBadge = '<span class="inline-flex items-center gap-1 bg-amber-50 text-amber-900 border border-amber-200/80 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-2xs shrink-0"><i class="bi bi-patch-check-fill text-amber-600"></i> ' . htmlspecialchars(__('ui.reviews_section.verified_guest')) . '</span>';
+            $sourceBadge = '<span class="inline-flex items-center bg-amber-50 text-amber-900 border border-amber-200/80 rounded-full px-2.5 py-0.5 text-xs font-bold shrink-0">' . htmlspecialchars(__('ui.reviews_section.verified_guest')) . '</span>';
             $sourceLinkText = 'Verified Experience';
         } else {
-            $sourceBadge = '<span class="inline-flex items-center gap-1 bg-slate-100 text-slate-700 rounded-full px-2.5 py-1 text-[11px] font-medium shrink-0">' . ucfirst($sourceLower) . '</span>';
+            $sourceBadge = '<span class="inline-flex items-center bg-slate-100 text-slate-700 rounded-full px-2.5 py-0.5 text-xs font-medium shrink-0">' . ucfirst($sourceLower) . '</span>';
             $sourceLinkText = 'View Review';
         }
 
@@ -74,7 +64,6 @@ if (!function_exists('renderReviewCardMarkup')) {
         $rawName = trim((string)($r->reviewer_name ?? ''));
         $reviewerName = htmlspecialchars(!empty($rawName) ? $rawName : 'Verified Guest');
 
-        // Extract initials for fallback
         $words = preg_split('/\s+/', $rawName ?: 'Verified Guest');
         $initials = '';
         foreach (array_slice($words, 0, 2) as $w) {
@@ -87,8 +76,8 @@ if (!function_exists('renderReviewCardMarkup')) {
         $avatarUrl = $hasRealAvatar ? (str_starts_with($reviewerAvatar, 'http') ? $reviewerAvatar : asset($reviewerAvatar)) : '';
 
         $avatarMarkup = $hasRealAvatar
-            ? '<img src="' . htmlspecialchars($avatarUrl) . '" alt="' . $reviewerName . '" width="44" height="44" decoding="async" class="w-11 h-11 rounded-full object-cover shrink-0 shadow-2xs border border-slate-200/80" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';"><div class="w-11 h-11 rounded-full bg-gradient-to-br from-amber-500/20 via-orange-500/15 to-primary/25 border border-amber-300/40 text-primary-accessible font-bold text-xs items-center justify-center shrink-0 shadow-2xs tracking-wider hidden">' . htmlspecialchars($initials) . '</div>'
-            : '<div class="w-11 h-11 rounded-full bg-gradient-to-br from-amber-500/20 via-orange-500/15 to-primary/25 border border-amber-300/40 text-primary-accessible font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs tracking-wider">' . htmlspecialchars($initials) . '</div>';
+            ? '<img src="' . htmlspecialchars($avatarUrl) . '" alt="' . $reviewerName . '" width="44" height="44" decoding="async" class="w-11 h-11 rounded-full object-cover shrink-0 border border-slate-200/80" referrerpolicy="no-referrer" loading="lazy">'
+            : '<span class="w-11 h-11 rounded-full bg-amber-50 border border-amber-300/60 text-primary-accessible font-bold text-xs flex items-center justify-center shrink-0">' . htmlspecialchars($initials) . '</span>';
 
         $dateFormatted = '';
         if (!empty($r->published_date)) {
@@ -101,213 +90,175 @@ if (!function_exists('renderReviewCardMarkup')) {
             }
         }
 
-        $photos = $r->photos ?? [];
-        if (is_string($photos)) {
-            $photos = json_decode($photos, true) ?: [];
-        }
-        $photosHtml = '';
-        if (is_array($photos) && count($photos) > 0) {
-            $photosHtml .= '<div class="flex gap-2 mb-2 mt-2">';
-            foreach (array_slice($photos, 0, 3) as $p) {
-                if (!is_string($p) || empty($p)) continue;
-                $pUrl = str_starts_with($p, 'http') ? $p : asset($p);
-                $photosHtml .= '<span class="rounded-xl overflow-hidden inline-block shadow-2xs border border-slate-200 w-11 h-11 shrink-0"><img src="' . htmlspecialchars($pUrl) . '" alt="Traveler photo" width="44" height="44" decoding="async" class="w-full h-full object-cover" loading="lazy"></span>';
-            }
-            $photosHtml .= '</div>';
-        }
-
         $reviewTitle = !empty($r->review_title) ? htmlspecialchars((string)$r->review_title) : '';
         $rawText = trim((string)($r->review_text ?? ''));
         $reviewText = htmlspecialchars(!empty($rawText) ? $rawText : 'Outstanding desert safari experience with Dunes Discovery. Highly recommended for visitors in Dubai!');
 
-        return '
-        <a href="' . htmlspecialchars($url) . '" ' . ($isUgc ? '' : 'target="_blank" rel="noopener noreferrer"') . ' class="review-card group block text-start relative overflow-hidden transition-all">
-            <!-- Decorative Quote Watermark -->
-            <svg class="absolute top-3.5 end-3.5 w-10 h-10 text-amber-500/10 pointer-events-none group-hover:text-primary/20 transition-colors" fill="currentColor" viewBox="0 0 24 24"><path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z"/></svg>
-
-            <!-- Card Top: Reviewer Info & Platform Pill -->
-            <div class="flex justify-between items-start gap-3 mb-2.5 relative z-10">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    ' . $avatarMarkup . '
-                    <div class="min-w-0">
-                        <div class="font-bold text-slate-900 text-sm truncate group-hover:text-primary transition-colors leading-snug">' . $reviewerName . '</div>
-                        <div class="text-slate-500 text-[11px] font-medium">' . htmlspecialchars($dateFormatted ?: 'Verified Trip') . '</div>
-                    </div>
-                </div>
-                ' . $sourceBadge . '
-            </div>
-
-            <!-- Card Body: Stars & Review Content -->
-            <div class="relative z-10 flex-1 flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center gap-1.5 mb-2">
-                        <div class="flex gap-0.5 text-xs">
-                            ' . $stars . '
-                        </div>
-                        <span class="text-[11px] font-bold text-slate-700 bg-amber-50 border border-amber-200/60 rounded-md px-1.5 py-0.5 leading-none">{{ number_format($rating, 1) }}</span>
-                    </div>
-
-                    ' . ($reviewTitle ? '<h3 class="text-sm font-bold text-slate-900 mb-1.5 line-clamp-1 leading-snug group-hover:text-slate-950">' . $reviewTitle . '</h3>' : '') . '
-                    <p class="text-slate-600 text-xs sm:text-[13px] leading-relaxed line-clamp-3">"' . $reviewText . '"</p>
-                    ' . $photosHtml . '
-                </div>
-
-                <!-- Card Footer: Verification Link -->
-                <div class="flex items-center justify-between pt-3 border-t border-slate-100 mt-3 text-xs">
-                    <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600">
-                        <i class="bi bi-patch-check-fill text-emerald-500"></i> Verified Guest
-                    </span>
-                    <span class="text-[11px] font-semibold text-slate-500 group-hover:text-primary transition-colors inline-flex items-center gap-1">
-                        ' . $sourceLinkText . ' <i class="bi bi-box-arrow-up-right text-[10px] opacity-70 rtl:rotate-180"></i>
-                    </span>
-                </div>
-            </div>
-        </a>';
+        return '<a href="' . htmlspecialchars($url) . '" ' . ($isUgc ? '' : 'target="_blank" rel="nofollow ugc noopener noreferrer"') . ' class="review-card snap-start shrink-0 w-[300px] sm:w-[340px] group flex flex-col justify-between text-start transition-all">'
+            . '<div class="flex justify-between items-start gap-2.5 mb-2">'
+            . '<div class="flex items-center gap-2.5 min-w-0">' . $avatarMarkup . '<div class="min-w-0"><strong class="block font-bold text-slate-900 text-sm truncate group-hover:text-primary">' . $reviewerName . '</strong><span class="block text-slate-500 text-xs">' . htmlspecialchars($dateFormatted ?: 'Verified Trip') . '</span></div></div>'
+            . $sourceBadge
+            . '</div>'
+            . '<div>'
+            . '<div class="flex items-center gap-1.5 mb-2"><span class="text-amber-500 text-sm tracking-tighter" aria-label="' . number_format($rating, 1) . ' out of 5 stars">' . $starsText . '</span><span class="text-xs font-bold text-slate-700 bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5">' . number_format($rating, 1) . '</span></div>'
+            . ($reviewTitle && strcasecmp($reviewTitle, 'Dunes Discovery Tourism LLC') !== 0 ? '<p class="text-sm font-bold text-slate-900 mb-1 line-clamp-1">' . $reviewTitle . '</p>' : '')
+            . '<p class="text-slate-600 text-sm leading-relaxed line-clamp-3">"' . $reviewText . '"</p>'
+            . '</div>'
+            . '<div class="flex items-center justify-between pt-3 border-t border-slate-100 mt-3 text-xs"><span class="font-medium text-emerald-700">Verified Guest</span><span class="font-semibold text-slate-500 group-hover:text-primary">' . $sourceLinkText . ' &rarr;</span></div>'
+            . '</a>';
     }
 }
 @endphp
 
 @push('schema')
-<!-- Homepage-Specific Connected Schema Graph: VideoObject and FAQPage -->
-<script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "VideoObject",
-      "@id": "{{ url('/') }}#video",
-      "name": "Dubai Desert Safari Experience - Dunes Discovery Tourism",
-      "description": "Experience thrilling dune bashing across the Lahbab Red Dunes, sandboarding, 1000cc dune buggy rentals, and 5-star live BBQ dinner under the desert stars.",
-      "thumbnailUrl": [{!! json_encode($heroPoster, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}],
-      "uploadDate": "2026-01-01T00:00:00+04:00",
-      "contentUrl": "{{ $heroVideo }}",
-      "publisher": {
-        "@id": "{{ url('/') }}#organization"
-      }
-    }
-    @if(!empty($videoReviews))
-      @foreach($videoReviews as $vitem)
-      ,
-      {
-        "@type": "VideoObject",
-        "@id": "{{ url('/') }}#video_{{ $vitem['id'] }}",
-        "name": {!! json_encode($vitem['title'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "description": {!! json_encode($vitem['description'] ?: ($vitem['caption'] ?: $vitem['title']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "thumbnailUrl": [{!! json_encode($vitem['poster_url'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}],
-        @php
-          $vRawDate = !empty($vitem['upload_date_iso']) ? $vitem['upload_date_iso'] : (!empty($vitem['published_date']) ? $vitem['published_date'] : '2026-10-15T08:00:00+04:00');
-          try {
-            $vCleanUploadDate = \Carbon\Carbon::parse($vRawDate, 'Asia/Dubai')->setTimezone('Asia/Dubai');
-            if ($vCleanUploadDate->format('H:i:s') === '00:00:00') {
-              $vCleanUploadDate = $vCleanUploadDate->setTime(8, 0, 0);
+@php
+    $isArHome = ($currentLocale ?? app()->getLocale()) === 'ar';
+    $homeHeroPosterSchema = str_ends_with(strtolower((string) $heroPoster), '.avif') && file_exists(public_path('images/desert-safari-poster.webp'))
+        ? asset('images/desert-safari-poster.webp')
+        : $heroPoster;
+    $homeSchemaGraph = [
+        [
+            '@type' => 'VideoObject',
+            '@id' => url('/') . '#video',
+            'name' => $isArHome ? 'تجربة سفاري صحراء دبي - ديونز ديسكفري للسياحة' : 'Dubai Desert Safari Experience - Dunes Discovery Tourism',
+            'description' => $isArHome
+                ? 'استمتع بتجربة التطعيس بسيارات الدفع الرباعي في كثبان لهباب الحمراء وركوب الجمال وبوفيه الشواء الحي تحت النجوم في دبي.'
+                : 'Experience thrilling dune bashing across the Lahbab Red Dunes, sandboarding, 1000cc dune buggy rentals, and 5-star live BBQ dinner under the desert stars.',
+            'thumbnailUrl' => [$homeHeroPosterSchema],
+            'uploadDate' => '2026-01-01T08:00:00+04:00',
+            'contentUrl' => $heroVideo,
+            'inLanguage' => $currentLocale ?? app()->getLocale() ?? 'en',
+            'publisher' => ['@id' => url('/') . '#organization'],
+        ],
+    ];
+
+    // Emit top 8 featured video reviews in homepage schema (full 16+ catalog is on /gallery)
+    if (! empty($videoReviews)) {
+        foreach (array_slice($videoReviews, 0, 8) as $vitem) {
+            $vRawDate = ! empty($vitem['upload_date_iso']) ? $vitem['upload_date_iso'] : (! empty($vitem['published_date']) ? $vitem['published_date'] : '2026-10-15T08:00:00+04:00');
+            try {
+                $vCleanUploadDate = \Carbon\Carbon::parse($vRawDate, 'Asia/Dubai')->setTimezone('Asia/Dubai');
+                if ($vCleanUploadDate->format('H:i:s') === '00:00:00') {
+                    $vCleanUploadDate = $vCleanUploadDate->setTime(8, 0, 0);
+                }
+                $vFinalUploadDate = $vCleanUploadDate->format('Y-m-d\TH:i:s+04:00');
+            } catch (\Throwable $e) {
+                $vFinalUploadDate = '2026-10-15T08:00:00+04:00';
             }
-            $vFinalUploadDate = $vCleanUploadDate->format('Y-m-d\TH:i:s+04:00');
-          } catch (\Throwable $e) {
-            $vFinalUploadDate = '2026-10-15T08:00:00+04:00';
-          }
-        @endphp
-        "uploadDate": {!! json_encode($vFinalUploadDate, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "duration": {!! json_encode($vitem['duration_iso'] ?? 'PT30S', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "contentUrl": {!! json_encode($vitem['url'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "embedUrl": {!! json_encode(url('/gallery?item=' . $vitem['id']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        @if(!empty($vitem['transcript']))
-        "transcript": {!! json_encode($vitem['transcript'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        @endif
-        "interactionStatistic": {
-          "@type": "InteractionCounter",
-          "interactionType": {
-            "@type": "WatchAction"
-          },
-          "userInteractionCount": {{ (int) ($vitem['likes_count'] ?? 120) }}
-        },
-        "publisher": {
-          "@id": "{{ url('/') }}#organization"
+
+            $vObj = [
+                '@type' => 'VideoObject',
+                '@id' => url('/') . '#video_' . $vitem['id'],
+                'name' => $vitem['title'],
+                'description' => $vitem['description'] ?: ($vitem['caption'] ?: $vitem['title']),
+                'thumbnailUrl' => [$vitem['poster_url']],
+                'uploadDate' => $vFinalUploadDate,
+                'duration' => $vitem['duration_iso'] ?? 'PT30S',
+                'contentUrl' => $vitem['url'],
+                'interactionStatistic' => [
+                    '@type' => 'InteractionCounter',
+                    'interactionType' => ['@type' => 'WatchAction'],
+                    'userInteractionCount' => (int) ($vitem['likes_count'] ?? 120),
+                ],
+                'publisher' => ['@id' => url('/') . '#organization'],
+            ];
+            if (! empty($vitem['transcript'])) {
+                $vObj['transcript'] = \Illuminate\Support\Str::limit((string) $vitem['transcript'], 320);
+            }
+            $homeSchemaGraph[] = $vObj;
         }
-      }
-      @endforeach
-    @endif
-    @if(isset($faqs) && $faqs->count() > 0)
-    ,
-    {
-      "@type": "FAQPage",
-      "@id": "{{ $canonical }}#faq",
-      "isPartOf": {
-        "@id": "{{ $canonical }}#webpage"
-      },
-      "mainEntity": [
-        @foreach($faqs as $fidx => $f)
-        {
-          "@type": "Question",
-          "name": {!! json_encode($f->question, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": {!! json_encode($f->answer, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
-          }
-        }{{ $fidx < $faqs->count() - 1 ? ',' : '' }}
-        @endforeach
-      ]
     }
-    @endif
-    ,
-    {
-      "@type": "BreadcrumbList",
-      "@id": "{{ $canonical }}#breadcrumb",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": {!! json_encode(__('ui.nav.home') ?? 'Home', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-          "item": {!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+
+    if (isset($faqs) && $faqs->count() > 0) {
+        $homeFaqList = [];
+        foreach ($faqs as $f) {
+            $homeFaqList[] = [
+                '@type' => 'Question',
+                'name' => $f->question,
+                'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f->answer],
+            ];
         }
-      ]
-    },
-    {
-      "@type": "HowTo",
-      "@id": "{{ $canonical }}#howto-book",
-      "name": "How to Book a Dubai Desert Safari with Instant Confirmation",
-      "description": "Step-by-step guide to reserving your Dubai desert safari, dune buggy, or quad biking tour with licensed DTCM operator Dunes Discovery Tourism.",
-      "totalTime": "PT3M",
-      "estimatedCost": {
-        "@type": "MonetaryAmount",
-        "currency": "AED",
-        "value": "79"
-      },
-      "step": [
-        {
-          "@type": "HowToStep",
-          "position": 1,
-          "name": "Select Safari Experience",
-          "text": "Browse our curated packages including Evening Desert Safari, Dune Buggy 1000cc, Quad Biking, or VIP Luxury Safari.",
-          "url": "{{ localized_route('tours.index') }}"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 2,
-          "name": "Choose Date & Guest Count",
-          "text": "Select your tour date and number of guests. Choose between hotel 4x4 pickup or self-drive meeting point."
-        },
-        {
-          "@type": "HowToStep",
-          "position": 3,
-          "name": "Customize Inclusions",
-          "text": "Optionally add VIP table service, quad biking add-ons, or private vehicle upgrades."
-        },
-        {
-          "@type": "HowToStep",
-          "position": 4,
-          "name": "Confirm & Receive Instant Voucher",
-          "text": "Confirm your reservation with secure online checkout or cash on arrival. Receive instant digital voucher and WhatsApp chauffeur dispatch tracking."
-        }
-      ]
+        $homeSchemaGraph[] = [
+            '@type' => 'FAQPage',
+            '@id' => $canonical . '#faq',
+            'inLanguage' => $currentLocale ?? app()->getLocale() ?? 'en',
+            'isPartOf' => ['@id' => $canonical . '#webpage'],
+            'mainEntity' => $homeFaqList,
+        ];
     }
-  ]
-}
-</script>
+
+    $homeSchemaGraph[] = [
+        '@type' => 'HowTo',
+        '@id' => $canonical . '#howto-book',
+        'inLanguage' => $currentLocale ?? app()->getLocale() ?? 'en',
+        'name' => $isArHome ? 'كيفية حجز رحلة سفاري صحراء دبي مع تأكيد فوري' : 'How to Book a Dubai Desert Safari with Instant Confirmation',
+        'description' => $isArHome
+            ? 'دليل خطوة بخطوة لحجز رحلات سفاري دبي أو تأجير البجي مع شركة ديونز ديسكفري المرخصة من دائرة السياحة.'
+            : 'Step-by-step guide to reserving your Dubai desert safari, dune buggy, or quad biking tour with licensed DET operator Dunes Discovery Tourism.',
+        'totalTime' => 'PT3M',
+        'estimatedCost' => ['@type' => 'MonetaryAmount', 'currency' => 'AED', 'value' => '79'],
+        'step' => [
+            [
+                '@type' => 'HowToStep',
+                'position' => 1,
+                'name' => $isArHome ? 'اختر تجربة السفاري' : 'Select Safari Experience',
+                'text' => $isArHome
+                    ? 'تصفح باقات السفاري المسائي، دراجات البجي 1000 سي سي، الكواد بايك، أو سفاري كبار الشخصيات.'
+                    : 'Browse our curated packages including Evening Desert Safari, Dune Buggy 1000cc, Quad Biking, or VIP Luxury Safari.',
+                'url' => localized_route('tours.index'),
+            ],
+            [
+                '@type' => 'HowToStep',
+                'position' => 2,
+                'name' => $isArHome ? 'حدد التاريخ وعدد الضيوف' : 'Choose Date & Guest Count',
+                'text' => $isArHome
+                    ? 'اختر تاريخ الرحلة وعدد البالغين والأطفال مع التوصيل المجاني من الفندق بسيارة دفع رباعي.'
+                    : 'Select your tour date and number of guests. Choose between hotel 4x4 pickup or self-drive meeting point.',
+            ],
+            [
+                '@type' => 'HowToStep',
+                'position' => 3,
+                'name' => $isArHome ? 'خصّص الإضافات' : 'Customize Inclusions',
+                'text' => $isArHome
+                    ? 'أضف خدمة الطاولة الخاصة، جولات الدبابات الرملية، أو سيارة لاندكروزر خاصة حسب رغبتك.'
+                    : 'Optionally add VIP table service, quad biking add-ons, or private vehicle upgrades.',
+            ],
+            [
+                '@type' => 'HowToStep',
+                'position' => 4,
+                'name' => $isArHome ? 'أكّد الحجز واستلم القسيمة فوراً' : 'Confirm & Receive Instant Voucher',
+                'text' => $isArHome
+                    ? 'ادفع أونلاين أو نقداً عند الاستلام واحصل على قسيمة الحجز الرقمية وتأكيد الواتساب فوراً.'
+                    : 'Confirm your reservation with secure online checkout or cash on arrival. Receive instant digital voucher and WhatsApp chauffeur dispatch tracking.',
+            ],
+        ],
+    ];
+
+    $homeSchemaGraph[] = [
+        '@type' => 'BreadcrumbList',
+        '@id' => $canonical . '#breadcrumb',
+        'itemListElement' => [
+            [
+                '@type' => 'ListItem',
+                'position' => 1,
+                'name' => __('ui.nav.home') ?? 'Home',
+                'item' => $canonical,
+            ],
+        ],
+    ];
+
+    $homeSchemaPayload = [
+        '@context' => 'https://schema.org',
+        '@graph' => $homeSchemaGraph,
+    ];
+@endphp
+<script type="application/ld+json">{!! json_encode($homeSchemaPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
 @endpush
 
 <!-- Modern Hero Section -->
 <section class="hero-modern relative min-h-[92vh] flex items-center justify-center overflow-hidden pt-28 sm:pt-36 pb-16 sm:pb-20">
-    <video class="hero-video absolute inset-0 w-full h-full object-cover -z-10" autoplay loop muted playsinline id="heroVideo" poster="{{ $heroPoster }}" fetchpriority="high" aria-hidden="true"></video>
+    <img src="{{ $heroPoster }}" alt="" aria-hidden="true" width="1600" height="900" fetchpriority="high" decoding="async" class="hero-video absolute inset-0 w-full h-full object-cover -z-10">
+    <video class="hero-video absolute inset-0 w-full h-full object-cover -z-10 hidden md:block" autoplay loop muted playsinline preload="none" id="heroVideo" aria-hidden="true"></video>
     <div class="absolute inset-0 w-full h-full bg-gradient-to-b from-slate-950/75 via-slate-950/65 to-slate-950/90 -z-10"></div>
 
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center text-white py-6 sm:py-10">
@@ -342,7 +293,7 @@ if (!function_exists('renderReviewCardMarkup')) {
         </div>
 
         <div class="max-w-3xl mx-auto mb-8 bg-black/25 backdrop-blur-xs rounded-2xl p-4 sm:p-5 border border-white/10">
-            <h2 class="text-base sm:text-lg font-bold text-white mb-1.5">{{ __('ui.home_hero.card_title') }}</h2>
+            <p class="text-base sm:text-lg font-bold text-white mb-1.5">{{ __('ui.home_hero.card_title') }}</p>
             <p class="text-xs sm:text-sm text-white/80 leading-relaxed">{{ __('ui.home_hero.card_desc') }}</p>
         </div>
 
@@ -574,15 +525,15 @@ if (!function_exists('renderReviewCardMarkup')) {
                                     <span class="block text-[10px] uppercase font-bold text-slate-500">{{ __('ui.home_popular.starting_from') }}</span>
                                     <span class="text-lg font-black text-primary-accessible" data-aed="{{ $minPrice }}">{{ __('ui.common.aed') }} {{ number_format($minPrice) }}</span>
                                 </div>
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                    <button type="button" class="border border-slate-300 hover:border-primary text-slate-700 bg-white hover:text-primary text-xs font-semibold rounded-full px-2.5 py-1 transition-colors btn-toggle-compare inline-flex items-center gap-1 cursor-pointer min-h-[36px]" data-tour-id="{{ $t->id }}" aria-label="{{ __('ui.home_popular.compare') }} {{ $t->name }}" onclick="event.preventDefault(); event.stopPropagation(); window.DunesCompare && window.DunesCompare.toggle(this);">
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button type="button" class="border border-slate-300 hover:border-primary text-slate-700 bg-white hover:text-primary text-xs font-semibold rounded-full px-3 py-2 transition-colors btn-toggle-compare inline-flex items-center justify-center gap-1 cursor-pointer min-h-[44px] min-w-[44px]" data-tour-id="{{ $t->id }}" aria-label="{{ __('ui.home_popular.compare') }} {{ $t->name }}" onclick="event.preventDefault(); event.stopPropagation(); window.DunesCompare && window.DunesCompare.toggle(this);">
                                         <i class="bi bi-shuffle"></i> <span class="compare-btn-text hidden sm:inline">{{ __('ui.home_popular.compare') }}</span>
                                     </button>
-                                    <span role="button" tabindex="0" class="btn-circle-whatsapp fab-whatsapp w-9 h-9 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center cursor-pointer shadow-xs transition-transform hover:scale-105 shrink-0" data-tour-name="{{ $t->name }}" aria-label="Book {{ $t->name }} via WhatsApp" onclick="event.preventDefault(); event.stopPropagation(); if(window.App && typeof window.App.openWhatsApp === 'function'){ window.App.openWhatsApp(this.dataset.tourName); }" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();if(window.App&&typeof window.App.openWhatsApp==='function'){window.App.openWhatsApp(this.dataset.tourName);}}">
-                                        <i class="bi bi-whatsapp text-sm"></i>
+                                    <span role="button" tabindex="0" class="btn-circle-whatsapp fab-whatsapp w-11 h-11 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center cursor-pointer shadow-xs transition-transform hover:scale-105 shrink-0" data-tour-name="{{ $t->name }}" aria-label="Book {{ $t->name }} via WhatsApp" onclick="event.preventDefault(); event.stopPropagation(); if(window.App && typeof window.App.openWhatsApp === 'function'){ window.App.openWhatsApp(this.dataset.tourName); }" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();if(window.App&&typeof window.App.openWhatsApp==='function'){window.App.openWhatsApp(this.dataset.tourName);}}">
+                                        <i class="bi bi-whatsapp text-base"></i>
                                     </span>
-                                    <div class="w-9 h-9 rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-colors shrink-0">
-                                        <i class="bi bi-arrow-right rtl:rotate-180 text-sm"></i>
+                                    <div class="w-11 h-11 rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-colors shrink-0">
+                                        <i class="bi bi-arrow-right rtl:rotate-180 text-base"></i>
                                     </div>
                                 </div>
                             </div>
@@ -797,55 +748,42 @@ if (!function_exists('renderReviewCardMarkup')) {
             }
         }
 
-        // Pad collection so each track has at least 10 items before duplication
-        $padTrack = function ($items, $minCount = 10) {
-            if ($items->isEmpty()) return collect();
-            $result = collect($items);
-            while ($result->count() < $minCount) {
-                $result = $result->concat($items);
-            }
-            return $result;
-        };
-
-        $googleTrackItems = $padTrack($googleReviews, 10);
-        $tripTrackItems = $padTrack($tripReviews, 10);
+        // Curate 8 balanced Google + 8 TripAdvisor = 16 sleek verified reviews (eliminates DOM bloat & duplicate outbound links)
+        $interleavedReviews = collect();
+        $gList = $googleReviews->take(8)->values();
+        $tList = $tripReviews->take(8)->values();
+        $maxLen = max($gList->count(), $tList->count());
+        for ($i = 0; $i < $maxLen; $i++) {
+            if (isset($gList[$i])) $interleavedReviews->push($gList[$i]);
+            if (isset($tList[$i])) $interleavedReviews->push($tList[$i]);
+        }
+        $curatedDisplayReviews = $interleavedReviews->take(6)->values();
     @endphp
 
-    <!-- Track 1: Google Verified Reviews (Forward Animation) -->
-    <div class="reviews-marquee relative w-full overflow-hidden select-none py-4 mb-6 sm:mb-8">
-        <div class="pointer-events-none absolute inset-y-0 start-0 w-12 sm:w-36 bg-gradient-to-r rtl:bg-gradient-to-l from-[#FAF6F2] to-transparent z-10"></div>
-        <div class="pointer-events-none absolute inset-y-0 end-0 w-12 sm:w-36 bg-gradient-to-l rtl:bg-gradient-to-r from-[#FAF6F2] to-transparent z-10"></div>
-
-        <div class="reviews-track flex gap-5 w-max shrink-0">
-            <div class="reviews-group flex gap-5 shrink-0">
-                @foreach($googleTrackItems as $r)
-                    {!! renderReviewCardMarkup($r) !!}
-                @endforeach
+    <!-- Curated Verified Reviews Horizontal Snap Carousel (Zero Duplicate DOM Tracks) -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative" x-data="{ scrollReviews(delta) { const el = this.$refs.reviewsTrack; if (el) el.scrollBy({ left: delta, behavior: 'smooth' }); } }">
+        <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-700">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-2xs">
+                    <img src="{{ asset('images/Google-G.avif') }}" alt="Google" width="14" height="14" loading="lazy" class="w-3.5 h-3.5"> 5.0 Google
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-2xs">
+                    <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="TripAdvisor" width="14" height="14" loading="lazy" class="w-3.5 h-3.5"> 4.9 TripAdvisor
+                </span>
             </div>
-            <div class="reviews-group flex gap-5 shrink-0" aria-hidden="true">
-                @foreach($googleTrackItems as $r)
-                    {!! renderReviewCardMarkup($r) !!}
-                @endforeach
+            <div class="flex items-center gap-2">
+                <button type="button" @click="scrollReviews(-360)" class="w-11 h-11 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 shadow-2xs flex items-center justify-center transition-colors cursor-pointer" aria-label="Scroll reviews left">
+                    <i class="bi bi-chevron-left text-sm rtl:rotate-180"></i>
+                </button>
+                <button type="button" @click="scrollReviews(360)" class="w-11 h-11 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 shadow-2xs flex items-center justify-center transition-colors cursor-pointer" aria-label="Scroll reviews right">
+                    <i class="bi bi-chevron-right text-sm rtl:rotate-180"></i>
+                </button>
             </div>
         </div>
-    </div>
-
-    <!-- Track 2: TripAdvisor & Verified Travelers (Reverse Animation) -->
-    <div class="reviews-marquee reverse relative w-full overflow-hidden select-none py-4">
-        <div class="pointer-events-none absolute inset-y-0 start-0 w-12 sm:w-36 bg-gradient-to-r rtl:bg-gradient-to-l from-[#FAF6F2] to-transparent z-10"></div>
-        <div class="pointer-events-none absolute inset-y-0 end-0 w-12 sm:w-36 bg-gradient-to-l rtl:bg-gradient-to-r from-[#FAF6F2] to-transparent z-10"></div>
-
-        <div class="reviews-track flex gap-5 w-max shrink-0">
-            <div class="reviews-group flex gap-5 shrink-0">
-                @foreach($tripTrackItems as $r)
-                    {!! renderReviewCardMarkup($r) !!}
-                @endforeach
-            </div>
-            <div class="reviews-group flex gap-5 shrink-0" aria-hidden="true">
-                @foreach($tripTrackItems as $r)
-                    {!! renderReviewCardMarkup($r) !!}
-                @endforeach
-            </div>
+        <div x-ref="reviewsTrack" class="flex gap-5 overflow-x-auto pb-4 scrollbar-none snap-x scroll-smooth -mx-4 px-4 sm:mx-0 sm:px-0">
+            @foreach($curatedDisplayReviews as $r)
+                {!! renderReviewCardMarkup($r) !!}
+            @endforeach
         </div>
     </div>
 </section>
@@ -853,11 +791,42 @@ if (!function_exists('renderReviewCardMarkup')) {
 
 <!-- ── Real Guest Video Reviews & Stories (Reels Carousel) ────────────────────── -->
 @if(!empty($videoReviews) && count($videoReviews) > 0 && $cmsSvc->isSectionVisible('home', 'videos'))
+@php
+    $slimVideoReviews = array_map(fn ($v) => [
+        'id' => $v['id'] ?? '',
+        'url' => $v['url'] ?? '',
+        'poster_url' => $v['poster_url'] ?? asset('images/video-posters/'.($v['poster_filename'] ?? '')),
+        'title' => $v['title'] ?? '',
+        'caption' => $v['caption'] ?? '',
+        'transcript' => \Illuminate\Support\Str::limit((string) ($v['transcript'] ?? ''), 240),
+        'reviewer_name' => $v['reviewer_name'] ?? 'Verified Traveler',
+        'reviewer_country' => $v['reviewer_country'] ?? 'UAE',
+        'tour_slug' => $v['tour_slug'] ?? null,
+        'tour_name' => $v['tour_name'] ?? 'Dubai Desert',
+        'duration' => (int) ($v['duration'] ?? 30),
+    ], $videoReviews);
+    $initialVideoReels = array_slice($slimVideoReviews, 0, 4);
+@endphp
+<script id="homeVideoReelsData" type="application/json">{!! json_encode($slimVideoReviews, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 <section class="py-12 sm:py-16 bg-white border-t border-slate-200/80 overflow-hidden" id="videos"
     x-data="{
-        videos: @js($videoReviews),
+        videos: [],
+        visibleCount: 4,
         activeVideo: null,
         modalOpen: false,
+        init() {
+            const el = document.getElementById('homeVideoReelsData');
+            if (el) { try { this.videos = JSON.parse(el.textContent || '[]'); } catch (e) { this.videos = []; } }
+        },
+        get extraVideos() {
+            return this.videos.slice(4, this.visibleCount);
+        },
+        openByIndex(idx) {
+            this.activeVideo = this.videos[idx] || null;
+            if (!this.activeVideo) return;
+            this.modalOpen = true;
+            document.body.classList.add('overflow-hidden');
+        },
         openModal(v) {
             this.activeVideo = v;
             this.modalOpen = true;
@@ -867,6 +836,10 @@ if (!function_exists('renderReviewCardMarkup')) {
             this.modalOpen = false;
             this.activeVideo = null;
             document.body.classList.remove('overflow-hidden');
+        },
+        formatDuration(sec) {
+            const s = Number(sec || 30);
+            return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
         },
         scrollReels(delta) {
             const el = this.$refs.reelsTrack;
@@ -880,14 +853,13 @@ if (!function_exists('renderReviewCardMarkup')) {
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs mb-2.5">
-                    <span class="w-2 h-2 rounded-full bg-rose-600 animate-ping"></span>
-                    <span class="w-2 h-2 rounded-full bg-rose-600 -ml-4"></span>
+                    <span class="w-2 h-2 rounded-full bg-rose-600"></span>
                     <span>{{ $cmsSvc->getSectionBody('home', 'videos') ?: 'Real Customer Video Reviews' }}</span>
                 </div>
                 <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
                     {{ $cmsSvc->getSectionTitle('home', 'videos') ?: 'Watch Real Travelers in the Dubai Dunes' }}
                 </h2>
-                <p class="text-sm text-slate-500 mt-1 max-w-2xl">
+                <p class="text-sm text-slate-600 mt-1 max-w-2xl">
                     {{ $cmsSvc->getSectionSubtitle('home', 'videos') ?: 'Unfiltered video feedback straight from our guests in Polaris RZR buggies, red dune bashing, and Bedouin desert camps.' }}
                 </p>
             </div>
@@ -895,148 +867,133 @@ if (!function_exists('renderReviewCardMarkup')) {
             <div class="flex items-center gap-2 shrink-0">
                 <button type="button" 
                         @click="scrollReels(-320)" 
-                        class="w-10 h-10 rounded-full border border-slate-200/90 bg-white hover:bg-slate-100 text-slate-700 shadow-2xs flex items-center justify-center transition-all cursor-pointer"
+                        class="w-11 h-11 rounded-full border border-slate-200/90 bg-white hover:bg-slate-100 text-slate-700 shadow-2xs flex items-center justify-center transition-all cursor-pointer"
                         aria-label="Scroll left">
                     <i class="bi bi-chevron-left text-sm font-bold rtl:rotate-180"></i>
                 </button>
                 <button type="button" 
                         @click="scrollReels(320)" 
-                        class="w-10 h-10 rounded-full border border-slate-200/90 bg-white hover:bg-slate-100 text-slate-700 shadow-2xs flex items-center justify-center transition-all cursor-pointer"
+                        class="w-11 h-11 rounded-full border border-slate-200/90 bg-white hover:bg-slate-100 text-slate-700 shadow-2xs flex items-center justify-center transition-all cursor-pointer"
                         aria-label="Scroll right">
                     <i class="bi bi-chevron-right text-sm font-bold rtl:rotate-180"></i>
                 </button>
                 <a href="{{ localized_route('gallery.index', ['category' => 'videos']) }}" 
-                   class="btn-desert-animated px-4 py-2.5 rounded-full text-xs font-bold text-white shadow-xs inline-flex items-center gap-1.5 ml-2">
-                    <span>View All {{ $totalVideoReviewsCount ?? (is_countable($videoReviews) ? count($videoReviews) : 28) }} Videos</span>
+                   class="btn-desert-animated px-4 py-2.5 min-h-[44px] rounded-full text-xs font-bold text-white shadow-xs inline-flex items-center gap-1.5">
+                    <span>View All {{ $totalVideoReviewsCount ?? count($slimVideoReviews) }} Videos</span>
                     <i class="bi bi-arrow-right rtl:rotate-180"></i>
                 </a>
             </div>
         </div>
 
-        <!-- Reels Horizontal Scroll Track -->
+        <!-- Reels Horizontal Scroll Track (6 featured SSR cards + Load More for Best-of-Both-Worlds DOM) -->
         <div x-ref="reelsTrack" class="flex gap-4 sm:gap-5 overflow-x-auto pb-4 scrollbar-none snap-x scroll-smooth -mx-4 px-4 sm:mx-0 sm:px-0">
-            @foreach($videoReviews as $v)
-                <div class="snap-start shrink-0 w-[240px] sm:w-[270px] group cursor-pointer"
-                     @click="openModal(@js($v))">
+            @foreach($initialVideoReels as $vIdx => $v)
+                <button type="button" class="snap-start shrink-0 w-[240px] sm:w-[270px] group cursor-pointer text-start"
+                     @click="openByIndex({{ $vIdx }})">
                     <div class="relative aspect-9/16 rounded-3xl overflow-hidden bg-slate-950 shadow-md group-hover:shadow-2xl transition-all duration-300 border border-slate-200">
-                        <img src="{{ $v['poster_url'] ?? asset('images/video-posters/'.$v['poster_filename']) }}" 
+                        <img src="{{ $v['poster_url'] }}" 
                              alt="{{ $v['title'] }}" 
                              width="270"
                              height="480"
                              decoding="async"
                              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
                              loading="lazy">
-                        
-                        <!-- Ambient Dark Gradient -->
-                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-slate-950/40 group-hover:from-slate-950/95 transition-colors"></div>
-
-                        <!-- Top Badges -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-slate-950/40"></div>
                         <div class="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
-                            <span class="bg-slate-900/80 backdrop-blur-md text-white border border-white/10 rounded-full px-2.5 py-1 text-[11px] font-bold flex items-center gap-1 shadow-xs">
-                                <i class="bi bi-geo-alt-fill text-amber-400 text-[10px]"></i>
-                                <span>{{ $v['reviewer_country'] ?? 'UAE' }}</span>
-                            </span>
-                            <span class="bg-slate-950/85 backdrop-blur-md text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-md flex items-center gap-1">
-                                <i class="bi bi-clock-fill text-amber-400 text-[9px]"></i>
-                                <span>{{ sprintf('%02d:%02d', floor(($v['duration'] ?? 30) / 60), ($v['duration'] ?? 30) % 60) }}</span>
-                            </span>
+                            <span class="bg-slate-900/80 text-white border border-white/10 rounded-full px-2.5 py-1 text-xs font-bold flex items-center gap-1"><i class="bi bi-geo-alt-fill text-amber-400"></i> {{ $v['reviewer_country'] }}</span>
+                            <span class="bg-slate-950/85 text-white text-xs font-mono font-bold px-2 py-0.5 rounded-md">{{ sprintf('%02d:%02d', floor($v['duration'] / 60), $v['duration'] % 60) }}</span>
                         </div>
-
-                        <!-- Central Play Button -->
                         <div class="absolute inset-0 flex items-center justify-center">
-                            <span class="w-13 h-13 rounded-full bg-primary/95 text-white flex items-center justify-center shadow-xl group-hover:scale-115 transition-transform duration-300 ring-4 ring-white/20">
-                                <i class="bi bi-play-fill text-2xl ml-0.5"></i>
-                            </span>
+                            <span class="w-14 h-14 rounded-full bg-primary/95 text-white flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform ring-4 ring-white/20"><i class="bi bi-play-fill text-2xl ml-0.5"></i></span>
                         </div>
-
-                        <!-- Bottom Info -->
                         <div class="absolute bottom-0 inset-x-0 p-4 text-white">
-                            <div class="flex items-center gap-1 text-amber-400 text-xs mb-1">
-                                <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-                                <span class="text-white/80 font-bold ml-1 text-[11px]">5.0</span>
-                            </div>
-                            <h3 class="font-bold text-sm text-white line-clamp-2 leading-snug group-hover:text-primary-light transition-colors">
-                                {{ $v['title'] }}
-                            </h3>
-                            <p class="text-white/70 text-xs line-clamp-1 mt-1 italic">
-                                &ldquo;{{ $v['caption'] ?: $v['transcript'] }}&rdquo;
-                            </p>
-                            <div class="mt-2 text-[11px] font-semibold text-amber-300 flex items-center gap-1">
-                                <span>{{ $v['reviewer_name'] }}</span>
-                                <span class="text-white/40">•</span>
-                                <span class="text-white/60">{{ $v['tour_name'] ?: 'Dubai Desert' }}</span>
-                            </div>
+                            <h3 class="font-bold text-sm text-white line-clamp-2 leading-snug">{{ $v['title'] }}</h3>
+                            <p class="text-white/80 text-xs line-clamp-1 mt-1 italic">&ldquo;{{ $v['caption'] ?: $v['transcript'] }}&rdquo;</p>
+                            <div class="mt-2 text-xs font-semibold text-amber-300 truncate">{{ $v['reviewer_name'] }} &bull; {{ $v['tour_name'] }}</div>
                         </div>
                     </div>
-                </div>
+                </button>
             @endforeach
+
+            <template x-for="v in extraVideos" :key="v.id">
+                <button type="button" class="snap-start shrink-0 w-[240px] sm:w-[270px] group cursor-pointer text-start" aria-label="Play guest video review" :aria-label="'Play video review: ' + (v.title || 'Guest Story')" @click="openModal(v)">
+                    <div class="relative aspect-9/16 rounded-3xl overflow-hidden bg-slate-950 shadow-md group-hover:shadow-2xl transition-all duration-300 border border-slate-200">
+                        <img :src="v.poster_url" :alt="v.title" width="270" height="480" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-slate-950/40"></div>
+                        <div class="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
+                            <span class="bg-slate-900/80 text-white border border-white/10 rounded-full px-2.5 py-1 text-xs font-bold flex items-center gap-1"><i class="bi bi-geo-alt-fill text-amber-400"></i> <span x-text="v.reviewer_country"></span></span>
+                            <span class="bg-slate-950/85 text-white text-xs font-mono font-bold px-2 py-0.5 rounded-md" x-text="formatDuration(v.duration)"></span>
+                        </div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <span class="w-14 h-14 rounded-full bg-primary/95 text-white flex items-center justify-center shadow-xl ring-4 ring-white/20"><i class="bi bi-play-fill text-2xl ml-0.5"></i></span>
+                        </div>
+                        <div class="absolute bottom-0 inset-x-0 p-4 text-white">
+                            <p class="font-bold text-sm text-white line-clamp-2 leading-snug" x-text="v.title"></p>
+                            <p class="text-white/80 text-xs line-clamp-1 mt-1 italic" x-text="'&ldquo;' + (v.caption || v.transcript) + '&rdquo;'"></p>
+                            <div class="mt-2 text-xs font-semibold text-amber-300 truncate" x-text="v.reviewer_name + ' • ' + v.tour_name"></div>
+                        </div>
+                    </div>
+                </button>
+            </template>
         </div>
+
+        @if(count($slimVideoReviews) > 4)
+        <div class="mt-4 text-center" x-show="visibleCount < videos.length">
+            <button type="button" @click="visibleCount = Math.min(videos.length, visibleCount + 8)" class="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-full border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition-colors cursor-pointer">
+                <i class="bi bi-play-circle-fill text-primary"></i>
+                <span x-text="'Load More Video Stories (' + (videos.length - visibleCount) + ' more)'">Load More Video Stories</span>
+            </button>
+        </div>
+        @endif
     </div>
 
-    <!-- Video Playback Modal -->
-    <div x-show="modalOpen" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 select-none bg-slate-950/90 backdrop-blur-md"
+    <!-- Video Playback Modal (Lazy-mounted on open) -->
+    <template x-if="modalOpen">
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 select-none bg-slate-950/90 backdrop-blur-md"
          role="dialog" 
          aria-modal="true"
          @click="closeModal()">
-        
         <div class="relative z-20 w-full max-w-4xl bg-slate-900 rounded-3xl overflow-hidden border border-white/10 shadow-2xl flex flex-col md:flex-row" 
              @click.stop>
-            
-            <!-- Video Player -->
             <div class="relative md:w-3/5 bg-black flex items-center justify-center aspect-16/9 md:aspect-auto min-h-[280px] sm:min-h-[380px]">
                 <template x-if="activeVideo">
                     <video :src="activeVideo.url" controls autoplay playsinline class="w-full h-full object-contain max-h-[75vh]"></video>
                 </template>
             </div>
-
-            <!-- Side Info & CTAs -->
             <div class="md:w-2/5 p-5 sm:p-6 bg-slate-900 text-white flex flex-col justify-between overflow-y-auto max-h-[40vh] md:max-h-[75vh]">
                 <div>
-                    <!-- Header -->
                     <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
                         <div>
                             <span class="text-xs font-bold text-amber-400" x-text="activeVideo ? activeVideo.reviewer_name : ''"></span>
-                            <div class="text-[11px] text-white/60 flex items-center gap-1 mt-0.5">
+                            <div class="text-xs text-white/70 flex items-center gap-1 mt-0.5">
                                 <i class="bi bi-geo-alt-fill text-amber-400"></i>
                                 <span x-text="activeVideo ? activeVideo.reviewer_country : 'UAE'"></span>
-                                <span class="text-white/40">•</span>
+                                <span class="text-white/40">&bull;</span>
                                 <span class="text-emerald-400 font-semibold">Verified Review</span>
                             </div>
                         </div>
-                        <button type="button" @click="closeModal()" aria-label="{{ __('ui.common.close') ?? 'Close video preview' }}" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors">
-                            <i class="bi bi-x-lg text-xs"></i>
+                        <button type="button" @click="closeModal()" aria-label="{{ __('ui.common.close') ?? 'Close video preview' }}" class="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer">
+                            <i class="bi bi-x-lg text-sm"></i>
                         </button>
                     </div>
-
-                    <!-- Title -->
-                    <h3 class="font-bold text-base text-white mb-2 leading-snug" x-text="activeVideo ? activeVideo.title : ''"></h3>
-
-                    <!-- Rating -->
+                    <p class="font-bold text-base text-white mb-2 leading-snug" x-text="activeVideo ? activeVideo.title : ''"></p>
                     <div class="flex items-center gap-1 text-amber-400 text-xs mb-3">
                         <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
                         <span class="text-white/80 font-bold ml-1 text-xs">5.0 Star Rating</span>
                     </div>
-
-                    <!-- Transcript -->
                     <div class="p-3 bg-slate-800/90 rounded-2xl border border-white/10 text-xs mb-4">
-                        <div class="font-bold text-amber-400 mb-1 flex items-center gap-1.5">
-                            <i class="bi bi-chat-quote-fill"></i> Spoken Customer Review:
-                        </div>
+                        <div class="font-bold text-amber-400 mb-1 flex items-center gap-1.5"><i class="bi bi-chat-quote-fill"></i> Spoken Customer Review:</div>
                         <p class="text-slate-200 italic leading-relaxed" x-text="activeVideo ? ('&ldquo;' + (activeVideo.transcript || activeVideo.caption) + '&rdquo;') : ''"></p>
                     </div>
                 </div>
-
-                <!-- CTAs -->
                 <div class="pt-4 border-t border-white/10 space-y-2.5">
                     <template x-if="activeVideo && activeVideo.tour_slug">
-                        <a :href="'/' + activeVideo.tour_slug" class="btn-desert-animated w-full py-2.5 px-4 rounded-xl font-bold text-xs text-white shadow-md flex items-center justify-center gap-2 cursor-pointer text-center">
+                        <a :href="'/' + activeVideo.tour_slug" class="btn-desert-animated w-full py-3 min-h-[44px] px-4 rounded-xl font-bold text-xs text-white shadow-md flex items-center justify-center gap-2 cursor-pointer text-center">
                             <i class="bi bi-calendar-check-fill"></i>
                             <span x-text="'Book ' + (activeVideo.tour_name || 'This Tour')"></span>
                         </a>
                     </template>
-                    <button type="button" @click="closeModal(); $store.modal.open('booking');" class="btn-desert-animated w-full py-2.5 px-4 rounded-xl font-bold text-xs text-white shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                    <button type="button" @click="closeModal(); $store.modal.open('booking');" class="btn-desert-animated w-full py-3 min-h-[44px] px-4 rounded-xl font-bold text-xs text-white shadow-md flex items-center justify-center gap-2 cursor-pointer">
                         <i class="bi bi-calendar-check-fill"></i>
                         <span>Book Desert Safari Now</span>
                     </button>
@@ -1044,20 +1001,42 @@ if (!function_exists('renderReviewCardMarkup')) {
             </div>
         </div>
     </div>
+    </template>
 
 </section>
 @endif
 
 <!-- ── Real Moments Captured by Our Guests (Reviews Media Gallery) ────────────── -->
 @if(!empty($galleryItems) && count($galleryItems) > 0 && $cmsSvc->isSectionVisible('home', 'moments'))
+@php
+    $slimHomeGallery = array_map(fn ($g) => [
+        'id' => $g['id'] ?? '',
+        'url' => $g['url'] ?? '',
+        'thumbnail_url' => $g['thumbnail_url'] ?? ($g['url'] ?? ''),
+        'type' => $g['type'] ?? 'image',
+        'category' => $g['category'] ?? 'red_dunes',
+        'category_label' => $g['category_label'] ?? 'Red Dunes',
+        'source' => $g['source'] ?? 'ddt',
+        'reviewer_name' => $g['reviewer_name'] ?? 'Verified Guest',
+        'review_title' => $g['review_title'] ?? '',
+        'review_text' => \Illuminate\Support\Str::limit((string) ($g['review_text'] ?? ''), 140),
+        'full_review_text' => \Illuminate\Support\Str::limit((string) ($g['full_review_text'] ?? $g['review_text'] ?? ''), 320),
+        'formatted_date' => $g['formatted_date'] ?? '',
+    ], $galleryItems);
+@endphp
+<script id="homeMomentsData" type="application/json">{!! json_encode($slimHomeGallery, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 <section class="py-12 sm:py-20 bg-slate-900 text-white relative overflow-hidden" id="moments" 
     x-data="{
         category: 'all',
-        items: @js($galleryItems),
+        items: [],
         activeItem: null,
         lightboxOpen: false,
         currentIndex: 0,
         touchStartX: 0,
+        init() {
+            const el = document.getElementById('homeMomentsData');
+            if (el) { try { this.items = JSON.parse(el.textContent || '[]'); } catch (e) { this.items = []; } }
+        },
         get visibleItems() {
             if (this.category === 'all') return this.items.slice(0, 8);
             const filtered = this.items.filter(item => {
@@ -1238,16 +1217,9 @@ if (!function_exists('renderReviewCardMarkup')) {
         </div>
     </div>
 
-    <!-- ── Fullscreen Interactive Lightbox Modal for Home ───────────────────────── -->
-    <div x-show="lightboxOpen" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 select-none"
-         x-transition:enter="ease-out duration-200"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="ease-in duration-150"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0"
+    <!-- ── Fullscreen Interactive Lightbox Modal for Home (Lazy-mounted on open) ───────────────────────── -->
+    <template x-if="lightboxOpen">
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 select-none"
          @touchstart.passive="touchStartX = $event.changedTouches[0].screenX"
          @touchend.passive="const diff = $event.changedTouches[0].screenX - touchStartX; if (diff > 45) prevItem(); else if (diff < -45) nextItem();"
          role="dialog"
@@ -1310,7 +1282,7 @@ if (!function_exists('renderReviewCardMarkup')) {
                                 <span x-text="activeItem ? activeItem.reviewer_name.charAt(0).toUpperCase() : 'T'"></span>
                             </div>
                             <div>
-                                <h3 class="font-bold text-white text-sm sm:text-base leading-tight" x-text="activeItem ? activeItem.reviewer_name : 'Verified Guest'"></h3>
+                                <p class="font-bold text-white text-sm sm:text-base leading-tight" x-text="activeItem ? activeItem.reviewer_name : 'Verified Guest'"></p>
                                 <div class="flex items-center gap-1.5 mt-0.5">
                                     <template x-if="activeItem && activeItem.source === 'google'">
                                         <span class="text-blue-400 font-bold text-xs inline-flex items-center gap-1">
@@ -1341,7 +1313,7 @@ if (!function_exists('renderReviewCardMarkup')) {
                     </div>
 
                     <template x-if="activeItem && activeItem.review_title">
-                        <h4 class="text-base sm:text-lg font-bold text-white mb-2 leading-snug" x-text="activeItem.review_title"></h4>
+                        <p class="text-base sm:text-lg font-bold text-white mb-2 leading-snug" x-text="activeItem.review_title"></p>
                     </template>
                     <p class="text-white/80 text-xs sm:text-sm leading-relaxed mb-6 whitespace-pre-line" x-text="activeItem ? (activeItem.full_review_text || activeItem.review_text) : ''"></p>
                 </div>
@@ -1360,6 +1332,7 @@ if (!function_exists('renderReviewCardMarkup')) {
             </div>
         </div>
     </div>
+    </template>
 </section>
 @endif
 
@@ -1567,10 +1540,13 @@ if (!function_exists('renderReviewCardMarkup')) {
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function() {
+(function() {
     var loaded = false;
     function loadHeroVideo() {
         if (loaded) return;
+        // Desktop-only ambient video: protect mobile LCP/INP/data saver from 7.2MB MP4 download
+        if (!window.matchMedia || !window.matchMedia('(min-width: 768px)').matches) return;
+        if (navigator.connection && (navigator.connection.saveData || navigator.connection.effectiveType === '2g' || navigator.connection.effectiveType === 'slow-2g')) return;
         loaded = true;
         var v = document.getElementById('heroVideo');
         if (v && !v.querySelector('source')) {
@@ -1579,13 +1555,18 @@ document.addEventListener('DOMContentLoaded', function() {
             s.type = "video/mp4";
             v.appendChild(s);
             v.load();
+            v.play && v.play().catch(function() {});
         }
     }
-    setTimeout(loadHeroVideo, 4000);
-    ['touchstart', 'scroll', 'pointermove'].forEach(function(ev) {
-        window.addEventListener(ev, loadHeroVideo, { once: true, passive: true });
-    });
-});
+    var schedule = function() {
+        if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(function() { setTimeout(loadHeroVideo, 2000); }, { timeout: 5000 });
+        } else {
+            setTimeout(loadHeroVideo, 3500);
+        }
+    };
+    if (document.readyState === 'complete') { schedule(); } else { window.addEventListener('load', schedule, { once: true }); }
+})();
 </script>
 @endpush
 

@@ -271,8 +271,8 @@ class AccessibilityAndAdvancedSeoStandardsTest extends TestCase
         $response->assertStatus(200);
 
         $content = $response->getContent();
-        $this->assertStringContainsString('Dubai Desert Safari from AED 79 (2026) | 4x4 Lahbab Red Dunes | Dunes Discovery', $content);
-        $this->assertStringContainsString('★ 4.9/5 Rated (2,800+ Reviews)', $content);
+        $this->assertStringContainsString('Dubai Desert Safari from AED 79 (2026) | Dunes Discovery', $content);
+        $this->assertStringContainsString('4.9/5 rated Dubai desert safari from AED 79.', $content);
         $this->assertStringContainsString('<meta name="twitter:site" content="@dunesdiscovery">', $content);
 
         // SpeakableSpecification should only contain meaningful content, not header/footer chrome

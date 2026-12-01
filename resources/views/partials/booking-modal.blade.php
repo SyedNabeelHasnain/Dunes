@@ -15,7 +15,8 @@
     $advancePercent = (int)($settings['deposit_percentage'] ?? ($settings['ziina_advance_percent'] ?? 25));
 @endphp
 
-<!-- Global Interactive Booking Modal (Tailwind v4 + Alpine.js) -->
+<!-- Global Interactive Booking Modal (Lazy-mounted on first open to keep live DOM < 1,200 nodes) -->
+<template id="bookingModalTpl" data-lazy-modal="booking">
 <div id="bookingModal" 
      x-data="{}" 
      x-show="$store.modal.active === 'booking'" 
@@ -57,7 +58,7 @@
                         <i class="bi bi-chevron-left rtl:rotate-180 text-sm"></i>
                     </button>
                     <div>
-                        <h2 class="text-base sm:text-lg font-black text-slate-900 leading-tight" id="bookingModalTitle">{{ __('ui.booking.title') }}</h2>
+                        <p class="text-base sm:text-lg font-black text-slate-900 leading-tight mb-0" id="bookingModalTitle">{{ __('ui.booking.title') }}</p>
                         <div class="text-primary text-xs font-extrabold hidden" id="bookingModalSubtitle" data-step1="{{ __('ui.booking.step_1_of_2') }}" data-step2="{{ __('ui.booking.step_2_of_2') }}">{{ __('ui.booking.step_1_of_2') }}</div>
                     </div>
                 </div>
@@ -491,32 +492,41 @@
         </div>
     </div>
 </div>
+</template>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
+(function() {
     window.appliedPromoCoupon = null;
+    try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlPromo = urlParams.get('promo') || urlParams.get('coupon');
+        if (urlPromo) {
+            window.pendingPromoCode = urlPromo.toUpperCase().trim();
+        }
+    } catch (e) {}
 
-    const promoInput = document.getElementById('bookingPromoCode');
-    const hiddenPromoInput = document.getElementById('bookingPromoInput');
-    const applyBtn = document.getElementById('applyPromoBtn');
-    const removeBtn = document.getElementById('removePromoBtn');
-    const successBox = document.getElementById('promoSuccessBox');
-    const inputGroup = document.getElementById('promoInputGroup');
-    const errorBox = document.getElementById('promoErrorBox');
-    const errorMsg = document.getElementById('promoErrorMessage');
-    const codeLabel = document.getElementById('promoCodeLabel');
-    const discountBadge = document.getElementById('promoDiscountBadge');
-    const savingsLabel = document.getElementById('promoSavingsText');
-    const appliedBadge = document.getElementById('promoAppliedBadge');
+    window.__initBookingPromoCode = function() {
+        if (window.__bookingPromoBound) return;
+        const promoInput = document.getElementById('bookingPromoCode');
+        if (!promoInput) return;
+        window.__bookingPromoBound = true;
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const urlPromo = urlParams.get('promo') || urlParams.get('coupon');
-    if (urlPromo && promoInput) {
-        const cleanUrlPromo = urlPromo.toUpperCase().trim();
-        promoInput.value = cleanUrlPromo;
-        if (hiddenPromoInput) hiddenPromoInput.value = cleanUrlPromo;
-        window.pendingPromoCode = cleanUrlPromo;
-    }
+        const hiddenPromoInput = document.getElementById('bookingPromoInput');
+        const applyBtn = document.getElementById('applyPromoBtn');
+        const removeBtn = document.getElementById('removePromoBtn');
+        const successBox = document.getElementById('promoSuccessBox');
+        const inputGroup = document.getElementById('promoInputGroup');
+        const errorBox = document.getElementById('promoErrorBox');
+        const errorMsg = document.getElementById('promoErrorMessage');
+        const codeLabel = document.getElementById('promoCodeLabel');
+        const discountBadge = document.getElementById('promoDiscountBadge');
+        const savingsLabel = document.getElementById('promoSavingsText');
+        const appliedBadge = document.getElementById('promoAppliedBadge');
+
+        if (window.pendingPromoCode && promoInput) {
+            promoInput.value = window.pendingPromoCode;
+            if (hiddenPromoInput) hiddenPromoInput.value = window.pendingPromoCode;
+        }
 
     window.validateCurrentPromo = function(isSilent = false) {
         if (!promoInput) return;
@@ -770,10 +780,17 @@ document.addEventListener('DOMContentLoaded', function() {
         emailInput.addEventListener('blur', window.revalidateAppliedPromo);
     }
 
-    document.querySelectorAll('[data-action="plus"], [data-action="minus"]').forEach(btn => {
+    document.querySelectorAll('#bookingModal [data-action="plus"], #bookingModal [data-action="minus"]').forEach(btn => {
         btn.addEventListener('click', () => {
             setTimeout(window.revalidateAppliedPromo, 100);
         });
     });
-});
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        if (document.getElementById('bookingPromoCode')) {
+            window.__initBookingPromoCode();
+        }
+    });
+})();
 </script>

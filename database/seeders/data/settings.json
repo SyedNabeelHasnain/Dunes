@@ -236,8 +236,8 @@
     {
         "id": 40,
         "setting_key": "site_address",
-        "setting_value": "Dubai, United Arab Emirates",
-        "updated_at": "2026-02-27 12:29:28"
+        "setting_value": "Al Fahidi, Bur Dubai, Dubai, United Arab Emirates",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 41,
@@ -254,14 +254,14 @@
     {
         "id": 43,
         "setting_key": "social_tripadvisor",
-        "setting_value": "https://www.tripadvisor.com/UserReviewEdit-g295424-d29026644-Dunes_Discovery-Dubai_Emirate_of_Dubai.html",
-        "updated_at": "2026-02-27 12:29:29"
+        "setting_value": "https://www.tripadvisor.com/Attraction_Review-g295424-d29026644-Reviews-Dunes_Discovery-Dubai_Emirate_of_Dubai.html",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 44,
         "setting_key": "social_google",
-        "setting_value": "https://search.google.com/local/writereview?placeid=ChIJbWsIEIVEdEER4uHEhb2dbcQ",
-        "updated_at": "2026-02-27 12:29:30"
+        "setting_value": "https://maps.google.com/?cid=14154142641213989346",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 45,
@@ -368,8 +368,8 @@
     {
         "id": 62,
         "setting_key": "social_youtube",
-        "setting_value": "https://youtube.com/@dunesdiscoverytourism",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 63,
@@ -380,14 +380,14 @@
     {
         "id": 64,
         "setting_key": "seo_default_title",
-        "setting_value": "Dunes Discovery Tourism | Premium Dubai Desert Safari Tours",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "Dunes Discovery Tourism | Dubai Desert Safari Tours",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 65,
         "setting_key": "seo_default_description",
-        "setting_value": "Experience Dubai's premier desert safari adventures with Dunes Discovery Tourism. VIP majlis, dune bashing, quad biking, camel rides & gourmet BBQ.",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "Book Dubai desert safaris with Dunes Discovery Tourism: 4x4 Lahbab dunes, quad bikes, camel rides, VIP camps & live BBQ.",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 66,
@@ -404,14 +404,14 @@
     {
         "id": 68,
         "setting_key": "seo_home_title",
-        "setting_value": "Dubai Desert Safari from AED 79 (2026) | 4x4 Lahbab Red Dunes | Dunes Discovery",
-        "updated_at": "2026-10-27 18:30:00"
+        "setting_value": "Dubai Desert Safari from AED 79 (2026) | Dunes Discovery",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 69,
         "setting_key": "seo_home_description",
-        "setting_value": "★ 4.9/5 Rated (2,800+ Reviews). Book Dubai Desert Safari from AED 79. Includes 4x4 Lahbab Red Dunes bashing, camel ride, live BBQ & pickup. Instant WhatsApp voucher & pay on arrival.",
-        "updated_at": "2026-10-27 18:30:00"
+        "setting_value": "4.9/5 rated Dubai desert safari from AED 79. Enjoy 4x4 Lahbab red dunes, camel rides, BBQ dinner & hotel pickup. Book now!",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 70,
@@ -428,14 +428,14 @@
     {
         "id": 72,
         "setting_key": "seo_tours_title",
-        "setting_value": "Dubai Desert Safari Tours & Adventure Packages 2026 | Dunes Discovery",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "Dubai Desert Safari & City Tours (2026) | Dunes Discovery",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 73,
         "setting_key": "seo_tours_description",
-        "setting_value": "Browse our complete catalog of certified Dubai desert safari packages. Compare Standard, VIP, and Private tours with live pricing and instant confirmation.",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "Compare certified Dubai desert safaris, 1000cc dune buggies, quad bikes & dhow cruises. Instant voucher & free cancellation.",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 74,
@@ -452,14 +452,14 @@
     {
         "id": 76,
         "setting_key": "seo_blog_title",
-        "setting_value": "Dubai Desert Safari & Travel Guide Blog 2026 | Dunes Discovery",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "Dubai Desert Safari Blog & Guides (2026) | Dunes Discovery",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 77,
         "setting_key": "seo_blog_description",
-        "setting_value": "Expert travel guides, insider tips, packing checklists, and cultural insights for your Dubai desert safari journey from certified tourism specialists.",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "Read local Dubai desert safari guides, packing checklists, safety tips, and UAE itinerary advice by licensed tour marshals.",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 78,
@@ -476,14 +476,14 @@
     {
         "id": 80,
         "setting_key": "seo_about_title",
-        "setting_value": "About Dunes Discovery Tourism | Certified Dubai Desert Safari Experts",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "About Dunes Discovery Tourism | Licensed Dubai Operator",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 81,
         "setting_key": "seo_about_description",
-        "setting_value": "Learn about Dunes Discovery Tourism LLC. Licensed by Dubai Department of Economy and Tourism (DET #1430583), offering trusted desert safari experiences since 2018.",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "Meet Dunes Discovery Tourism LLC, DET-licensed (#1430583) Dubai desert safari operator since 2018 with 25+ 4x4 Land Cruisers.",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 82,
@@ -500,14 +500,14 @@
     {
         "id": 84,
         "setting_key": "seo_contact_title",
-        "setting_value": "Contact Dunes Discovery Tourism | 24/7 Dubai Safari Support",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "Contact Dunes Discovery Tourism | 24/7 Dubai Safari Desk",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 85,
         "setting_key": "seo_contact_description",
-        "setting_value": "Get in touch with Dunes Discovery Tourism. 24/7 customer support via WhatsApp (+971 50 245 6056), phone, and email for instant safari bookings and inquiries.",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "Contact Dunes Discovery Tourism in Dubai 24/7 via WhatsApp (+971 50 245 6056), phone, or email for instant safari bookings.",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 86,
@@ -524,14 +524,14 @@
     {
         "id": 88,
         "setting_key": "seo_faq_title",
-        "setting_value": "Frequently Asked Questions | Dubai Desert Safari Guide 2026",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "Dubai Desert Safari FAQs (2026) | Complete Traveler Guide",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 89,
         "setting_key": "seo_faq_description",
-        "setting_value": "Find answers to top questions about Dubai desert safaris: pickup locations, safety, attire, infant policies, cancellation rules, and payment options.",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "Get answers on Dubai desert safari dress code, pickup times, dune bashing safety, Halal BBQ dining, and 24h free cancellation.",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 90,
@@ -548,14 +548,14 @@
     {
         "id": 92,
         "setting_key": "seo_rate_card_title",
-        "setting_value": "Official Rate Card & Pricing Guide 2026 | Dunes Discovery Tourism",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "Dubai Desert Safari Rate Card 2026 | Official Price List",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 93,
         "setting_key": "seo_rate_card_description",
-        "setting_value": "View transparent, all-inclusive rates for all Dubai Desert Safari packages, VIP majlis upgrades, buggy rentals, and private transport options.",
-        "updated_at": "2026-09-16 23:13:31"
+        "setting_value": "View official rates for Dubai desert safaris, VIP majlis camps, 1000cc buggies, quad bikes, and private 4x4 transfers.",
+        "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 94,

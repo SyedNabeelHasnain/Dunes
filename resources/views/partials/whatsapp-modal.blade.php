@@ -12,7 +12,8 @@
 @endphp
 
 @if($waFormEnabled)
-<!-- WhatsApp Concierge Inquiry Modal (Dunes Discovery Luxury Branding) -->
+<!-- WhatsApp Concierge Inquiry Modal (Lazy-mounted on first open) -->
+<template id="whatsappModalTpl" data-lazy-modal="whatsapp">
 <div id="whatsappModal"
      x-data="{}"
      x-show="$store.modal.active === 'whatsapp'"
@@ -64,9 +65,9 @@
                             </span>
                             <span class="text-[10px] font-bold text-slate-400">DET #{{ $detLicenseNum }}</span>
                         </div>
-                        <h2 class="text-base sm:text-lg font-black text-slate-900 tracking-tight font-display" id="whatsappModalLabel">
+                        <p class="text-base sm:text-lg font-black text-slate-900 tracking-tight font-display mb-0" id="whatsappModalLabel">
                             {{ __('ui.whatsapp_modal.title') }}
-                        </h2>
+                        </p>
                         <p class="text-xs text-slate-500 font-medium mt-0.5">
                             {{ $waGreeting }}
                         </p>
@@ -196,6 +197,7 @@
         </div>
     </div>
 </div>
+</template>
 @endif
 
 <script>

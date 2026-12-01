@@ -81,8 +81,8 @@ class BlogController extends Controller
         $currentYear = date('Y');
 
         if ($currentLocale === 'en' || empty($currentLocale)) {
-            $defaultTitle = "Dubai Desert Safari & Travel Blog ({$currentYear}) | Expert Insights | Dunes Discovery";
-            $defaultDesc = 'Read insider travel tips, desert safari packing guides, buggy safety advice, and Dubai itinerary recommendations by Dunes Discovery Tourism.';
+            $defaultTitle = "Dubai Desert Safari Blog & Guides ({$currentYear}) | Dunes Discovery";
+            $defaultDesc = 'Read local Dubai desert safari guides, packing checklists, safety tips, and UAE itinerary advice by licensed tour marshals.';
             $defaultKeys = 'dubai travel blog, desert safari guide, dubai desert tips, travel advice dubai';
 
             $pageTitle = $matchedCategory

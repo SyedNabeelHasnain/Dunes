@@ -593,8 +593,8 @@ return [
   ],
   'seo' => 
   [
-    'home_title' => 'Safaris por el Desierto de Dubái :year | Mejor Precio desde 79 AED | Dunes Discovery',
-    'home_description' => 'Reserve los mejores safaris por el desierto de Dubái, alquiler de buggies 1000cc, quads y cenas en crucero Dhow desde 79 AED. Recogida en 4x4, barbacoa en vivo y cancelación gratuita 24h.',
+    'home_title' => 'Safari Desierto Dubái :year desde 79 AED | Dunes',
+    'home_description' => 'Reserva tu safari por el desierto de Dubái desde 79 AED con 4x4 a dunas de Lahbab, camello, cena BBQ y cancelación gratis.',
     'home_keywords' => 'safari desierto dubai, tours dubai, safari vespertino dubai, alquiler buggy dubai, quad dubai, crucero dhow dubai, tour abu dhabi',
     'tours_title' => 'Mejores Safaris y Excursiones en Dubái (:year) | Ofertas | Dunes Discovery',
     'tours_description' => 'Explore los mejores safaris por el desierto de Dubái, buggies 1000cc, cenas en dhow y tours a Abu Dabi. Confirmación instantánea y cancelación gratuita 24h.',

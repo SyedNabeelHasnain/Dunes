@@ -116,8 +116,8 @@ class LegalController extends Controller
         return $this->buildLegalResponse(
             'terms-condition',
             'terms',
-            "Terms & Conditions ({$currentYear}) | Dunes Discovery Tourism LLC Dubai",
-            'Read the official Terms and Conditions of Dunes Discovery Tourism LLC. Covers tour bookings, cancellations, 100% refund policy, and passenger safety guidelines.',
+            "Terms & Conditions ({$currentYear}) | Dunes Discovery Tourism",
+            'Read Dunes Discovery Tourism LLC terms covering Dubai tour bookings, cancellations, 100% refunds, and guest safety rules.',
             'dunes discovery terms, desert safari terms and conditions dubai, booking cancellation policy, uae tour operator contract'
         );
     }
@@ -132,8 +132,8 @@ class LegalController extends Controller
         return $this->buildLegalResponse(
             'privacy-policy',
             'privacy',
-            "Privacy Policy & Data Protection ({$currentYear}) | Dunes Discovery Tourism LLC Dubai",
-            'Read the Privacy Policy of Dunes Discovery Tourism LLC. Learn how we handle customer data, payment security, and UAE PDPL and GDPR compliance.',
+            "Privacy Policy & Data Protection ({$currentYear}) | Dunes Dubai",
+            'Read Dunes Discovery Tourism Privacy Policy covering guest data handling, SSL payment security, UAE PDPL & GDPR compliance.',
             'dunes discovery privacy policy, data protection dubai, uae pdpl compliance, secure booking dubai'
         );
     }
@@ -148,8 +148,8 @@ class LegalController extends Controller
         return $this->buildLegalResponse(
             'cookie-policy',
             'cookies',
-            "Cookie & Tracking Technologies Policy ({$currentYear}) | Dunes Discovery Tourism LLC Dubai",
-            'Learn about cookies, local storage, Google Consent Mode v2, and analytics tracking deployed on Dunes Discovery Tourism in compliance with international ePrivacy standards.',
+            "Cookie & Tracking Policy ({$currentYear}) | Dunes Discovery LLC",
+            'Learn how Dunes Discovery uses cookies, local storage, Google Consent Mode v2, and analytics under ePrivacy standards.',
             'cookie policy dubai, google consent mode v2, website cookies desert safari, analytics tracking policy'
         );
     }
@@ -162,8 +162,8 @@ class LegalController extends Controller
         return $this->buildLegalResponse(
             'cancellation-refund-policy',
             'cancellation',
-            'Cancellation, Refund & Rescheduling Policy (100% Refund Guarantee) | Dunes Discovery Tourism',
-            'Explore our 24-hour free cancellation policy, 100% refund guarantee, and flexible rescheduling for all Dubai desert safaris and city excursions.',
+            'Cancellation & 100% Refund Policy | Dunes Discovery Dubai',
+            'Explore our 24-hour free cancellation policy, 100% refund guarantee, and flexible rescheduling for all Dubai desert tours.',
             'desert safari refund policy, cancel desert safari dubai, 100 refund guarantee, free cancellation tour dubai, rescheduling dubai tour'
         );
     }
@@ -176,8 +176,8 @@ class LegalController extends Controller
         return $this->buildLegalResponse(
             'payment-security-policy',
             'payment.security',
-            'Payment Security & Anti-Fraud Policy | Dunes Discovery Tourism LLC Dubai',
-            'Learn about our PCI-DSS Level 1 payment security, 256-bit SSL encryption, 3D Secure 2.0 verification, and fraud prevention through Ziina Payment Gateway.',
+            'Payment Security & Anti-Fraud Policy | Dunes Discovery',
+            'Learn about our PCI-DSS Level 1 security, 256-bit SSL, 3D Secure 2.0 verification, and Ziina UAE payment protection.',
             'payment security dubai, ziina payment gateway, secure booking desert safari, 3d secure apple pay, anti fraud travel policy'
         );
     }
@@ -190,8 +190,8 @@ class LegalController extends Controller
         return $this->buildLegalResponse(
             'safety-liability-waiver',
             'safety.waiver',
-            'Desert Safari & Off-Road Adventure Liability Waiver | Dunes Discovery Tourism',
-            'Review our comprehensive off-road safety standards, RTA-certified safari drivers, vehicle roll-cages, and health guidelines for desert dune adventures.',
+            'Desert Safari Safety & Liability Waiver | Dunes Dubai',
+            'Review our RTA-certified driver safety standards, 4x4 roll-cages, and health guidelines for Dubai desert dune adventures.',
             'desert safari safety waiver, dubai dune bashing rules, rta safari regulations, off road liability waiver, quad biking safety rules'
         );
     }
@@ -204,8 +204,8 @@ class LegalController extends Controller
         return $this->buildLegalResponse(
             'ai-editorial-policy',
             'ai.editorial',
-            'AI Search Engine, Editorial & Intellectual Property Policy | Dunes Discovery Tourism',
-            'Discover our Generative Engine Optimization (GEO) standards, machine-readable llms.txt protocols, expert guide verification, and copyright rules.',
+            'AI Search & Editorial Policy | Dunes Discovery Tourism',
+            'Discover our GEO transparency standards, machine-readable llms.txt protocol, marshal fact-checking, and copyright policy.',
             'ai editorial policy, llms.txt tourism dubai, generative engine optimization, content transparency, copyright dubai travel'
         );
     }
@@ -218,8 +218,8 @@ class LegalController extends Controller
         return $this->buildLegalResponse(
             'responsible-tourism-policy',
             'responsible.tourism',
-            'Responsible Tourism & Environmental Sustainability Policy | Dunes Discovery Tourism',
-            'Our charter for Arabian desert ecosystem protection, Leave No Trace wilderness protocols, ethical camel welfare, and Emirati Bedouin heritage preservation.',
+            'Responsible Tourism & Eco Policy | Dunes Discovery Dubai',
+            'Our charter for Arabian desert protection, Leave No Trace protocols, ethical camel welfare, and Bedouin heritage respect.',
             'responsible tourism dubai, desert conservation ddcr, sustainable safari dubai, eco friendly desert tour, animal welfare charter'
         );
     }

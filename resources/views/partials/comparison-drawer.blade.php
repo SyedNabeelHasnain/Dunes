@@ -10,8 +10,15 @@
     }
     $sourceTours = (isset($allTours) && count($allTours)) ? $allTours : try_get_compare_tours();
     $compareToursData = $sourceTours->map(function($t) {
-        $minPrice = $t->tiers ? $t->tiers->pluck('pivot.price')->filter(fn($p) => (float)$p > 0)->min() : 99;
-        $minPrice = $minPrice ? (float)$minPrice : 99;
+        $computedMinPrice = $t->getAttribute('computed_min_price');
+        if ($computedMinPrice !== null && (float)$computedMinPrice > 0) {
+            $minPrice = (float)$computedMinPrice;
+        } else {
+            $minPrice = ($t->relationLoaded('tiers') && $t->tiers)
+                ? $t->tiers->pluck('pivot.price')->filter(fn($p) => (float)$p > 0)->min()
+                : ($t->tiers ? $t->tiers->pluck('pivot.price')->filter(fn($p) => (float)$p > 0)->min() : 99);
+            $minPrice = $minPrice ? (float)$minPrice : 99;
+        }
         
         $nameLower = strtolower($t->name);
         $slugLower = strtolower($t->slug);
@@ -55,7 +62,7 @@
             $inclusions = 'Camel Riding, Sandboarding, Henna, Arabic Coffee, BBQ';
         }
 
-        $thumb = resolve_tour_image($t->thumb_image ?: $t->hero_image);
+        $thumb = $t->getAttribute('computed_thumb') ?: resolve_tour_image($t->thumb_image ?: $t->hero_image);
 
         return [
             'id' => (string)$t->id,
@@ -109,7 +116,8 @@
     </div>
 </div>
 
-<!-- Comparison Drawer (Bottom Sheet) -->
+<!-- Comparison Drawer (Lazy-mounted on first open) -->
+<template id="compareDrawerTpl" data-lazy-modal="compare">
 <div id="compareDrawer"
      x-data="{}"
      x-show="$store.modal.active === 'compare'"
@@ -153,7 +161,7 @@
                     <i class="bi bi-shuffle text-lg"></i>
                 </span>
                 <div>
-                    <h2 id="compareDrawerTitle" class="font-extrabold text-sm sm:text-base text-white leading-tight">{{ __('ui.comparison.title') }}</h2>
+                    <p id="compareDrawerTitle" class="font-extrabold text-sm sm:text-base text-white leading-tight mb-0">{{ __('ui.comparison.title') }}</p>
                     <p class="text-slate-300 text-xs hidden sm:block">{{ __('ui.comparison.empty_msg') }}</p>
                 </div>
             </div>
@@ -181,7 +189,7 @@
                 <div class="w-16 h-16 rounded-full bg-slate-900 border border-slate-800 text-slate-300 flex items-center justify-center mx-auto mb-4 text-2xl">
                     <i class="bi bi-compass"></i>
                 </div>
-                <h3 class="text-base sm:text-lg font-bold text-white mb-2">{{ __('ui.comparison.title') }}</h3>
+                <p class="text-base sm:text-lg font-bold text-white mb-2">{{ __('ui.comparison.title') }}</p>
                 <p class="text-slate-300 text-xs sm:text-sm max-w-md mx-auto mb-6">
                     {{ __('ui.comparison.empty_msg') }}
                 </p>
@@ -235,6 +243,7 @@
         </div>
     </div>
 </div>
+</template>
 
 @push('scripts')
 <script>

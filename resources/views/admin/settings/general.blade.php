@@ -216,35 +216,54 @@
                 <!-- Social Profiles & Reviews -->
                 <div class="col-span-1 lg:col-span-2">
                     <div class="p-5 bg-slate-50/70 rounded-2xl border border-slate-200/80">
-                        <h6 class="text-xs font-black uppercase tracking-wider text-primary mb-4 flex items-center gap-2">
-                            <i class="bi bi-share"></i> Social Channels & Verified Review Platforms
-                        </h6>
-                        
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h6 class="text-xs font-black uppercase tracking-wider text-primary flex items-center gap-2">
+                                <i class="bi bi-share"></i> Social Channels &amp; Verified Review Platforms
+                            </h6>
+                            <span class="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                                Auto-Wired to Footer, Contact, Emails, Twitter Cards &amp; Schema sameAs
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mb-4 leading-relaxed">
+                            Any live profile URL saved below automatically appears in your website footer, Contact page, email footers, X/Twitter meta tags, and Schema.org <code>sameAs</code> graph. Leave inactive platforms blank so search engines never crawl dead 404 profile links.
+                        </p>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
                             <div>
-                                <label for="social_tripadvisor" class="block text-xs font-bold text-slate-700 mb-1.5"><i class="bi bi-award text-emerald-600 mr-1"></i>TripAdvisor Review / Profile URL</label>
-                                <input type="url" name="social_tripadvisor" id="social_tripadvisor" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['social_tripadvisor'] ?? '' }}" placeholder="https://www.tripadvisor.com/...">
+                                <label for="social_tripadvisor" class="block text-xs font-bold text-slate-700 mb-1.5"><i class="bi bi-award text-emerald-600 mr-1"></i>TripAdvisor Canonical Profile URL</label>
+                                <input type="url" name="social_tripadvisor" id="social_tripadvisor" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['social_tripadvisor'] ?? '' }}" placeholder="https://www.tripadvisor.com/Attraction_Review-...">
+                                <div class="mt-1 text-[11px] text-slate-500">Use your public Attraction_Review profile URL (not UserReviewEdit).</div>
                             </div>
                             <div>
-                                <label for="social_google" class="block text-xs font-bold text-slate-700 mb-1.5"><i class="bi bi-google text-blue-600 mr-1"></i>Google Maps Review / Place URL</label>
-                                <input type="url" name="social_google" id="social_google" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['social_google'] ?? '' }}" placeholder="https://search.google.com/local/writereview?placeid=...">
+                                <label for="social_google" class="block text-xs font-bold text-slate-700 mb-1.5"><i class="bi bi-google text-blue-600 mr-1"></i>Google Business Profile / Maps URL</label>
+                                <input type="url" name="social_google" id="social_google" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['social_google'] ?? '' }}" placeholder="https://maps.google.com/?cid=14154142641213989346">
+                                <div class="mt-1 text-[11px] text-slate-500">Public Maps/GBP URL; write-review links remain separate under Google Review URL.</div>
                             </div>
-                            <div>
-                                <label for="social_instagram" class="block text-xs font-bold text-slate-700 mb-1.5"><i class="bi bi-instagram text-rose-600 mr-1"></i>Instagram Profile URL</label>
-                                <input type="url" name="social_instagram" id="social_instagram" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['social_instagram'] ?? '' }}" placeholder="https://instagram.com/...">
-                            </div>
-                            <div>
-                                <label for="social_facebook" class="block text-xs font-bold text-slate-700 mb-1.5"><i class="bi bi-facebook text-blue-700 mr-1"></i>Facebook Page URL</label>
-                                <input type="url" name="social_facebook" id="social_facebook" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['social_facebook'] ?? '' }}" placeholder="https://facebook.com/...">
-                            </div>
-                            <div>
-                                <label for="social_youtube" class="block text-xs font-bold text-slate-700 mb-1.5"><i class="bi bi-youtube text-red-600 mr-1"></i>YouTube Channel URL</label>
-                                <input type="url" name="social_youtube" id="social_youtube" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['social_youtube'] ?? '' }}" placeholder="https://youtube.com/@...">
-                            </div>
-                            <div>
-                                <label for="social_tiktok" class="block text-xs font-bold text-slate-700 mb-1.5"><i class="bi bi-tiktok text-slate-900 mr-1"></i>TikTok Profile URL</label>
-                                <input type="url" name="social_tiktok" id="social_tiktok" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['social_tiktok'] ?? '' }}" placeholder="https://tiktok.com/@...">
-                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-4 border-t border-slate-200/70">
+                            @foreach(\App\Services\SocialProfileService::platformRegistry() as $pKey => $platform)
+                                @php
+                                    $fieldKey = $platform['setting_key'];
+                                    $fieldVal = trim((string) ($settings[$fieldKey] ?? ''));
+                                    $isConfigured = \App\Services\SocialProfileService::normalizeUrl($fieldVal) !== null;
+                                @endphp
+                                <div>
+                                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                                        <label for="{{ $fieldKey }}" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                            <i class="bi {{ $platform['icon'] }} {{ $platform['admin_icon_color'] }}"></i>
+                                            <span>{{ $platform['label'] }}</span>
+                                        </label>
+                                        @if($isConfigured)
+                                            <span class="rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 text-[10px] font-bold">Active</span>
+                                        @else
+                                            <span class="rounded-full bg-slate-200/70 text-slate-500 px-2 py-0.5 text-[10px] font-semibold">Not Set</span>
+                                        @endif
+                                    </div>
+                                    <input type="url" name="{{ $fieldKey }}" id="{{ $fieldKey }}" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $fieldVal }}" placeholder="{{ $platform['placeholder'] }}">
+                                    <div class="mt-1 text-[11px] text-slate-500">{{ $platform['help'] }}</div>
+                                </div>
+                            @endforeach
                         </div>
 
                         <!-- TripAdvisor Content API Sync Settings -->

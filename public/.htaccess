@@ -1,5 +1,14 @@
 RewriteEngine On
 
+# Force Canonical Non-WWW Apex Domain Over HTTPS (Eliminates Duplicate Host Redirect Chains)
+RewriteCond %{HTTP_HOST} ^www\.dunesdiscoverytourism\.com$ [NC]
+RewriteRule ^(.*)$ https://dunesdiscoverytourism.com/$1 [R=301,L]
+
+# Enable Hostinger LiteSpeed Guest Page Cache (Controlled per-route via X-LiteSpeed-Cache-Control)
+<IfModule LiteSpeed>
+    CacheLookup on
+</IfModule>
+
 # Handle Authorization Header
 RewriteCond %{HTTP:Authorization} .
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -38,6 +47,7 @@ RewriteRule ^ index.php [L]
     ExpiresByType image/svg+xml "access plus 1 year"
     ExpiresByType text/css "access plus 1 year"
     ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType application/x-javascript "access plus 1 year"
     ExpiresByType font/woff2 "access plus 1 year"
     ExpiresByType font/woff "access plus 1 year"
     ExpiresByType video/mp4 "access plus 1 year"
@@ -61,10 +71,10 @@ RewriteRule ^ index.php [L]
 </IfModule>
 
 <IfModule mod_headers.c>
+    Header unset X-Powered-By
     <FilesMatch "\.(avif|webp|png|jpg|jpeg|svg|css|js|woff2|woff|mp4)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>
-    Header set Cross-Origin-Opener-Policy "same-origin-allow-popups"
 </IfModule>
 
 # Protect CLI scripts from direct HTTP web access

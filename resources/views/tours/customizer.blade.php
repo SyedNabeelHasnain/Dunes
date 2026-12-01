@@ -174,7 +174,7 @@
                 <div id="step-1" class="scroll-mt-32 bg-amber-50/30 rounded-2xl p-6 border border-primary/20 shadow-xs">
                     <div class="flex items-center gap-3 mb-4">
                         <span class="w-7 h-7 rounded-full bg-primary text-white font-bold text-sm flex items-center justify-center shrink-0">1</span>
-                        <h4 class="font-bold text-slate-900 text-base sm:text-lg">Select Base Safari Experience</h4>
+                        <h2 class="font-bold text-slate-900 text-base sm:text-lg">Select Base Safari Experience</h2>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-primary bg-primary/5 shadow-xs selected" data-group="base" data-name="Standard Evening Safari" data-price="79" data-tour-id="1">
@@ -182,7 +182,7 @@
                                 <span class="text-2xl text-amber-500"><i class="bi bi-sunset"></i></span>
                                 <span class="bg-amber-400 text-slate-950 font-bold rounded-full px-2.5 py-0.5 text-xs">Popular</span>
                             </div>
-                            <h6 class="font-bold text-slate-900 text-sm mb-1">Sunset Evening Red Dunes</h6>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">Sunset Evening Red Dunes</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Dune bashing, sunset photo stop, camel ride, sandboarding, 5-star live BBQ dinner & 3 cultural shows.
                             </p>
@@ -194,7 +194,7 @@
                                 <span class="text-2xl text-amber-500"><i class="bi bi-award"></i></span>
                                 <span class="bg-slate-900 text-amber-400 font-bold rounded-full px-2.5 py-0.5 text-xs">VIP Perks</span>
                             </div>
-                            <h6 class="font-bold text-slate-900 text-sm mb-1">VIP Luxury Red Dunes Safari</h6>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">VIP Luxury Red Dunes Safari</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Extreme Lahbab dune bashing, reserved elevated VIP table with private dedicated waiter & table service.
                             </p>
@@ -206,7 +206,7 @@
                                 <span class="text-2xl text-amber-500"><i class="bi bi-sunrise"></i></span>
                                 <span class="bg-cyan-600 text-white font-bold rounded-full px-2.5 py-0.5 text-xs">Cooler</span>
                             </div>
-                            <h6 class="font-bold text-slate-900 text-sm mb-1">Fresh Morning Desert Adventure</h6>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">Fresh Morning Desert Adventure</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Crisp morning air, 25-30 min red dune drive, pristine desert photography, camel ride & sandboarding. Back by 11:00 AM.
                             </p>
@@ -218,7 +218,7 @@
                                 <span class="text-2xl text-amber-500"><i class="bi bi-moon-stars"></i></span>
                                 <span class="bg-emerald-600 text-white font-bold rounded-full px-2.5 py-0.5 text-xs">Glamping</span>
                             </div>
-                            <h6 class="font-bold text-slate-900 text-sm mb-1">Overnight Desert Camp & Stargazing</h6>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">Overnight Desert Camp & Stargazing</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Full evening safari + private overnight Bedouin tent, campfire stargazing & freshly cooked sunrise breakfast.
                             </p>
@@ -231,12 +231,12 @@
                 <div id="step-2" class="scroll-mt-32 bg-amber-50/30 rounded-2xl p-6 border border-primary/20 shadow-xs">
                     <div class="flex items-center gap-3 mb-4">
                         <span class="w-7 h-7 rounded-full bg-primary text-white font-bold text-sm flex items-center justify-center shrink-0">2</span>
-                        <h4 class="font-bold text-slate-900 text-base sm:text-lg">Choose Vehicle & Transfer Logistics</h4>
+                        <h2 class="font-bold text-slate-900 text-base sm:text-lg">Choose Vehicle & Transfer Logistics</h2>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-primary bg-primary/5 shadow-xs selected" data-group="transfer" data-name="Shared 4x4 Land Cruiser" data-price="0" data-type="flat">
                             <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-car-front-fill"></i></div>
-                            <h6 class="font-bold text-slate-900 text-sm mb-1">Shared 4x4 Pickup</h6>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">Shared 4x4 Pickup</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Doorstep hotel pickup in a 6-passenger Land Cruiser shared with other friendly travelers.
                             </p>
@@ -245,7 +245,7 @@
 
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="transfer" data-name="Private 7-Seater Land Cruiser" data-price="350" data-type="flat">
                             <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-gem"></i></div>
-                            <h6 class="font-bold text-slate-900 text-sm mb-1">Private 7-Seater 4x4</h6>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">Private 7-Seater 4x4</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Exclusive Land Cruiser strictly for your party. Flexible pickup timing & customized dune drive intensity.
                             </p>
@@ -254,7 +254,7 @@
 
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="transfer" data-name="VIP Luxury SUV / Range Rover" data-price="750" data-type="flat">
                             <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-speedometer2"></i></div>
-                            <h6 class="font-bold text-slate-900 text-sm mb-1">VIP Luxury Range Rover</h6>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">VIP Luxury Range Rover</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Ultra-luxury VIP SUV pickup with premium chilled amenities, cold towels, and first-class chauffeur.
                             </p>
@@ -267,12 +267,12 @@
                 <div id="step-3" class="scroll-mt-32 bg-amber-50/30 rounded-2xl p-6 border border-primary/20 shadow-xs">
                     <div class="flex items-center gap-3 mb-4">
                         <span class="w-7 h-7 rounded-full bg-primary text-white font-bold text-sm flex items-center justify-center shrink-0">3</span>
-                        <h4 class="font-bold text-slate-900 text-base sm:text-lg">Add Desert Adrenaline & Self-Drive</h4>
+                        <h2 class="font-bold text-slate-900 text-base sm:text-lg">Add Desert Adrenaline & Self-Drive</h2>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-primary bg-primary/5 shadow-xs selected" data-group="sports" data-name="No Motorized Sports" data-price="0" data-type="per_person">
                             <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-compass"></i></div>
-                            <h6 class="font-bold text-slate-900 text-sm mb-1">Scenic Only</h6>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">Scenic Only</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Enjoy 4x4 dune bashing, camel riding, and sandboarding without motor sports.
                             </p>
@@ -281,7 +281,7 @@
 
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="sports" data-name="30-Min 250cc Quad Biking" data-price="120" data-type="per_person">
                             <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-bicycle"></i></div>
-                            <h6 class="font-bold text-slate-900 text-sm mb-1">30-Min 250cc Quad</h6>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">30-Min 250cc Quad</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Dedicated desert quad track session with helmet, goggles & guide assistance.
                             </p>
@@ -290,7 +290,7 @@
 
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="sports" data-name="60-Min 400cc Quad Biking" data-price="220" data-type="per_person">
                             <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-lightning-charge"></i></div>
-                            <h6 class="font-bold text-slate-900 text-sm mb-1">60-Min 400cc Quad</h6>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">60-Min 400cc Quad</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Open red dunes exploration with high-power Yamaha 400cc automatic ATV.
                             </p>
@@ -299,7 +299,7 @@
 
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="sports" data-name="1000cc Can-Am Buggy (2-Seater)" data-price="550" data-type="flat">
                             <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-speedometer2"></i></div>
-                            <h6 class="font-bold text-slate-900 text-sm mb-1">1000cc Can-Am Buggy</h6>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">1000cc Can-Am Buggy</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 2-Seater Can-Am Maverick Turbo buggy with roll cage & 4-point racing harness.
                             </p>
@@ -312,7 +312,7 @@
                 <div id="step-4" class="scroll-mt-32 bg-amber-50/30 rounded-2xl p-6 border border-primary/20 shadow-xs">
                     <div class="flex items-center gap-3 mb-4">
                         <span class="w-7 h-7 rounded-full bg-primary text-white font-bold text-sm flex items-center justify-center shrink-0">4</span>
-                        <h4 class="font-bold text-slate-900 text-base sm:text-lg">Dining & Luxury Camp Additions</h4>
+                        <h2 class="font-bold text-slate-900 text-base sm:text-lg">Dining & Luxury Camp Additions</h2>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="custom-addon-item p-4 rounded-2xl bg-white border border-slate-200 hover:border-primary/50 flex items-center justify-between gap-3 cursor-pointer transition-all shadow-xs" data-addon="vip_table" data-name="VIP Table & Private Waiter" data-price="60" data-type="per_person">
@@ -365,7 +365,7 @@
                 <div id="step-5" class="scroll-mt-32 bg-amber-50/30 rounded-2xl p-6 border border-primary/20 shadow-xs">
                     <div class="flex items-center gap-3 mb-4">
                         <span class="w-7 h-7 rounded-full bg-primary text-white font-bold text-sm flex items-center justify-center shrink-0">5</span>
-                        <h4 class="font-bold text-slate-900 text-base sm:text-lg">Set Number of Guests</h4>
+                        <h2 class="font-bold text-slate-900 text-base sm:text-lg">Set Number of Guests</h2>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="p-4 bg-white rounded-2xl border border-slate-200 flex items-center justify-between shadow-xs">
@@ -412,7 +412,7 @@
                         <div class="flex items-center gap-2.5">
                             <span class="text-xl text-amber-400"><i class="bi bi-receipt"></i></span>
                             <div>
-                                <h5 class="font-bold text-white text-base">Custom Safari Spec</h5>
+                                <h2 class="font-bold text-white text-base">Custom Safari Spec</h2>
                                 <span class="text-slate-300 text-xs">Live Calculation</span>
                             </div>
                         </div>

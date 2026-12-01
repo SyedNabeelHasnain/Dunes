@@ -44,12 +44,12 @@ class WikiController extends Controller
             ->get();
 
         $pageTitle = ($currentLocale === 'ar')
-            ? "موسوعة وبوابة المعرفة لسفاري دبي الصحراوي ({$currentYear}) | ديونز ديسكفري"
-            : "Dubai Desert Safari & UAE Tourism Knowledge Portal ({$currentYear}) | Dunes Discovery";
+            ? "موسوعة سفاري صحراء دبي ({$currentYear}) | ديونز ديسكفري"
+            : "Dubai Desert Safari Knowledge Portal ({$currentYear}) | UAE Wiki";
 
         $pageDesc = ($currentLocale === 'ar')
-            ? 'الموسوعة الشاملة لسفاري دبي الصحراوي: جيولوجيا الرمال الحمراء، وفيزياء التقطيع في الكثبان، وقواعد أمان الحوامل، والتراث البدوي المعتمد من دائرة السياحة.'
-            : 'Comprehensive Dubai desert knowledge portal: red dunes geology, dune bashing mechanics, safety manuals, Bedouin heritage, and wildlife guides by licensed marshals.';
+            ? 'موسوعة سفاري صحراء دبي: جيولوجيا كثبان لهباب، أمان الحوامل، والتراث البدوي الإماراتي بإشراف مرشدين مرخصين.'
+            : 'Explore our Dubai desert encyclopedia: Lahbab geology, dune bashing physics, safety advisories, Bedouin culture & UAE fauna.';
 
         $pageKeys = 'dubai desert safari wiki, dubai desert knowledge portal, lahbab red dunes geology, dune bashing physics, desert safari safety pregnant, bedouin heritage dubai';
         $canonical = localized_route('wiki.index');
@@ -196,8 +196,8 @@ class WikiController extends Controller
             return preg_match('/^\p{L}$/u', $firstChar) ? $firstChar : '#';
         })->sortKeys();
 
-        $pageTitle = 'Dubai Desert Safari Glossary & Terminology Index | Dunes Discovery';
-        $pageDesc = 'Comprehensive A-Z dictionary of UAE desert safari, off-roading, dune mechanics, and Bedouin cultural terms with verified definitions.';
+        $pageTitle = 'Dubai Desert Safari Glossary & Terms | Dunes Discovery';
+        $pageDesc = 'A-Z dictionary of UAE desert safari terms, dune driving mechanics, Emirati hospitality traditions, and camp terminology.';
         $pageKeys = 'desert safari glossary, dubai desert terms, lahbab definition, dune bashing meaning, gahwa meaning';
         $canonical = localized_route('wiki.glossary');
         $ogImage = resolve_og_image(null, 'images/desert-safari-poster.avif');

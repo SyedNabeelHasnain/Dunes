@@ -39,8 +39,8 @@ class TourController extends Controller
         $currentYear = date('Y');
 
         if ($currentLocale === 'en' || empty($currentLocale)) {
-            $defaultTitle = "Top Dubai Desert Safari & City Tours ({$currentYear}) | Best Deals | Dunes Discovery";
-            $defaultDesc = 'Explore top-rated Dubai desert safaris, 1000cc dune buggy rentals, dhow cruise dinners, and luxury Abu Dhabi city tours. Instant confirmation & 24h free cancellation.';
+            $defaultTitle = "Dubai Desert Safari & City Tours ({$currentYear}) | Dunes Discovery";
+            $defaultDesc = 'Compare certified Dubai desert safaris, 1000cc dune buggies, quad bikes & dhow cruises. Instant voucher & free cancellation.';
             $defaultKeys = 'dubai desert safari tours, dune buggy dubai, quad biking dubai, dhow cruise dubai, abu dhabi city tour';
 
             $pageTitle = $settingsService->get('seo_tours_title') ?: $defaultTitle;
@@ -916,8 +916,8 @@ class TourController extends Controller
             ],
         ];
 
-        $pageTitle = $localizedMeta[$currentLocale]['title'] ?? "Build Your Own Dubai Desert Safari (Customizer {$currentYear}) | Dunes Discovery";
-        $pageDesc = $localizedMeta[$currentLocale]['desc'] ?? 'Customize your bespoke Dubai desert safari experience. Configure private Land Cruisers, 1000cc Can-Am buggies, 400cc quad bikes, and VIP waiter table service with live real-time pricing.';
+        $pageTitle = $localizedMeta[$currentLocale]['title'] ?? "Build Your Own Dubai Desert Safari ({$currentYear}) | Customizer";
+        $pageDesc = $localizedMeta[$currentLocale]['desc'] ?? 'Customize your private Dubai desert safari with 4x4 Land Cruisers, 1000cc buggies, quad bikes & VIP dining at live prices.';
         $pageKeys = 'custom desert safari dubai, build your own safari dubai, bespoke desert safari, private land cruiser safari, vip desert safari customizer';
         $canonical = localized_route('tours.customizer');
         $ogImage = asset('images/desert-safari-poster.avif');

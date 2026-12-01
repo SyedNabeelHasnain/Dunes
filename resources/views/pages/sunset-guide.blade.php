@@ -1,90 +1,88 @@
 @extends('layouts.app')
 
 @push('schema')
-<script type="application/ld+json">
-{!! json_encode([
-  '@context' => 'https://schema.org',
-  '@graph' => [
-    [
-      '@type' => 'WebApplication',
-      '@id' => $canonical . '#webapp',
-      'name' => 'Dubai Desert Sunset & Golden Hour Time Calculator',
-      'url' => $canonical,
-      'applicationCategory' => 'TravelApplication',
-      'operatingSystem' => 'All',
-      'browserRequirements' => 'Requires JavaScript',
-      'description' => $pageDesc,
-      'provider' => [
-        '@type' => 'TravelAgency',
-        'name' => 'Dunes Discovery Tourism LLC',
-        'url' => url('/'),
-        'telephone' => '+971502456056',
-      ],
-      'offers' => [
-        '@type' => 'Offer',
-        'price' => '0',
-        'priceCurrency' => 'AED',
-      ],
-    ],
-    [
-      '@type' => 'BreadcrumbList',
-      '@id' => $canonical . '#breadcrumb',
-      'itemListElement' => [
-        [
-          '@type' => 'ListItem',
-          'position' => 1,
-          'name' => __('ui.nav.home') ?? 'Home',
-          'item' => localized_route('home'),
+@php
+    $sunsetSchemaGraph = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'WebApplication',
+                '@id' => $canonical . '#webapp',
+                'name' => 'Dubai Desert Sunset & Golden Hour Time Calculator',
+                'url' => $canonical,
+                'applicationCategory' => 'TravelApplication',
+                'operatingSystem' => 'All',
+                'browserRequirements' => 'Requires JavaScript',
+                'description' => $pageDesc,
+                'provider' => [
+                    '@id' => url('/') . '#organization',
+                ],
+                'offers' => [
+                    '@type' => 'Offer',
+                    'price' => '0',
+                    'priceCurrency' => 'AED',
+                ],
+            ],
+            [
+                '@type' => 'BreadcrumbList',
+                '@id' => $canonical . '#breadcrumb',
+                'itemListElement' => [
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 1,
+                        'name' => __('ui.nav.home') ?? 'Home',
+                        'item' => localized_route('home'),
+                    ],
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 2,
+                        'name' => 'Desert Sunset Times',
+                        'item' => $canonical,
+                    ],
+                ],
+            ],
+            [
+                '@type' => 'FAQPage',
+                '@id' => $canonical . '#faq',
+                'mainEntity' => [
+                    [
+                        '@type' => 'Question',
+                        'name' => 'What time does the sun set in the Dubai desert?',
+                        'acceptedAnswer' => [
+                            '@type' => 'Answer',
+                            'text' => 'Sunset in the Dubai desert ranges from 5:34 PM during the winter solstice in December to 7:16 PM during the summer solstice in June and July. In peak safari season (October to March), sunset occurs between 5:35 PM and 6:28 PM.',
+                        ],
+                    ],
+                    [
+                        '@type' => 'Question',
+                        'name' => 'When is the best time for golden hour photography on a desert safari?',
+                        'acceptedAnswer' => [
+                            '@type' => 'Answer',
+                            'text' => 'Golden hour begins approximately 35 to 45 minutes prior to official sunset. This is when the sun dips below a 6-degree angle, casting long shadows across the red dunes and turning the sand from gold to deep crimson.',
+                        ],
+                    ],
+                    [
+                        '@type' => 'Question',
+                        'name' => 'What time do evening desert safaris pick up to catch the sunset?',
+                        'acceptedAnswer' => [
+                            '@type' => 'Answer',
+                            'text' => 'Dunes Discovery safari 4x4 Land Cruisers depart from Dubai hotels between 2:30 PM and 3:30 PM depending on the season, arriving at the high Lahbab dunes 45 minutes before sunset for adrenaline dune bashing followed by peaceful sunset photography atop the crests.',
+                        ],
+                    ],
+                    [
+                        '@type' => 'Question',
+                        'name' => 'Does the temperature drop quickly in the desert after sunset?',
+                        'acceptedAnswer' => [
+                            '@type' => 'Answer',
+                            'text' => 'Yes. Desert sand does not retain heat after dark. In winter months (November to February), temperatures can drop from 28°C in the afternoon to 16°C after sunset, so light jackets or wraps are recommended for the evening camp BBQ and stargazing.',
+                        ],
+                    ],
+                ],
+            ],
         ],
-        [
-          '@type' => 'ListItem',
-          'position' => 2,
-          'name' => 'Desert Sunset Times',
-          'item' => $canonical,
-        ],
-      ],
-    ],
-    [
-      '@type' => 'FAQPage',
-      '@id' => $canonical . '#faq',
-      'mainEntity' => [
-        [
-          '@type' => 'Question',
-          'name' => 'What time does the sun set in the Dubai desert?',
-          'acceptedAnswer' => [
-            '@type' => 'Answer',
-            'text' => 'Sunset in the Dubai desert ranges from 5:34 PM during the winter solstice in December to 7:16 PM during the summer solstice in June and July. In peak safari season (October to March), sunset occurs between 5:35 PM and 6:28 PM.',
-          ],
-        ],
-        [
-          '@type' => 'Question',
-          'name' => 'When is the best time for golden hour photography on a desert safari?',
-          'acceptedAnswer' => [
-            '@type' => 'Answer',
-            'text' => 'Golden hour begins approximately 35 to 45 minutes prior to official sunset. This is when the sun dips below a 6-degree angle, casting long shadows across the red dunes and turning the sand from gold to deep crimson.',
-          ],
-        ],
-        [
-          '@type' => 'Question',
-          'name' => 'What time do evening desert safaris pick up to catch the sunset?',
-          'acceptedAnswer' => [
-            '@type' => 'Answer',
-            'text' => 'Dunes Discovery safari 4x4 Land Cruisers depart from Dubai hotels between 2:30 PM and 3:30 PM depending on the season, arriving at the high Lahbab dunes 45 minutes before sunset for adrenaline dune bashing followed by peaceful sunset photography atop the crests.',
-          ],
-        ],
-        [
-          '@type' => 'Question',
-          'name' => 'Does the temperature drop quickly in the desert after sunset?',
-          'acceptedAnswer' => [
-            '@type' => 'Answer',
-            'text' => 'Yes. Desert sand does not retain heat after dark. In winter months (November to February), temperatures can drop from 28°C in the afternoon to 16°C after sunset, so light jackets or wraps are recommended for the evening camp BBQ and stargazing.',
-          ],
-        ],
-      ],
-    ],
-  ],
-], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
-</script>
+    ];
+@endphp
+<script type="application/ld+json">{!! json_encode($sunsetSchemaGraph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
 @endpush
 
 @section('content')
@@ -173,7 +171,7 @@
                 <div class="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center text-2xl mb-4">
                     <i class="bi bi-camera"></i>
                 </div>
-                <h3 class="text-lg font-bold text-slate-900 mb-2">Golden Hour Photography</h3>
+                <h2 class="text-lg font-bold text-slate-900 mb-2">Golden Hour Photography</h2>
                 <p class="text-sm text-slate-600 leading-relaxed">
                     Occurs 35–45 minutes before sunset. Low-angle sunlight casts long dramatic shadows, carving out the sharp ripples and knife-edge ridges of the high red dunes.
                 </p>
@@ -183,7 +181,7 @@
                 <div class="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center text-2xl mb-4">
                     <i class="bi bi-sunset"></i>
                 </div>
-                <h3 class="text-lg font-bold text-slate-900 mb-2">Civil Twilight & Blue Hour</h3>
+                <h2 class="text-lg font-bold text-slate-900 mb-2">Civil Twilight & Blue Hour</h2>
                 <p class="text-sm text-slate-600 leading-relaxed">
                     Spans 20–25 minutes after the sun slips below the horizon. The sand glows with a subtle violet-pink gradient, making it prime time for camel trek silhouettes.
                 </p>
@@ -193,7 +191,7 @@
                 <div class="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center text-2xl mb-4">
                     <i class="bi bi-stars"></i>
                 </div>
-                <h3 class="text-lg font-bold text-slate-900 mb-2">Night Stargazing & Camp BBQ</h3>
+                <h2 class="text-lg font-bold text-slate-900 mb-2">Night Stargazing & Camp BBQ</h2>
                 <p class="text-sm text-slate-600 leading-relaxed">
                     Once darkness falls, the vast desert sky opens up away from Dubai's city light glare. Enjoy open-air Tanoura dance, fire shows, and stargazing around the campfire.
                 </p>
@@ -290,9 +288,9 @@
                                 <span class="font-black text-slate-900">{{ number_format($t->rating ?: 4.9, 1) }}</span>
                                 <span class="text-slate-400">({{ $t->review_count ?: 450 }}+ reviews)</span>
                             </div>
-                            <h4 class="font-extrabold text-slate-900 text-base mb-2 group-hover:text-primary transition-colors">
+                            <h3 class="font-extrabold text-slate-900 text-base mb-2 group-hover:text-primary transition-colors">
                                 <a href="{{ localized_route('tours.show', $t->slug) }}">{{ $t->name }}</a>
-                            </h4>
+                            </h3>
                             <p class="text-slate-600 text-xs line-clamp-2 leading-relaxed mb-4">
                                 {{ $t->short_desc }}
                             </p>

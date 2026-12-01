@@ -13,6 +13,7 @@ use App\Models\WikiPillar;
 use App\Services\SettingsService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -23,9 +24,83 @@ use Illuminate\Support\Str;
  */
 class SeoResolverService
 {
+    /** @var array<string, bool> */
+    protected static array $tableExistsMemo = [];
+
     public function __construct(
         protected SettingsService $settingsService,
     ) {}
+
+    /**
+     * Flush cached SEO lookup tables after admin edits.
+     */
+    public static function flushCache(): void
+    {
+        self::$tableExistsMemo = [];
+        Cache::forget('seo_resolver_templates_v1');
+        Cache::forget('seo_resolver_pages_slug_map_v1');
+    }
+
+    protected function tableExistsCached(string $table): bool
+    {
+        if (array_key_exists($table, self::$tableExistsMemo)) {
+            return self::$tableExistsMemo[$table];
+        }
+
+        try {
+            return self::$tableExistsMemo[$table] = Schema::hasTable($table);
+        } catch (\Throwable) {
+            return self::$tableExistsMemo[$table] = false;
+        }
+    }
+
+    /**
+     * Load active SeoTemplate row as a plain array (serializable_classes=false safe).
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function getCachedTemplateArray(string $contentType): ?array
+    {
+        if (! $this->tableExistsCached('seo_templates')) {
+            return null;
+        }
+
+        $load = static function (): array {
+            return SeoTemplate::where('is_active', true)
+                ->get()
+                ->keyBy('content_type')
+                ->map(static fn (SeoTemplate $t) => $t->toArray())
+                ->all();
+        };
+
+        $map = app()->runningUnitTests()
+            ? $load()
+            : Cache::remember('seo_resolver_templates_v1', 300, $load);
+
+        return is_array($map[$contentType] ?? null) ? $map[$contentType] : null;
+    }
+
+    /**
+     * Check whether a CMS Page slug exists (cached plain slug=>id map) to avoid uncached SQL on every public route.
+     */
+    protected function getCachedPageIdBySlug(string $slug): ?int
+    {
+        if (! $this->tableExistsCached('pages')) {
+            return null;
+        }
+
+        $load = static function (): array {
+            return Page::pluck('id', 'slug')
+                ->map(static fn ($id) => (int) $id)
+                ->all();
+        };
+
+        $map = app()->runningUnitTests()
+            ? $load()
+            : Cache::remember('seo_resolver_pages_slug_map_v1', 300, $load);
+
+        return isset($map[$slug]) ? (int) $map[$slug] : null;
+    }
 
     /**
      * Resolve effective SEO metadata and origin trace for any public route/entity.
@@ -239,13 +314,30 @@ class SeoResolverService
             ? $rawSettings->all()
             : (is_array($rawSettings) ? $rawSettings : []);
 
-        $candidateEntity = $vars['seoEntity']
-            ?? $vars['tour']
-            ?? $vars['post']
-            ?? $vars['article']
-            ?? $vars['pillar']
-            ?? $vars['page']
-            ?? null;
+        // Prevent Blade @foreach loop variables ($post, $article, $pillar, $tour) on listing/hub
+        // views from hijacking page-level metadata by binding entities strictly to detail routes.
+        $routeName = (string) ($request?->route()?->getName() ?? '');
+        $candidateEntity = null;
+        if (isset($vars['seoEntity']) && $vars['seoEntity'] instanceof Model) {
+            $candidateEntity = $vars['seoEntity'];
+        } elseif (in_array($routeName, ['tours.show', 'locale.tours.show', 'tours.buggy', 'locale.tours.buggy'], true) && isset($vars['tour']) && $vars['tour'] instanceof Tour) {
+            $candidateEntity = $vars['tour'];
+        } elseif (in_array($routeName, ['blog.show', 'locale.blog.show'], true) && isset($vars['post']) && $vars['post'] instanceof BlogPost) {
+            $candidateEntity = $vars['post'];
+        } elseif (in_array($routeName, ['wiki.article', 'locale.wiki.article'], true) && isset($vars['article']) && $vars['article'] instanceof WikiArticle) {
+            $candidateEntity = $vars['article'];
+        } elseif (in_array($routeName, ['wiki.pillar', 'locale.wiki.pillar'], true) && isset($vars['pillar']) && $vars['pillar'] instanceof WikiPillar) {
+            $candidateEntity = $vars['pillar'];
+        } elseif (isset($vars['page']) && $vars['page'] instanceof Page) {
+            $candidateEntity = $vars['page'];
+        } elseif ($routeName === '') {
+            $candidateEntity = $vars['tour']
+                ?? $vars['post']
+                ?? $vars['article']
+                ?? $vars['pillar']
+                ?? $vars['page']
+                ?? null;
+        }
         $entity = $candidateEntity instanceof Model ? $candidateEntity : null;
 
         $contentType = match (true) {
@@ -258,17 +350,18 @@ class SeoResolverService
             default => 'page',
         };
 
-        // Load matching CMS Page record for core routes like about/contact/faq/home if not explicitly passed
+        // Load matching CMS Page record for core routes like about/contact/faq/home ONLY if slug exists in cached map
         if (! $entity && $request) {
             try {
-                if (Schema::hasTable('pages')) {
-                    $activeCodes = array_values(array_filter(array_map(
-                        static fn ($c) => preg_quote((string) $c, '#'),
-                        Language::getActiveCodes() ?: ['en', 'ar', 'ru', 'es', 'it']
-                    )));
-                    $localePattern = '#^('.implode('|', $activeCodes).')(/|$)#';
-                    $slugPath = trim((string) preg_replace($localePattern, '', trim($request->path(), '/')), '/') ?: 'home';
-                    $cmsPage = Page::where('slug', $slugPath)->with('seoMeta')->first();
+                $activeCodes = array_values(array_filter(array_map(
+                    static fn ($c) => preg_quote((string) $c, '#'),
+                    Language::getActiveCodes() ?: ['en', 'ar', 'ru', 'es', 'it']
+                )));
+                $localePattern = '#^('.implode('|', $activeCodes).')(/|$)#';
+                $slugPath = trim((string) preg_replace($localePattern, '', trim($request->path(), '/')), '/') ?: 'home';
+                $cmsPageId = $this->getCachedPageIdBySlug($slugPath);
+                if ($cmsPageId !== null) {
+                    $cmsPage = Page::with('seoMeta')->find($cmsPageId);
                     if ($cmsPage) {
                         $entity = $cmsPage;
                     }
@@ -281,7 +374,7 @@ class SeoResolverService
 
         if ($entity && method_exists($entity, 'loadMissing')) {
             try {
-                if (Schema::hasTable('seo_metadata')) {
+                if ($this->tableExistsCached('seo_metadata')) {
                     $entity->loadMissing('seoMeta');
                 }
             } catch (\Throwable) {
@@ -290,14 +383,13 @@ class SeoResolverService
         }
 
         $seoMeta = ($entity && method_exists($entity, 'seoMeta')) ? $entity->seoMeta : null;
-        $dbTemplate = null;
+        $dbTemplateArr = null;
         try {
-            if (Schema::hasTable('seo_templates')) {
-                $dbTemplate = SeoTemplate::where('content_type', $contentType)->where('is_active', true)->first();
-            }
+            $dbTemplateArr = $this->getCachedTemplateArray($contentType);
         } catch (\Throwable) {
-            $dbTemplate = null;
+            $dbTemplateArr = null;
         }
+        $dbTemplate = $dbTemplateArr ? (object) $dbTemplateArr : null;
 
         $siteName = trim((string) ($settings['site_name'] ?? 'Dunes Discovery Tourism')) ?: 'Dunes Discovery Tourism';
         $currentYear = date('Y');

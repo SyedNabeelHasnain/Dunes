@@ -1,37 +1,34 @@
 @extends('layouts.app')
 
-@section('content')
-<script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    {"@type":"ListItem","position":1,"name":{!! json_encode(__('ui.nav.home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},"item":{!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}},
-    {"@type":"ListItem","position":2,"name":{!! json_encode('Knowledge Portal', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},"item":{!! json_encode(localized_route('wiki.index'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}}
-  ]
-}
-</script>
+@push('schema')
+@php
+    $wikiIndexSchema = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'BreadcrumbList',
+                '@id' => $canonical . '#breadcrumb',
+                'itemListElement' => [
+                    ['@type' => 'ListItem', 'position' => 1, 'name' => __('ui.nav.home'), 'item' => localized_route('home')],
+                    ['@type' => 'ListItem', 'position' => 2, 'name' => 'Knowledge Portal', 'item' => localized_route('wiki.index')],
+                ],
+            ],
+            [
+                '@type' => 'CollectionPage',
+                '@id' => $canonical . '#collection',
+                'name' => $pageTitle,
+                'description' => $pageDesc,
+                'inLanguage' => app()->getLocale(),
+                'url' => $canonical,
+                'publisher' => ['@id' => url('/') . '#organization'],
+            ],
+        ],
+    ];
+@endphp
+<script type="application/ld+json">{!! json_encode($wikiIndexSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+@endpush
 
-<script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@type": "CollectionPage",
-  "name": {!! json_encode($pageTitle, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-  "description": {!! json_encode($pageDesc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-  "inLanguage": {!! json_encode(app()->getLocale(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-  "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-  "publisher": {
-    "@type": "TravelAgency",
-    "name": "Dunes Discovery Tourism LLC",
-    "url": "https://dunesdiscoverytourism.com",
-    "identifier": {
-      "@type": "PropertyValue",
-      "name": "DET Tourism License",
-      "value": "1430583"
-    }
-  }
-}
-</script>
+@section('content')
 
 <!-- Knowledge Portal Hero -->
 <section class="hero-subpage bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white relative overflow-hidden" style="padding-top: calc(var(--header-h, 72px) + 2.5rem); padding-bottom: 3.5rem;">
@@ -206,7 +203,7 @@
         <div class="flex flex-col md:flex-row items-center justify-between gap-6 mb-8">
             <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Instant Definitions</span>
-                <h3 class="text-xl sm:text-2xl font-bold text-white mt-1">Desert Safari Terminology Dictionary</h3>
+                <h2 class="text-xl sm:text-2xl font-bold text-white mt-1">Desert Safari Terminology Dictionary</h2>
             </div>
             <a href="{{ localized_route('wiki.glossary') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all">
                 <span>View Full A-Z Glossary</span>
@@ -236,9 +233,9 @@
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold mb-4">
             <i class="bi bi-award-fill text-emerald-600"></i> DET Licensed Tour Operator #1430583
         </div>
-        <h3 class="text-xl sm:text-2xl font-black text-slate-900 mb-3">
+        <h2 class="text-xl sm:text-2xl font-black text-slate-900 mb-3">
             Written by Real Desert Marshals, Not Content Scrapers
-        </h3>
+        </h2>
         <p class="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl mx-auto mb-6">
             All factual claims, medical eligibility advisories, vehicle specifications, and cultural protocols on this knowledge portal are authored and vetted by licensed safari drivers and field operations leaders with over 15 years in the Lahbab desert.
         </p>

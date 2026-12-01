@@ -12,12 +12,17 @@
         $popupActive = false;
     }
 
-    // If welcome coupon is explicitly marked inactive in the coupons manager, do not show popup
+    // If welcome coupon is explicitly marked inactive in the coupons manager, do not show popup (cached 300s)
     if ($popupActive) {
         try {
-            $activeCoupon = \App\Models\Coupon::whereIn('code', ['DUNESWELCOME', 'FIRST25'])->where('status', 'active')->first();
-            $inactiveCoupon = \App\Models\Coupon::whereIn('code', ['DUNESWELCOME', 'FIRST25'])->where('status', 'inactive')->first();
-            if ($inactiveCoupon && !$activeCoupon) {
+            $couponStatuses = \Illuminate\Support\Facades\Cache::remember('site_promo_coupon_status_v1', 300, function () {
+                return \App\Models\Coupon::whereIn('code', ['DUNESWELCOME', 'FIRST25', 'MATCH5', 'SAVE5'])
+                    ->pluck('status', 'code')
+                    ->all();
+            });
+            $hasActive = (($couponStatuses['DUNESWELCOME'] ?? null) === 'active') || (($couponStatuses['FIRST25'] ?? null) === 'active');
+            $hasInactive = (($couponStatuses['DUNESWELCOME'] ?? null) === 'inactive') || (($couponStatuses['FIRST25'] ?? null) === 'inactive');
+            if ($hasInactive && !$hasActive) {
                 $popupActive = false;
             }
         } catch (\Throwable $e) {}
@@ -90,9 +95,9 @@
                             <span>First-Time Guest Special</span>
                         </div>
 
-                        <h2 id="welcomeOfferModalTitle" class="text-2xl sm:text-3xl font-black text-slate-900 leading-tight mb-2 tracking-tight">
+                        <p id="welcomeOfferModalTitle" class="text-2xl sm:text-3xl font-black text-slate-900 leading-tight mb-2 tracking-tight">
                             {{ $popupHeadline }}
-                        </h2>
+                        </p>
 
                         <p class="text-slate-500 text-xs sm:text-sm leading-relaxed mb-4">
                             {{ $popupSubheadline }}
@@ -132,7 +137,7 @@
                             <!-- STATE 1: Lead Capture Form -->
                             <div id="welcomeOfferFormState">
                                 <div class="text-center mb-5">
-                                    <h3 class="font-extrabold text-slate-900 text-lg mb-1">Claim Your Voucher</h3>
+                                    <p class="font-extrabold text-slate-900 text-lg mb-1">Claim Your Voucher</p>
                                     <p class="text-slate-500 text-xs">Enter your details to receive your exclusive {{ (int)$popupDiscount }}% promo voucher instantly.</p>
                                 </div>
 
@@ -185,7 +190,7 @@
                                 <div class="w-14 h-14 rounded-full bg-emerald-500 text-white flex items-center justify-center mx-auto mb-3 shadow-lg shadow-emerald-500/20 text-2xl font-bold">
                                     <i class="bi bi-check-lg"></i>
                                 </div>
-                                <h3 class="font-black text-slate-900 text-xl mb-1">{{ (int)$popupDiscount }}% Discount Unlocked!</h3>
+                                <p class="font-black text-slate-900 text-xl mb-1">{{ (int)$popupDiscount }}% Discount Unlocked!</p>
                                 <p class="text-slate-500 text-xs mb-4">Your personalized promo voucher is generated and ready to apply.</p>
 
                                 <!-- Golden Ticket Display -->
@@ -224,7 +229,6 @@
         Apply
     </button>
 </div>
-@endif
 
 <script>
 (function() {
@@ -523,3 +527,4 @@
     }
 })();
 </script>
+@endif

@@ -389,29 +389,25 @@ window.DunesJourneyTracker = {
         } catch (e) {}
     },
 
-    // 3. Active Dwell Timer (Accurately pauses when browser tab is inactive/hidden)
+    // 3. Active Dwell Timer (Event-driven — zero background 2s sessionStorage polling!)
+    _syncActiveDuration() {
+        const now = Date.now();
+        if (this._isTabVisible) {
+            const delta = Math.floor((now - this._lastActiveTick) / 1000);
+            if (delta >= 1) {
+                this._activeDuration += delta;
+            }
+        }
+        this._lastActiveTick = now;
+    },
+
     _setupDwellTimer() {
         this._isTabVisible = !document.hidden;
         this._lastActiveTick = Date.now();
 
-        const tick = () => {
-            const now = Date.now();
-            if (this._isTabVisible) {
-                const delta = Math.floor((now - this._lastActiveTick) / 1000);
-                if (delta >= 1) {
-                    this._activeDuration += delta;
-                    this._lastActiveTick = now;
-                    this._persistCurrentDwell();
-                }
-            } else {
-                this._lastActiveTick = now;
-            }
-        };
-
-        setInterval(tick, 2000);
-
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
+                this._syncActiveDuration();
                 this._isTabVisible = false;
                 this._persistCurrentDwell();
             } else {
@@ -422,6 +418,7 @@ window.DunesJourneyTracker = {
     },
 
     _persistCurrentDwell() {
+        this._syncActiveDuration();
         try {
             const raw = sessionStorage.getItem('dunes_journey_timeline');
             if (!raw) return;
@@ -615,7 +612,11 @@ Alpine.store('currency', {
             }
         });
         const saved = localStorage.getItem('dunes_currency') || 'AED';
-        this.setCurrency(saved, false);
+        this.code = this.rates[saved] ? saved : 'AED';
+        // Skip redundant full-DOM price rewrite on initial load when already in default SSR AED
+        if (this.code !== 'AED') {
+            this.setCurrency(this.code, false);
+        }
     },
 
     set(code) {
@@ -840,6 +841,53 @@ Alpine.store('modal', {
     data: {},
     backdropEl: null,
 
+    ensureMounted(id) {
+        if (!id) return null;
+        const map = {
+            'booking': 'bookingModal',
+            'safari-matcher': 'safariMatcherModal',
+            'search': 'globalSearchModal',
+            'welcome-offer': 'welcomeOfferModal',
+            'exit-intent': 'exitIntentModal',
+            'custom-safari': 'customSafariModal',
+            'compare': 'compareDrawer',
+            'whatsapp': 'whatsappModal',
+            'legal': 'legalModal'
+        };
+        const normalized = id.startsWith('#') ? id.slice(1) : id;
+        const canonicalKey = Object.keys(map).find(k => k === normalized || map[k] === normalized) || normalized;
+        const elId = map[canonicalKey] || normalized;
+        const existing = document.getElementById(elId);
+        if (existing) return existing;
+
+        const tpl = document.querySelector(`template[data-lazy-modal="${canonicalKey}"]`) || document.getElementById(`${elId}Tpl`);
+        if (!tpl || !tpl.content) return null;
+
+        const frag = tpl.content.cloneNode(true);
+        const parent = tpl.parentNode || document.body;
+        parent.insertBefore(frag, tpl.nextSibling);
+        tpl.remove();
+
+        const mounted = document.getElementById(elId);
+        if (mounted && window.Alpine && typeof window.Alpine.initTree === 'function') {
+            try { window.Alpine.initTree(mounted); } catch (e) {}
+        }
+
+        if (canonicalKey === 'booking' && window.App) {
+            window.App.initBooking?.();
+            window.App.initPaymentOptions?.();
+            window.App.initQty?.();
+            window.App.initDateCards?.();
+            window.App.initEmailVerification?.();
+            if (typeof window.__initBookingPromoCode === 'function') {
+                window.__initBookingPromoCode();
+            }
+        } else if (canonicalKey === 'whatsapp' && window.App) {
+            window.App.initWhatsAppFormFields?.();
+        }
+        return mounted;
+    },
+
     getModalElement(id) {
         if (!id) return null;
         const map = {
@@ -854,7 +902,7 @@ Alpine.store('modal', {
             'legal': 'legalModal'
         };
         const elId = map[id] || (id.startsWith('#') ? id.slice(1) : id);
-        return document.getElementById(elId);
+        return document.getElementById(elId) || this.ensureMounted(id);
     },
 
     open(id, data = {}) {
@@ -1335,9 +1383,9 @@ Alpine.store('compare', {
                 th.className = 'pb-3 px-2 align-top';
                 th.innerHTML = `
                     <div class="relative mb-2 rounded-xl overflow-hidden" style="height: 120px;">
-                        <img src="${escapeHtml(tour.thumb)}" alt="${escapeHtml(tour.name)}" class="w-full h-full object-cover">
-                        <button type="button" class="absolute top-1.5 end-1.5 w-7 h-7 rounded-full bg-slate-900/85 hover:bg-rose-600 text-white flex items-center justify-center transition-colors cursor-pointer" onclick="Alpine.store('compare').remove('${safeTourId}')" title="Remove from comparison" aria-label="Remove from comparison">
-                            <i class="bi bi-x"></i>
+                        <img src="${escapeHtml(tour.thumb)}" alt="${escapeHtml(tour.name)}" width="240" height="120" loading="lazy" decoding="async" class="w-full h-full object-cover">
+                        <button type="button" class="absolute top-1.5 end-1.5 w-11 h-11 rounded-full bg-slate-900/85 hover:bg-rose-600 text-white flex items-center justify-center transition-colors cursor-pointer" onclick="Alpine.store('compare').remove('${safeTourId}')" title="Remove from comparison" aria-label="Remove from comparison">
+                            <i class="bi bi-x text-base"></i>
                         </button>
                     </div>
                     <h6 class="font-bold text-white text-xs sm:text-sm mb-1 line-clamp-1">${escapeHtml(tour.name)}</h6>
@@ -1559,16 +1607,28 @@ const App = {
         this.initTourSidebar();
         this.initHorizontalTabs();
         this.initWhatsApp();
-        this.initTracking();
-        this.initDateCards();
-        this.initEmailVerification();
-        this.initContactEmailVerification();
-        this.initContactSecurityShield();
-        this.initLegalModal();
-        this.initSafariMatcher();
-        this.initSunsetWidget();
         this.initCurrency();
-        this.initPhoneInputs();
+
+        // Defer non-critical below-the-fold widgets & secondary init off main thread to reduce TBT
+        const deferredInit = () => {
+            this.initTracking();
+            this.initDateCards();
+            this.initEmailVerification();
+            this.initContactEmailVerification();
+            this.initContactSecurityShield();
+            this.initLegalModal();
+            this.initSafariMatcher();
+            this.initSunsetWidget();
+            // Only eagerly load intl-tel-input on pages with a visible standalone #phone form (e.g. /contact)
+            if (document.getElementById('phone')) {
+                this.initPhoneInputs();
+            }
+        };
+        if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(deferredInit, { timeout: 1500 });
+        } else {
+            setTimeout(deferredInit, 50);
+        }
     },
 
     // Backward-compatibility references to Alpine currency store
@@ -3147,7 +3207,8 @@ const App = {
     initDateCards() {
         const wrapper = document.getElementById('dateCardsWrapper');
         const input = document.getElementById('bookingDate');
-        if (!wrapper || !input) return;
+        if (!wrapper || !input || wrapper.dataset.datesBound === 'true') return;
+        wrapper.dataset.datesBound = 'true';
 
         // Calculate Dubai local time (GST = UTC+4)
         const now = new Date();
@@ -3331,8 +3392,54 @@ const App = {
         }
     },
 
+    ensureIntlTelInputLoaded() {
+        if (typeof window.intlTelInput !== 'undefined') {
+            return Promise.resolve(true);
+        }
+        if (this._itiLoadPromise) {
+            return this._itiLoadPromise;
+        }
+        const cssUrl = (window.DunesConfig && window.DunesConfig.intl_tel_css) || '/assets/vendor/intl-tel-input/26.0.6/build/intlTelInput.css';
+        const jsUrl = (window.DunesConfig && window.DunesConfig.intl_tel_js) || '/assets/vendor/intl-tel-input/26.0.6/build/intlTelInput.min.js';
+
+        if (!document.querySelector('link[data-iti-css]')) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = cssUrl;
+            link.dataset.itiCss = '1';
+            document.head.appendChild(link);
+        }
+
+        this._itiLoadPromise = new Promise((resolve) => {
+            if (document.querySelector('script[data-iti-js]')) {
+                const check = () => (typeof window.intlTelInput !== 'undefined' ? resolve(true) : setTimeout(check, 50));
+                check();
+                return;
+            }
+            const script = document.createElement('script');
+            script.src = jsUrl;
+            script.async = true;
+            script.dataset.itiJs = '1';
+            script.onload = () => resolve(true);
+            script.onerror = () => resolve(false);
+            document.head.appendChild(script);
+        });
+
+        return this._itiLoadPromise;
+    },
+
     initPhoneInputs() {
-        if (typeof window.intlTelInput === 'undefined') return;
+        const inputs = document.querySelectorAll('input[type="tel"], #bookingPhone, #waPhone, #welcomePhone, #phone');
+        if (!inputs.length) return;
+
+        if (typeof window.intlTelInput === 'undefined') {
+            this.ensureIntlTelInputLoaded().then((ok) => {
+                if (ok && typeof window.intlTelInput !== 'undefined') {
+                    this.initPhoneInputs();
+                }
+            });
+            return;
+        }
 
         const utilsUrl = window.location.origin + '/assets/vendor/intl-tel-input/26.0.6/build/utils.js';
         const loadItiUtils = () => import(/* @vite-ignore */ utilsUrl);
@@ -3344,7 +3451,6 @@ const App = {
             } catch (e) {}
         }
 
-        const inputs = document.querySelectorAll('input[type="tel"], #bookingPhone, #waPhone, #welcomePhone, #phone');
         inputs.forEach(input => {
             if (!input || input.dataset.itiInitialized === 'true') return;
             input.dataset.itiInitialized = 'true';
@@ -3389,14 +3495,15 @@ const App = {
         });
     },
 
-    initWhatsApp() {
+    initWhatsAppFormFields() {
         const form = document.getElementById('whatsappForm');
+        if (!form || form.dataset.waFieldsBound === 'true') return;
+        form.dataset.waFieldsBound = 'true';
+
         const startBtn = document.getElementById('startChatBtn');
         const nameInp = document.getElementById('waName');
         const phoneInp = document.getElementById('waPhone');
         const agreeInp = document.getElementById('waAgreement');
-
-        this.initPhoneInputs();
 
         const check = () => {
             if (startBtn && nameInp && phoneInp) {
@@ -3408,6 +3515,10 @@ const App = {
         nameInp?.addEventListener('input', check);
         phoneInp?.addEventListener('input', check);
         agreeInp?.addEventListener('change', check);
+    },
+
+    initWhatsApp() {
+        this.initWhatsAppFormFields();
 
         if (!this._waClickListenerBound) {
             this._waClickListenerBound = true;
@@ -3457,10 +3568,10 @@ const App = {
                 } else if (el.closest('[data-tour-name]')?.dataset?.tourName) {
                     tourName = el.closest('[data-tour-name]').dataset.tourName;
                 } else if (el.closest('.tour-card, article')?.querySelector('h2, h3, h4')) {
-                    tourName = el.closest('.tour-card, article').querySelector('h2, h3, h4').innerText.trim();
+                    tourName = (el.closest('.tour-card, article').querySelector('h2, h3, h4').textContent || '').trim();
                 } else if (location.pathname.includes('/tours/') || document.querySelector('.tour-hero')) {
                     const h1 = document.querySelector('h1');
-                    if (h1) tourName = h1.innerText.trim();
+                    if (h1) tourName = (h1.textContent || '').trim();
                 }
 
                 this.openWhatsApp(tourName, href);
@@ -3469,7 +3580,6 @@ const App = {
     },
 
     openWhatsApp(tourName = '', directHref = '') {
-        const modal = document.getElementById('whatsappModal');
         const formEnabled = (
             typeof window.WHATSAPP_FORM_ENABLED === 'undefined' ||
             window.WHATSAPP_FORM_ENABLED === '1' ||
@@ -3478,6 +3588,9 @@ const App = {
             window.WHATSAPP_FORM_ENABLED === 'true' ||
             window.WHATSAPP_FORM_ENABLED === 'yes'
         );
+        const modal = formEnabled
+            ? (document.getElementById('whatsappModal') || (window.Alpine && Alpine.store('modal')?.getModalElement('whatsapp')))
+            : null;
         const defaultNum = (window.WHATSAPP_NUMBER || '971502456056').replace(/[^0-9]/g, '');
 
         let prefillMsg = '';
@@ -3665,16 +3778,23 @@ const App = {
         const h = document.getElementById('header');
         if (!h) return;
 
+        let rafResize = false;
         const updateHeight = () => {
-            const banner = document.getElementById('dunesTopPromoBanner');
-            const hHeight = h.offsetHeight || 72;
-            document.documentElement.style.setProperty('--header-h', hHeight + 'px');
-            if (banner && banner.offsetHeight) {
-                document.documentElement.style.setProperty('--promo-banner-h', banner.offsetHeight + 'px');
-            } else {
-                document.documentElement.style.setProperty('--promo-banner-h', '0px');
-            }
+            if (rafResize) return;
+            rafResize = true;
+            requestAnimationFrame(() => {
+                rafResize = false;
+                const banner = document.getElementById('dunesTopPromoBanner');
+                const hHeight = h.offsetHeight || 72;
+                document.documentElement.style.setProperty('--header-h', hHeight + 'px');
+                if (banner && banner.offsetHeight) {
+                    document.documentElement.style.setProperty('--promo-banner-h', banner.offsetHeight + 'px');
+                } else {
+                    document.documentElement.style.setProperty('--promo-banner-h', '0px');
+                }
+            });
         };
+        window.syncHeaderHeight = updateHeight;
 
         updateHeight();
         window.addEventListener('resize', updateHeight, { passive: true });
@@ -3687,11 +3807,17 @@ const App = {
         }
 
         let ly = 0;
+        let rafScroll = false;
         window.addEventListener('scroll', () => {
-            const y = window.pageYOffset;
-            if (y > 100) h.style.transform = y > ly ? 'translateY(-100%)' : 'translateY(0)';
-            else h.style.transform = 'translateY(0)';
-            ly = y;
+            if (rafScroll) return;
+            rafScroll = true;
+            requestAnimationFrame(() => {
+                rafScroll = false;
+                const y = window.pageYOffset;
+                if (y > 100) h.style.transform = y > ly ? 'translateY(-100%)' : 'translateY(0)';
+                else h.style.transform = 'translateY(0)';
+                ly = y;
+            });
         }, { passive: true });
     },
 
@@ -3705,6 +3831,8 @@ const App = {
 
     initBooking() {
         const tourSelect = document.getElementById('bookingTour');
+        if (!tourSelect || tourSelect.dataset.bookingBound === 'true') return;
+        tourSelect.dataset.bookingBound = 'true';
         const next = document.getElementById('nextStep');
         const prev = document.getElementById('headerBackBtn');
         const edit = document.getElementById('editStep1');
@@ -4130,13 +4258,11 @@ const App = {
                     const draftToken = draftTokenEl?.value || '';
 
                     try {
-                        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || window.CSRF_TOKEN || '';
-                        const res = await fetch('/booking/draft', {
+                        const res = await fetch('/api/v1/booking/draft', {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': csrf
+                                'Accept': 'application/json'
                             },
                             body: JSON.stringify({
                                 draft_id: this._activeDraftId,
@@ -4183,7 +4309,8 @@ const App = {
 
     initPaymentOptions() {
         const container = document.getElementById('paymentOptions');
-        if (!container) return;
+        if (!container || container.dataset.paymentBound === 'true') return;
+        container.dataset.paymentBound = 'true';
         const options = container.querySelectorAll('.payment-option');
         const methodInput = document.getElementById('paymentMethod');
         const select = (val) => {
@@ -4374,7 +4501,7 @@ const App = {
                     const rawIcon = String(a.icon || 'bi-plus-circle').replace(/[^a-zA-Z0-9\s\-_]/g, '');
                     const iconName = rawIcon ? (rawIcon.startsWith('bi-') ? rawIcon : 'bi-' + rawIcon) : 'bi-plus-circle';
                     const visualHtml = a.image 
-                        ? `<img src="/images/${escapeHtml(a.image)}" alt="${escapeHtml(a.name)}" class="w-8 h-8 rounded-xl object-cover shrink-0 border border-orange-200/60 shadow-2xs" loading="lazy">`
+                        ? `<img src="/images/${escapeHtml(a.image)}" alt="${escapeHtml(a.name)}" width="32" height="32" decoding="async" class="w-8 h-8 rounded-xl object-cover shrink-0 border border-orange-200/60 shadow-2xs" loading="lazy">`
                         : `<div class="w-8 h-8 rounded-xl bg-orange-50 text-primary border border-orange-200/60 flex items-center justify-center shrink-0 text-sm"><i class="${iconName}"></i></div>`;
                     const priceType = (a.price_type || 'per_person').toLowerCase();
                     const priceTypeLabel = priceType === 'per_person' ? '/guest' : '/booking';
@@ -5368,6 +5495,8 @@ const App = {
     initQty() {
         // Generic Quantity +/- Triggers
         document.querySelectorAll('button[data-action="minus"], button[data-action="plus"]').forEach(btn => {
+            if (btn.dataset.qtyBound === 'true') return;
+            btn.dataset.qtyBound = 'true';
             btn.addEventListener('click', () => {
                 const target = btn.dataset.target;
                 if (!target) return;
@@ -5511,7 +5640,7 @@ const App = {
         } catch (e) {}
 
         if (!activeTours.length) {
-            const tourSelect = document.getElementById('bookingTour');
+            const tourSelect = document.getElementById('bookingTour') || document.getElementById('bookingModalTpl')?.content?.getElementById('bookingTour');
             if (tourSelect) {
                 for (let i = 0; i < tourSelect.options.length; i++) {
                     const opt = tourSelect.options[i];
@@ -5834,7 +5963,7 @@ function toggleReviewPopover(element, event) {
 
         popover.innerHTML = `
             <div class="review-popover-header">
-                <img src="${data.logo}" alt="${data.title}" class="review-popover-logo">
+                <img src="${data.logo}" alt="${data.title}" width="110" height="28" decoding="async" class="review-popover-logo">
             </div>
             <div class="review-popover-score">${data.score}</div>
             <div class="review-popover-stars">

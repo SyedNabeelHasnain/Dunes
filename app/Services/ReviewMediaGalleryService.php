@@ -16,9 +16,14 @@ class ReviewMediaGalleryService
 
     public const CACHE_KEY_HOMEPAGE = 'site_home_gallery_feed';
 
+    public const CACHE_KEY_VIDEOS = 'site_customer_video_reviews_parsed_v1';
+
     public const CACHE_TTL_SECONDS = 43200; // 12 hours
 
     public const URL_STATUS_TTL_SECONDS = 86400; // 24 hours
+
+    /** @var array<int, array<string, mixed>>|null */
+    protected static ?array $memoryVideoReviews = null;
 
     /**
      * Categories mapped to UI labels and search terms.
@@ -283,75 +288,91 @@ class ReviewMediaGalleryService
             return [];
         }
 
-        $raw = json_decode((string) file_get_contents($jsonPath), true);
-        if (! is_array($raw)) {
-            return [];
-        }
+        $mtime = (int) (@filemtime($jsonPath) ?: 0);
+        $cacheKey = self::CACHE_KEY_VIDEOS.'_'.$mtime;
 
-        $items = [];
-        foreach ($raw as $entry) {
-            if (isset($entry['is_active']) && ! $entry['is_active']) {
-                continue;
-            }
-
-            $filename = $entry['filename'] ?? '';
-            $posterFilename = $entry['poster_filename'] ?? (str_replace('.mp4', '.webp', $filename));
-            $videoUrl = asset('videos/reviews/'.$filename);
-            $posterUrl = asset('images/video-posters/'.$posterFilename);
-            $cat = $entry['category'] ?? 'red_dunes';
-            $tourSlug = $entry['tour_slug'] ?? null;
-            $rawDate = $entry['date'] ?? '2026-10-15T08:00:00+04:00';
-            try {
-                $publishedDate = \Carbon\Carbon::parse($rawDate, 'Asia/Dubai')->setTimezone('Asia/Dubai');
-                if ($publishedDate->format('H:i:s') === '00:00:00') {
-                    $publishedDate = $publishedDate->setTime(8, 0, 0);
+        if (self::$memoryVideoReviews !== null && (self::$memoryVideoReviews['_mtime'] ?? null) === $mtime) {
+            $items = self::$memoryVideoReviews['items'];
+        } else {
+            $items = Cache::remember($cacheKey, self::CACHE_TTL_SECONDS, function () use ($jsonPath) {
+                $raw = json_decode((string) file_get_contents($jsonPath), true);
+                if (! is_array($raw)) {
+                    return [];
                 }
-            } catch (\Throwable $e) {
-                $publishedDate = \Carbon\Carbon::parse('2026-10-15 08:00:00', 'Asia/Dubai');
-            }
-            $uploadDateIso = $publishedDate->format('Y-m-d\TH:i:s+04:00');
 
-            $items[] = [
-                'id' => $entry['id'] ?? ('video_'.md5($filename)),
-                'url' => $videoUrl,
-                'video_url' => $videoUrl,
-                'type' => 'video',
-                'thumbnail_url' => $posterUrl,
-                'poster_url' => $posterUrl,
-                'category' => $cat,
-                'category_label' => self::CATEGORIES[$cat]['name'] ?? 'Desert Adventure',
-                'reviewer_name' => $entry['reviewer_name'] ?? 'Verified Traveler',
-                'reviewer_country' => $entry['reviewer_country'] ?? 'UAE',
-                'reviewer_country_code' => $entry['reviewer_country_code'] ?? 'AE',
-                'reviewer_avatar_url' => asset('images/icon.png'),
-                'rating' => (float) ($entry['rating'] ?? 5.0),
-                'review_title' => $entry['title'] ?? 'Customer Video Review',
-                'title' => $entry['title'] ?? 'Customer Video Review',
-                'review_text' => $entry['caption'] ?? ($entry['title'] ?? ''),
-                'full_review_text' => $entry['description'] ?? '',
-                'caption' => $entry['caption'] ?? '',
-                'description' => $entry['description'] ?? '',
-                'transcript' => $entry['transcript'] ?? '',
-                'published_date' => $uploadDateIso,
-                'upload_date_iso' => $uploadDateIso,
-                'formatted_date' => $publishedDate->format('M d, Y'),
-                'source' => 'verified_video',
-                'source_label' => 'Verified Customer Video',
-                'review_url' => $tourSlug ? url('/'.$tourSlug) : null,
-                'is_local_guide' => true,
-                'likes_count' => (int) ($entry['likes_count'] ?? 95),
-                'alt' => $entry['alt'] ?? '',
-                'keywords' => $entry['keywords'] ?? [],
-                'location' => $entry['location'] ?? 'Dubai, UAE',
-                'tour_slug' => $tourSlug,
-                'tour_name' => $entry['tour_name'] ?? '',
-                'duration' => (int) ($entry['duration'] ?? 30),
-                'duration_iso' => $entry['duration_iso'] ?? 'PT30S',
-                'placements' => $entry['placements'] ?? ['home' => true, 'gallery' => true, 'tour' => true],
-                'filename' => $filename,
-                'poster_filename' => $posterFilename,
-                'sort_order' => (int) ($entry['sort_order'] ?? 999),
-            ];
+                $parsed = [];
+                foreach ($raw as $entry) {
+                    if (isset($entry['is_active']) && ! $entry['is_active']) {
+                        continue;
+                    }
+
+                    $filename = $entry['filename'] ?? '';
+                    $posterFilename = $entry['poster_filename'] ?? (str_replace('.mp4', '.webp', $filename));
+                    $videoUrl = asset('videos/reviews/'.$filename);
+                    $posterUrl = asset('images/video-posters/'.$posterFilename);
+                    $cat = $entry['category'] ?? 'red_dunes';
+                    $tourSlug = $entry['tour_slug'] ?? null;
+                    $rawDate = $entry['date'] ?? '2026-10-15T08:00:00+04:00';
+                    try {
+                        $publishedDate = \Carbon\Carbon::parse($rawDate, 'Asia/Dubai')->setTimezone('Asia/Dubai');
+                        if ($publishedDate->format('H:i:s') === '00:00:00') {
+                            $publishedDate = $publishedDate->setTime(8, 0, 0);
+                        }
+                    } catch (\Throwable $e) {
+                        $publishedDate = \Carbon\Carbon::parse('2026-10-15 08:00:00', 'Asia/Dubai');
+                    }
+                    $uploadDateIso = $publishedDate->format('Y-m-d\TH:i:s+04:00');
+
+                    $parsed[] = [
+                        'id' => $entry['id'] ?? ('video_'.md5($filename)),
+                        'url' => $videoUrl,
+                        'video_url' => $videoUrl,
+                        'type' => 'video',
+                        'thumbnail_url' => $posterUrl,
+                        'poster_url' => $posterUrl,
+                        'category' => $cat,
+                        'category_label' => self::CATEGORIES[$cat]['name'] ?? 'Desert Adventure',
+                        'reviewer_name' => $entry['reviewer_name'] ?? 'Verified Traveler',
+                        'reviewer_country' => $entry['reviewer_country'] ?? 'UAE',
+                        'reviewer_country_code' => $entry['reviewer_country_code'] ?? 'AE',
+                        'reviewer_avatar_url' => asset('images/icon.png'),
+                        'rating' => (float) ($entry['rating'] ?? 5.0),
+                        'review_title' => $entry['title'] ?? 'Customer Video Review',
+                        'title' => $entry['title'] ?? 'Customer Video Review',
+                        'review_text' => $entry['caption'] ?? ($entry['title'] ?? ''),
+                        'full_review_text' => $entry['description'] ?? '',
+                        'caption' => $entry['caption'] ?? '',
+                        'description' => $entry['description'] ?? '',
+                        'transcript' => $entry['transcript'] ?? '',
+                        'published_date' => $uploadDateIso,
+                        'upload_date_iso' => $uploadDateIso,
+                        'formatted_date' => $publishedDate->format('M d, Y'),
+                        'source' => 'verified_video',
+                        'source_label' => 'Verified Customer Video',
+                        'review_url' => $tourSlug ? url('/'.$tourSlug) : null,
+                        'is_local_guide' => true,
+                        'likes_count' => (int) ($entry['likes_count'] ?? 95),
+                        'alt' => $entry['alt'] ?? '',
+                        'keywords' => $entry['keywords'] ?? [],
+                        'location' => $entry['location'] ?? 'Dubai, UAE',
+                        'tour_slug' => $tourSlug,
+                        'tour_name' => $entry['tour_name'] ?? '',
+                        'duration' => (int) ($entry['duration'] ?? 30),
+                        'duration_iso' => $entry['duration_iso'] ?? 'PT30S',
+                        'placements' => $entry['placements'] ?? ['home' => true, 'gallery' => true, 'tour' => true],
+                        'filename' => $filename,
+                        'poster_filename' => $posterFilename,
+                        'sort_order' => (int) ($entry['sort_order'] ?? 999),
+                    ];
+                }
+
+                return $parsed;
+            });
+
+            if (! is_array($items)) {
+                $items = [];
+            }
+            self::$memoryVideoReviews = ['_mtime' => $mtime, 'items' => $items];
         }
 
         // Apply filters
@@ -626,6 +647,12 @@ class ReviewMediaGalleryService
             return (bool) Cache::get($cacheKey);
         }
 
+        // Never stall live web requests with synchronous outbound HTTP probes across 100+ external URLs.
+        // Active HTTP verification runs only on explicit $force=true (CLI artisan / admin verification).
+        if (! $force) {
+            return true;
+        }
+
         // Fast probe: HEAD request with SSRF redirect protection
         try {
             $response = \App\Services\Security\SafeUrlValidator::httpClient(3, 2)
@@ -719,9 +746,14 @@ class ReviewMediaGalleryService
      */
     public function clearCache(): void
     {
+        self::$memoryVideoReviews = null;
         try {
             Cache::forget(self::CACHE_KEY_ITEMS);
             Cache::forget(self::CACHE_KEY_HOMEPAGE);
+            $jsonPath = database_path('seeders/data/customer_video_reviews.json');
+            if (file_exists($jsonPath)) {
+                Cache::forget(self::CACHE_KEY_VIDEOS.'_'.((int) (@filemtime($jsonPath) ?: 0)));
+            }
         } catch (\Throwable $e) {
             Log::warning('Error purging gallery caches: '.$e->getMessage());
         }

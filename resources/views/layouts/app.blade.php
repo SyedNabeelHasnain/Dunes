@@ -16,23 +16,44 @@
     try {
         $cachedToursRaw = \Illuminate\Support\Facades\Cache::remember('site_tours_header_cache', 3600, function() {
             return \App\Models\Tour::where('status', 'active')
+                ->with(['tiers'])
                 ->orderBy('priority', 'asc')
                 ->get()
-                ->map(fn ($t) => $t->getAttributes())
+                ->map(function ($t) {
+                    $attrs = $t->getAttributes();
+                    $minPrice = $t->tiers ? $t->tiers->pluck('pivot.price')->filter(fn ($p) => (float) $p > 0)->min() : 99;
+                    $attrs['_computed_min_price'] = $minPrice ? (float) $minPrice : 99;
+                    $attrs['_computed_thumb'] = resolve_tour_image($t->thumb_image ?: $t->hero_image);
+
+                    return $attrs;
+                })
                 ->all();
         });
         if (is_array($cachedToursRaw)) {
             $allTours = collect($cachedToursRaw)
                 ->filter(fn ($attrs) => is_array($attrs))
-                ->map(fn (array $attrs) => (new \App\Models\Tour)->newFromBuilder($attrs))
+                ->map(function (array $attrs) {
+                    $computedMinPrice = $attrs['_computed_min_price'] ?? null;
+                    $computedThumb = $attrs['_computed_thumb'] ?? null;
+                    unset($attrs['_computed_min_price'], $attrs['_computed_thumb']);
+                    $model = (new \App\Models\Tour)->newFromBuilder($attrs);
+                    if ($computedMinPrice !== null) {
+                        $model->setAttribute('computed_min_price', (float) $computedMinPrice);
+                    }
+                    if ($computedThumb !== null) {
+                        $model->setAttribute('computed_thumb', (string) $computedThumb);
+                    }
+
+                    return $model;
+                })
                 ->values();
         } else {
             \Illuminate\Support\Facades\Cache::forget('site_tours_header_cache');
-            $allTours = \App\Models\Tour::where('status', 'active')->orderBy('priority', 'asc')->get();
+            $allTours = \App\Models\Tour::where('status', 'active')->with(['tiers'])->orderBy('priority', 'asc')->get();
         }
     } catch (\Throwable $e) {
         try { \Illuminate\Support\Facades\Cache::forget('site_tours_header_cache'); } catch (\Throwable $ex) {}
-        try { $allTours = \App\Models\Tour::where('status', 'active')->orderBy('priority', 'asc')->get(); } catch (\Throwable $ex) { $allTours = collect(); }
+        try { $allTours = \App\Models\Tour::where('status', 'active')->with(['tiers'])->orderBy('priority', 'asc')->get(); } catch (\Throwable $ex) { $allTours = collect(); }
     }
     
     $googleActive = isset($settings['google_active']) && $settings['google_active'] === '1';
@@ -124,8 +145,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @stack('preloads')
+    <title>{{ $pageTitle }}</title>
+    <meta name="description" content="{{ $pageDesc }}">
+    <meta name="keywords" content="{{ $pageKeys }}">
+    <meta name="robots" content="{{ $pageRobots }}">
+    <meta name="author" content="Dunes Discovery Tourism">
+    @if(!($isErrorPage ?? false))
+    <link rel="canonical" href="{{ $canonical }}">
+    @endif
+    @if(!str_contains(strtolower($pageRobots ?? ''), 'noindex') && !($isErrorPage ?? false))
+    <link rel="alternate" hreflang="x-default" href="{{ switch_locale_url('en') }}">
+    @if(isset($activeLanguages) && is_iterable($activeLanguages))
+        @foreach($activeLanguages as $langItem)
+            <link rel="alternate" hreflang="{{ $langItem->code }}" href="{{ switch_locale_url($langItem->code) }}">
+        @endforeach
+    @else
+        <link rel="alternate" hreflang="en" href="{{ switch_locale_url('en') }}">
+    @endif
+    @endif
+
     @php
         $privacyStrictGating = ($settings['privacy_strict_consent_gating'] ?? '1') !== '0';
         $privacyConsentVersion = trim((string) ($settings['privacy_consent_version'] ?? '1.0'));
@@ -135,6 +175,7 @@
             && ((string) ($cookieConsentDecoded['version'] ?? $privacyConsentVersion) === $privacyConsentVersion);
         $serverAnalyticsConsented = $cookieVersionMatches && !empty($cookieConsentDecoded['analytics']);
         $serverMarketingConsented = $cookieVersionMatches && !empty($cookieConsentDecoded['marketing']);
+        $resolvedTwitterHandle = \App\Services\SocialProfileService::getTwitterHandle($settings);
     @endphp
     <script>
         window.CSRF_TOKEN = "{{ csrf_token() }}";
@@ -211,209 +252,142 @@
                 }
             };
         })();
+
+        @if(!empty($primaryGtagId))
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        (function() {
+            var c = window.DunesConsent ? window.DunesConsent.get() : {};
+            gtag('consent', 'default', {
+                'ad_storage': (c.marketing ? 'granted' : 'denied'),
+                'ad_user_data': (c.marketing ? 'granted' : 'denied'),
+                'ad_personalization': (c.marketing ? 'granted' : 'denied'),
+                'analytics_storage': (c.analytics ? 'granted' : 'denied'),
+                'functionality_storage': 'granted',
+                'security_storage': 'granted',
+                'wait_for_update': 500
+            });
+        })();
+        gtag('js', new Date());
+        @if(!empty($adsId))
+        gtag('config', '{{ $adsId }}', { 'allow_enhanced_conversions': true });
+        @endif
+        @if($googleActive && !empty($ga4Id))
+        gtag('config', '{{ $ga4Id }}');
+        @endif
+        function loadGoogleAnalytics() {
+            if (window._gtagLoaded) return;
+            if (window.DunesConsent && !window.DunesConsent.has('analytics') && !window.DunesConsent.has('marketing')) return;
+            window._gtagLoaded = true;
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = "https://www.googletagmanager.com/gtag/js?id={{ $primaryGtagId }}";
+            document.head.appendChild(s);
+        }
+        function gtagSendEvent(url, eventName, params) {
+            if (typeof loadGoogleAnalytics === 'function') loadGoogleAnalytics();
+            var navigated = false;
+            var callback = function () {
+                if (!navigated && typeof url === 'string' && url) { navigated = true; window.location = url; }
+            };
+            setTimeout(callback, 1500);
+            if (typeof eventName === 'object' && eventName !== null && !params) { params = eventName; eventName = null; }
+            var eventData = Object.assign({ 'event_callback': callback, 'event_timeout': 1500 }, params || {});
+            if (typeof gtag === 'function' && eventName && eventName !== 'conversion') { gtag('event', eventName, eventData); } else { callback(); }
+            return false;
+        }
+        window.gtagSendEvent = gtagSendEvent;
+        function gtagReportConversion(url) {
+            if (typeof loadGoogleAnalytics === 'function') loadGoogleAnalytics();
+            if (typeof url === 'string' && url) { window.location = url; }
+            return false;
+        }
+        window.gtagReportConversion = gtagReportConversion;
+        @else
+        window.gtagSendEvent = function(url) { if (url) window.location = url; return false; };
+        window.gtagReportConversion = window.gtagSendEvent;
+        @endif
+
+        @if($metaActive && !empty($metaPixelId))
+        !function(f,b,e,v,n,t,s){
+            if(f.fbq)return;
+            n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+            if(!f._fbq)f._fbq=n;
+            n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];
+            f._loadMetaPixel=function(){
+                if(f._metaPixelLoaded)return;
+                if(window.DunesConsent && !window.DunesConsent.has('marketing'))return;
+                f._metaPixelLoaded=!0;
+                fbq('init', '{{ $metaPixelId }}');
+                fbq('track', 'PageView');
+                t=b.createElement(e);t.async=!0;t.src=v;
+                s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);
+            };
+        }(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+        @else
+        window.fbq = window.fbq || function() {};
+        @endif
+
+        @if($clarityActive && !empty($clarityId))
+        window._loadClarity = function() {
+            if (window._clarityLoaded) return;
+            if (window.DunesConsent && !window.DunesConsent.has('analytics')) return;
+            window._clarityLoaded = true;
+            (function(c,l,a,r,i,t,y){
+                c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";
+                y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+            })(window, document, "clarity", "script", "{{ $clarityId }}");
+        };
+        @endif
+
+        @if($googleActive && !empty($gtmId) && str_starts_with($gtmId, 'GTM-'))
+        window._loadGtm = function() {
+            if (window._gtmLoaded) return;
+            if (window.DunesConsent && !window.DunesConsent.has('analytics') && !window.DunesConsent.has('marketing')) return;
+            window._gtmLoaded = true;
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtm.js?id={{ $gtmId }}';
+            document.head.appendChild(s);
+        };
+        @endif
+
+        (function() {
+            function initConsentedTags() {
+                if (window.DunesConsent && (window.DunesConsent.has('analytics') || window.DunesConsent.has('marketing'))) {
+                    if (typeof loadGoogleAnalytics === 'function') loadGoogleAnalytics();
+                    if (typeof window._loadGtm === 'function') window._loadGtm();
+                }
+                if (window.DunesConsent && window.DunesConsent.has('marketing')) {
+                    if (typeof window._loadMetaPixel === 'function') window._loadMetaPixel();
+                }
+                if (window.DunesConsent && window.DunesConsent.has('analytics')) {
+                    if (typeof window._loadClarity === 'function') window._loadClarity();
+                }
+            }
+            window.addEventListener('dunes:consent-updated', initConsentedTags);
+            if ('requestIdleCallback' in window) {
+                window.requestIdleCallback(function() { setTimeout(initConsentedTags, 1200); });
+            } else {
+                window.addEventListener('load', function() { setTimeout(initConsentedTags, 1200); });
+            }
+        })();
     </script>
+
     @if(($isRtl ?? false) || ($currentLocale ?? app()->getLocale()) === 'ar')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
     <style>
         [dir="rtl"], [dir="rtl"] body, [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3, [dir="rtl"] h4, [dir="rtl"] h5, [dir="rtl"] h6, [dir="rtl"] p, [dir="rtl"] span, [dir="rtl"] a, [dir="rtl"] input, [dir="rtl"] button, [dir="rtl"] select, [dir="rtl"] textarea, [dir="rtl"] .font-sans, [dir="rtl"] .font-heading {
             font-family: 'Cairo', system-ui, -apple-system, sans-serif !important;
         }
     </style>
     @endif
-
-    @if(!empty($primaryGtagId))
-    <!-- Google tag (gtag.js) {{ $primaryGtagId }} (Google Consent Mode v2 Gated) -->
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      (function() {
-        var c = window.DunesConsent ? window.DunesConsent.get() : {};
-        gtag('consent', 'default', {
-          'ad_storage': (c.marketing ? 'granted' : 'denied'),
-          'ad_user_data': (c.marketing ? 'granted' : 'denied'),
-          'ad_personalization': (c.marketing ? 'granted' : 'denied'),
-          'analytics_storage': (c.analytics ? 'granted' : 'denied'),
-          'functionality_storage': 'granted',
-          'security_storage': 'granted',
-          'wait_for_update': 500
-        });
-      })();
-      gtag('js', new Date());
-
-      @if(!empty($adsId))
-      gtag('config', '{{ $adsId }}', {
-        'allow_enhanced_conversions': true
-      });
-      @endif
-      @if($googleActive && !empty($ga4Id))
-      gtag('config', '{{ $ga4Id }}');
-      @endif
-
-      function loadGoogleAnalytics() {
-        if (window._gtagLoaded) return;
-        if (window.DunesConsent && !window.DunesConsent.has('analytics') && !window.DunesConsent.has('marketing')) return;
-        window._gtagLoaded = true;
-        var s = document.createElement('script');
-        s.async = true;
-        s.src = "https://www.googletagmanager.com/gtag/js?id={{ $primaryGtagId }}";
-        document.head.appendChild(s);
-      }
-
-      // Helper function to delay opening a URL until an event callback fires (without sending unwanted conversions)
-      function gtagSendEvent(url, eventName, params) {
-        if (typeof loadGoogleAnalytics === 'function') loadGoogleAnalytics();
-        var navigated = false;
-        var callback = function () {
-          if (!navigated && typeof url === 'string' && url) {
-            navigated = true;
-            window.location = url;
-          }
-        };
-
-        // Fallback safety timeout (1.5s) in case beacon takes too long
-        setTimeout(callback, 1500);
-
-        if (typeof eventName === 'object' && eventName !== null && !params) {
-          params = eventName;
-          eventName = null;
-        }
-
-        var eventData = Object.assign({
-          'event_callback': callback,
-          'event_timeout': 1500
-        }, params || {});
-
-        if (typeof gtag === 'function' && eventName && eventName !== 'conversion') {
-          gtag('event', eventName, eventData);
-        } else {
-          callback();
-        }
-        return false;
-      }
-      window.gtagSendEvent = gtagSendEvent;
-
-      function gtagReportConversion(url) {
-        if (typeof loadGoogleAnalytics === 'function') loadGoogleAnalytics();
-        if (typeof url === 'string' && url) {
-          window.location = url;
-        }
-        return false;
-      }
-      window.gtagReportConversion = gtagReportConversion;
-    </script>
-    @else
-    <script>
-      window.gtagSendEvent = function(url) { if (url) window.location = url; return false; };
-      window.gtagReportConversion = window.gtagSendEvent;
-    </script>
-    @endif
-
-    @if($metaActive && !empty($metaPixelId))
-    <!-- Meta Pixel Code (Consent-Gated Execution) -->
-    <script>
-      !function(f,b,e,v,n,t,s){
-        if(f.fbq)return;
-        n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-        if(!f._fbq)f._fbq=n;
-        n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];
-        f._loadMetaPixel=function(){
-          if(f._metaPixelLoaded)return;
-          if(window.DunesConsent && !window.DunesConsent.has('marketing'))return;
-          f._metaPixelLoaded=!0;
-          fbq('init', '{{ $metaPixelId }}');
-          fbq('track', 'PageView');
-          t=b.createElement(e);t.async=!0;t.src=v;
-          s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);
-        };
-      }(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-    </script>
-    @else
-    <script>
-      window.fbq = window.fbq || function() {};
-    </script>
-    @endif
-
-    @if($clarityActive && !empty($clarityId))
-    <!-- Microsoft Clarity (Consent-Gated Loading) -->
-    <script type="text/javascript">
-      window._loadClarity = function() {
-        if (window._clarityLoaded) return;
-        if (window.DunesConsent && !window.DunesConsent.has('analytics')) return;
-        window._clarityLoaded = true;
-        (function(c,l,a,r,i,t,y){
-          c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-          t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";
-          y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-        })(window, document, "clarity", "script", "{{ $clarityId }}");
-      };
-    </script>
-    @endif
-
-    @if($googleActive && !empty($gtmId) && str_starts_with($gtmId, 'GTM-'))
-    <!-- Google Tag Manager (Consent-Gated Execution) -->
-    <script>
-      window._loadGtm = function() {
-        if (window._gtmLoaded) return;
-        if (window.DunesConsent && !window.DunesConsent.has('analytics') && !window.DunesConsent.has('marketing')) return;
-        window._gtmLoaded = true;
-        window.dataLayer = window.dataLayer || [];
-        window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
-        var s = document.createElement('script');
-        s.async = true;
-        s.src = 'https://www.googletagmanager.com/gtm.js?id={{ $gtmId }}';
-        document.head.appendChild(s);
-      };
-    </script>
-    @endif
-
-    <script>
-      // Consent-aware third-party analytics bootstrap
-      (function() {
-        function initConsentedTags() {
-          if (window.DunesConsent && (window.DunesConsent.has('analytics') || window.DunesConsent.has('marketing'))) {
-            if (typeof loadGoogleAnalytics === 'function') loadGoogleAnalytics();
-            if (typeof window._loadGtm === 'function') window._loadGtm();
-          }
-          if (window.DunesConsent && window.DunesConsent.has('marketing')) {
-            if (typeof window._loadMetaPixel === 'function') window._loadMetaPixel();
-          }
-          if (window.DunesConsent && window.DunesConsent.has('analytics')) {
-            if (typeof window._loadClarity === 'function') window._loadClarity();
-          }
-        }
-        window.addEventListener('dunes:consent-updated', initConsentedTags);
-        if ('requestIdleCallback' in window) {
-          window.requestIdleCallback(function() { setTimeout(initConsentedTags, 1200); });
-        } else {
-          window.addEventListener('load', function() { setTimeout(initConsentedTags, 1200); });
-        }
-      })();
-    </script>
-    <title>{{ $pageTitle }}</title>
-    <meta name="description" content="{{ $pageDesc }}">
-    <meta name="keywords" content="{{ $pageKeys }}">
-    <meta name="robots" content="{{ $pageRobots }}">
-    <meta name="author" content="Dunes Discovery Tourism">
-    @if(!($isErrorPage ?? false))
-    <link rel="canonical" href="{{ $canonical }}">
-    @endif
-    @if(!str_contains(strtolower($pageRobots ?? ''), 'noindex') && !($isErrorPage ?? false))
-    <link rel="alternate" hreflang="x-default" href="{{ switch_locale_url('en') }}">
-    @if(isset($activeLanguages) && is_iterable($activeLanguages))
-        @foreach($activeLanguages as $langItem)
-            <link rel="alternate" hreflang="{{ $langItem->code }}" href="{{ switch_locale_url($langItem->code) }}">
-        @endforeach
-    @else
-        <link rel="alternate" hreflang="en" href="{{ switch_locale_url('en') }}">
-    @endif
-    @endif
-    
-    <link rel="preconnect" href="https://www.googletagmanager.com">
-    <link rel="preconnect" href="https://connect.facebook.net">
-    <link rel="dns-prefetch" href="https://www.googletagmanager.com">
-    <link rel="dns-prefetch" href="https://connect.facebook.net">
 
     <!-- OpenGraph Metadata -->
     <meta property="og:type" content="{{ $ogType }}">
@@ -442,16 +416,17 @@
     <meta property="og:locale" content="{{ $currentOgLocale }}">
     @if(isset($activeLanguages) && is_iterable($activeLanguages))
         @foreach($activeLanguages as $langItem)
-            @if($langItem->code !== $activeLocaleCode)
-                <meta property="og:locale:alternate" content="{{ $ogLocaleMap[$langItem->code] ?? str_replace('-', '_', $langItem->code) }}">
+            @php $altOgLocale = $ogLocaleMap[$langItem->code] ?? str_replace('-', '_', $langItem->code); @endphp
+            @if($altOgLocale !== $currentOgLocale)
+                <meta property="og:locale:alternate" content="{{ $altOgLocale }}">
             @endif
         @endforeach
     @endif
-    
+
     <!-- Twitter Card Metadata -->
     <meta name="twitter:card" content="{{ $twitterCard ?? 'summary_large_image' }}">
-    <meta name="twitter:site" content="{{ $settings['twitter_handle'] ?? '@dunesdiscovery' }}">
-    <meta name="twitter:creator" content="{{ $settings['twitter_handle'] ?? '@dunesdiscovery' }}">
+    <meta name="twitter:site" content="{{ $resolvedTwitterHandle }}">
+    <meta name="twitter:creator" content="{{ $resolvedTwitterHandle }}">
     <meta name="twitter:title" content="{{ $ogTitle ?? $pageTitle }}">
     <meta name="twitter:description" content="{{ $ogDesc ?? $pageDesc }}">
     <meta name="twitter:image" content="{{ $ogImage }}">
@@ -463,16 +438,12 @@
     <script type="application/ld+json">{!! json_encode($decodedCustomSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
     @endif
     @endif
-    
+
     <meta name="geo.region" content="AE-DU">
     <meta name="geo.placename" content="Dubai">
     <meta name="geo.position" content="{{ $siteLat }};{{ $siteLng }}">
     <meta name="ICBM" content="{{ $siteLat }}, {{ $siteLng }}">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#F69044">
-    <meta name="msapplication-TileColor" content="#F69044">
 
     @if(!empty($gVerify))
     <meta name="google-site-verification" content="{{ $gVerify }}">
@@ -486,10 +457,8 @@
     @if(!empty($baiduVerify))
     <meta name="baidu-site-verification" content="{{ $baiduVerify }}">
     @endif
-    
+
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32x32.png') }}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16x16.png') }}">
-    <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     <link rel="apple-touch-icon" sizes="192x192" href="{{ asset('images/icon-192.png') }}">
     <link rel="manifest" href="{{ asset('manifest.json') }}">
     <link rel="search" type="application/opensearchdescription+xml" title="Dunes Discovery Tourism" href="{{ asset('opensearch.xml') }}">
@@ -498,17 +467,12 @@
     <!-- Prevent Alpine.js modal/drawer flashing during page hydration -->
     <style>[x-cloak] { display: none !important; }</style>
 
-    <!-- Stylesheets: Tailwind v4 Token System & Non-blocking Vendor Assets -->
+    <!-- Stylesheets: Tailwind v4 Token System & Non-blocking Vendor Icons -->
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css') }}" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css') }}"></noscript>
-    <link rel="stylesheet" href="{{ asset('assets/vendor/intl-tel-input/26.0.6/build/intlTelInput.css') }}" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="{{ asset('assets/vendor/intl-tel-input/26.0.6/build/intlTelInput.css') }}"></noscript>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     @stack('styles')
-
-
-    @stack('preloads')
 
     <!-- Global Unified @graph JSON-LD Entity Knowledge Graph & Speakable Schema -->
     <script type="application/ld+json">
@@ -524,7 +488,7 @@
           "description": {!! json_encode($settings['site_description'] ?? 'Licensed Dubai Destination Management Company offering premium Desert Safaris, 1000cc Dune Buggy Rentals, Quad Biking, Dhow Cruise Dinners, and Abu Dhabi City Tours.', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
           "url": {!! json_encode(url('/'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
           "logo": {!! json_encode($siteLogo, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-          "image": {!! json_encode(!empty($settings['site_default_image']) ? (str_starts_with($settings['site_default_image'], 'http') ? $settings['site_default_image'] : asset(ltrim($settings['site_default_image'], '/'))) : (!empty($settings['seo_default_og_image']) ? (str_starts_with($settings['seo_default_og_image'], 'http') ? $settings['seo_default_og_image'] : asset(ltrim($settings['seo_default_og_image'], '/'))) : asset('images/desert-safari-poster.avif')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+          "image": {!! json_encode(!empty($settings['site_default_image']) ? (str_starts_with($settings['site_default_image'], 'http') ? $settings['site_default_image'] : asset(ltrim($settings['site_default_image'], '/'))) : (!empty($settings['seo_default_og_image']) ? (str_starts_with($settings['seo_default_og_image'], 'http') ? $settings['seo_default_og_image'] : asset(ltrim($settings['seo_default_og_image'], '/'))) : asset('images/desert-safari-poster.webp')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
           "telephone": {!! json_encode($phone, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
           "email": {!! json_encode($email, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
           "priceRange": "AED 79 - AED 1500",
@@ -632,12 +596,26 @@
           },
           @endif
           @endif
+          @php
+              $cleanStreetAddress = trim((string) $siteAddress);
+              if ($cleanStreetAddress === '' || strcasecmp($cleanStreetAddress, 'Dubai, United Arab Emirates') === 0) {
+                  $cleanStreetAddress = 'Al Fahidi, Bur Dubai';
+              }
+              $cleanPostalCode = trim((string) $sitePostalCode);
+              if ($cleanPostalCode === '00000') {
+                  $cleanPostalCode = '';
+              }
+              $settingsArrForSocial = is_array($settings ?? null) ? $settings : (method_exists($settings ?? null, 'toArray') ? $settings->toArray() : []);
+              $sameAsLinks = \App\Services\SocialProfileService::getSameAsUrls($settingsArrForSocial);
+          @endphp
           "address": {
             "@@type": "PostalAddress",
-            "streetAddress": {!! json_encode($siteAddress, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+            "streetAddress": {!! json_encode($cleanStreetAddress, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
             "addressLocality": "Dubai",
             "addressRegion": "Dubai",
-            "postalCode": {!! json_encode($sitePostalCode, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+            @if($cleanPostalCode !== '')
+            "postalCode": {!! json_encode($cleanPostalCode, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+            @endif
             "addressCountry": "AE"
           },
           "geo": {
@@ -671,32 +649,7 @@
             "opens": "00:00",
             "closes": "23:59"
           },
-          @php
-              $sameAsLinks = array_values(array_unique(array_filter([
-                  $googleReviewUrl ?: null,
-                  !empty($googleCid) ? "https://maps.google.com/?cid={$googleCid}" : null,
-                  !empty($settings['social_facebook']) ? $settings['social_facebook'] : null,
-                  !empty($settings['social_instagram']) ? $settings['social_instagram'] : null,
-                  !empty($settings['social_tripadvisor']) ? $settings['social_tripadvisor'] : null,
-                  !empty($settings['social_youtube']) ? $settings['social_youtube'] : null,
-                  !empty($settings['social_tiktok']) ? $settings['social_tiktok'] : null,
-              ])));
-              if ($sameAsLinks === []) {
-                  $sameAsLinks = [
-                      'https://www.facebook.com/dunesdiscoverytourism',
-                      'https://www.instagram.com/dunesdiscoverytourism',
-                  ];
-              }
-          @endphp
-          "sameAs": {!! json_encode($sameAsLinks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-          "hasMerchantReturnPolicy": {
-            "@@type": "MerchantReturnPolicy",
-            "applicableCountry": "AE",
-            "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
-            "merchantReturnDays": 1,
-            "returnMethod": "https://schema.org/ReturnInStore",
-            "returnFees": "https://schema.org/FreeReturn"
-          }
+          "sameAs": {!! json_encode($sameAsLinks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
         },
         {
           "@@type": "WebSite",
@@ -757,7 +710,7 @@
                     <!-- Brand Logo & Trust Badges -->
                     <div class="flex items-center gap-3 xl:gap-4 flex-shrink-0">
                         <a class="flex items-center hover:opacity-90 transition-opacity" href="{{ localized_route('home') }}" aria-label="Dunes Discovery Tourism">
-                            <img src="{{ $siteLogo }}" alt="{{ $settings['site_name'] ?? 'Dunes Discovery Tourism' }}" width="180" height="116" class="h-10 sm:h-12 lg:h-14 xl:h-16 w-auto object-contain transition-all" fetchpriority="high">
+                            <img src="{{ $siteLogo }}" alt="{{ $settings['site_name'] ?? 'Dunes Discovery Tourism' }}" width="180" height="116" decoding="async" class="h-10 sm:h-12 lg:h-14 xl:h-16 w-auto object-contain transition-all">
                         </a>
 
                         <!-- Desktop Trust Badges (Google & TripAdvisor with Live Ratings) -->
@@ -822,16 +775,9 @@
                                                 <i class="bi bi-chevron-down text-[10px] transition-transform duration-200" :class="{ 'rotate-180': open }"></i>
                                             </button>
                                         </div>
-                                        <!-- Tours Dropdown Menu -->
-                                        <div x-show="open" 
-                                             x-transition:enter="transition ease-out duration-150"
-                                             x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-                                             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-                                             x-transition:leave="transition ease-in duration-100"
-                                             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-                                             x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-                                             class="absolute start-0 mt-2 w-72 rounded-2xl bg-white p-2 shadow-xl border border-slate-200 z-50 focus:outline-none"
-                                             style="display: none;">
+                                        <!-- Tours Dropdown Menu (Lazy-mounted on open to save initial DOM nodes) -->
+                                        <template x-if="open">
+                                        <div class="absolute start-0 mt-2 w-72 rounded-2xl bg-white p-2 shadow-xl border border-slate-200 z-50 focus:outline-none">
                                             <a class="flex items-center gap-2 px-3 py-2.5 rounded-xl font-bold text-primary hover:bg-orange-50 transition-colors text-xs" href="{{ localized_route('tours.customizer') }}">
                                                 <i class="bi bi-sliders text-amber-500"></i>
                                                 <span>{{ __('ui.nav.customizer') }}</span>
@@ -845,24 +791,18 @@
                                                 @endforeach
                                             </div>
                                         </div>
+                                        </template>
                                     </li>
-                                    <!-- Pickup Hubs Dropdown -->
+                                    <!-- Pickup Hubs Dropdown (Lazy-mounted on open) -->
                                     <li class="relative" x-data="{ openHubs: false }" @click.outside="openHubs = false" @keydown.escape.window="openHubs = false">
                                         <button type="button" @click="openHubs = !openHubs" :aria-expanded="openHubs" class="px-3 py-2 rounded-xl transition-all inline-flex items-center gap-1 hover:text-primary hover:bg-orange-50/60 cursor-pointer {{ request()->routeIs('tours.location', 'locale.tours.location') ? 'bg-slate-900 text-white font-bold shadow-xs' : 'text-slate-700' }}">
                                             <span>Pickup Hubs</span>
-                                            <i class="bi bi-chevron-down text-[10px] transition-transform duration-200" :class="{ 'rotate-180': openHubs }"></i>
+                                            <i class="bi bi-chevron-down text-xs transition-transform duration-200" :class="{ 'rotate-180': openHubs }"></i>
                                         </button>
-                                        <div x-show="openHubs" 
-                                             x-transition:enter="transition ease-out duration-150"
-                                             x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-                                             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-                                             x-transition:leave="transition ease-in duration-100"
-                                             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-                                             x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-                                             class="absolute start-0 mt-2 w-72 rounded-2xl bg-white p-2 shadow-xl border border-slate-200 z-50 focus:outline-none"
-                                             style="display: none;">
-                                            <div class="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400 border-b border-slate-100 mb-1">
-                                                Hotel & Residence Pickup Areas
+                                        <template x-if="openHubs">
+                                        <div class="absolute start-0 mt-2 w-72 rounded-2xl bg-white p-2 shadow-xl border border-slate-200 z-50 focus:outline-none">
+                                            <div class="px-3 py-1.5 text-xs font-black uppercase tracking-wider text-slate-500 border-b border-slate-100 mb-1">
+                                                Hotel &amp; Residence Pickup Areas
                                             </div>
                                             <div class="max-h-72 overflow-y-auto space-y-0.5">
                                                 @foreach(\App\Services\LocationLandingService::getLocations() as $hub)
@@ -872,6 +812,7 @@
                                                 @endforeach
                                             </div>
                                         </div>
+                                        </template>
                                     </li>
                                 @else
                                     <li>
@@ -888,15 +829,8 @@
                                         <i class="bi bi-chevron-down text-[10px] transition-transform duration-200" :class="{ 'rotate-180': open }"></i>
                                     </button>
                                 </div>
-                                <div x-show="open" 
-                                     x-transition:enter="transition ease-out duration-150"
-                                     x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-                                     x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-                                     x-transition:leave="transition ease-in duration-100"
-                                     x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-                                     x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-                                     class="absolute start-0 mt-2 w-72 rounded-2xl bg-white p-2 shadow-xl border border-slate-200 z-50 focus:outline-none"
-                                     style="display: none;">
+                                <template x-if="open">
+                                <div class="absolute start-0 mt-2 w-72 rounded-2xl bg-white p-2 shadow-xl border border-slate-200 z-50 focus:outline-none">
                                     <a class="flex items-center gap-2 px-3 py-2.5 rounded-xl font-bold text-primary hover:bg-orange-50 transition-colors text-xs" href="{{ localized_route('tours.customizer') }}">
                                         <i class="bi bi-sliders text-amber-500"></i>
                                         <span>{{ __('ui.nav.customizer') }}</span>
@@ -910,23 +844,17 @@
                                         @endforeach
                                     </div>
                                 </div>
+                                </template>
                             </li>
                             <li class="relative" x-data="{ openHubs: false }" @click.outside="openHubs = false" @keydown.escape.window="openHubs = false">
                                 <button type="button" @click="openHubs = !openHubs" :aria-expanded="openHubs" class="px-3 py-2 rounded-xl transition-all inline-flex items-center gap-1 hover:text-primary hover:bg-orange-50/60 cursor-pointer {{ request()->routeIs('tours.location', 'locale.tours.location') ? 'bg-slate-900 text-white font-bold shadow-xs' : 'text-slate-700' }}">
                                     <span>Pickup Hubs</span>
-                                    <i class="bi bi-chevron-down text-[10px] transition-transform duration-200" :class="{ 'rotate-180': openHubs }"></i>
+                                    <i class="bi bi-chevron-down text-xs transition-transform duration-200" :class="{ 'rotate-180': openHubs }"></i>
                                 </button>
-                                <div x-show="openHubs" 
-                                     x-transition:enter="transition ease-out duration-150"
-                                     x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-                                     x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-                                     x-transition:leave="transition ease-in duration-100"
-                                     x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-                                     x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-                                     class="absolute start-0 mt-2 w-72 rounded-2xl bg-white p-2 shadow-xl border border-slate-200 z-50 focus:outline-none"
-                                     style="display: none;">
-                                    <div class="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400 border-b border-slate-100 mb-1">
-                                        Hotel & Residence Pickup Areas
+                                <template x-if="openHubs">
+                                <div class="absolute start-0 mt-2 w-72 rounded-2xl bg-white p-2 shadow-xl border border-slate-200 z-50 focus:outline-none">
+                                    <div class="px-3 py-1.5 text-xs font-black uppercase tracking-wider text-slate-500 border-b border-slate-100 mb-1">
+                                        Hotel &amp; Residence Pickup Areas
                                     </div>
                                     <div class="max-h-72 overflow-y-auto space-y-0.5">
                                         @foreach(\App\Services\LocationLandingService::getLocations() as $hub)
@@ -936,6 +864,7 @@
                                         @endforeach
                                     </div>
                                 </div>
+                                </template>
                             </li>
                             <li>
                                 <a class="px-3 py-2 rounded-xl transition-all {{ request()->routeIs('gallery.*', 'locale.gallery.*') ? 'bg-slate-900 text-white font-bold shadow-xs' : 'hover:text-primary hover:bg-orange-50/60' }}" href="{{ localized_route('gallery.index') }}">{{ __('ui.nav.gallery') ?? 'Gallery' }}</a>
@@ -969,41 +898,40 @@
                         </button>
                     </div>
 
-                    <!-- Mobile App Bar Actions (with Google & TripAdvisor Trust Badges with Ratings) -->
-                    <div class="flex items-center gap-1 sm:gap-1.5 lg:hidden">
-                        <!-- Google Review Trust Badge (Mobile with 5.0 Rating) -->
-                        <a href="{{ $settings['social_google'] ?? 'https://search.google.com/local/writereview?placeid=ChIJbWsIEIVEdEER4uHEhb2dbcQ' }}" 
+                    <!-- Mobile App Bar Actions (Spacious 44x44px Touch Targets & >=8px Gaps at 360px) -->
+                    <div class="flex items-center gap-2 lg:hidden">
+                        <!-- Trust Badges on Tablet (sm+) — hidden on 360px phones to prevent crowding; also accessible in drawer -->
+                        <a href="{{ $settings['social_google'] ?? 'https://maps.google.com/?cid=14154142641213989346' }}" 
                            target="_blank" 
                            rel="noopener" 
                            id="googleCircle" 
-                           class="nav-review-circle inline-flex items-center gap-1 px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-full bg-white border border-slate-200/90 shadow-2xs hover:bg-slate-50 transition-all cursor-pointer min-h-[32px] sm:min-h-[36px] shrink-0"
+                           class="nav-review-circle hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white border border-slate-200/90 shadow-2xs hover:bg-slate-50 transition-all cursor-pointer min-h-[44px] shrink-0"
                            onclick="toggleReviewPopover(this, event)"
                            title="{{ __('ui.common.google_reviews') }}">
-                            <img src="{{ asset('images/Google-G.avif') }}" alt="Google" width="15" height="15" class="w-3.5 h-3.5 object-contain shrink-0">
-                            <span class="text-[11px] sm:text-xs font-black text-slate-800 leading-none">5.0</span>
-                            <i class="bi bi-star-fill text-amber-400 text-[9px] sm:text-[10px] leading-none"></i>
+                            <img src="{{ asset('images/Google-G.avif') }}" alt="Google" width="16" height="16" decoding="async" class="w-4 h-4 object-contain shrink-0">
+                            <span class="text-xs font-black text-slate-800 leading-none">5.0</span>
+                            <i class="bi bi-star-fill text-amber-400 text-xs leading-none"></i>
                         </a>
 
-                        <!-- TripAdvisor Review Trust Badge (Mobile with 4.9 Rating) -->
                         <a href="{{ $settings['social_tripadvisor'] ?? 'https://www.tripadvisor.com/Attraction_Review-g295424-d29026644-Reviews-Dunes_Discovery-Dubai_Emirate_of_Dubai.html' }}" 
                            target="_blank" 
                            rel="noopener" 
                            id="taCircle" 
-                           class="nav-review-circle inline-flex items-center gap-1 px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-full bg-white border border-slate-200/90 shadow-2xs hover:bg-slate-50 transition-all cursor-pointer min-h-[32px] sm:min-h-[36px] shrink-0"
+                           class="nav-review-circle hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white border border-slate-200/90 shadow-2xs hover:bg-slate-50 transition-all cursor-pointer min-h-[44px] shrink-0"
                            onclick="toggleReviewPopover(this, event)"
                            title="{{ __('ui.common.tripadvisor_reviews') }}">
-                            <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="TripAdvisor" width="16" height="16" class="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0">
-                            <span class="text-[11px] sm:text-xs font-black text-slate-800 leading-none">4.9</span>
-                            <i class="bi bi-star-fill text-emerald-600 text-[9px] sm:text-[10px] leading-none"></i>
+                            <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="TripAdvisor" width="16" height="16" decoding="async" class="w-4 h-4 object-contain shrink-0">
+                            <span class="text-xs font-black text-slate-800 leading-none">4.9</span>
+                            <i class="bi bi-star-fill text-emerald-600 text-xs leading-none"></i>
                         </a>
 
                         <!-- Quick Search Button (Min 44x44px Hit Target) -->
-                        <button type="button" class="w-11 h-11 rounded-full text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer text-sm shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/40" @click="$store.modal.open('search')" aria-label="{{ __('ui.nav.search_placeholder') }}">
+                        <button type="button" class="w-11 h-11 rounded-full text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer text-base shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/40" @click="$store.modal.open('search')" aria-label="{{ __('ui.nav.search_placeholder') }}">
                             <i class="bi bi-search"></i>
                         </button>
 
                         <!-- WhatsApp Direct Button (Min 44x44px Hit Target) -->
-                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}" class="w-11 h-11 rounded-full text-emerald-600 hover:bg-emerald-50 flex items-center justify-center transition-colors cursor-pointer text-base btn-whatsapp shrink-0 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" aria-label="{{ __('ui.common.whatsapp') }}" target="_blank" rel="noopener" data-action="whatsapp">
+                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}" class="w-11 h-11 rounded-full text-emerald-600 hover:bg-emerald-50 flex items-center justify-center transition-colors cursor-pointer text-lg btn-whatsapp shrink-0 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" aria-label="{{ __('ui.common.whatsapp') }}" target="_blank" rel="noopener" data-action="whatsapp">
                             <i class="bi bi-whatsapp"></i>
                         </a>
 
@@ -1045,37 +973,16 @@
          aria-modal="true"
          aria-label="{{ __('ui.nav.all_tours') ?? 'Navigation Menu' }}"
          id="mobileSheet">
+        <template x-if="$store.mobileNav.open">
+        <div class="flex flex-col justify-between min-h-full">
         <div>
             <div class="flex items-center justify-between pb-4 border-b border-slate-200 mb-4">
                 <a href="{{ localized_route('home') }}" @click="$store.mobileNav.close()" class="flex items-center hover:opacity-90 transition-opacity" aria-label="Dunes Discovery Tourism">
                     <img src="{{ $siteLogo }}" alt="{{ $settings['site_name'] ?? 'Dunes Discovery Tourism' }}" width="160" height="103" class="h-10 sm:h-11 w-auto object-contain">
                 </a>
-                <div class="flex items-center gap-1.5 sm:gap-2">
-                    <!-- Review Popover Triggers in Mobile Drawer Header with Ratings -->
-                    <a href="{{ $settings['social_tripadvisor'] ?? 'https://www.tripadvisor.com/Attraction_Review-g295424-d29026644-Reviews-Dunes_Discovery-Dubai_Emirate_of_Dubai.html' }}" 
-                       target="_blank" 
-                       rel="noopener" 
-                       id="taCircleDrawer" 
-                       class="nav-review-circle inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-50 border border-slate-200 shadow-2xs hover:bg-slate-100 transition-all cursor-pointer" 
-                       onclick="toggleReviewPopover(this, event)" 
-                       title="{{ __('ui.common.tripadvisor_reviews') }}">
-                        <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="TripAdvisor" width="16" height="16" class="w-4 h-4 object-contain">
-                        <span class="text-xs font-black text-slate-800">4.9</span>
-                        <i class="bi bi-star-fill text-emerald-600 text-[10px]"></i>
-                    </a>
-                    <a href="{{ $settings['social_google'] ?? 'https://search.google.com/local/writereview?placeid=ChIJbWsIEIVEdEER4uHEhb2dbcQ' }}" 
-                       target="_blank" 
-                       rel="noopener" 
-                       id="googleCircleDrawer" 
-                       class="nav-review-circle inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-50 border border-slate-200 shadow-2xs hover:bg-slate-100 transition-all cursor-pointer" 
-                       onclick="toggleReviewPopover(this, event)" 
-                       title="{{ __('ui.common.google_reviews') }}">
-                        <img src="{{ asset('images/Google-G.avif') }}" alt="Google" width="14" height="14" class="w-3.5 h-3.5 object-contain">
-                        <span class="text-xs font-black text-slate-800">5.0</span>
-                        <i class="bi bi-star-fill text-amber-400 text-[10px]"></i>
-                    </a>
+                <div class="flex items-center gap-2">
                     @include('partials.language-currency-switcher', ['switcherId' => 'mobileLangCurrencyDropdownBtn'])
-                    <button id="sheetClose" type="button" class="w-10 h-10 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer" @click.stop.prevent="$store.mobileNav.close()" aria-label="{{ __('ui.common.close') }}">
+                    <button id="sheetClose" type="button" class="w-11 h-11 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer" @click.stop.prevent="$store.mobileNav.close()" aria-label="{{ __('ui.common.close') }}">
                         <i class="bi bi-x-lg text-sm"></i>
                     </button>
                 </div>
@@ -1140,13 +1047,13 @@
 
                 <!-- Mobile Hotel Pickup Hubs Accordion -->
                 <div class="pt-2 border-t border-slate-100" x-data="{ openHubs: false }">
-                    <button type="button" @click="openHubs = !openHubs" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 transition-colors">
+                    <button type="button" @click="openHubs = !openHubs" class="w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 transition-colors">
                         <span class="flex items-center gap-2"><i class="bi bi-geo-alt-fill text-amber-500"></i> Hotel Pickup Hubs</span>
                         <i class="bi bi-chevron-down text-xs transition-transform" :class="{ 'rotate-180': openHubs }"></i>
                     </button>
                     <div x-show="openHubs" class="pl-4 pr-2 py-1 space-y-0.5 max-h-60 overflow-y-auto" style="display: none;">
                         @foreach(\App\Services\LocationLandingService::getLocations() as $hub)
-                        <a class="block px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-primary hover:bg-orange-50" href="{{ url('/' . $hub['slug']) }}" @click="$store.mobileNav.close()">
+                        <a class="flex items-center px-3 py-2 min-h-[44px] rounded-lg text-xs font-semibold text-slate-600 hover:text-primary hover:bg-orange-50" href="{{ url('/' . $hub['slug']) }}" @click="$store.mobileNav.close()">
                             {{ $hub['name'] }}
                         </a>
                         @endforeach
@@ -1156,7 +1063,7 @@
         </div>
 
         <!-- Drawer Bottom Direct Contact (Safe Area Inset Aware) -->
-        <div class="pt-4 border-t border-slate-200 space-y-2" style="padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 1.25rem));">
+        <div class="pt-4 border-t border-slate-200 space-y-2.5" style="padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 1.25rem));">
             <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}" target="_blank" rel="noopener" class="w-full h-11 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors btn-whatsapp" data-action="whatsapp" @click="$store.mobileNav.close();">
                 <i class="bi bi-whatsapp text-sm"></i><span>{{ __('ui.common.whatsapp_chat') }}</span>
             </a>
@@ -1164,26 +1071,9 @@
                 <i class="bi bi-calendar-check text-sm"></i><span>{{ __('ui.common.book_online') }}</span>
             </button>
         </div>
+        </div>
+        </template>
     </div>
-
-    <script>
-        function syncHeaderHeight() {
-            var h = document.getElementById('header');
-            if (h) {
-                var height = h.offsetHeight || 72;
-                document.documentElement.style.setProperty('--header-h', height + 'px');
-            }
-        }
-        syncHeaderHeight();
-        window.addEventListener('resize', syncHeaderHeight);
-        window.addEventListener('DOMContentLoaded', syncHeaderHeight);
-        window.addEventListener('load', syncHeaderHeight);
-        if (window.ResizeObserver) {
-            var headerObserver = new ResizeObserver(function() { syncHeaderHeight(); });
-            var headerEl = document.getElementById('header');
-            if (headerEl) headerObserver.observe(headerEl);
-        }
-    </script>
 
     <!-- Main Content -->
     <main id="main" tabindex="-1">
@@ -1203,23 +1093,28 @@
                     <p class="text-slate-300 text-xs sm:text-sm leading-relaxed max-w-sm mb-4">
                         {{ ($currentLocale === 'en' && !empty($settings['footer_about'])) ? $settings['footer_about'] : __('ui.footer.about_text') }}
                     </p>
-                    <div class="flex items-center gap-3">
-                        <a href="{{ !empty($settings['social_instagram']) ? $settings['social_instagram'] : 'https://instagram.com/dunesdiscoverytourism' }}" target="_blank" rel="noopener noreferrer" class="w-9 h-9 rounded-full border border-slate-700 bg-slate-900/60 hover:bg-slate-800 hover:border-slate-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors text-sm" aria-label="Instagram">
-                            <i class="bi bi-instagram"></i>
+                    @php
+                        $footerSocialProfiles = array_values(array_filter(
+                            \App\Services\SocialProfileService::getActiveProfiles($settings),
+                            fn ($p) => ! in_array($p['key'], ['social_tripadvisor', 'social_google'], true)
+                        ));
+                    @endphp
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        @foreach($footerSocialProfiles as $socialProfile)
+                        <a href="{{ $socialProfile['url'] }}" target="_blank" rel="noopener noreferrer" class="w-11 h-11 rounded-full border border-slate-700 bg-slate-900/60 hover:bg-slate-800 hover:border-slate-500 text-slate-200 hover:text-white flex items-center justify-center transition-colors text-base" aria-label="{{ $socialProfile['label'] }}" title="{{ $socialProfile['label'] }}">
+                            <i class="bi {{ $socialProfile['icon'] }}"></i>
                         </a>
-                        <a href="{{ !empty($settings['social_facebook']) ? $settings['social_facebook'] : 'https://facebook.com/dunesdiscoverytourism' }}" target="_blank" rel="noopener noreferrer" class="w-9 h-9 rounded-full border border-slate-700 bg-slate-900/60 hover:bg-slate-800 hover:border-slate-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors text-sm" aria-label="Facebook">
-                            <i class="bi bi-facebook"></i>
-                        </a>
-                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}" target="_blank" rel="noopener noreferrer" class="w-9 h-9 rounded-full border border-slate-700 bg-slate-900/60 hover:bg-emerald-600 hover:border-emerald-500 text-slate-300 hover:text-white flex items-center justify-center transition-colors text-sm" aria-label="{{ __('ui.common.whatsapp') }}">
+                        @endforeach
+                        <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}" target="_blank" rel="noopener noreferrer" class="w-11 h-11 rounded-full border border-slate-700 bg-slate-900/60 hover:bg-emerald-600 hover:border-emerald-500 text-slate-200 hover:text-white flex items-center justify-center transition-colors text-base" aria-label="{{ __('ui.common.whatsapp') }}" title="{{ __('ui.common.whatsapp') }}">
                             <i class="bi bi-whatsapp"></i>
                         </a>
                     </div>
                     <div class="mt-4">
-                        <button type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold text-white bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-sm hover:shadow-md transition-all cursor-pointer" @click="$store.modal.open('safari-matcher')">
+                        <button type="button" class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-full text-xs font-bold text-white bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-sm hover:shadow-md transition-all cursor-pointer" @click="$store.modal.open('safari-matcher')">
                             <i class="bi bi-compass text-white"></i>
                             <span>{{ __('ui.footer.safari_concierge_btn') }}</span>
                             @if($conciergePromoActive)
-                            <span class="px-1.5 py-0.5 rounded-full bg-black/30 text-amber-200 text-[9px] font-black">{{ $conciergePromoDiscount }}% OFF</span>
+                            <span class="px-1.5 py-0.5 rounded-full bg-black/30 text-amber-200 text-xs font-black">{{ $conciergePromoDiscount }}% OFF</span>
                             @endif
                         </button>
                     </div>
@@ -1235,94 +1130,89 @@
                 <!-- Col 2: Desert Safaris -->
                 <h2 class="sr-only">Footer Navigation, Trust Policies &amp; Pickup Locations</h2>
                 <div class="col-span-1 lg:col-span-2">
-                    <h3 class="text-xs font-black uppercase tracking-wider text-amber-400 mb-3.5">{{ __('ui.footer.desert_safaris') }}</h3>
-                    <ul class="space-y-2 text-xs sm:text-sm">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-amber-400 mb-3">{{ __('ui.footer.desert_safaris') }}</h3>
+                    <ul class="space-y-1 text-sm">
                         @if($footerSafaris->count() > 0)
                             @foreach($footerSafaris as $fItem)
-                            <li><a href="{{ $fItem->resolved_url }}" target="{{ $fItem->target }}" class="text-slate-300 hover:text-white transition-colors">{{ $fItem->label }}</a></li>
+                            <li><a href="{{ $fItem->resolved_url }}" target="{{ $fItem->target }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ $fItem->label }}</a></li>
                             @endforeach
                         @else
-                            <li><a href="{{ localized_route('tours.show', 'evening-desert-safari-dubai') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.evening_safari') }}</a></li>
-                            <li><a href="{{ localized_route('tours.show', 'morning-desert-safari-dubai') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.morning_safari') }}</a></li>
-                            <li><a href="{{ localized_route('tours.show', 'overnight-desert-safari-dubai') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.overnight_safari') }}</a></li>
-                            <li><a href="{{ localized_route('tours.show', 'desert-safari-quad-biking-dubai') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.quad_biking') }}</a></li>
-                            <li><a href="{{ localized_route('tours.show', 'evening-desert-safari-dubai') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.vip_safari') }}</a></li>
+                            <li><a href="{{ localized_route('tours.show', 'evening-desert-safari-dubai') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.evening_safari') }}</a></li>
+                            <li><a href="{{ localized_route('tours.show', 'morning-desert-safari-dubai') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.morning_safari') }}</a></li>
+                            <li><a href="{{ localized_route('tours.show', 'overnight-desert-safari-dubai') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.overnight_safari') }}</a></li>
+                            <li><a href="{{ localized_route('tours.show', 'desert-safari-quad-biking-dubai') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.quad_biking') }}</a></li>
+                            <li><a href="{{ localized_route('tours.show', 'evening-desert-safari-dubai') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.vip_safari') }}</a></li>
                         @endif
                     </ul>
                 </div>
 
                 <!-- Col 3: Tours & Cruises -->
                 <div class="col-span-1 lg:col-span-2">
-                    <h3 class="text-xs font-black uppercase tracking-wider text-amber-400 mb-3.5">{{ __('ui.footer.tours_cruises') }}</h3>
-                    <ul class="space-y-2 text-xs sm:text-sm">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-amber-400 mb-3">{{ __('ui.footer.tours_cruises') }}</h3>
+                    <ul class="space-y-1 text-sm">
                         @if($footerTours->count() > 0)
                             @foreach($footerTours as $fItem)
-                            <li><a href="{{ $fItem->resolved_url }}" target="{{ $fItem->target }}" class="text-slate-300 hover:text-white transition-colors">{{ $fItem->label }}</a></li>
+                            <li><a href="{{ $fItem->resolved_url }}" target="{{ $fItem->target }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ $fItem->label }}</a></li>
                             @endforeach
                         @else
-                            <li><a href="{{ localized_route('tours.show', 'dubai-city-tour') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.dubai_city_tour') }}</a></li>
-                            <li><a href="{{ localized_route('tours.show', 'abu-dhabi-city-tour-from-dubai') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.abu_dhabi_tour') }}</a></li>
-                            <li><a href="{{ localized_route('tours.show', 'dhow-cruise-catamaran-cruise-dinner-dubai') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.marina_cruise') }}</a></li>
-                            <li><a href="{{ localized_route('rate-card') }}" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-1.5"><i class="bi bi-file-earmark-pdf text-amber-400"></i>{{ __('ui.footer.rate_card_pdf') }}</a></li>
-                            <li><a href="{{ localized_route('gallery.index') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.nav.gallery') }}</a></li>
-                            <li><a href="{{ localized_route('blog.index') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.nav.blog') }}</a></li>
-                            <li><a href="{{ localized_route('sunset.guide') }}" class="text-slate-300 hover:text-white transition-colors">Dubai Desert Sunset Times</a></li>
-                            <li><a href="{{ localized_route('press.kit') }}" class="text-slate-300 hover:text-white transition-colors">Press Kit &amp; Partner Badges</a></li>
+                            <li><a href="{{ localized_route('tours.show', 'dubai-city-tour') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.dubai_city_tour') }}</a></li>
+                            <li><a href="{{ localized_route('tours.show', 'abu-dhabi-city-tour-from-dubai') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.abu_dhabi_tour') }}</a></li>
+                            <li><a href="{{ localized_route('tours.show', 'dhow-cruise-catamaran-cruise-dinner-dubai') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.marina_cruise') }}</a></li>
+                            <li><a href="{{ localized_route('rate-card') }}" class="inline-flex items-center gap-1.5 py-2 sm:py-1 text-slate-300 hover:text-white transition-colors"><i class="bi bi-file-earmark-pdf text-amber-400"></i>{{ __('ui.footer.rate_card_pdf') }}</a></li>
+                            <li><a href="{{ localized_route('gallery.index') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.nav.gallery') }}</a></li>
+                            <li><a href="{{ localized_route('blog.index') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.nav.blog') }}</a></li>
+                            <li><a href="{{ localized_route('sunset.guide') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">Dubai Desert Sunset Times</a></li>
+                            <li><a href="{{ localized_route('press.kit') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">Press Kit &amp; Partner Badges</a></li>
                         @endif
                     </ul>
                 </div>
 
                 <!-- Col 4: Trust & Policies -->
                 <div class="col-span-1 lg:col-span-2">
-                    <h3 class="text-xs font-black uppercase tracking-wider text-amber-400 mb-3.5">{{ __('ui.footer.trust_policies') }}</h3>
-                    <ul class="space-y-2 text-xs sm:text-sm">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-amber-400 mb-3">{{ __('ui.footer.trust_policies') }}</h3>
+                    <ul class="space-y-1 text-sm">
                         @if($footerPolicies->count() > 0)
                             @foreach($footerPolicies as $fItem)
-                            <li><a href="{{ $fItem->resolved_url }}" target="{{ $fItem->target }}" class="text-slate-300 hover:text-white transition-colors">{{ $fItem->label }}</a></li>
+                            <li><a href="{{ $fItem->resolved_url }}" target="{{ $fItem->target }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ $fItem->label }}</a></li>
                             @endforeach
                         @else
-                            <li><a href="{{ localized_route('terms') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.terms') }}</a></li>
-                            <li><a href="{{ localized_route('privacy') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.privacy') }}</a></li>
-                            <li><a href="{{ localized_route('cookies') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.cookies') }}</a></li>
-                            <li><a href="{{ localized_route('cancellation') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.refund') }}</a></li>
-                            <li><a href="{{ localized_route('payment.security') }}" class="text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.payment_security') }}</a></li>
+                            <li><a href="{{ localized_route('terms') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.terms') }}</a></li>
+                            <li><a href="{{ localized_route('privacy') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.privacy') }}</a></li>
+                            <li><a href="{{ localized_route('cookies') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.cookies') }}</a></li>
+                            <li><a href="{{ localized_route('cancellation') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.refund') }}</a></li>
+                            <li><a href="{{ localized_route('payment.security') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.payment_security') }}</a></li>
                         @endif
-                            <li><button type="button" onclick="window.dispatchEvent(new CustomEvent('open-cookie-preferences'))" class="text-slate-300 hover:text-white transition-colors cursor-pointer text-start">Cookie Preferences</button></li>
+                            <li><button type="button" onclick="window.dispatchEvent(new CustomEvent('open-cookie-preferences'))" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors cursor-pointer text-start">Cookie Preferences</button></li>
                     </ul>
                 </div>
 
                 <!-- Col 5: Contact & Help -->
                 <div class="col-span-1 sm:col-span-1 lg:col-span-2">
-                    <h3 class="text-xs font-black uppercase tracking-wider text-amber-400 mb-3.5">{{ __('ui.footer.contact_help') }}</h3>
-                    <ul class="space-y-2 text-xs sm:text-sm">
-                        <li><a href="tel:{{ preg_replace('/[^0-9+]/','',$phone) }}" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2"><i class="bi bi-telephone text-primary"></i><span>{{ $phone }}</span></a></li>
-                        <li><a href="mailto:{{ $email }}" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2"><i class="bi bi-envelope text-primary"></i><span class="break-all">{{ $email }}</span></a></li>
+                    <h3 class="text-xs font-black uppercase tracking-wider text-amber-400 mb-3">{{ __('ui.footer.contact_help') }}</h3>
+                    <ul class="space-y-1.5 text-sm">
+                        <li><a href="tel:{{ preg_replace('/[^0-9+]/','',$phone) }}" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2 py-1.5 sm:py-1"><i class="bi bi-telephone text-primary"></i><span>{{ $phone }}</span></a></li>
+                        <li><a href="mailto:{{ $email }}" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2 py-1.5 sm:py-1"><i class="bi bi-envelope text-primary"></i><span class="break-all">{{ $email }}</span></a></li>
                         @if(!empty($settings['site_support_email']) && strtolower(trim($settings['site_support_email'])) !== strtolower(trim($email)))
-                        <li><a href="mailto:{{ trim($settings['site_support_email']) }}" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2"><i class="bi bi-headset text-primary"></i><span class="break-all">{{ trim($settings['site_support_email']) }}</span></a></li>
+                        <li><a href="mailto:{{ trim($settings['site_support_email']) }}" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2 py-1.5 sm:py-1"><i class="bi bi-headset text-primary"></i><span class="break-all">{{ trim($settings['site_support_email']) }}</span></a></li>
                         @endif
-                        <li><a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}" target="_blank" rel="noopener" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2 btn-whatsapp cursor-pointer" data-action="whatsapp"><i class="bi bi-whatsapp text-emerald-400"></i><span>24/7 WhatsApp</span></a></li>
-                        <li class="text-slate-300 inline-flex items-start gap-2"><i class="bi bi-geo-alt text-primary shrink-0 mt-0.5"></i><span>{{ $settings['site_address'] ?? 'Dubai, United Arab Emirates' }}</span></li>
+                        <li><a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}" target="_blank" rel="noopener" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2 py-1.5 sm:py-1 btn-whatsapp cursor-pointer" data-action="whatsapp"><i class="bi bi-whatsapp text-emerald-400"></i><span>24/7 WhatsApp</span></a></li>
+                        <li class="text-slate-300 inline-flex items-start gap-2 py-1"><i class="bi bi-geo-alt text-primary shrink-0 mt-0.5"></i><span>{{ $settings['site_address'] ?? 'Al Fahidi, Bur Dubai, Dubai, United Arab Emirates' }}</span></li>
                     </ul>
 
                     <div class="flex flex-wrap gap-2 mt-4">
-                        <a href="{{ $settings['social_tripadvisor'] ?? 'https://www.tripadvisor.com/Attraction_Review-g295424-d29026644-Reviews-Dunes_Discovery-Dubai_Emirate_of_Dubai.html' }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 p-1.5 px-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition-colors">
-                            <img src="{{ asset('images/tripadvisor-logo-circle-owl-icon-black-green.png') }}" alt="TripAdvisor" width="20" height="20" loading="lazy" decoding="async" class="w-5 h-5 object-contain">
-                            <div>
-                                <div class="text-white font-bold text-xs leading-none">4.9</div>
-                                <div class="text-amber-400 text-[9px] flex gap-0.5 mt-0.5">
-                                    <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-                                </div>
-                            </div>
+                        <a href="{{ $settings['social_tripadvisor'] ?? 'https://www.tripadvisor.com/Attraction_Review-g295424-d29026644-Reviews-Dunes_Discovery-Dubai_Emirate_of_Dubai.html' }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition-colors">
+                            <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="TripAdvisor" width="20" height="20" loading="lazy" decoding="async" class="w-5 h-5 object-contain">
+                            <span class="text-white font-bold text-xs leading-tight">4.9 <span class="block text-amber-400 tracking-tighter leading-none" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span></span>
                         </a>
-                        <a href="{{ $settings['social_google'] ?? 'https://search.google.com/local/writereview?placeid=ChIJbWsIEIVEdEER4uHEhb2dbcQ' }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 p-1.5 px-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition-colors">
+                        <a href="{{ $settings['social_google'] ?? 'https://maps.google.com/?cid=14154142641213989346' }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition-colors">
                             <img src="{{ asset('images/Google-G.avif') }}" alt="Google" width="20" height="20" loading="lazy" decoding="async" class="w-5 h-5 object-contain">
-                            <div>
-                                <div class="text-white font-bold text-xs leading-none">5.0</div>
-                                <div class="text-amber-400 text-[9px] flex gap-0.5 mt-0.5">
-                                    <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-                                </div>
-                            </div>
+                            <span class="text-white font-bold text-xs leading-tight">5.0 <span class="block text-amber-400 tracking-tighter leading-none" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span></span>
                         </a>
+                        @if(!empty($googleReviewUrl))
+                        <a href="{{ $googleReviewUrl }}" target="_blank" rel="nofollow noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-slate-900/70 border border-slate-800 hover:border-amber-500/40 text-xs font-semibold text-slate-300 hover:text-white transition-colors">
+                            <i class="bi bi-pencil-square text-amber-400"></i> Review on Google
+                        </a>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -1332,16 +1222,13 @@
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-4">
                     <div>
                         <h3 class="text-xs font-black uppercase tracking-wider text-amber-400">Doorstep Hotel Pickup Hubs Across Dubai</h3>
-                        <p class="text-slate-400 text-xs">Complimentary 4x4 Land Cruiser hotel & residence pickup available across all major Dubai and Sharjah districts.</p>
+                        <p class="text-slate-300 text-xs sm:text-sm mt-1">Complimentary 4x4 Land Cruiser hotel &amp; residence pickup available across all major Dubai and Sharjah districts.</p>
                     </div>
-                    <span class="text-[11px] font-bold text-emerald-400 inline-flex items-center gap-1.5"><i class="bi bi-shield-check"></i> DTCM Licensed Fleet</span>
+                    <span class="text-xs font-bold text-emerald-400 inline-flex items-center gap-1.5"><i class="bi bi-shield-check"></i> DTCM Licensed Fleet</span>
                 </div>
                 <div class="flex flex-wrap gap-2 text-xs">
                     @foreach(\App\Services\LocationLandingService::getLocations() as $hub)
-                        <a href="{{ url('/' . $hub['slug']) }}" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-amber-500/50 hover:bg-slate-800/80 transition-all font-medium inline-flex items-center gap-1.5">
-                            <i class="bi bi-geo-alt-fill text-amber-500 text-[10px]"></i>
-                            <span>{{ $hub['name'] }}</span>
-                        </a>
+                        <a href="{{ url('/' . $hub['slug']) }}" class="px-3.5 py-2.5 min-h-[44px] rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-amber-500/50 hover:bg-slate-800/80 transition-all font-medium inline-flex items-center">{{ $hub['name'] }}</a>
                     @endforeach
                 </div>
             </div>
@@ -1358,22 +1245,15 @@
                             'name' => e($settings['site_name'] ?? 'Dunes Discovery Tourism L.L.C.'),
                             'license' => '<a href="https://www.dubaitourism.gov.ae" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:text-amber-300 underline font-semibold">' . e($settings['company_license_number'] ?? '1430583') . '</a>'
                         ]) !!}</p>
-                        <div class="flex flex-wrap justify-center lg:justify-start items-center gap-x-3.5 gap-y-2 text-xs text-slate-300">
-                            <a href="{{ localized_route('terms') }}" class="hover:text-white transition-colors py-1">{{ __('ui.footer.terms') }}</a>
-                            <span class="text-slate-500">&bull;</span>
-                            <a href="{{ localized_route('privacy') }}" class="hover:text-white transition-colors py-1">{{ __('ui.footer.privacy') }}</a>
-                            <span class="text-slate-500">&bull;</span>
-                            <a href="{{ localized_route('cookies') }}" class="hover:text-white transition-colors py-1">{{ __('ui.footer.cookies') }}</a>
-                            <span class="text-slate-500">&bull;</span>
-                            <a href="{{ localized_route('cancellation') }}" class="hover:text-white transition-colors py-1">{{ __('ui.footer.refund_100') }}</a>
-                            <span class="text-slate-500">&bull;</span>
-                            <a href="{{ localized_route('payment.security') }}" class="hover:text-white transition-colors py-1">{{ __('ui.footer.payment_security') }}</a>
-                            <span class="text-slate-500">&bull;</span>
-                            <a href="{{ localized_route('safety.waiver') }}" class="hover:text-white transition-colors py-1">{{ __('ui.footer.safety_waiver') }}</a>
-                            <span class="text-slate-500">&bull;</span>
-                            <a href="{{ localized_route('ai.editorial') }}" class="hover:text-white transition-colors py-1">{{ __('ui.footer.ai_editorial') }}</a>
-                            <span class="text-slate-500">&bull;</span>
-                            <a href="{{ localized_route('responsible.tourism') }}" class="hover:text-white transition-colors py-1">{{ __('ui.footer.responsible_tourism') }}</a>
+                        <div class="flex flex-wrap justify-center lg:justify-start items-center gap-x-4 gap-y-1 text-xs text-slate-300">
+                            <a href="{{ localized_route('terms') }}" class="hover:text-white transition-colors py-2 inline-flex items-center min-h-[44px]">{{ __('ui.footer.terms') }}</a>
+                            <a href="{{ localized_route('privacy') }}" class="hover:text-white transition-colors py-2 inline-flex items-center min-h-[44px]">{{ __('ui.footer.privacy') }}</a>
+                            <a href="{{ localized_route('cookies') }}" class="hover:text-white transition-colors py-2 inline-flex items-center min-h-[44px]">{{ __('ui.footer.cookies') }}</a>
+                            <a href="{{ localized_route('cancellation') }}" class="hover:text-white transition-colors py-2 inline-flex items-center min-h-[44px]">{{ __('ui.footer.refund_100') }}</a>
+                            <a href="{{ localized_route('payment.security') }}" class="hover:text-white transition-colors py-2 inline-flex items-center min-h-[44px]">{{ __('ui.footer.payment_security') }}</a>
+                            <a href="{{ localized_route('safety.waiver') }}" class="hover:text-white transition-colors py-2 inline-flex items-center min-h-[44px]">{{ __('ui.footer.safety_waiver') }}</a>
+                            <a href="{{ localized_route('ai.editorial') }}" class="hover:text-white transition-colors py-2 inline-flex items-center min-h-[44px]">{{ __('ui.footer.ai_editorial') }}</a>
+                            <a href="{{ localized_route('responsible.tourism') }}" class="hover:text-white transition-colors py-2 inline-flex items-center min-h-[44px]">{{ __('ui.footer.responsible_tourism') }}</a>
                         </div>
                     </div>
                     <div class="inline-flex items-center gap-2 bg-slate-900 border border-slate-800 px-4 py-2.5 rounded-2xl lg:rounded-full flex-wrap justify-center">
@@ -1428,23 +1308,23 @@
             heatmaps_enabled: {{ ($settings['heatmaps_enabled'] ?? '1') === '1' ? 'true' : 'false' }},
             whatsapp_prefill_message: @json($settings['whatsapp_prefill_message'] ?? ''),
             site_phone: @json($settings['site_phone'] ?? '+971 50 245 6056'),
-            site_whatsapp: @json($settings['site_whatsapp'] ?? '971502456056')
+            site_whatsapp: @json($settings['site_whatsapp'] ?? '971502456056'),
+            intl_tel_css: @json(asset('assets/vendor/intl-tel-input/26.0.6/build/intlTelInput.css')),
+            intl_tel_js: @json(asset('assets/vendor/intl-tel-input/26.0.6/build/intlTelInput.min.js'))
         };
     </script>
 
-    <!-- Scripts -->
-    <script defer src="{{ asset('assets/vendor/intl-tel-input/26.0.6/build/intlTelInput.min.js') }}"></script>
-    <!-- Real-time Session Recording & Heatmap Telemetry (Self-Hosted, Consent-Gated) -->
-    <script defer src="{{ asset('assets/js/dunes-telemetry.js') }}?v=20261129"></script>
+    <!-- Real-time Session Recording & Heatmap Telemetry (Self-Hosted, Consent-Gated, Idle-Deferred) -->
+    <script defer src="{{ asset('assets/js/dunes-telemetry.js') }}?v=20261201"></script>
     <!-- Core Web Vitals Real-User Monitoring (RUM) Beacon -->
     <script defer src="{{ asset('assets/js/dunes-rum.js') }}"></script>
 
-    <!-- Persistent Floating WhatsApp Action Button -->
+    <!-- Persistent Floating WhatsApp Action Button (Auto-lifts above mobile sticky booking bars) -->
     <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}?text={{ urlencode(($settings['whatsapp_prefill_message'] ?? '') !== '' ? $settings['whatsapp_prefill_message'] : 'Hi Dunes Discovery! I would like to inquire about booking a Dubai Desert Safari.') }}"
        target="_blank"
        rel="noopener"
        id="globalWhatsappFloat"
-       class="whatsapp-floating-btn fixed bottom-5 end-5 z-40 flex items-center gap-2.5 px-3.5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 group cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
+       class="whatsapp-floating-btn fixed bottom-5 end-4 sm:end-5 z-40 flex items-center justify-center gap-2.5 min-w-[48px] min-h-[48px] px-3.5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 group cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
        aria-label="Chat with Safari Concierge on WhatsApp"
        data-action="whatsapp">
         <i class="bi bi-whatsapp text-xl leading-none"></i>

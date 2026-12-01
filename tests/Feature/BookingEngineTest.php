@@ -1031,8 +1031,8 @@ class BookingEngineTest extends TestCase
         $expectedUrl = asset('images/desert-safari-dubai-morning-desert-safari.avif');
         $wrongBlogUrl = asset('images/blog/desert-safari-dubai-morning-desert-safari.avif');
 
-        // Preload tag must point to images/ (NOT images/blog/)
-        $response->assertSee('<link rel="preload" as="image" href="'.$expectedUrl.'" type="image/avif">', false);
+        // Preload tag must point to images/ (NOT images/blog/) and carry fetchpriority="high" for LCP
+        $response->assertSee('<link rel="preload" as="image" href="'.$expectedUrl.'" type="image/avif" fetchpriority="high">', false);
         $response->assertDontSee($wrongBlogUrl, false);
 
         // Hero background must use the exact same expectedUrl

@@ -23,16 +23,10 @@
          class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm transition-opacity z-0"
          @click="$store.modal.close()"></div>
 
-    <!-- Modal Dialog Panel -->
+    <!-- Modal Dialog Panel (Lazy-mounted on open to save initial DOM nodes) -->
+    <template x-if="$store.modal.active === 'custom-safari'">
     <div class="relative z-10 min-h-full flex items-center justify-center p-2 sm:p-4 text-center">
-        <div x-show="$store.modal.active === 'custom-safari'"
-             x-transition:enter="ease-out duration-200"
-             x-transition:enter-start="opacity-0 scale-95 translate-y-4"
-             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-             x-transition:leave="ease-in duration-150"
-             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-             x-transition:leave-end="opacity-0 scale-95 translate-y-4"
-             class="relative z-10 w-full max-w-5xl transform overflow-hidden rounded-3xl bg-slate-950 text-start align-middle shadow-2xl transition-all border border-orange-500/40 text-white flex flex-col max-h-[92vh]"
+        <div class="relative z-10 w-full max-w-5xl transform overflow-hidden rounded-3xl bg-slate-950 text-start align-middle shadow-2xl transition-all border border-orange-500/40 text-white flex flex-col max-h-[92vh]"
              @click.stop>
             
             <!-- Modal Header -->
@@ -46,9 +40,9 @@
                             DET #1430583
                         </span>
                     </div>
-                    <h2 class="text-base sm:text-lg font-black text-white" id="customSafariModalLabel">
+                    <p class="text-base sm:text-lg font-black text-white mb-0" id="customSafariModalLabel">
                         {{ __('ui.customizer.title') }}
-                    </h2>
+                    </p>
                 </div>
                 <button type="button" 
                         class="w-11 h-11 rounded-full bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer" 
@@ -294,6 +288,7 @@
 
         </div>
     </div>
+    </template>
 </div>
 
 <script>

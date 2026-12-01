@@ -68,16 +68,10 @@
          class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm transition-opacity z-0"
          @click="$store.modal.close()"></div>
 
-    <!-- Dialog Panel -->
+    <!-- Dialog Panel (Lazy-mounted on open to save ~85 initial DOM nodes on every page) -->
+    <template x-if="$store.modal.active === 'search'">
     <div class="relative z-10 min-h-full flex items-center justify-center p-2.5 sm:p-4 text-center">
-        <div x-show="$store.modal.active === 'search'"
-             x-transition:enter="ease-out duration-200"
-             x-transition:enter-start="opacity-0 scale-95 translate-y-4"
-             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-             x-transition:leave="ease-in duration-150"
-             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-             x-transition:leave-end="opacity-0 scale-95 translate-y-4"
-             class="relative z-10 w-full max-w-2xl transform overflow-hidden rounded-3xl bg-white text-start align-middle shadow-2xl transition-all border border-slate-200"
+        <div class="relative z-10 w-full max-w-2xl transform overflow-hidden rounded-3xl bg-white text-start align-middle shadow-2xl transition-all border border-slate-200"
              @click.stop>
             
             <!-- Luxury Orange & Gold Ambient Top Accent Bar -->
@@ -129,9 +123,9 @@
                             <button type="button" 
                                     x-show="query.length > 0" 
                                     @click="clearQuery" 
-                                    class="w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors text-xs cursor-pointer" 
+                                    class="w-11 h-11 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors text-xs cursor-pointer" 
                                     aria-label="{{ __('ui.common.clear_search') }}">
-                                <i class="bi bi-x-lg text-[10px]"></i>
+                                <i class="bi bi-x-lg text-xs"></i>
                             </button>
                         </div>
 
@@ -269,9 +263,9 @@
                             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-primary border border-amber-200/60 flex items-center justify-center mx-auto mb-3 text-xl shadow-2xs">
                                 <i class="bi bi-search"></i>
                             </div>
-                            <h3 class="text-sm font-extrabold text-slate-900 mb-1">
+                            <p class="text-sm font-extrabold text-slate-900 mb-1">
                                 No safaris found matching "<span class="text-primary font-black" x-text="query"></span>"
-                            </h3>
+                            </p>
                             <p class="text-xs text-slate-500 max-w-sm mx-auto mb-4">
                                 Try searching for terms like <button type="button" @click="setQuery('safari')" class="text-primary font-bold hover:underline">safari</button>, <button type="button" @click="setQuery('buggy')" class="text-primary font-bold hover:underline">buggy</button>, <button type="button" @click="setQuery('quad')" class="text-primary font-bold hover:underline">quad</button>, or <button type="button" @click="setQuery('dinner')" class="text-primary font-bold hover:underline">dinner</button>.
                             </p>
@@ -310,6 +304,7 @@
             </div>
         </div>
     </div>
+    </template>
 </div>
 
 <script>

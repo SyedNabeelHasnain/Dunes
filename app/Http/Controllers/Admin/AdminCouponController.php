@@ -121,6 +121,7 @@ class AdminCouponController extends Controller
         $data['is_featured'] = $request->has('is_featured');
 
         $coupon = Coupon::create($data);
+        Cache::forget('site_promo_coupon_status_v1');
 
         if (in_array($coupon->code, ['DUNESWELCOME', 'FIRST25'])) {
             $bannerState = $coupon->status === 'active' ? '1' : '0';
@@ -206,6 +207,7 @@ class AdminCouponController extends Controller
         $data['is_featured'] = $request->has('is_featured');
 
         $coupon->update($data);
+        Cache::forget('site_promo_coupon_status_v1');
 
         if (in_array($coupon->code, ['DUNESWELCOME', 'FIRST25'])) {
             $bannerState = $coupon->status === 'active' ? '1' : '0';
@@ -257,6 +259,7 @@ class AdminCouponController extends Controller
         Cache::forget('site_settings_cache');
         Cache::forget('site_home_cache');
         Cache::forget('featured_active_coupons');
+        Cache::forget('site_promo_coupon_status_v1');
         app(SettingsService::class)->clearCache();
 
         return redirect()->route('admin.coupons.index')->with('success', "Coupon {$code} archived successfully.");
@@ -270,6 +273,7 @@ class AdminCouponController extends Controller
         $coupon = Coupon::findOrFail($id);
         $coupon->status = $coupon->status === 'active' ? 'inactive' : 'active';
         $coupon->save();
+        Cache::forget('site_promo_coupon_status_v1');
 
         if (in_array($coupon->code, ['DUNESWELCOME', 'FIRST25'])) {
             $bannerState = $coupon->status === 'active' ? '1' : '0';

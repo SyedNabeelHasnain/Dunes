@@ -8,13 +8,12 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\RedirectAndWellKnownController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     // Public registration disabled for administrative security; admin accounts managed via seeds/CLI
-    Route::get('register', function () {
-        return redirect()->route('login');
-    })->name('register');
+    Route::get('register', [RedirectAndWellKnownController::class, 'guestRegisterRedirect'])->name('register');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');

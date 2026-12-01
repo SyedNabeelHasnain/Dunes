@@ -32,6 +32,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'api/*',
             'ajax.php',
         ]);
+        $middleware->web(prepend: [
+            \App\Http\Middleware\LiteSpeedCacheMiddleware::class,
+        ]);
         $middleware->web(append: [
             \App\Http\Middleware\IpFirewallMiddleware::class,
             TrackVisitor::class,
@@ -57,11 +60,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (HttpException $e, Request $request) {
             if ($e->getStatusCode() === 404) {
                 if (! $request->is('admin*', 'api*', 'assets/*', 'build/*', 'storage/*', 'images/*', 'uploads/*') && ! app()->runningUnitTests()) {
-                    try {
-                        $tracker = app(\App\Services\VisitorTrackerService::class);
-                        $ctx = $tracker->collectRequestContext('404_not_found');
-                        $tracker->logRequest('error_404', 0, '404_not_found', $ctx);
-                    } catch (\Throwable $trackEx) {}
+                    app()->terminating(function () {
+                        try {
+                            $tracker = app(\App\Services\VisitorTrackerService::class);
+                            $ctx = $tracker->collectRequestContext('404_not_found', ['skip_geoip_http' => true]);
+                            $tracker->logRequest('error_404', 0, '404_not_found', $ctx);
+                        } catch (\Throwable $trackEx) {
+                        }
+                    });
                 }
             }
 

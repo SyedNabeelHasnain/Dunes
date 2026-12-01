@@ -40,8 +40,8 @@ class SunsetGuideController extends Controller
         ];
 
         // Dynamic High-CTR SEO Metadata
-        $pageTitle = $localizedSunsetMeta[$currentLocale]['title'] ?? ($settings->get('seo_sunset_title') ?: "Dubai Desert Sunset Times {$currentYear} | Lahbab Red Dunes Golden Hour Guide | Dunes Discovery");
-        $pageDesc = $localizedSunsetMeta[$currentLocale]['desc'] ?? ($settings->get('seo_sunset_description') ?: 'Complete guide to Dubai desert sunset times, golden hour photography windows, and evening safari schedules in Lahbab Red Dunes. Live astronomical countdown and monthly reference charts.');
+        $pageTitle = $localizedSunsetMeta[$currentLocale]['title'] ?? ($settings->get('seo_sunset_title') ?: "Dubai Desert Sunset Times {$currentYear} | Lahbab Golden Hour Guide");
+        $pageDesc = $localizedSunsetMeta[$currentLocale]['desc'] ?? ($settings->get('seo_sunset_description') ?: 'Check monthly Dubai desert sunset times, golden hour photo windows, and evening safari schedules in the Lahbab Red Dunes.');
         $pageKeys = $settings->get('seo_sunset_keywords') ?: 'dubai desert sunset time, what time does the sun set in dubai desert, lahbab golden hour, evening safari sunset dubai, best time for desert photography dubai';
         $customSunsetOg = trim((string) $settings->get('seo_sunset_og_image', ''));
         $ogImage = $customSunsetOg !== ''
