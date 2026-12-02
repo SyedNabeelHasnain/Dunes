@@ -242,6 +242,8 @@
                                     <div class="grid grid-cols-6 gap-1.5 sm:gap-2.5 my-2.5 max-w-md mx-auto" id="contactOtpDigitsContainer" dir="ltr">
                                         @for($d = 0; $d < 6; $d++)
                                         <input type="text"
+                                               id="contactOtpDigit{{ $d }}"
+                                               name="contact_otp_digit_{{ $d }}"
                                                inputmode="numeric"
                                                pattern="[0-9]*"
                                                maxlength="1"

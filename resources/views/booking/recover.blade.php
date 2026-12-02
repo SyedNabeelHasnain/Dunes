@@ -215,11 +215,11 @@ window.dataLayer.push({
 
                         <!-- Payment Method Selection Cards -->
                         <div class="pt-4 border-t border-slate-100">
-                            <label class="block text-xs font-black uppercase tracking-wider text-slate-800 mb-3">
+                            <div id="recoverPaymentMethodLabel" class="block text-xs font-black uppercase tracking-wider text-slate-800 mb-3">
                                 Select Payment Method <span class="text-rose-500">*</span>
-                            </label>
+                            </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="Payment Method Selection">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-labelledby="recoverPaymentMethodLabel">
                                 
                                 <!-- Cash on Arrival -->
                                 <div class="payment-card cursor-pointer p-4 rounded-2xl transition-all relative flex flex-col justify-between {{ $initialMethod === 'cash' ? 'border-2 border-primary bg-orange-50/70 shadow-xs ring-2 ring-primary/20' : 'border border-slate-200 bg-white hover:border-primary/50 shadow-2xs' }}"

@@ -65,8 +65,8 @@
                 <form action="{{ url('/unsubscribe/' . $token) }}" method="POST">
                     @csrf
                     <div class="mb-4">
-                        <label class="block text-slate-700 font-bold text-xs uppercase tracking-wider mb-2">Optional: Why are you unsubscribing?</label>
-                        <select name="reason" class="w-full rounded-xl border border-slate-200 bg-white p-3 text-base sm:text-sm text-slate-800 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors">
+                        <label for="unsubscribeReason" class="block text-slate-700 font-bold text-xs uppercase tracking-wider mb-2">Optional: Why are you unsubscribing?</label>
+                        <select id="unsubscribeReason" name="reason" class="w-full rounded-xl border border-slate-200 bg-white p-3 text-base sm:text-sm text-slate-800 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors">
                             <option value="I receive emails too frequently">I receive emails too frequently</option>
                             <option value="Content is no longer relevant to me">Content is no longer relevant to me</option>
                             <option value="I never signed up for this newsletter">I never signed up for this newsletter</option>
@@ -76,7 +76,7 @@
                     </div>
 
                     <div class="mb-6">
-                        <input type="text" name="other_reason" class="w-full rounded-xl border border-slate-200 bg-white p-3 text-base sm:text-sm text-slate-800 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors" placeholder="Additional comments (optional)..." maxlength="200">
+                        <input type="text" id="unsubscribeOtherReason" name="other_reason" aria-label="Additional comments" class="w-full rounded-xl border border-slate-200 bg-white p-3 text-base sm:text-sm text-slate-800 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors" placeholder="Additional comments (optional)..." maxlength="200">
                     </div>
 
                     <div class="space-y-2.5">

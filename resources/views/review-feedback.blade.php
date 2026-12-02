@@ -22,8 +22,8 @@
             <form action="{{ localized_route('review.feedback', ['ref' => $booking->reference]) }}" method="POST" class="text-start">
                 @csrf
                 <div class="mb-5">
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Your Detailed Feedback</label>
-                    <textarea name="feedback" rows="4" class="w-full rounded-2xl border border-slate-200 p-4 text-slate-800 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors leading-relaxed" placeholder="{{ __('ui.review_submit.feedback_placeholder') }}" required></textarea>
+                    <label for="guestFeedbackInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Your Detailed Feedback</label>
+                    <textarea id="guestFeedbackInput" name="feedback" rows="4" class="w-full rounded-2xl border border-slate-200 p-4 text-slate-800 text-sm focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors leading-relaxed" placeholder="{{ __('ui.review_submit.feedback_placeholder') }}" required></textarea>
                 </div>
 
                 <button type="submit" class="btn-desert-animated w-full rounded-full py-3.5 font-extrabold text-white shadow-lg text-sm sm:text-base cursor-pointer">

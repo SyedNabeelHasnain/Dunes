@@ -151,7 +151,7 @@
 
                 <!-- Terms & Privacy Agreement -->
                 <div class="pt-0.5">
-                    <label class="flex items-start gap-2.5 cursor-pointer select-none py-1 min-h-[40px]">
+                    <label for="waAgreement" class="flex items-start gap-2.5 cursor-pointer select-none py-1 min-h-[40px]">
                         <input type="checkbox" 
                                id="waAgreement" 
                                name="agreement" 

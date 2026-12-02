@@ -316,6 +316,8 @@
                                             <div class="grid grid-cols-6 gap-1.5 sm:gap-2.5 my-2.5" id="otpDigitsContainer" dir="ltr">
                                                 @for($d = 0; $d < 6; $d++)
                                                 <input type="text"
+                                                       id="bookingOtpDigit{{ $d }}"
+                                                       name="otp_digit_{{ $d }}"
                                                        inputmode="numeric"
                                                        pattern="[0-9]*"
                                                        maxlength="1"
@@ -448,8 +450,8 @@
 
                             <!-- Legal Agreement -->
                             <div class="space-y-2 mb-2">
-                                <label class="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
-                                    <input class="mt-0.5 rounded border-slate-300 text-primary focus:ring-primary/20" type="checkbox" id="bookingAgreement" required>
+                                <label for="bookingAgreement" class="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
+                                    <input class="mt-0.5 rounded border-slate-300 text-primary focus:ring-primary/20" type="checkbox" id="bookingAgreement" name="agreement" value="1" required>
                                     <span>
                                         {!! __('ui.booking.agree_terms', [
                                             'terms' => '<a href="' . localized_route('terms') . '" target="_blank" rel="noopener noreferrer" class="text-primary font-bold hover:underline">' . e(__('ui.nav.terms')) . '</a>',
@@ -457,7 +459,7 @@
                                         ]) !!}
                                     </span>
                                 </label>
-                                <label class="flex items-start gap-2.5 text-xs text-slate-500 cursor-pointer">
+                                <label for="bookingNewsletter" class="flex items-start gap-2.5 text-xs text-slate-500 cursor-pointer">
                                     <input class="mt-0.5 rounded border-slate-300 text-primary focus:ring-primary/20" type="checkbox" id="bookingNewsletter" name="subscribe_newsletter" value="1" checked>
                                     <span>{{ __('ui.booking.keep_updated') }}</span>
                                 </label>

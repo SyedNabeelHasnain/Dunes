@@ -87,8 +87,8 @@
 
                     <!-- Rating Picker -->
                     <div class="text-center mb-6">
-                        <label class="block text-slate-400 text-xs font-bold uppercase tracking-wider mb-2.5">How was your overall experience?</label>
-                        <div class="flex justify-center items-center gap-1 sm:gap-2 cursor-pointer" id="starRatingBox">
+                        <p id="starRatingHeading" class="block text-slate-400 text-xs font-bold uppercase tracking-wider mb-2.5">How was your overall experience?</p>
+                        <div class="flex justify-center items-center gap-1 sm:gap-2 cursor-pointer" id="starRatingBox" role="group" aria-labelledby="starRatingHeading">
                             @for($i = 1; $i <= 5; $i++)
                                 <button type="button" class="w-11 h-11 flex items-center justify-center text-3xl sm:text-4xl text-slate-700 hover:scale-110 transition-all focus:outline-none cursor-pointer {{ $i <= $score ? 'text-amber-400' : '' }}" data-val="{{ $i }}" aria-label="{{ $i }} Stars">
                                     <i class="bi bi-star-fill pointer-events-none" aria-hidden="true"></i>
@@ -124,7 +124,7 @@
 
                     <!-- Photo Upload Dropzone -->
                     <div class="mb-8">
-                        <label class="block text-white text-xs sm:text-sm font-bold mb-2">{{ __('ui.review_submit.upload_photos') }} <span class="text-slate-400 font-normal">{{ __('ui.review_submit.upload_hint') }}</span></label>
+                        <label for="photoInput" class="block text-white text-xs sm:text-sm font-bold mb-2">{{ __('ui.review_submit.upload_photos') }} <span class="text-slate-400 font-normal">{{ __('ui.review_submit.upload_hint') }}</span></label>
                         <div class="border-2 border-dashed border-amber-500/40 hover:border-primary rounded-2xl p-6 text-center bg-slate-950/60 hover:bg-slate-950/90 cursor-pointer transition-all" id="photoDropzone" onclick="document.getElementById('photoInput').click()">
                             <i class="bi bi-camera-fill text-amber-400 text-3xl block mb-2" aria-hidden="true"></i>
                             <span class="text-white font-bold text-xs sm:text-sm block">{{ __('ui.review_submit.dropzone_title') }}</span>

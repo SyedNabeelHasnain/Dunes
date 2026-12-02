@@ -496,6 +496,10 @@ class EnterprisePlatformComplianceTest extends TestCase
         $this->assertStringContainsString('https://cdnjs.cloudflare.com', $csp);
         $this->assertStringContainsString('https://fonts.bunny.net', $csp);
         $this->assertStringContainsString('https://nominatim.openstreetmap.org', $csp);
+        $this->assertStringContainsString('https://free.freeipapi.com', $csp);
+        $this->assertStringContainsString('https://*.doubleclick.net', $csp);
+        $this->assertStringContainsString('https://www.google.com', $csp);
+        $this->assertStringContainsString('https://www.facebook.com', $csp);
     }
 
     public function test_homepage_and_experiments_survive_serialized_database_cache_hits(): void

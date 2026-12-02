@@ -61,9 +61,9 @@
                         
                         <!-- Step 1: Base -->
                         <div>
-                            <label class="block text-xs font-black uppercase tracking-wider text-slate-300 mb-2.5">
+                            <div class="block text-xs font-black uppercase tracking-wider text-slate-300 mb-2.5">
                                 {{ __('ui.customizer.step1_title') }}
-                            </label>
+                            </div>
                             <div class="grid grid-cols-2 gap-2.5">
                                 <!-- Base 1 -->
                                 <div @click="base = { name: 'Standard Evening Red Dunes', price: 79, tourId: 1 }" 
@@ -121,9 +121,9 @@
 
                         <!-- Step 2: Transfer -->
                         <div>
-                            <label class="block text-xs font-black uppercase tracking-wider text-slate-300 mb-2.5">
+                            <div class="block text-xs font-black uppercase tracking-wider text-slate-300 mb-2.5">
                                 {{ __('ui.customizer.step2_title') }}
-                            </label>
+                            </div>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                 <div @click="transfer = { name: 'Shared 4x4 Land Cruiser', price: 0, type: 'flat' }"
                                      class="p-2.5 rounded-xl cursor-pointer transition-all border text-start"
@@ -148,9 +148,9 @@
 
                         <!-- Step 3: Sports -->
                         <div>
-                            <label class="block text-xs font-black uppercase tracking-wider text-slate-300 mb-2.5">
+                            <div class="block text-xs font-black uppercase tracking-wider text-slate-300 mb-2.5">
                                 {{ __('ui.customizer.step3_title') }}
-                            </label>
+                            </div>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                 <div @click="sports = { name: 'Scenic Only', price: 0, type: 'per_person' }"
                                      class="p-2 rounded-xl cursor-pointer transition-all border text-start"
@@ -181,15 +181,15 @@
 
                         <!-- Step 4: Addons -->
                         <div>
-                            <label class="block text-xs font-black uppercase tracking-wider text-slate-300 mb-2.5">
+                            <div class="block text-xs font-black uppercase tracking-wider text-slate-300 mb-2.5">
                                 4. Optional Camp Luxuries
-                            </label>
+                            </div>
                             <div class="grid grid-cols-2 gap-2">
                                 <div @click="toggleAddon({ key: 'vip_table', name: 'VIP Table Service', price: 60, type: 'per_person' })"
                                      class="p-2.5 rounded-xl cursor-pointer transition-all border flex items-center justify-between"
                                      :class="hasAddon('vip_table') ? 'bg-orange-500/15 border-primary' : 'bg-slate-900/90 border-slate-700/80 hover:border-slate-500'">
                                     <div class="flex items-center gap-2">
-                                        <input type="checkbox" :checked="hasAddon('vip_table')" aria-label="VIP Table Service" tabindex="-1" class="rounded border-slate-700 text-primary focus:ring-0 pointer-events-none">
+                                        <input type="checkbox" id="customAddonVipTable" name="custom_addon_vip_table" :checked="hasAddon('vip_table')" aria-label="VIP Table Service" tabindex="-1" class="rounded border-slate-700 text-primary focus:ring-0 pointer-events-none">
                                         <span class="text-white text-xs font-semibold">VIP Table</span>
                                     </div>
                                     <span class="text-amber-400 text-[10px] font-bold" data-aed="60">+AED 60</span>
@@ -198,7 +198,7 @@
                                      class="p-2.5 rounded-xl cursor-pointer transition-all border flex items-center justify-between"
                                      :class="hasAddon('shisha') ? 'bg-orange-500/15 border-primary' : 'bg-slate-900/90 border-slate-700/80 hover:border-slate-500'">
                                     <div class="flex items-center gap-2">
-                                        <input type="checkbox" :checked="hasAddon('shisha')" aria-label="Private Table Shisha" tabindex="-1" class="rounded border-slate-700 text-primary focus:ring-0 pointer-events-none">
+                                        <input type="checkbox" id="customAddonShisha" name="custom_addon_shisha" :checked="hasAddon('shisha')" aria-label="Private Table Shisha" tabindex="-1" class="rounded border-slate-700 text-primary focus:ring-0 pointer-events-none">
                                         <span class="text-white text-xs font-semibold">Table Shisha</span>
                                     </div>
                                     <span class="text-amber-400 text-[10px] font-bold" data-aed="50">+AED 50</span>

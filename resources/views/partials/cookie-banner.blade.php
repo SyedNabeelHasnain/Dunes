@@ -132,28 +132,28 @@
                     <span class="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 font-bold shrink-0">Always On</span>
                 </div>
 
-                <label class="rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50">
+                <label for="cookieConsentAnalytics" class="rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50">
                     <div>
                         <div class="font-bold text-slate-900">Analytics &amp; Experience Telemetry</div>
                         <div class="text-slate-500">Helps us measure Core Web Vitals and improve booking usability (GA4, Clarity, heatmaps).</div>
                     </div>
-                    <input type="checkbox" x-model="analytics" class="w-4 h-4 rounded border-slate-300 text-primary">
+                    <input type="checkbox" id="cookieConsentAnalytics" name="consent_analytics" x-model="analytics" class="w-4 h-4 rounded border-slate-300 text-primary">
                 </label>
 
-                <label class="rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50">
+                <label for="cookieConsentMarketing" class="rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50">
                     <div>
                         <div class="font-bold text-slate-900">Advertising &amp; Attribution Cookies</div>
                         <div class="text-slate-500">Supports Google Ads &amp; Meta attribution only after explicit permission.</div>
                     </div>
-                    <input type="checkbox" x-model="marketing" class="w-4 h-4 rounded border-slate-300 text-primary">
+                    <input type="checkbox" id="cookieConsentMarketing" name="consent_marketing" x-model="marketing" class="w-4 h-4 rounded border-slate-300 text-primary">
                 </label>
 
-                <label class="rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50">
+                <label for="cookieConsentFunctional" class="rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50">
                     <div>
                         <div class="font-bold text-slate-900">Functional Personalization</div>
                         <div class="text-slate-500">Saves preferred currency and recently viewed desert safaris.</div>
                     </div>
-                    <input type="checkbox" x-model="functional" class="w-4 h-4 rounded border-slate-300 text-primary">
+                    <input type="checkbox" id="cookieConsentFunctional" name="consent_functional" x-model="functional" class="w-4 h-4 rounded border-slate-300 text-primary">
                 </label>
             </div>
 

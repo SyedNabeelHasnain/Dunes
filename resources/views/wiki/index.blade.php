@@ -61,6 +61,8 @@
                     <i class="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm" aria-hidden="true"></i>
                     <input 
                         type="text" 
+                        id="wikiSearchQuery"
+                        name="q"
                         x-model="query"
                         aria-label="Search topics and knowledge base"
                         @input.debounce.300ms="if(query.length >= 2) { loading = true; fetch('{{ localized_route('wiki.search') }}?q=' + encodeURIComponent(query)).then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(d => { results = d; }).catch(() => { results = null; }).finally(() => { loading = false; }); } else { results = null; loading = false; }"

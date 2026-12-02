@@ -85,23 +85,23 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
-                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Full Name <span class="text-rose-500">*</span></label>
-                                <input type="text" name="name" required class="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-hidden transition focus:border-amber-500 focus:ring-1 focus:ring-amber-500" placeholder="e.g. Alexander Wright">
+                                <label for="appealName" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Full Name <span class="text-rose-500">*</span></label>
+                                <input type="text" id="appealName" name="name" required class="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-hidden transition focus:border-amber-500 focus:ring-1 focus:ring-amber-500" placeholder="e.g. Alexander Wright">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Email Address <span class="text-rose-500">*</span></label>
-                                <input type="email" name="email" required class="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-hidden transition focus:border-amber-500 focus:ring-1 focus:ring-amber-500" placeholder="guest@example.com">
+                                <label for="appealEmail" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Email Address <span class="text-rose-500">*</span></label>
+                                <input type="email" id="appealEmail" name="email" required class="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-hidden transition focus:border-amber-500 focus:ring-1 focus:ring-amber-500" placeholder="guest@example.com">
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">WhatsApp / Phone Number</label>
-                            <input type="tel" name="phone" class="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-hidden transition focus:border-amber-500 focus:ring-1 focus:ring-amber-500" placeholder="+971 50 123 4567">
+                            <label for="appealPhone" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">WhatsApp / Phone Number</label>
+                            <input type="tel" id="appealPhone" name="phone" class="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-hidden transition focus:border-amber-500 focus:ring-1 focus:ring-amber-500" placeholder="+971 50 123 4567">
                         </div>
 
                         <div>
-                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Explanation / Travel Inquiry <span class="text-rose-500">*</span></label>
-                            <textarea name="reason" rows="3" required class="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-hidden transition focus:border-amber-500 focus:ring-1 focus:ring-amber-500" placeholder="Please mention the tour or service you are trying to view or book..."></textarea>
+                            <label for="appealReason" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Explanation / Travel Inquiry <span class="text-rose-500">*</span></label>
+                            <textarea id="appealReason" name="reason" rows="3" required class="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 outline-hidden transition focus:border-amber-500 focus:ring-1 focus:ring-amber-500" placeholder="Please mention the tour or service you are trying to view or book..."></textarea>
                         </div>
 
                         <button type="submit" id="btnSubmitAppeal" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-amber-600 px-5 py-3 text-xs font-bold text-white shadow-lg shadow-amber-600/20 hover:bg-amber-500 transition cursor-pointer">
