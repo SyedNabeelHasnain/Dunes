@@ -497,4 +497,53 @@ class EnterprisePlatformComplianceTest extends TestCase
         $this->assertStringContainsString('https://fonts.bunny.net', $csp);
         $this->assertStringContainsString('https://nominatim.openstreetmap.org', $csp);
     }
+
+    public function test_homepage_and_experiments_survive_serialized_database_cache_hits(): void
+    {
+        // Exercise the exact production Laravel 13 database cache path (serializable_classes = false)
+        config([
+            'cache.default' => 'database',
+            'cache.serializable_classes' => false,
+        ]);
+        \Illuminate\Support\Facades\Cache::store('database')->flush();
+
+        $faq = \App\Models\Faq::create([
+            'question' => 'Is hotel pickup included in the Dubai desert safari?',
+            'answer' => 'Yes, doorstep 4x4 pickup from Dubai hotels is included.',
+            'status' => 'active',
+            'priority' => 1,
+        ]);
+        \App\Models\FaqAssignment::create([
+            'faq_id' => $faq->id,
+            'entity_type' => 'general',
+            'entity_id' => null,
+        ]);
+
+        // 1st hit populates serialized DB cache; 2nd hit reads from serialized DB cache
+        $this->get('/')->assertOk()->assertSee('Is hotel pickup included in the Dubai desert safari?');
+        $this->get('/')->assertOk()->assertSee('Is hotel pickup included in the Dubai desert safari?');
+
+        AbExperiment::create([
+            'name' => 'Serialized Cache Experiment',
+            'key' => 'serialized_cache_exp',
+            'status' => 'running',
+            'target_path' => '/',
+            'traffic_allocation' => 100,
+            'bot_safe_control' => true,
+            'variants' => [
+                ['key' => 'control', 'weight' => 50],
+                ['key' => 'variant_b', 'weight' => 50],
+            ],
+        ]);
+        ExperimentService::clearCache();
+
+        $req = \Illuminate\Http\Request::create('/', 'GET', [], [], [], [
+            'HTTP_USER_AGENT' => 'Mozilla/5.0 (compatible; Googlebot/2.1)',
+        ]);
+        $first = app(ExperimentService::class)->assign('serialized_cache_exp', $req);
+        $second = app(ExperimentService::class)->assign('serialized_cache_exp', $req);
+        $this->assertSame('control', $first['variant']);
+        $this->assertSame('control', $second['variant']);
+        $this->assertTrue($second['is_control']);
+    }
 }

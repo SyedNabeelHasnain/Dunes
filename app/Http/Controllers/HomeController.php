@@ -69,7 +69,7 @@ class HomeController extends Controller
         }
 
         try {
-            $cachedReviews = Cache::remember('site_home_reviews_feed', 3600, function () {
+            $cachedReviews = Cache::remember('site_home_reviews_feed_v2', 3600, function (): array {
                 $featured = collect();
 
                 try {
@@ -126,11 +126,12 @@ class HomeController extends Controller
                     }
                 }
 
-                return collect($featured->unique('review_text')->values()->all());
+                // Store plain arrays only (Laravel 13 serializable_classes=false safe)
+                return $featured->unique('review_text')->values()->all();
             });
 
-            if (! ($cachedReviews instanceof \Illuminate\Support\Collection) && ! is_array($cachedReviews)) {
-                Cache::forget('site_home_reviews_feed');
+            if (! is_array($cachedReviews)) {
+                Cache::forget('site_home_reviews_feed_v2');
                 $cachedReviews = [];
             }
 
@@ -141,13 +142,28 @@ class HomeController extends Controller
         }
 
         try {
-            $faqs = Cache::remember('site_home_general_faqs_'.$currentLocale, 3600, function () {
+            $faqCacheKey = 'site_home_general_faqs_v2_'.$currentLocale;
+            $cachedFaqs = Cache::remember($faqCacheKey, 3600, function (): array {
                 return Faq::where('status', 'active')
                     ->whereIn('id', FaqAssignment::where('entity_type', 'general')->select('faq_id'))
                     ->orderBy('priority', 'asc')
                     ->limit(6)
-                    ->get();
+                    ->get()
+                    ->map(static fn (Faq $f): array => [
+                        'id' => (int) $f->id,
+                        'question' => (string) $f->question,
+                        'answer' => (string) $f->answer,
+                    ])
+                    ->values()
+                    ->all();
             });
+
+            if (! is_array($cachedFaqs)) {
+                Cache::forget($faqCacheKey);
+                $cachedFaqs = [];
+            }
+
+            $faqs = collect($cachedFaqs)->map(fn ($item) => is_array($item) ? (object) $item : $item);
         } catch (\Throwable $e) {
             $faqs = collect();
         }

@@ -117,11 +117,42 @@ class ExperimentService
                 return null;
             }
 
-            $all = Cache::remember('cro_running_experiments_v1', 300, function () {
-                return AbExperiment::where('status', 'running')->get()->keyBy('key');
+            // Store plain arrays only (Laravel 13 serializable_classes=false safe)
+            $all = Cache::remember('cro_running_experiments_v2', 300, function (): array {
+                return AbExperiment::where('status', 'running')
+                    ->get()
+                    ->mapWithKeys(static fn (AbExperiment $exp): array => [
+                        (string) $exp->key => [
+                            'id' => $exp->id,
+                            'name' => $exp->name,
+                            'key' => $exp->key,
+                            'status' => $exp->status,
+                            'target_path' => $exp->target_path,
+                            'variants' => is_array($exp->variants) ? $exp->variants : [],
+                            'traffic_allocation' => (int) ($exp->traffic_allocation ?: 100),
+                            'primary_goal_slug' => $exp->primary_goal_slug,
+                            'bot_safe_control' => (bool) $exp->bot_safe_control,
+                        ],
+                    ])
+                    ->all();
             });
 
-            return $all->get($key);
+            if (! is_array($all)) {
+                Cache::forget('cro_running_experiments_v2');
+
+                return null;
+            }
+
+            $row = $all[$key] ?? null;
+            if (! is_array($row)) {
+                return null;
+            }
+
+            $model = new AbExperiment;
+            $model->forceFill($row);
+            $model->exists = true;
+
+            return $model;
         } catch (\Throwable) {
             return null;
         }
@@ -130,5 +161,6 @@ class ExperimentService
     public static function clearCache(): void
     {
         Cache::forget('cro_running_experiments_v1');
+        Cache::forget('cro_running_experiments_v2');
     }
 }
