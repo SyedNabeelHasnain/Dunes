@@ -55,7 +55,7 @@
             <div class="flex items-start justify-between p-5 pb-4 border-b border-slate-100 bg-white">
                 <div class="flex items-center gap-3.5">
                     <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-500/15 to-amber-500/10 text-primary border border-orange-500/25 flex items-center justify-center text-xl shrink-0 shadow-2xs">
-                        <i class="bi bi-whatsapp"></i>
+                        <i class="bi bi-whatsapp" aria-hidden="true"></i>
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white absolute -top-0.5 -end-0.5"></span>
                     </div>
                     <div>
@@ -77,14 +77,14 @@
                         @click="$store.modal.close()" 
                         class="w-11 h-11 rounded-full bg-slate-100 text-slate-500 hover:text-slate-900 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer shrink-0" 
                         aria-label="{{ __('ui.common.close') }}">
-                    <i class="bi bi-x-lg text-xs"></i>
+                    <i class="bi bi-x-lg text-xs" aria-hidden="true"></i>
                 </button>
             </div>
 
             <!-- Inquired Tour Context Indicator -->
             <div id="waTourInterestBanner" class="mx-5 sm:mx-6 mt-4 p-3.5 rounded-2xl bg-orange-50/60 border border-orange-200/80 flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-orange-500/15 text-primary flex items-center justify-center shrink-0">
-                    <i class="bi bi-compass-fill text-sm"></i>
+                    <i class="bi bi-compass-fill text-sm" aria-hidden="true"></i>
                 </div>
                 <div class="min-w-0 flex-1">
                     <span class="text-[10px] uppercase font-extrabold tracking-wider text-primary block">{{ __('ui.whatsapp_modal.inquiring_about') }}</span>
@@ -169,7 +169,7 @@
                 </div>
 
                 <!-- Error Container -->
-                <div id="waError" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+                <div id="waError" role="alert" aria-live="assertive" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
 
                 <!-- Action Button -->
                 <div class="pt-1">
@@ -177,20 +177,20 @@
                             id="startChatBtn" 
                             disabled 
                             class="w-full py-3.5 min-h-[48px] px-6 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-sm shadow-md shadow-orange-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:bg-none disabled:bg-slate-100 disabled:text-slate-400 disabled:border disabled:border-slate-200/90 disabled:shadow-none disabled:cursor-not-allowed">
-                        <i class="bi bi-whatsapp text-base"></i>
+                        <i class="bi bi-whatsapp text-base" aria-hidden="true"></i>
                         <span>{{ __('ui.common.start_whatsapp_chat') }}</span>
-                        <i class="bi bi-arrow-right rtl:rotate-180 text-xs"></i>
+                        <i class="bi bi-arrow-right rtl:rotate-180 text-xs" aria-hidden="true"></i>
                     </button>
                 </div>
 
                 <!-- Trust Badges -->
                 <div class="flex items-center justify-center gap-4 text-[11px] font-semibold text-slate-500 pt-1">
                     <span class="inline-flex items-center gap-1.5">
-                        <i class="bi bi-shield-check text-primary"></i> {{ __('ui.whatsapp_modal.no_spam') }}
+                        <i class="bi bi-shield-check text-primary" aria-hidden="true"></i> {{ __('ui.whatsapp_modal.no_spam') }}
                     </span>
                     <span class="text-slate-300">•</span>
                     <span class="inline-flex items-center gap-1.5">
-                        <i class="bi bi-clock-history text-primary"></i> {{ __('ui.whatsapp_modal.fast_response') }}
+                        <i class="bi bi-clock-history text-primary" aria-hidden="true"></i> {{ __('ui.whatsapp_modal.fast_response') }}
                     </span>
                 </div>
             </form>

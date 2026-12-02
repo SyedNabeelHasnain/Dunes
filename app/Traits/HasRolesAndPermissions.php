@@ -117,6 +117,12 @@ trait HasRolesAndPermissions
             'audit.manage' => 'Assign, resolve, and export audit issues',
             'analytics.view' => 'View traffic, conversions, heatmaps & visitor telemetry',
             'system_health.view' => 'Inspect queue jobs, failed jobs, cron & system logs',
+            'bookings.view' => 'View bookings, drafts, itineraries & operations manifests',
+            'bookings.manage' => 'Create, edit, cancel, convert & dispatch bookings and fleet',
+            'crm.view' => 'View guest inquiries, WhatsApp leads & newsletter subscribers',
+            'crm.manage' => 'Respond to inquiries, manage subscribers & send campaigns',
+            'commerce.manage' => 'Manage pricing tiers, addons, coupons & payment links',
+            'cro.manage' => 'Manage conversion goals & A/B experiments',
         ];
     }
 

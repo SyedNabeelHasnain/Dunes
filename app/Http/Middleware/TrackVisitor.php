@@ -84,17 +84,27 @@ class TrackVisitor
             return;
         }
 
-        // Only log genuine HTML page loads (exclude AJAX, API, feeds, sitemaps, bots, driver run-sheets, and admin panel)
+        // Only process GET responses under 400 (exclude AJAX, API, admin, driver, and static media)
         if ($request->isMethod('GET')
             && $response->getStatusCode() < 400
             && ! $request->ajax()
-            && ! $request->is('admin*', 'api*', 'security/*', 'login', 'register', 'logout', 'up', 'driver/*', 'sitemap*', '*/sitemap*', 'feed.xml', '*/feed.xml', 'blog/feed.xml', '*/blog/feed.xml', 'robots.txt', 'llms*', '.well-known/*', 'badges/*', 'uploads/*', 'images/*', 'assets/*', 'build/*', 'storage/*', 'booking/*/ticket-pdf', '*/booking/*/ticket-pdf')
+            && ! $request->is('admin*', 'api*', 'security/*', 'login', 'register', 'logout', 'up', 'driver/*', '.well-known/*', 'badges/*', 'uploads/*', 'images/*', 'assets/*', 'build/*', 'storage/*', 'booking/*/ticket-pdf', '*/booking/*/ticket-pdf')
         ) {
             try {
                 // Secondary check for ignored IP
                 $ipData = $this->tracker->resolveClientIp();
                 $clientIp = $ipData['client_ip'] ?: ($request->ip() ?: '');
                 if (! empty($clientIp) && app(\App\Services\IpSecurityService::class)->isIpIgnoredFromAnalytics($clientIp)) {
+                    return;
+                }
+
+                // Record lightweight crawl log for known search & AI crawlers on 200 OK (including sitemaps/robots/llms)
+                if ($this->recordKnownCrawlerHit($request, $response->getStatusCode(), $clientIp)) {
+                    return;
+                }
+
+                // Skip non-HTML machine resources and generic bots from human navigation logs
+                if ($request->is('sitemap*', '*/sitemap*', 'feed.xml', '*/feed.xml', 'blog/feed.xml', '*/blog/feed.xml', 'robots.txt', 'llms*')) {
                     return;
                 }
                 $ua = strtolower((string) $request->userAgent());
@@ -104,7 +114,22 @@ class TrackVisitor
                     }
                 }
 
-                $ctx = $this->tracker->collectRequestContext('navigation');
+                // Respect strict privacy consent gating: avoid external GeoIP calls until analytics consent is granted
+                $strictConsent = true;
+                $hasAnalyticsConsent = false;
+                try {
+                    $strictConsent = (\App\Models\Setting::getVal('privacy_strict_consent_gating', '1') ?? '1') !== '0';
+                    $rawConsent = $request->cookie('ddt_consent_v1');
+                    if (is_string($rawConsent) && $rawConsent !== '') {
+                        $decodedConsent = json_decode($rawConsent, true);
+                        $hasAnalyticsConsent = is_array($decodedConsent) && ! empty($decodedConsent['analytics']);
+                    }
+                } catch (\Throwable) {
+                }
+
+                $ctx = $this->tracker->collectRequestContext('navigation', [
+                    'skip_geoip_http' => $strictConsent && ! $hasAnalyticsConsent,
+                ]);
                 $this->tracker->logRequest('page_view', 0, 'navigation', $ctx);
 
                 // Prevent client-side LSCache pageview beacon from double-counting an origin cache miss
@@ -117,5 +142,44 @@ class TrackVisitor
                 // Fail silently so tracking errors do not crash user experience
             }
         }
+    }
+
+    /**
+     * Persist a lightweight request_logs row for verified search engine & AI crawlers on <400 responses.
+     */
+    public function recordKnownCrawlerHit(Request $request, int $statusCode, string $clientIp = ''): bool
+    {
+        $uaRaw = (string) $request->userAgent();
+        $ua = strtolower($uaRaw);
+        if ($ua === '') {
+            return false;
+        }
+
+        $knownCrawlers = [
+            'googlebot', 'bingbot', 'applebot', 'yandexbot', 'baiduspider', 'duckduckbot',
+            'gptbot', 'oai-searchbot', 'chatgpt-user', 'claudebot', 'perplexitybot',
+            'google-extended', 'ccbot', 'bytespider', 'amazonbot', 'diffbot', 'anthropic-ai',
+        ];
+
+        foreach ($knownCrawlers as $crawlerSig) {
+            if (str_contains($ua, $crawlerSig)) {
+                \App\Models\RequestLog::create([
+                    'entity_type' => 'crawler_crawl',
+                    'entity_id' => 0,
+                    'action' => 'crawl_200',
+                    'client_ip' => $clientIp ?: ($request->ip() ?: '0.0.0.0'),
+                    'user_agent' => \Illuminate\Support\Str::limit($uaRaw, 490),
+                    'request_url' => \Illuminate\Support\Str::limit($request->fullUrl(), 490),
+                    'http_method' => 'GET',
+                    'http_status' => $statusCode,
+                    'bot_indicator' => true,
+                    'request_timestamp' => now(),
+                ]);
+
+                return true;
+            }
+        }
+
+        return false;
     }
 }

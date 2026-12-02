@@ -256,8 +256,8 @@ XML;
             'auto_blog_notify_admin' => '0',
         ]);
 
-        // Verify secret key is stored encrypted in DB
-        $rawStoredKey = Setting::where('setting_key', 'auto_blog_llm_api_key')->value('setting_value');
+        // Verify secret key is stored encrypted at rest in raw DB table, and transparently decrypted via SettingsService
+        $rawStoredKey = \Illuminate\Support\Facades\DB::table('settings')->where('setting_key', 'auto_blog_llm_api_key')->value('setting_value');
         $this->assertStringStartsWith('enc::', (string) $rawStoredKey);
         $this->assertSame('test-secret-gemini-key-987654', $settings->get('auto_blog_llm_api_key'));
 

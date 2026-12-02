@@ -106,6 +106,19 @@ class AdminGovernanceController extends Controller
         }
     }
 
+    public function rollback(Request $request, int $id)
+    {
+        $approval = ChangeApproval::findOrFail($id);
+
+        try {
+            $this->approvals->rollback($approval, $request->user(), $request->input('review_notes'));
+
+            return redirect()->route('admin.governance.index')->with('success', "Rolled back change #{$approval->id} to previous configuration snapshot.");
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->route('admin.governance.index')->withErrors(['approval' => $e->getMessage()]);
+        }
+    }
+
     public function exportLogs(Request $request): StreamedResponse
     {
         $logQuery = ConfigAuditLog::query()->latest();

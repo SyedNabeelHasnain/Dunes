@@ -71,36 +71,46 @@ class AdminMailSettingController extends Controller
             'smtp_fallback_username', 'smtp_fallback_from_address', 'smtp_fallback_from_name',
         ];
 
-        foreach ($keys as $k) {
-            Setting::updateOrCreate(
-                ['setting_key' => $k],
-                ['setting_value' => (string) ($validated[$k] ?? '')]
-            );
-        }
+        $audit = app(\App\Services\Governance\ConfigAuditService::class);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($keys, $validated, $request, $audit): void {
+            foreach ($keys as $k) {
+                $oldVal = $this->settingsService->get($k, '');
+                $newVal = (string) ($validated[$k] ?? '');
+                Setting::updateOrCreate(
+                    ['setting_key' => $k],
+                    ['setting_value' => $newVal]
+                );
+                if ((string) $oldVal !== $newVal) {
+                    $audit->log(section: 'mail', action: 'update', settingKey: $k, oldValue: $oldVal, newValue: $newVal, summary: "Updated mail setting '{$k}'");
+                }
+            }
 
-        // Only update primary/fallback passwords if provided
-        if (! empty($validated['smtp_password'])) {
-            Setting::updateOrCreate(
-                ['setting_key' => 'smtp_password'],
-                ['setting_value' => (string) $validated['smtp_password']]
-            );
-        }
-        if (! empty($validated['smtp_fallback_password'])) {
-            Setting::updateOrCreate(
-                ['setting_key' => 'smtp_fallback_password'],
-                ['setting_value' => (string) $validated['smtp_fallback_password']]
-            );
-        }
+            // Only update primary/fallback passwords if provided
+            if (! empty($validated['smtp_password'])) {
+                Setting::updateOrCreate(
+                    ['setting_key' => 'smtp_password'],
+                    ['setting_value' => (string) $validated['smtp_password']]
+                );
+                $audit->log(section: 'mail', action: 'update', settingKey: 'smtp_password', summary: 'Updated primary SMTP password (redacted)');
+            }
+            if (! empty($validated['smtp_fallback_password'])) {
+                Setting::updateOrCreate(
+                    ['setting_key' => 'smtp_fallback_password'],
+                    ['setting_value' => (string) $validated['smtp_fallback_password']]
+                );
+                $audit->log(section: 'mail', action: 'update', settingKey: 'smtp_fallback_password', summary: 'Updated fallback SMTP password (redacted)');
+            }
 
-        Setting::updateOrCreate(
-            ['setting_key' => 'smtp_fallback_enabled'],
-            ['setting_value' => $request->has('smtp_fallback_enabled') ? '1' : '0']
-        );
+            Setting::updateOrCreate(
+                ['setting_key' => 'smtp_fallback_enabled'],
+                ['setting_value' => $request->has('smtp_fallback_enabled') ? '1' : '0']
+            );
 
-        Setting::updateOrCreate(
-            ['setting_key' => 'newsletter_enabled'],
-            ['setting_value' => $request->has('newsletter_enabled') ? '1' : '0']
-        );
+            Setting::updateOrCreate(
+                ['setting_key' => 'newsletter_enabled'],
+                ['setting_value' => $request->has('newsletter_enabled') ? '1' : '0']
+            );
+        });
 
         Cache::forget('site_settings_cache');
         $this->settingsService->clearCache();

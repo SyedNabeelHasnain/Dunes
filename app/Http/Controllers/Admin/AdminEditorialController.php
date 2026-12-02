@@ -24,6 +24,8 @@ class AdminEditorialController extends Controller
         'blog_post' => BlogPost::class,
         'page' => Page::class,
         'wiki_article' => WikiArticle::class,
+        'wiki_pillar' => \App\Models\WikiPillar::class,
+        'legal_page' => \App\Models\LegalPage::class,
     ];
 
     public function __construct(
@@ -56,12 +58,15 @@ class AdminEditorialController extends Controller
             'change_summary' => ['nullable', 'string', 'max:255'],
         ]);
 
-        // Validate custom JSON-LD if provided
+        // Validate custom JSON-LD syntax AND Schema.org @context/@type structure if provided
         $customJson = trim((string) ($validated['schema_json_override'] ?? ''));
         if ($customJson !== '') {
-            json_decode($customJson, true);
-            if (json_last_error() !== JSON_ERROR_NONE) {
+            $decodedSchema = json_decode($customJson, true);
+            if (json_last_error() !== JSON_ERROR_NONE || ! is_array($decodedSchema)) {
                 return back()->withInput()->withErrors(['schema_json_override' => 'Custom JSON-LD syntax error: '.json_last_error_msg()]);
+            }
+            if (empty($decodedSchema['@context']) || (empty($decodedSchema['@type']) && empty($decodedSchema['@graph']))) {
+                return back()->withInput()->withErrors(['schema_json_override' => 'Custom JSON-LD must declare "@context" (e.g. https://schema.org) and either "@type" or "@graph".']);
             }
         }
 
@@ -90,7 +95,8 @@ class AdminEditorialController extends Controller
 
         $oldMeta = $meta->exists ? $meta->toArray() : null;
 
-        $meta->fill([
+        // Preserve optional fields when omitted from the submitted form so existing overrides (e.g. og_image) are never wiped
+        $fillPayload = [
             'focus_keyword' => ($validated['focus_keyword'] ?? null) ?: null,
             'secondary_keywords' => $secondary ?: null,
             'search_intent' => ($validated['search_intent'] ?? null) ?: null,
@@ -98,16 +104,18 @@ class AdminEditorialController extends Controller
             'robots_directive' => ($validated['robots_directive'] ?? null) ?: null,
             'og_title' => ($validated['og_title'] ?? null) ?: null,
             'og_description' => ($validated['og_description'] ?? null) ?: null,
-            'og_image' => ($validated['og_image'] ?? null) ?: null,
-            'twitter_card' => ($validated['twitter_card'] ?? null) ?: null,
-            'schema_type_override' => ($validated['schema_type_override'] ?? null) ?: null,
             'schema_json_override' => $customJson !== '' ? $customJson : null,
             'include_in_sitemap' => $sitemapOverride,
-            'breadcrumb_label' => ($validated['breadcrumb_label'] ?? null) ?: null,
             'editorial_status' => $editorialStatus,
-            'review_notes' => ($validated['review_notes'] ?? null) ?: null,
-            'stale_after_days' => $validated['stale_after_days'] ?? null,
-        ]);
+        ];
+        foreach (['og_image', 'twitter_card', 'schema_type_override', 'breadcrumb_label', 'review_notes', 'stale_after_days'] as $optionalField) {
+            if ($request->has($optionalField)) {
+                $val = $validated[$optionalField] ?? null;
+                $fillPayload[$optionalField] = ($val === '' || $val === null) ? null : $val;
+            }
+        }
+
+        $meta->fill($fillPayload);
 
         if (in_array($editorialStatus, ['approved', 'published'], true)) {
             $meta->reviewed_by = $user?->id;
@@ -119,16 +127,19 @@ class AdminEditorialController extends Controller
 
         $meta->save();
 
-        // Sync matching direct columns on BlogPost so legacy queries stay aligned (allow clearing overrides)
+        // Sync matching direct columns on BlogPost without wiping og_image when omitted from panel
         if ($entity instanceof BlogPost) {
-            $entity->update([
+            $blogSync = [
                 'focus_keyword' => $meta->focus_keyword,
                 'robots' => $meta->robots_directive,
                 'canonical_url' => $meta->canonical_override,
                 'og_title' => $meta->og_title,
                 'og_desc' => $meta->og_description,
-                'og_image' => $meta->og_image,
-            ]);
+            ];
+            if ($request->has('og_image')) {
+                $blogSync['og_image'] = $meta->og_image;
+            }
+            $entity->update($blogSync);
         }
 
         if (method_exists($entity, 'recordRevision')) {
@@ -204,14 +215,17 @@ class AdminEditorialController extends Controller
         return back()->with('success', 'Item SEO overrides cleared — now inheriting Content Type Template & Global Defaults.');
     }
 
-    public function restoreRevision(int $revisionId): RedirectResponse
+    public function restoreRevision(Request $request, int $revisionId): RedirectResponse
     {
         $revision = ContentRevision::findOrFail($revisionId);
         $modelClass = $revision->entity_type;
 
-        if (! class_exists($modelClass)) {
-            abort(404);
+        if (! in_array($modelClass, array_values(self::ENTITY_MAP), true) || ! class_exists($modelClass)) {
+            abort(403, 'Revision entity type is not permitted for rollback.');
         }
+
+        $actor = $request->user();
+        $canPublish = $actor && (! method_exists($actor, 'hasAnyPermission') || $actor->hasAnyPermission(['content.publish', 'governance.approve', '*']));
 
         $entity = $modelClass::findOrFail($revision->entity_id);
         $snapshot = is_array($revision->snapshot) ? $revision->snapshot : [];
@@ -241,6 +255,9 @@ class AdminEditorialController extends Controller
 
         if (is_array($snapshot['seo_meta'] ?? null) && $snapshot['seo_meta'] !== []) {
             $metaAttrs = collect($snapshot['seo_meta'])->except(['id', 'entity_type', 'entity_id', 'created_at', 'updated_at'])->all();
+            if (! $canPublish && in_array($metaAttrs['editorial_status'] ?? null, ['approved', 'published'], true)) {
+                $metaAttrs['editorial_status'] = 'in_review';
+            }
             SeoMetadata::updateOrCreate(
                 ['entity_type' => $modelClass, 'entity_id' => $entity->id],
                 $metaAttrs

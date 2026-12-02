@@ -419,65 +419,15 @@ class AdminDashboardController extends Controller
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('visitorJourney error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
 
-            $effectiveIp = (string) ($request->input('client_ip') ?: ($sessionId ?: '127.0.0.1'));
-
             return response()->json([
-                'success' => true,
-                'visitor' => [
-                    'session_id' => $sessionId ?: $effectiveIp,
-                    'client_ip' => $effectiveIp,
-                    'country' => 'United Arab Emirates',
-                    'city' => 'Dubai',
-                    'region' => 'Dubai',
-                    'isp' => 'Telecom Network',
-                    'asn' => '',
-                    'device_type' => 'Desktop / Mobile',
-                    'browser_name' => 'Web Browser',
-                    'browser_version' => '',
-                    'os_name' => 'Client Device',
-                    'landing_page' => '/',
-                    'current_page' => '/',
-                    'referrer_url' => 'Direct',
-                    'channel' => 'Direct',
-                    'utm_source' => null,
-                    'utm_medium' => null,
-                    'utm_campaign' => null,
-                    'first_seen' => now()->format('h:i:s A'),
-                    'last_active' => now()->format('h:i:s A'),
-                    'is_active_now' => true,
-                    'total_steps' => 1,
-                    'total_duration_sec' => 0,
-                    'is_ignored_ip' => false,
-                    'is_blocked_ip' => false,
-                ],
-                'current_screen' => [
-                    'type' => 'home',
-                    'title' => 'Live Connected Session',
-                    'uri' => '/',
-                    'full_url' => url('/'),
-                    'live_action' => 'Connected to live website',
-                    'dwell_seconds' => 1,
-                    'dwell_formatted' => '1s',
-                    'tour' => null,
-                    'booking' => null,
-                ],
+                'success' => false,
+                'message' => 'Unable to load visitor journey telemetry at this time.',
+                'visitor' => null,
+                'current_screen' => null,
                 'lead' => null,
                 'friction_alerts' => [],
-                'journey_steps' => [[
-                    'step_number' => 1,
-                    'type' => 'pageview',
-                    'entity_type' => 'live_connected',
-                    'title' => 'Live Connected Session',
-                    'uri' => '/',
-                    'url' => url('/'),
-                    'method' => 'GET',
-                    'timestamp' => now()->format('h:i:s A'),
-                    'relative_time' => 'Just now',
-                    'dwell_seconds' => 1,
-                    'dwell_formatted' => '1s',
-                    'is_current' => true,
-                ]],
-            ]);
+                'journey_steps' => [],
+            ], 500);
         }
     }
 

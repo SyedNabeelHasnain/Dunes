@@ -182,9 +182,9 @@
                                 <input :type="showKey ? 'text' : 'password'" 
                                        name="deepl_auth_key" 
                                        id="deepl_auth_key" 
-                                       value="{{ $settings['deepl_auth_key'] ?? '' }}" 
+                                       value="" 
                                        autocomplete="new-password"
-                                       placeholder="e.g. 12345678-abcd-1234-efgh-123456789012:fx" 
+                                       placeholder="{{ !empty($settings['deepl_auth_key']) ? 'Leave blank to keep saved encrypted key, or paste new key' : 'e.g. 12345678-abcd-1234-efgh-123456789012:fx' }}" 
                                        class="w-full rounded-xl border border-slate-200 bg-white ps-3.5 pe-10 py-2.5 text-xs text-slate-800 focus:border-primary focus:ring-1 focus:ring-primary outline-hidden font-mono">
                                 <button type="button" 
                                         @click="showKey = !showKey" 
@@ -249,9 +249,9 @@
                                 <input :type="showKey ? 'text' : 'password'" 
                                        name="google_translate_api_key" 
                                        id="google_translate_api_key" 
-                                       value="{{ $settings['google_translate_api_key'] ?? '' }}" 
+                                       value="" 
                                        autocomplete="new-password"
-                                       placeholder="e.g. AIzaSy..." 
+                                       placeholder="{{ !empty($settings['google_translate_api_key']) ? 'Leave blank to keep saved encrypted key, or paste new key' : 'e.g. AIzaSy...' }}" 
                                        class="w-full rounded-xl border border-slate-200 bg-white ps-3.5 pe-10 py-2.5 text-xs text-slate-800 focus:border-primary focus:ring-1 focus:ring-primary outline-hidden font-mono">
                                 <button type="button" 
                                         @click="showKey = !showKey" 

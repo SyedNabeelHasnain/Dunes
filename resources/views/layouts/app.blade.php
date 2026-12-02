@@ -146,6 +146,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="route-name" content="{{ request()->route()?->getName() ?? '' }}">
     @stack('preloads')
     <title>{{ $pageTitle }}</title>
     <meta name="description" content="{{ $pageDesc }}">
@@ -155,7 +156,7 @@
     @if(!($isErrorPage ?? false))
     <link rel="canonical" href="{{ $canonical }}">
     @endif
-    @if(!str_contains(strtolower($pageRobots ?? ''), 'noindex') && !($isErrorPage ?? false))
+    @if(!str_contains(strtolower($pageRobots ?? ''), 'noindex') && !($isErrorPage ?? false) && empty($hasNonSelfCanonicalOverride))
     <link rel="alternate" hreflang="x-default" href="{{ switch_locale_url('en') }}">
     @if(isset($activeLanguages) && is_iterable($activeLanguages))
         @foreach($activeLanguages as $langItem)
@@ -263,7 +264,7 @@
                 'ad_user_data': (c.marketing ? 'granted' : 'denied'),
                 'ad_personalization': (c.marketing ? 'granted' : 'denied'),
                 'analytics_storage': (c.analytics ? 'granted' : 'denied'),
-                'functionality_storage': 'granted',
+                'functionality_storage': (c.functional ? 'granted' : 'denied'),
                 'security_storage': 'granted',
                 'wait_for_update': 500
             });
@@ -341,6 +342,12 @@
         };
         @endif
 
+        @php
+            $gtmServerBase = rtrim(trim((string) ($settings['gtm_server_url'] ?? '')), '/');
+            if ($gtmServerBase === '' || !preg_match('#^https://#i', $gtmServerBase)) {
+                $gtmServerBase = 'https://www.googletagmanager.com';
+            }
+        @endphp
         @if($googleActive && !empty($gtmId) && str_starts_with($gtmId, 'GTM-'))
         window._loadGtm = function() {
             if (window._gtmLoaded) return;
@@ -350,7 +357,7 @@
             window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
             var s = document.createElement('script');
             s.async = true;
-            s.src = 'https://www.googletagmanager.com/gtm.js?id={{ $gtmId }}';
+            s.src = {!! json_encode($gtmServerBase . '/gtm.js?id=' . $gtmId, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!};
             document.head.appendChild(s);
         };
         @endif
@@ -642,13 +649,14 @@
           ],
           @if(!empty($settings['google_business_hours']))
           "openingHours": {!! json_encode(trim((string) $settings['google_business_hours']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-          @endif
+          @else
           "openingHoursSpecification": {
             "@@type": "OpeningHoursSpecification",
             "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
             "opens": "00:00",
             "closes": "23:59"
           },
+          @endif
           "sameAs": {!! json_encode($sameAsLinks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
         },
         {
@@ -692,10 +700,10 @@
 <body class="flex flex-col min-h-screen bg-slate-50 text-slate-900 antialiased font-sans selection:bg-orange-500 selection:text-white" x-data="{}" :class="{ 'overflow-hidden': $store.mobileNav.open || $store.modal.active }">
 
     <!-- WCAG 2.2 SC 2.4.1 Skip to Main Content Link -->
-    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:start-4 focus:z-50 focus:px-4 focus:py-2.5 focus:bg-primary focus:text-white focus:rounded-xl focus:shadow-lg focus:font-bold">Skip to main content</a>
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:start-4 focus:z-50 focus:px-4 focus:py-2.5 focus:bg-primary focus:text-white focus:rounded-xl focus:shadow-lg focus:font-bold">{{ __('ui.common.skip_to_content') !== 'ui.common.skip_to_content' ? __('ui.common.skip_to_content') : 'Skip to main content' }}</a>
 
     @if($googleActive && !empty($gtmId) && str_starts_with($gtmId, 'GTM-') && (!$privacyStrictGating || $serverAnalyticsConsented || $serverMarketingConsented))
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ $gtmId }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <noscript><iframe src="{{ $gtmServerBase }}/ns.html?id={{ $gtmId }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     @endif
     @if($metaActive && !empty($metaPixelId) && (!$privacyStrictGating || $serverMarketingConsented))
     <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id={{ $metaPixelId }}&ev=PageView&noscript=1"/></noscript>
@@ -704,7 +712,7 @@
     <!-- Header Navigation -->
     <header id="header" class="fixed top-0 inset-x-0 transition-all z-40">
         @include('partials.top-banner')
-        <nav class="glass-nav border-b border-slate-200/80 shadow-xs">
+        <nav aria-label="Primary navigation" class="glass-nav border-b border-slate-200/80 shadow-xs">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex items-center justify-between h-16 sm:h-18 lg:h-20 xl:h-22">
                     <!-- Brand Logo & Trust Badges -->
@@ -726,7 +734,7 @@
                                 <img src="{{ asset('images/Google-G.avif') }}" alt="Google" width="16" height="16" decoding="async" class="w-4 h-4 object-contain">
                                 <span class="text-xs font-black text-slate-800 group-hover:text-primary transition-colors">5.0</span>
                                 <div class="flex text-amber-400 text-[10px]">
-                                    <i class="bi bi-star-fill"></i>
+                                    <i class="bi bi-star-fill" aria-hidden="true"></i>
                                 </div>
                                 <span class="text-[10px] text-slate-600 font-semibold hidden xl:inline">Google</span>
                             </a>
@@ -742,7 +750,7 @@
                                 <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="TripAdvisor" width="18" height="18" decoding="async" class="w-4.5 h-4.5 object-contain">
                                 <span class="text-xs font-black text-slate-800 group-hover:text-emerald-600 transition-colors">4.9</span>
                                 <div class="flex text-emerald-600 text-[10px]">
-                                    <i class="bi bi-star-fill"></i>
+                                    <i class="bi bi-star-fill" aria-hidden="true"></i>
                                 </div>
                                 <span class="text-[10px] text-slate-600 font-semibold hidden xl:inline">TripAdvisor</span>
                             </a>
@@ -772,14 +780,14 @@
                                         <div class="inline-flex items-center rounded-xl {{ $isActive ? 'bg-slate-900 text-white font-bold shadow-xs' : '' }}">
                                             <a class="px-3 py-2 rounded-s-xl transition-all {{ $isActive ? 'text-white' : 'hover:text-primary hover:bg-orange-50/60' }}" href="{{ $mItem->resolved_url }}" target="{{ $mItem->target ?? '_self' }}">{{ $mItem->label }}</a>
                                             <button type="button" @click="open = !open" :aria-expanded="open" class="px-2.5 py-2 min-h-[40px] min-w-[36px] rounded-e-xl transition-all hover:opacity-80 cursor-pointer" aria-label="{{ $mItem->label }}">
-                                                <i class="bi bi-chevron-down text-[10px] transition-transform duration-200" :class="{ 'rotate-180': open }"></i>
+                                                <i class="bi bi-chevron-down text-[10px] transition-transform duration-200" :class="{ 'rotate-180': open }" aria-hidden="true"></i>
                                             </button>
                                         </div>
                                         <!-- Tours Dropdown Menu (Lazy-mounted on open to save initial DOM nodes) -->
                                         <template x-if="open">
                                         <div class="absolute start-0 mt-2 w-72 rounded-2xl bg-white p-2 shadow-xl border border-slate-200 z-50 focus:outline-none">
                                             <a class="flex items-center gap-2 px-3 py-2.5 rounded-xl font-bold text-primary hover:bg-orange-50 transition-colors text-xs" href="{{ localized_route('tours.customizer') }}">
-                                                <i class="bi bi-sliders text-amber-500"></i>
+                                                <i class="bi bi-sliders text-amber-500" aria-hidden="true"></i>
                                                 <span>{{ __('ui.nav.customizer') }}</span>
                                             </a>
                                             <div class="my-1 border-t border-slate-200"></div>
@@ -797,7 +805,7 @@
                                     <li class="relative" x-data="{ openHubs: false }" @click.outside="openHubs = false" @keydown.escape.window="openHubs = false">
                                         <button type="button" @click="openHubs = !openHubs" :aria-expanded="openHubs" class="px-3 py-2 rounded-xl transition-all inline-flex items-center gap-1 hover:text-primary hover:bg-orange-50/60 cursor-pointer {{ request()->routeIs('tours.location', 'locale.tours.location') ? 'bg-slate-900 text-white font-bold shadow-xs' : 'text-slate-700' }}">
                                             <span>Pickup Hubs</span>
-                                            <i class="bi bi-chevron-down text-xs transition-transform duration-200" :class="{ 'rotate-180': openHubs }"></i>
+                                            <i class="bi bi-chevron-down text-xs transition-transform duration-200" :class="{ 'rotate-180': openHubs }" aria-hidden="true"></i>
                                         </button>
                                         <template x-if="openHubs">
                                         <div class="absolute start-0 mt-2 w-72 rounded-2xl bg-white p-2 shadow-xl border border-slate-200 z-50 focus:outline-none">
@@ -826,13 +834,13 @@
                                 <div class="inline-flex items-center rounded-xl {{ request()->routeIs('tours.*', 'locale.tours.*') ? 'bg-slate-900 text-white font-bold shadow-xs' : '' }}">
                                     <a class="px-3 py-2 rounded-s-xl transition-all {{ request()->routeIs('tours.*', 'locale.tours.*') ? 'text-white' : 'hover:text-primary hover:bg-orange-50/60' }}" href="{{ localized_route('tours.index') }}">{{ __('ui.nav.tours_short') ?? __('ui.nav.tours') }}</a>
                                     <button type="button" @click="open = !open" :aria-expanded="open" class="px-2.5 py-2 min-h-[40px] min-w-[36px] rounded-e-xl transition-all hover:opacity-80 cursor-pointer" aria-label="{{ __('ui.nav.tours_short') ?? __('ui.nav.tours') }}">
-                                        <i class="bi bi-chevron-down text-[10px] transition-transform duration-200" :class="{ 'rotate-180': open }"></i>
+                                        <i class="bi bi-chevron-down text-[10px] transition-transform duration-200" :class="{ 'rotate-180': open }" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 <template x-if="open">
                                 <div class="absolute start-0 mt-2 w-72 rounded-2xl bg-white p-2 shadow-xl border border-slate-200 z-50 focus:outline-none">
                                     <a class="flex items-center gap-2 px-3 py-2.5 rounded-xl font-bold text-primary hover:bg-orange-50 transition-colors text-xs" href="{{ localized_route('tours.customizer') }}">
-                                        <i class="bi bi-sliders text-amber-500"></i>
+                                        <i class="bi bi-sliders text-amber-500" aria-hidden="true"></i>
                                         <span>{{ __('ui.nav.customizer') }}</span>
                                     </a>
                                     <div class="my-1 border-t border-slate-200"></div>
@@ -849,7 +857,7 @@
                             <li class="relative" x-data="{ openHubs: false }" @click.outside="openHubs = false" @keydown.escape.window="openHubs = false">
                                 <button type="button" @click="openHubs = !openHubs" :aria-expanded="openHubs" class="px-3 py-2 rounded-xl transition-all inline-flex items-center gap-1 hover:text-primary hover:bg-orange-50/60 cursor-pointer {{ request()->routeIs('tours.location', 'locale.tours.location') ? 'bg-slate-900 text-white font-bold shadow-xs' : 'text-slate-700' }}">
                                     <span>Pickup Hubs</span>
-                                    <i class="bi bi-chevron-down text-xs transition-transform duration-200" :class="{ 'rotate-180': openHubs }"></i>
+                                    <i class="bi bi-chevron-down text-xs transition-transform duration-200" :class="{ 'rotate-180': openHubs }" aria-hidden="true"></i>
                                 </button>
                                 <template x-if="openHubs">
                                 <div class="absolute start-0 mt-2 w-72 rounded-2xl bg-white p-2 shadow-xl border border-slate-200 z-50 focus:outline-none">
@@ -887,14 +895,14 @@
                     <!-- Desktop Right Actions (Hidden on mobile/tablet) -->
                     <div class="hidden lg:flex items-center gap-2 xl:gap-3">
                         <button type="button" class="w-9 h-9 rounded-full bg-white border border-slate-200/90 shadow-2xs flex items-center justify-center text-slate-600 hover:text-primary hover:border-primary/50 transition-all cursor-pointer" @click="$store.modal.open('search')" title="{{ __('ui.nav.search') }}" aria-label="{{ __('ui.nav.search') }}">
-                            <i class="bi bi-search text-xs"></i>
+                            <i class="bi bi-search text-xs" aria-hidden="true"></i>
                         </button>
                         @include('partials.language-currency-switcher', ['switcherId' => 'desktopLangCurrencyDropdownBtn'])
                         <a class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full font-bold text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs hover:shadow-sm transition-all cursor-pointer btn-whatsapp" href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}" target="_blank" rel="noopener" data-action="whatsapp">
-                            <i class="bi bi-whatsapp"></i><span>{{ __('ui.common.whatsapp') }}</span>
+                            <i class="bi bi-whatsapp" aria-hidden="true"></i><span>{{ __('ui.common.whatsapp') }}</span>
                         </a>
                         <button type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-extrabold text-xs text-white bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-sm hover:shadow-md transition-all cursor-pointer" data-action="open-booking">
-                            <i class="bi bi-calendar-check"></i><span>{{ __('ui.common.book_now') }}</span>
+                            <i class="bi bi-calendar-check" aria-hidden="true"></i><span>{{ __('ui.common.book_now') }}</span>
                         </button>
                     </div>
 
@@ -910,7 +918,7 @@
                            title="{{ __('ui.common.google_reviews') }}">
                             <img src="{{ asset('images/Google-G.avif') }}" alt="Google" width="16" height="16" decoding="async" class="w-4 h-4 object-contain shrink-0">
                             <span class="text-xs font-black text-slate-800 leading-none">5.0</span>
-                            <i class="bi bi-star-fill text-amber-400 text-xs leading-none"></i>
+                            <i class="bi bi-star-fill text-amber-400 text-xs leading-none" aria-hidden="true"></i>
                         </a>
 
                         <a href="{{ $settings['social_tripadvisor'] ?? 'https://www.tripadvisor.com/Attraction_Review-g295424-d29026644-Reviews-Dunes_Discovery-Dubai_Emirate_of_Dubai.html' }}" 
@@ -922,22 +930,22 @@
                            title="{{ __('ui.common.tripadvisor_reviews') }}">
                             <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="TripAdvisor" width="16" height="16" decoding="async" class="w-4 h-4 object-contain shrink-0">
                             <span class="text-xs font-black text-slate-800 leading-none">4.9</span>
-                            <i class="bi bi-star-fill text-emerald-600 text-xs leading-none"></i>
+                            <i class="bi bi-star-fill text-emerald-600 text-xs leading-none" aria-hidden="true"></i>
                         </a>
 
                         <!-- Quick Search Button (Min 44x44px Hit Target) -->
                         <button type="button" class="w-11 h-11 rounded-full text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer text-base shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/40" @click="$store.modal.open('search')" aria-label="{{ __('ui.nav.search_placeholder') }}">
-                            <i class="bi bi-search"></i>
+                            <i class="bi bi-search" aria-hidden="true"></i>
                         </button>
 
                         <!-- WhatsApp Direct Button (Min 44x44px Hit Target) -->
                         <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}" class="w-11 h-11 rounded-full text-emerald-600 hover:bg-emerald-50 flex items-center justify-center transition-colors cursor-pointer text-lg btn-whatsapp shrink-0 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" aria-label="{{ __('ui.common.whatsapp') }}" target="_blank" rel="noopener" data-action="whatsapp">
-                            <i class="bi bi-whatsapp"></i>
+                            <i class="bi bi-whatsapp" aria-hidden="true"></i>
                         </a>
 
                         <!-- Hamburger Drawer Trigger (Min 44x44px Hit Target) -->
                         <button id="menuToggle" class="w-11 h-11 rounded-xl text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40 shrink-0" type="button" data-action="toggle-mobile-menu" @click.stop.prevent="$store.mobileNav.toggle()" :aria-expanded="$store.mobileNav.open" aria-controls="mobileSheet" aria-label="{{ __('ui.nav.all_tours') ?? 'Menu' }}">
-                            <i class="bi bi-list text-2xl"></i>
+                            <i class="bi bi-list text-2xl" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -983,14 +991,14 @@
                 <div class="flex items-center gap-2">
                     @include('partials.language-currency-switcher', ['switcherId' => 'mobileLangCurrencyDropdownBtn'])
                     <button id="sheetClose" type="button" class="w-11 h-11 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer" @click.stop.prevent="$store.mobileNav.close()" aria-label="{{ __('ui.common.close') }}">
-                        <i class="bi bi-x-lg text-sm"></i>
+                        <i class="bi bi-x-lg text-sm" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
 
             <!-- Search Input in Drawer (16px on mobile to eliminate iOS zoom) -->
             <form action="{{ localized_route('tours.search') }}" method="GET" class="relative mb-3">
-                <i class="bi bi-search absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                <i class="bi bi-search absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs" aria-hidden="true"></i>
                 <input type="text" name="q" aria-label="{{ __('ui.nav.search_placeholder') }}" class="w-full rounded-full ps-9 pe-4 py-2.5 bg-slate-100 text-slate-800 text-base sm:text-xs font-semibold border-0 focus:ring-2 focus:ring-primary focus:outline-none placeholder:text-slate-400" placeholder="{{ __('ui.nav.search_placeholder') }}" required>
             </form>
 
@@ -998,7 +1006,7 @@
             <div class="space-y-2 mb-4">
                 <button type="button" class="w-full rounded-2xl p-3 flex items-center justify-between text-start border border-amber-400/30 shadow-xs cursor-pointer min-h-[48px]" style="background: linear-gradient(135deg, #1E293B, #0F172A);" @click="$store.mobileNav.close(); $store.modal.open('safari-matcher');">
                     <div class="flex items-center gap-2.5">
-                        <span class="text-amber-400 text-lg"><i class="bi bi-compass"></i></span>
+                        <span class="text-amber-400 text-lg"><i class="bi bi-compass" aria-hidden="true"></i></span>
                         <div>
                             <div class="font-bold text-white text-xs leading-none">{{ __('ui.footer.safari_concierge_btn') }}</div>
                             <small class="text-white/60 text-[10px]">{{ __('ui.footer.safari_concierge_desc') }}</small>
@@ -1010,15 +1018,15 @@
                 </button>
                 <a href="{{ localized_route('tours.customizer') }}" class="w-full rounded-2xl p-2.5 flex items-center justify-between text-start border border-slate-200 bg-slate-50 hover:bg-orange-50 text-slate-800 font-bold text-xs transition-colors min-h-[44px]" @click="$store.mobileNav.close()">
                     <span class="flex items-center gap-2">
-                        <i class="bi bi-sliders text-primary"></i>
+                        <i class="bi bi-sliders text-primary" aria-hidden="true"></i>
                         <span>{{ __('ui.nav.customizer') }}</span>
                     </span>
-                    <i class="bi bi-chevron-right text-slate-500 text-[10px] rtl:rotate-180"></i>
+                    <i class="bi bi-chevron-right text-slate-500 text-[10px] rtl:rotate-180" aria-hidden="true"></i>
                 </a>
             </div>
 
             <!-- Navigation Links List (≥44px Touch Targets, Dynamic from CMS) -->
-            <nav class="space-y-1">
+            <nav aria-label="Mobile navigation" class="space-y-1">
                 @if($headerMenuItems->count() > 0)
                     @foreach($headerMenuItems as $mItem)
                         @php
@@ -1048,8 +1056,8 @@
                 <!-- Mobile Hotel Pickup Hubs Accordion -->
                 <div class="pt-2 border-t border-slate-100" x-data="{ openHubs: false }">
                     <button type="button" @click="openHubs = !openHubs" class="w-full flex items-center justify-between px-3.5 py-2.5 min-h-[44px] rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100 transition-colors">
-                        <span class="flex items-center gap-2"><i class="bi bi-geo-alt-fill text-amber-500"></i> Hotel Pickup Hubs</span>
-                        <i class="bi bi-chevron-down text-xs transition-transform" :class="{ 'rotate-180': openHubs }"></i>
+                        <span class="flex items-center gap-2"><i class="bi bi-geo-alt-fill text-amber-500" aria-hidden="true"></i> Hotel Pickup Hubs</span>
+                        <i class="bi bi-chevron-down text-xs transition-transform" :class="{ 'rotate-180': openHubs }" aria-hidden="true"></i>
                     </button>
                     <div x-show="openHubs" class="pl-4 pr-2 py-1 space-y-0.5 max-h-60 overflow-y-auto" style="display: none;">
                         @foreach(\App\Services\LocationLandingService::getLocations() as $hub)
@@ -1065,10 +1073,10 @@
         <!-- Drawer Bottom Direct Contact (Safe Area Inset Aware) -->
         <div class="pt-4 border-t border-slate-200 space-y-2.5" style="padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 1.25rem));">
             <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}" target="_blank" rel="noopener" class="w-full h-11 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors btn-whatsapp" data-action="whatsapp" @click="$store.mobileNav.close();">
-                <i class="bi bi-whatsapp text-sm"></i><span>{{ __('ui.common.whatsapp_chat') }}</span>
+                <i class="bi bi-whatsapp text-sm" aria-hidden="true"></i><span>{{ __('ui.common.whatsapp_chat') }}</span>
             </a>
             <button type="button" class="w-full h-11 rounded-full bg-primary hover:bg-primary-dark text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer" @click="$store.mobileNav.close(); $store.modal.open('booking');">
-                <i class="bi bi-calendar-check text-sm"></i><span>{{ __('ui.common.book_online') }}</span>
+                <i class="bi bi-calendar-check text-sm" aria-hidden="true"></i><span>{{ __('ui.common.book_online') }}</span>
             </button>
         </div>
         </div>
@@ -1102,16 +1110,16 @@
                     <div class="flex flex-wrap items-center gap-2.5">
                         @foreach($footerSocialProfiles as $socialProfile)
                         <a href="{{ $socialProfile['url'] }}" target="_blank" rel="noopener noreferrer" class="w-11 h-11 rounded-full border border-slate-700 bg-slate-900/60 hover:bg-slate-800 hover:border-slate-500 text-slate-200 hover:text-white flex items-center justify-center transition-colors text-base" aria-label="{{ $socialProfile['label'] }}" title="{{ $socialProfile['label'] }}">
-                            <i class="bi {{ $socialProfile['icon'] }}"></i>
+                            <i class="bi {{ $socialProfile['icon'] }}" aria-hidden="true"></i>
                         </a>
                         @endforeach
                         <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}" target="_blank" rel="noopener noreferrer" class="w-11 h-11 rounded-full border border-slate-700 bg-slate-900/60 hover:bg-emerald-600 hover:border-emerald-500 text-slate-200 hover:text-white flex items-center justify-center transition-colors text-base" aria-label="{{ __('ui.common.whatsapp') }}" title="{{ __('ui.common.whatsapp') }}">
-                            <i class="bi bi-whatsapp"></i>
+                            <i class="bi bi-whatsapp" aria-hidden="true"></i>
                         </a>
                     </div>
                     <div class="mt-4">
                         <button type="button" class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-full text-xs font-bold text-white bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 shadow-sm hover:shadow-md transition-all cursor-pointer" @click="$store.modal.open('safari-matcher')">
-                            <i class="bi bi-compass text-white"></i>
+                            <i class="bi bi-compass text-white" aria-hidden="true"></i>
                             <span>{{ __('ui.footer.safari_concierge_btn') }}</span>
                             @if($conciergePromoActive)
                             <span class="px-1.5 py-0.5 rounded-full bg-black/30 text-amber-200 text-xs font-black">{{ $conciergePromoDiscount }}% OFF</span>
@@ -1158,7 +1166,7 @@
                             <li><a href="{{ localized_route('tours.show', 'dubai-city-tour') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.dubai_city_tour') }}</a></li>
                             <li><a href="{{ localized_route('tours.show', 'abu-dhabi-city-tour-from-dubai') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.abu_dhabi_tour') }}</a></li>
                             <li><a href="{{ localized_route('tours.show', 'dhow-cruise-catamaran-cruise-dinner-dubai') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.marina_cruise') }}</a></li>
-                            <li><a href="{{ localized_route('rate-card') }}" class="inline-flex items-center gap-1.5 py-2 sm:py-1 text-slate-300 hover:text-white transition-colors"><i class="bi bi-file-earmark-pdf text-amber-400"></i>{{ __('ui.footer.rate_card_pdf') }}</a></li>
+                            <li><a href="{{ localized_route('rate-card') }}" class="inline-flex items-center gap-1.5 py-2 sm:py-1 text-slate-300 hover:text-white transition-colors"><i class="bi bi-file-earmark-pdf text-amber-400" aria-hidden="true"></i>{{ __('ui.footer.rate_card_pdf') }}</a></li>
                             <li><a href="{{ localized_route('gallery.index') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.nav.gallery') }}</a></li>
                             <li><a href="{{ localized_route('blog.index') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.nav.blog') }}</a></li>
                             <li><a href="{{ localized_route('sunset.guide') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">Dubai Desert Sunset Times</a></li>
@@ -1190,13 +1198,13 @@
                 <div class="col-span-1 sm:col-span-1 lg:col-span-2">
                     <h3 class="text-xs font-black uppercase tracking-wider text-amber-400 mb-3">{{ __('ui.footer.contact_help') }}</h3>
                     <ul class="space-y-1.5 text-sm">
-                        <li><a href="tel:{{ preg_replace('/[^0-9+]/','',$phone) }}" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2 py-1.5 sm:py-1"><i class="bi bi-telephone text-primary"></i><span>{{ $phone }}</span></a></li>
-                        <li><a href="mailto:{{ $email }}" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2 py-1.5 sm:py-1"><i class="bi bi-envelope text-primary"></i><span class="break-all">{{ $email }}</span></a></li>
+                        <li><a href="tel:{{ preg_replace('/[^0-9+]/','',$phone) }}" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2 py-1.5 sm:py-1"><i class="bi bi-telephone text-primary" aria-hidden="true"></i><span>{{ $phone }}</span></a></li>
+                        <li><a href="mailto:{{ $email }}" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2 py-1.5 sm:py-1"><i class="bi bi-envelope text-primary" aria-hidden="true"></i><span class="break-all">{{ $email }}</span></a></li>
                         @if(!empty($settings['site_support_email']) && strtolower(trim($settings['site_support_email'])) !== strtolower(trim($email)))
-                        <li><a href="mailto:{{ trim($settings['site_support_email']) }}" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2 py-1.5 sm:py-1"><i class="bi bi-headset text-primary"></i><span class="break-all">{{ trim($settings['site_support_email']) }}</span></a></li>
+                        <li><a href="mailto:{{ trim($settings['site_support_email']) }}" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2 py-1.5 sm:py-1"><i class="bi bi-headset text-primary" aria-hidden="true"></i><span class="break-all">{{ trim($settings['site_support_email']) }}</span></a></li>
                         @endif
-                        <li><a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}" target="_blank" rel="noopener" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2 py-1.5 sm:py-1 btn-whatsapp cursor-pointer" data-action="whatsapp"><i class="bi bi-whatsapp text-emerald-400"></i><span>24/7 WhatsApp</span></a></li>
-                        <li class="text-slate-300 inline-flex items-start gap-2 py-1"><i class="bi bi-geo-alt text-primary shrink-0 mt-0.5"></i><span>{{ $settings['site_address'] ?? 'Al Fahidi, Bur Dubai, Dubai, United Arab Emirates' }}</span></li>
+                        <li><a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}" target="_blank" rel="noopener" class="text-slate-300 hover:text-white transition-colors inline-flex items-center gap-2 py-1.5 sm:py-1 btn-whatsapp cursor-pointer" data-action="whatsapp"><i class="bi bi-whatsapp text-emerald-400" aria-hidden="true"></i><span>24/7 WhatsApp</span></a></li>
+                        <li class="text-slate-300 inline-flex items-start gap-2 py-1"><i class="bi bi-geo-alt text-primary shrink-0 mt-0.5" aria-hidden="true"></i><span>{{ $settings['site_address'] ?? 'Al Fahidi, Bur Dubai, Dubai, United Arab Emirates' }}</span></li>
                     </ul>
 
                     <div class="flex flex-wrap gap-2 mt-4">
@@ -1210,7 +1218,7 @@
                         </a>
                         @if(!empty($googleReviewUrl))
                         <a href="{{ $googleReviewUrl }}" target="_blank" rel="nofollow noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-slate-900/70 border border-slate-800 hover:border-amber-500/40 text-xs font-semibold text-slate-300 hover:text-white transition-colors">
-                            <i class="bi bi-pencil-square text-amber-400"></i> Review on Google
+                            <i class="bi bi-pencil-square text-amber-400" aria-hidden="true"></i> Review on Google
                         </a>
                         @endif
                     </div>
@@ -1224,7 +1232,7 @@
                         <h3 class="text-xs font-black uppercase tracking-wider text-amber-400">Doorstep Hotel Pickup Hubs Across Dubai</h3>
                         <p class="text-slate-300 text-xs sm:text-sm mt-1">Complimentary 4x4 Land Cruiser hotel &amp; residence pickup available across all major Dubai and Sharjah districts.</p>
                     </div>
-                    <span class="text-xs font-bold text-emerald-400 inline-flex items-center gap-1.5"><i class="bi bi-shield-check"></i> DTCM Licensed Fleet</span>
+                    <span class="text-xs font-bold text-emerald-400 inline-flex items-center gap-1.5"><i class="bi bi-shield-check" aria-hidden="true"></i> DTCM Licensed Fleet</span>
                 </div>
                 <div class="flex flex-wrap gap-2 text-xs">
                     @foreach(\App\Services\LocationLandingService::getLocations() as $hub)
@@ -1257,7 +1265,7 @@
                         </div>
                     </div>
                     <div class="inline-flex items-center gap-2 bg-slate-900 border border-slate-800 px-4 py-2.5 rounded-2xl lg:rounded-full flex-wrap justify-center">
-                        <span class="text-slate-300 text-xs inline-flex items-center gap-1 font-semibold"><i class="bi bi-shield-lock-fill text-emerald-400"></i>{{ __('ui.footer.secure_checkout') }}</span>
+                        <span class="text-slate-300 text-xs inline-flex items-center gap-1 font-semibold"><i class="bi bi-shield-lock-fill text-emerald-400" aria-hidden="true"></i>{{ __('ui.footer.secure_checkout') }}</span>
                         <span class="bg-white rounded px-2 py-0.5 inline-flex items-center justify-center shadow-2xs h-6"><img src="{{ asset('images/visa-card.svg') }}" alt="Visa" width="32" height="20" loading="lazy" decoding="async" class="h-3.5 w-auto object-contain"></span>
                         <span class="bg-white rounded px-2 py-0.5 inline-flex items-center justify-center shadow-2xs h-6"><img src="{{ asset('images/mastercard.svg') }}" alt="Mastercard" width="28" height="20" loading="lazy" decoding="async" class="h-3.5 w-auto object-contain"></span>
                         <span class="bg-white rounded px-2 py-0.5 inline-flex items-center justify-center shadow-2xs h-6"><img src="{{ asset('images/americanexpress.svg') }}" alt="American Express" width="28" height="20" loading="lazy" decoding="async" class="h-3.5 w-auto object-contain"></span>
@@ -1315,9 +1323,9 @@
     </script>
 
     <!-- Real-time Session Recording & Heatmap Telemetry (Self-Hosted, Consent-Gated, Idle-Deferred) -->
-    <script defer src="{{ asset('assets/js/dunes-telemetry.js') }}?v=20261201"></script>
+    <script defer src="{{ asset('assets/js/dunes-telemetry.js') }}?v={{ @filemtime(public_path('assets/js/dunes-telemetry.js')) ?: '20261202' }}"></script>
     <!-- Core Web Vitals Real-User Monitoring (RUM) Beacon -->
-    <script defer src="{{ asset('assets/js/dunes-rum.js') }}"></script>
+    <script defer src="{{ asset('assets/js/dunes-rum.js') }}?v={{ @filemtime(public_path('assets/js/dunes-rum.js')) ?: '20261202' }}"></script>
 
     <!-- Persistent Floating WhatsApp Action Button (Auto-lifts above mobile sticky booking bars) -->
     <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}?text={{ urlencode(($settings['whatsapp_prefill_message'] ?? '') !== '' ? $settings['whatsapp_prefill_message'] : 'Hi Dunes Discovery! I would like to inquire about booking a Dubai Desert Safari.') }}"
@@ -1327,7 +1335,7 @@
        class="whatsapp-floating-btn fixed bottom-5 end-4 sm:end-5 z-40 flex items-center justify-center gap-2.5 min-w-[48px] min-h-[48px] px-3.5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 group cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
        aria-label="Chat with Safari Concierge on WhatsApp"
        data-action="whatsapp">
-        <i class="bi bi-whatsapp text-xl leading-none"></i>
+        <i class="bi bi-whatsapp text-xl leading-none" aria-hidden="true"></i>
         <span class="text-xs font-bold tracking-tight hidden sm:inline-block pe-1">Chat with Us</span>
         <span class="relative flex h-2.5 w-2.5 sm:hidden">
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-100 opacity-75"></span>

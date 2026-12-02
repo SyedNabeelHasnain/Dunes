@@ -906,7 +906,30 @@ body {
   padding: 0.625rem 0.875rem !important;
   font-size: 0.85rem !important;
   border-bottom: 1px solid #e2e8f0 !important;
-  outline: none !important;
+}
+
+.iti__search-input:focus-visible {
+  outline: 2px solid #F69044;
+  outline-offset: -2px;
+}
+
+/* ==========================================================================
+   WCAG 2.2 Level AA Global Keyboard Focus & Reduced Motion Compliance
+   ========================================================================== */
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="button"]):focus-visible {
+  outline: 2.5px solid #F69044 !important;
+  outline-offset: 2px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .iti--container {

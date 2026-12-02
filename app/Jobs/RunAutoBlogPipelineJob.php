@@ -30,4 +30,25 @@ class RunAutoBlogPipelineJob implements ShouldQueue
 
         $orchestrator->runFull($run);
     }
+
+    public function failed(\Throwable $exception): void
+    {
+        \Illuminate\Support\Facades\Log::error('RunAutoBlogPipelineJob failed', [
+            'run_id' => $this->runId,
+            'error' => $exception->getMessage(),
+        ]);
+
+        try {
+            $run = AutoBlogRun::find($this->runId);
+            if ($run && ! $run->isTerminal()) {
+                $run->update([
+                    'status' => 'failed',
+                    'error_message' => \Illuminate\Support\Str::limit($exception->getMessage(), 500),
+                    'completed_at' => now(),
+                ]);
+            }
+        } catch (\Throwable) {
+            // Best-effort status persistence
+        }
+    }
 }

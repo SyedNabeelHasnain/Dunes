@@ -31,20 +31,21 @@ class AdminUserRoleController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:160', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', \Illuminate\Validation\Rules\Password::min(12)->mixedCase()->numbers()->symbols()],
             'role' => ['required', Rule::in($roles)],
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['string', Rule::in(array_keys(User::availablePermissions()))],
         ]);
 
-        $user = User::create([
+        $user = new User;
+        $user->forceFill([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
             'permissions' => $validated['permissions'] ?? [],
             'is_active' => true,
-        ]);
+        ])->save();
 
         $this->audit->log(
             section: 'rbac',
@@ -88,7 +89,7 @@ class AdminUserRoleController extends Controller
         $old = ['role' => $user->role, 'permissions' => $user->permissions ?? []];
         $new = ['role' => $validated['role'], 'permissions' => $validated['permissions'] ?? []];
 
-        $user->update($new);
+        $user->forceFill($new)->save();
 
         $this->audit->log(
             section: 'rbac',
@@ -121,7 +122,22 @@ class AdminUserRoleController extends Controller
         }
 
         $oldState = (bool) ($user->is_active ?? true);
-        $user->update(['is_active' => ! $oldState]);
+        $newState = ! $oldState;
+        $user->forceFill([
+            'is_active' => $newState,
+            'remember_token' => $newState ? $user->remember_token : \Illuminate\Support\Str::random(60),
+        ])->save();
+
+        // Immediately terminate all active server-side DB sessions when deactivating a staff user
+        if (! $newState) {
+            try {
+                if (\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+                    \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $user->id)->delete();
+                }
+            } catch (\Throwable) {
+                // Non-blocking if using non-database session driver
+            }
+        }
 
         $this->audit->log(
             section: 'rbac',

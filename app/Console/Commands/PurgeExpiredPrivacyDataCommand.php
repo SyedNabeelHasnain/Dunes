@@ -31,6 +31,12 @@ class PurgeExpiredPrivacyDataCommand extends Command
         $vitalsDeleted = 0;
         $otpsDeleted = 0;
         $spamDeleted = 0;
+        $requestLogsDeleted = 0;
+        $unblockDeleted = 0;
+        $campaignLogsDeleted = 0;
+        $requestLogsCutoff = now()->subDays(90);
+        $unblockCutoff = now()->subDays(180);
+        $campaignLogsCutoff = now()->subDays(365);
 
         if (Schema::hasTable('privacy_consents')) {
             if ($dryRun) {
@@ -72,6 +78,39 @@ class PurgeExpiredPrivacyDataCommand extends Command
                 do {
                     $batch = SpamEvent::where('created_at', '<', $spamCutoff)->limit(2000)->delete();
                     $spamDeleted += $batch;
+                } while ($batch > 0);
+            }
+        }
+
+        if (Schema::hasTable('request_logs')) {
+            if ($dryRun) {
+                $requestLogsDeleted = \Illuminate\Support\Facades\DB::table('request_logs')->where('request_timestamp', '<', $requestLogsCutoff)->count();
+            } else {
+                do {
+                    $batch = \Illuminate\Support\Facades\DB::table('request_logs')->where('request_timestamp', '<', $requestLogsCutoff)->limit(2000)->delete();
+                    $requestLogsDeleted += $batch;
+                } while ($batch > 0);
+            }
+        }
+
+        if (Schema::hasTable('unblock_requests')) {
+            if ($dryRun) {
+                $unblockDeleted = \Illuminate\Support\Facades\DB::table('unblock_requests')->where('created_at', '<', $unblockCutoff)->count();
+            } else {
+                do {
+                    $batch = \Illuminate\Support\Facades\DB::table('unblock_requests')->where('created_at', '<', $unblockCutoff)->limit(2000)->delete();
+                    $unblockDeleted += $batch;
+                } while ($batch > 0);
+            }
+        }
+
+        if (Schema::hasTable('email_campaign_logs')) {
+            if ($dryRun) {
+                $campaignLogsDeleted = \Illuminate\Support\Facades\DB::table('email_campaign_logs')->where('created_at', '<', $campaignLogsCutoff)->count();
+            } else {
+                do {
+                    $batch = \Illuminate\Support\Facades\DB::table('email_campaign_logs')->where('created_at', '<', $campaignLogsCutoff)->limit(2000)->delete();
+                    $campaignLogsDeleted += $batch;
                 } while ($batch > 0);
             }
         }

@@ -102,10 +102,10 @@
             <div class="max-w-3xl">
                 <div class="flex flex-wrap items-center gap-2 mb-3">
                     <span class="rounded-full px-3.5 py-1 text-xs font-bold bg-amber-500/20 border border-amber-500/40 text-amber-400 inline-flex items-center gap-1.5 shadow-xs">
-                        <i class="bi bi-sunset-fill"></i> Astronomical Solar Data {{ $currentYear }}
+                        <i class="bi bi-sunset-fill" aria-hidden="true"></i> Astronomical Solar Data {{ $currentYear }}
                     </span>
                     <span class="bg-emerald-600/90 rounded-full px-3.5 py-1 text-xs font-semibold text-white inline-flex items-center gap-1.5 shadow-xs">
-                        <i class="bi bi-geo-alt-fill text-emerald-200"></i> Lahbab Red Dunes (25.04° N, 55.67° E)
+                        <i class="bi bi-geo-alt-fill text-emerald-200" aria-hidden="true"></i> Lahbab Red Dunes (25.04° N, 55.67° E)
                     </span>
                 </div>
 
@@ -127,7 +127,7 @@
                     Sunset: Calculating...
                 </div>
                 <div class="text-xs text-white/70 flex items-center gap-2">
-                    <i class="bi bi-clock-history text-amber-400"></i>
+                    <i class="bi bi-clock-history text-amber-400" aria-hidden="true"></i>
                     <span>Coordinates: 25.04° N • GST (UTC+4)</span>
                 </div>
             </div>
@@ -141,7 +141,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm">
             <div class="flex items-center gap-3">
                 <span class="w-8 h-8 rounded-full bg-amber-500 text-slate-950 font-black flex items-center justify-center shrink-0">
-                    <i class="bi bi-calendar-event"></i>
+                    <i class="bi bi-calendar-event" aria-hidden="true"></i>
                 </span>
                 <div>
                     <span class="font-bold text-slate-900">{{ $currentMonthData['month'] }} Sunset Window:</span>
@@ -154,7 +154,7 @@
                 </span>
                 <a href="#monthly-calendar" class="text-primary font-bold hover:underline inline-flex items-center gap-1">
                     <span>View All 12 Months</span>
-                    <i class="bi bi-arrow-down"></i>
+                    <i class="bi bi-arrow-down" aria-hidden="true"></i>
                 </a>
             </div>
         </div>
@@ -169,7 +169,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
             <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-xs">
                 <div class="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center text-2xl mb-4">
-                    <i class="bi bi-camera"></i>
+                    <i class="bi bi-camera" aria-hidden="true"></i>
                 </div>
                 <h2 class="text-lg font-bold text-slate-900 mb-2">Golden Hour Photography</h2>
                 <p class="text-sm text-slate-600 leading-relaxed">
@@ -179,7 +179,7 @@
 
             <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-xs">
                 <div class="w-12 h-12 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center text-2xl mb-4">
-                    <i class="bi bi-sunset"></i>
+                    <i class="bi bi-sunset" aria-hidden="true"></i>
                 </div>
                 <h2 class="text-lg font-bold text-slate-900 mb-2">Civil Twilight & Blue Hour</h2>
                 <p class="text-sm text-slate-600 leading-relaxed">
@@ -189,7 +189,7 @@
 
             <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-xs">
                 <div class="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center text-2xl mb-4">
-                    <i class="bi bi-stars"></i>
+                    <i class="bi bi-stars" aria-hidden="true"></i>
                 </div>
                 <h2 class="text-lg font-bold text-slate-900 mb-2">Night Stargazing & Camp BBQ</h2>
                 <p class="text-sm text-slate-600 leading-relaxed">
@@ -211,7 +211,7 @@
             </div>
 
             <div class="sm:hidden flex items-center gap-1.5 text-xs text-slate-500 mb-2">
-                <i class="bi bi-arrow-left-right text-primary"></i>
+                <i class="bi bi-arrow-left-right text-primary" aria-hidden="true"></i>
                 <span>Scroll table horizontally to view all months</span>
             </div>
 
@@ -266,7 +266,7 @@
                 </div>
                 <a href="{{ localized_route('tours.index') }}" class="text-primary font-bold text-sm hover:underline inline-flex items-center gap-1">
                     <span>Explore All Packages</span>
-                    <i class="bi bi-arrow-right rtl:rotate-180"></i>
+                    <i class="bi bi-arrow-right rtl:rotate-180" aria-hidden="true"></i>
                 </a>
             </div>
 
@@ -277,14 +277,14 @@
                         <img src="{{ resolve_tour_image($t->hero_image ?: $t->thumb_image) }}" alt="{{ $t->name }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
                         <div class="absolute top-3 start-3">
                             <span class="bg-slate-950/80 backdrop-blur-md text-amber-400 border border-white/10 rounded-full px-3 py-1 text-xs font-bold shadow-xs">
-                                <i class="bi bi-sunset-fill"></i> Prime Sunset Tour
+                                <i class="bi bi-sunset-fill" aria-hidden="true"></i> Prime Sunset Tour
                             </span>
                         </div>
                     </div>
                     <div class="p-5 flex flex-col flex-grow justify-between">
                         <div>
                             <div class="flex items-center gap-1 text-amber-400 text-xs mb-2">
-                                <i class="bi bi-star-fill"></i>
+                                <i class="bi bi-star-fill" aria-hidden="true"></i>
                                 <span class="font-black text-slate-900">{{ number_format($t->rating ?: 4.9, 1) }}</span>
                                 <span class="text-slate-400">({{ $t->review_count ?: 450 }}+ reviews)</span>
                             </div>
@@ -324,7 +324,7 @@
                 <div class="rounded-2xl border border-slate-200 overflow-hidden">
                     <button type="button" @click="active = active === 1 ? null : 1" class="w-full text-left p-4 sm:p-5 font-bold text-slate-900 flex justify-between items-center bg-slate-50 hover:bg-slate-100/60 transition-colors">
                         <span>What time does the sun set in the Dubai desert?</span>
-                        <i class="bi bi-chevron-down transition-transform" :class="{ 'rotate-180': active === 1 }"></i>
+                        <i class="bi bi-chevron-down transition-transform" :class="{ 'rotate-180': active === 1 }" aria-hidden="true"></i>
                     </button>
                     <div x-show="active === 1" x-collapse x-cloak class="p-4 sm:p-5 text-sm text-slate-600 leading-relaxed border-t border-slate-200 bg-white">
                         Sunset in the Dubai desert ranges from 5:34 PM during the winter solstice in December to 7:16 PM during the summer solstice in June and July. In peak safari season (October to March), sunset occurs between 5:35 PM and 6:28 PM.
@@ -334,7 +334,7 @@
                 <div class="rounded-2xl border border-slate-200 overflow-hidden">
                     <button type="button" @click="active = active === 2 ? null : 2" class="w-full text-left p-4 sm:p-5 font-bold text-slate-900 flex justify-between items-center bg-slate-50 hover:bg-slate-100/60 transition-colors">
                         <span>When is the best time for golden hour photography on safari?</span>
-                        <i class="bi bi-chevron-down transition-transform" :class="{ 'rotate-180': active === 2 }"></i>
+                        <i class="bi bi-chevron-down transition-transform" :class="{ 'rotate-180': active === 2 }" aria-hidden="true"></i>
                     </button>
                     <div x-show="active === 2" x-collapse x-cloak class="p-4 sm:p-5 text-sm text-slate-600 leading-relaxed border-t border-slate-200 bg-white">
                         Golden hour begins approximately 35 to 45 minutes prior to official sunset. This is when the sun dips below a 6-degree angle, casting long shadows across the red dunes and turning the sand from gold to deep crimson.
@@ -344,7 +344,7 @@
                 <div class="rounded-2xl border border-slate-200 overflow-hidden">
                     <button type="button" @click="active = active === 3 ? null : 3" class="w-full text-left p-4 sm:p-5 font-bold text-slate-900 flex justify-between items-center bg-slate-50 hover:bg-slate-100/60 transition-colors">
                         <span>What time do evening safaris pick up to catch the sunset?</span>
-                        <i class="bi bi-chevron-down transition-transform" :class="{ 'rotate-180': active === 3 }"></i>
+                        <i class="bi bi-chevron-down transition-transform" :class="{ 'rotate-180': active === 3 }" aria-hidden="true"></i>
                     </button>
                     <div x-show="active === 3" x-collapse x-cloak class="p-4 sm:p-5 text-sm text-slate-600 leading-relaxed border-t border-slate-200 bg-white">
                         Dunes Discovery safari 4x4 Land Cruisers depart from Dubai hotels between 2:30 PM and 3:30 PM depending on the season, arriving at the high Lahbab dunes 45 minutes before sunset for adrenaline dune bashing followed by peaceful sunset photography atop the crests.
@@ -354,7 +354,7 @@
                 <div class="rounded-2xl border border-slate-200 overflow-hidden">
                     <button type="button" @click="active = active === 4 ? null : 4" class="w-full text-left p-4 sm:p-5 font-bold text-slate-900 flex justify-between items-center bg-slate-50 hover:bg-slate-100/60 transition-colors">
                         <span>Does the temperature drop quickly in the desert after sunset?</span>
-                        <i class="bi bi-chevron-down transition-transform" :class="{ 'rotate-180': active === 4 }"></i>
+                        <i class="bi bi-chevron-down transition-transform" :class="{ 'rotate-180': active === 4 }" aria-hidden="true"></i>
                     </button>
                     <div x-show="active === 4" x-collapse x-cloak class="p-4 sm:p-5 text-sm text-slate-600 leading-relaxed border-t border-slate-200 bg-white">
                         Yes. Desert sand does not retain heat after dark. In winter months (November to February), temperatures can drop from 28°C in the afternoon to 16°C after sunset, so light jackets or wraps are recommended for the evening camp BBQ and stargazing.
@@ -375,10 +375,10 @@
         </p>
         <div class="flex flex-col sm:flex-row gap-3 justify-center items-center">
             <button type="button" class="btn-desert-animated px-8 py-3 rounded-full text-sm font-bold shadow-lg cursor-pointer w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center" @click="$store.modal.open('booking')">
-                <i class="bi bi-calendar-check mr-1.5"></i> Book Evening Safari
+                <i class="bi bi-calendar-check mr-1.5" aria-hidden="true"></i> Book Evening Safari
             </button>
             <a href="{{ localized_route('gallery.index') }}" class="border border-white/20 hover:bg-white/10 px-6 py-3 rounded-full text-sm font-bold transition-colors w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center">
-                <i class="bi bi-camera mr-1.5"></i> Browse Sunset Gallery
+                <i class="bi bi-camera mr-1.5" aria-hidden="true"></i> Browse Sunset Gallery
             </a>
         </div>
     </div>

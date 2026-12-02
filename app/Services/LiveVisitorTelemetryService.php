@@ -110,14 +110,14 @@ class LiveVisitorTelemetryService
                 'session_id' => $latest->session_id ?: $latest->client_ip,
                 'client_ip' => $latest->client_ip,
                 'user_agent' => $latest->user_agent,
-                'country' => $latest->country ?: 'United Arab Emirates',
-                'city' => $latest->city ?: 'Dubai',
+                'country' => $latest->country ?: 'Unknown',
+                'city' => $latest->city ?: 'Unknown',
                 'request_uri' => $latest->request_uri,
                 'request_timestamp' => $latest->request_timestamp ? Carbon::parse($latest->request_timestamp)->toIso8601String() : now()->toIso8601String(),
                 'last_active_human' => $lastActiveHuman,
-                'device_type' => $latest->device_type ?: 'Desktop',
-                'browser_name' => $latest->browser_name ?: 'Chrome',
-                'os_name' => $latest->os_name ?: 'Windows',
+                'device_type' => $latest->device_type ?: 'Unknown',
+                'browser_name' => $latest->browser_name ?: 'Unknown',
+                'os_name' => $latest->os_name ?: 'Unknown',
                 'pages_count' => $pagesCount,
                 'duration_seconds' => $durationSec,
                 'has_draft' => (bool) $draft,
@@ -178,20 +178,20 @@ class LiveVisitorTelemetryService
 
         $effectiveIp = $clientIp ?: (! empty($sessionId) && filter_var($sessionId, FILTER_VALIDATE_IP) ? $sessionId : ($logs->last()?->client_ip ?? '127.0.0.1'));
 
-        // If logs are empty (e.g. edge proxy, just arrived, or flushed), synthesize an active profile
+        // If logs are empty (e.g. edge proxy, just arrived, or flushed), return an honest unenriched session record (never fabricate geo/ISP)
         if ($logs->isEmpty()) {
             $visitor = [
                 'session_id' => $sessionId ?: $effectiveIp,
                 'client_ip' => $effectiveIp,
-                'country' => 'United Arab Emirates',
-                'city' => 'Dubai',
-                'region' => 'Dubai',
-                'isp' => 'Telecom / Network Provider',
+                'country' => 'Unknown',
+                'city' => 'Unknown',
+                'region' => '',
+                'isp' => 'Unknown',
                 'asn' => '',
-                'device_type' => 'Desktop / Mobile',
-                'browser_name' => 'Web Browser',
+                'device_type' => 'Unknown',
+                'browser_name' => 'Unknown',
                 'browser_version' => '',
-                'os_name' => 'Connected Device',
+                'os_name' => 'Unknown',
                 'landing_page' => '/',
                 'current_page' => '/',
                 'referrer_url' => 'Direct',
@@ -202,28 +202,28 @@ class LiveVisitorTelemetryService
                 'first_seen' => now()->format('h:i:s A (M d)'),
                 'last_active' => now()->format('h:i:s A (M d)'),
                 'is_active_now' => true,
-                'total_steps' => 1,
+                'total_steps' => 0,
                 'total_duration_sec' => 0,
                 'is_ignored_ip' => $this->ipSecurity->isIpIgnoredFromAnalytics($effectiveIp),
                 'is_blocked_ip' => $this->ipSecurity->isIpBlocked($effectiveIp),
             ];
 
             $currentScreen = $this->resolveCurrentScreenData('/', 'pageview');
-            $currentScreen['dwell_seconds'] = 1;
-            $currentScreen['dwell_formatted'] = '1s';
+            $currentScreen['dwell_seconds'] = 0;
+            $currentScreen['dwell_formatted'] = '0s';
 
             $step = [
                 'step_number' => 1,
                 'type' => 'pageview',
                 'entity_type' => 'live_connected',
-                'title' => 'Live Connected Session',
+                'title' => 'Active Session (No Recorded Steps Yet)',
                 'uri' => '/',
                 'url' => url('/'),
                 'method' => 'GET',
                 'timestamp' => now()->format('h:i:s A'),
                 'relative_time' => 'Just now',
-                'dwell_seconds' => 1,
-                'dwell_formatted' => '1s',
+                'dwell_seconds' => 0,
+                'dwell_formatted' => '0s',
                 'is_current' => true,
             ];
 
@@ -241,19 +241,19 @@ class LiveVisitorTelemetryService
         $firstLog = $logs->first();
         $ip = $latestLog->client_ip ?: $effectiveIp;
 
-        // 1. Visitor Profile
+        // 1. Visitor Profile (strictly recorded telemetry; never fabricate UAE/Etisalat/AS5384 defaults)
         $visitor = [
             'session_id' => $sessionId ?: ($latestLog->session_id ?: $ip),
             'client_ip' => $ip,
-            'country' => $latestLog->country ?: 'United Arab Emirates',
-            'city' => $latestLog->city ?: 'Dubai',
-            'region' => $latestLog->region ?: 'Dubai',
-            'isp' => $latestLog->isp ?: 'Etisalat / DU',
-            'asn' => $latestLog->asn ?: 'AS5384',
-            'device_type' => $latestLog->device_type ?: 'Desktop',
-            'browser_name' => $latestLog->browser_name ?: 'Chrome',
+            'country' => $latestLog->country ?: 'Unknown',
+            'city' => $latestLog->city ?: 'Unknown',
+            'region' => $latestLog->region ?: '',
+            'isp' => $latestLog->isp ?: 'Unknown',
+            'asn' => $latestLog->asn ?: '',
+            'device_type' => $latestLog->device_type ?: 'Unknown',
+            'browser_name' => $latestLog->browser_name ?: 'Unknown',
             'browser_version' => $latestLog->browser_version ?: '',
-            'os_name' => $latestLog->os_name ?: 'Windows',
+            'os_name' => $latestLog->os_name ?: 'Unknown',
             'landing_page' => $firstLog->request_uri ?: '/',
             'current_page' => $latestLog->request_uri ?: '/',
             'referrer_url' => $firstLog->referrer_url ?: 'Direct',

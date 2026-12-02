@@ -159,11 +159,14 @@
                         <div class="text-white/60 text-xs">{{ $authorTitle }}</div>
                     </div>
                 </div>
-                <div class="flex gap-4 items-center">
+                <div class="flex flex-wrap gap-4 items-center">
                     @if ($publishedAt)
-                    <span><i class="bi bi-calendar3 me-1 text-primary"></i>{{ $publishedAt->format('F j, Y') }}</span>
+                    <span><i class="bi bi-calendar3 me-1 text-primary" aria-hidden="true"></i>Published: <time datetime="{{ $publishedAt->toDateString() }}">{{ $publishedAt->format('F j, Y') }}</time></span>
                     @endif
-                    <span><i class="bi bi-clock me-1 text-primary"></i>{{ $post->read_time }} {{ __('ui.blog.read_time') }}</span>
+                    @if ($modifiedAt)
+                    <span><i class="bi bi-arrow-clockwise me-1 text-primary" aria-hidden="true"></i>Last Updated: <time datetime="{{ $modifiedAt->toDateString() }}">{{ $modifiedAt->format('F j, Y') }}</time></span>
+                    @endif
+                    <span><i class="bi bi-clock me-1 text-primary" aria-hidden="true"></i>{{ $post->read_time }} {{ __('ui.blog.read_time') }}</span>
                 </div>
             </div>
         </div>
@@ -176,7 +179,7 @@
                 @if ($post->ai_summary)
                 <div class="border-s-4 border-primary bg-primary/5 rounded-2xl p-5 mb-8">
                     <div class="flex items-center gap-2 mb-1.5">
-                        <i class="bi bi-robot text-primary"></i>
+                        <i class="bi bi-robot text-primary" aria-hidden="true"></i>
                         <span class="font-bold text-xs uppercase text-primary tracking-wider">{{ __('ui.blog.quick_summary') ?? 'Quick Summary' }}</span>
                     </div>
                     <p class="text-slate-700 text-sm leading-relaxed mb-0 page-summary">{{ $post->ai_summary }}</p>
@@ -187,7 +190,7 @@
                 <div class="flex flex-wrap gap-2 mb-6">
                     @foreach ($post->tags as $tag)
                     <a href="{{ localized_route('blog.index', ['search' => $tag->name]) }}" rel="nofollow" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-1 rounded-full transition-colors inline-flex items-center gap-1">
-                        <i class="bi bi-tag text-slate-500"></i>{{ $tag->name }}
+                        <i class="bi bi-tag text-slate-500" aria-hidden="true"></i>{{ $tag->name }}
                     </a>
                     @endforeach
                 </div>
@@ -214,10 +217,10 @@
                     <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
                         <button type="button" @click="openToc = !openToc" class="w-full px-5 py-3.5 flex items-center justify-between text-start font-bold text-slate-900 text-sm cursor-pointer min-h-[48px]">
                             <span class="inline-flex items-center gap-2">
-                                <i class="bi bi-list-nested text-primary"></i>
+                                <i class="bi bi-list-nested text-primary" aria-hidden="true"></i>
                                 <span>Article Table of Contents</span>
                             </span>
-                            <i class="bi bi-chevron-down transition-transform duration-200 text-slate-500" :class="openToc ? 'rotate-180 text-primary' : ''"></i>
+                            <i class="bi bi-chevron-down transition-transform duration-200 text-slate-500" :class="openToc ? 'rotate-180 text-primary' : ''" aria-hidden="true"></i>
                         </button>
                         <div x-show="openToc" x-collapse x-cloak class="px-5 pb-4 pt-1 border-t border-slate-100 flex flex-col gap-1 max-h-60 overflow-y-auto">
                             <template x-for="item in headings" :key="item.id">
@@ -225,7 +228,7 @@
                                    @click="openToc = false" 
                                    class="py-1.5 px-2.5 text-xs text-slate-700 hover:text-primary hover:bg-slate-50 rounded-lg transition-colors flex items-center gap-1.5"
                                    :class="item.level === 'h3' ? 'ps-6 text-slate-500' : 'font-medium'">
-                                    <i class="bi bi-chevron-right text-[10px] text-primary/70 shrink-0"></i>
+                                    <i class="bi bi-chevron-right text-[10px] text-primary/70 shrink-0" aria-hidden="true"></i>
                                     <span x-text="item.text"></span>
                                 </a>
                             </template>
@@ -256,7 +259,7 @@
                 @if ($post->faqs->count() > 0)
                 <div class="mt-12 pt-8 border-t border-slate-200" id="faqs" x-data="{ openFaq: 0 }">
                     <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-6 flex items-center gap-2">
-                        <i class="bi bi-question-circle text-primary"></i>
+                        <i class="bi bi-question-circle text-primary" aria-hidden="true"></i>
                         <span>{{ __('ui.tour.faqs') }}</span>
                     </h2>
                     <div class="space-y-3">
@@ -267,7 +270,7 @@
                                     @click="openFaq = (openFaq === {{ $fi }} ? null : {{ $fi }})">
                                 <span class="text-sm sm:text-base">{{ $faq->question }}</span>
                                 <i class="bi bi-chevron-down transition-transform duration-300 text-slate-500 shrink-0"
-                                   :class="openFaq === {{ $fi }} ? 'rotate-180 text-primary' : ''"></i>
+                                   :class="openFaq === {{ $fi }} ? 'rotate-180 text-primary' : ''" aria-hidden="true"></i>
                             </button>
                             <div x-show="openFaq === {{ $fi }}" x-collapse x-cloak class="px-5 pb-5 text-slate-600 text-sm leading-relaxed border-t border-slate-200 pt-3">
                                 {!! nl2br(e($faq->answer)) !!}
@@ -295,16 +298,16 @@
                 <div class="mt-10 pt-6 border-t border-slate-200 flex items-center gap-2 sm:gap-3 flex-wrap text-xs">
                     <span class="font-bold text-slate-500 uppercase tracking-wider text-[11px] me-2">Share:</span>
                     <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode($canonical) }}" target="_blank" rel="noopener noreferrer" class="border border-slate-200 hover:border-primary text-slate-700 hover:text-primary rounded-full px-3.5 py-1.5 transition-colors inline-flex items-center gap-1 font-semibold">
-                        <i class="bi bi-facebook text-blue-600"></i>Facebook
+                        <i class="bi bi-facebook text-blue-600" aria-hidden="true"></i>Facebook
                     </a>
                     <a href="https://twitter.com/intent/tweet?url={{ urlencode($canonical) }}&text={{ urlencode($post->title) }}" target="_blank" rel="noopener noreferrer" class="border border-slate-200 hover:border-primary text-slate-700 hover:text-primary rounded-full px-3.5 py-1.5 transition-colors inline-flex items-center gap-1 font-semibold">
-                        <i class="bi bi-twitter-x"></i>Twitter/X
+                        <i class="bi bi-twitter-x" aria-hidden="true"></i>Twitter/X
                     </a>
                     <a href="https://wa.me/?text={{ urlencode($post->title . ' ' . $canonical) }}" target="_blank" rel="noopener noreferrer" class="border border-slate-200 hover:border-primary text-slate-700 hover:text-primary rounded-full px-3.5 py-1.5 transition-colors inline-flex items-center gap-1 font-semibold">
-                        <i class="bi bi-whatsapp text-emerald-600"></i>WhatsApp
+                        <i class="bi bi-whatsapp text-emerald-600" aria-hidden="true"></i>WhatsApp
                     </a>
                     <button type="button" class="border border-slate-200 hover:border-primary text-slate-700 hover:text-primary rounded-full px-3.5 py-1.5 transition-colors inline-flex items-center gap-1 font-semibold cursor-pointer" onclick="navigator.clipboard.writeText('{{ $canonical }}').then(()=> { this.innerHTML = '<i class=\'bi bi-check2\'></i> Copied!'; setTimeout(()=> { this.innerHTML = '<i class=\'bi bi-link-45deg\'></i> Copy Link' }, 2000); })">
-                        <i class="bi bi-link-45deg"></i>Copy Link
+                        <i class="bi bi-link-45deg" aria-hidden="true"></i>Copy Link
                     </button>
                 </div>
             </div>
@@ -324,10 +327,10 @@
                             <h3 class="font-extrabold text-lg text-white mb-1.5">{{ __('ui.blog_journal.book_now_btn') }}</h3>
                             <p class="text-xs text-white/90 mb-4 leading-relaxed">{{ __('ui.common.from') }} <span data-aed="99" class="font-bold">{{ __('ui.common.aed') }} 99</span> {{ __('ui.common.per_person') }}.</p>
                             <button type="button" data-action="open-booking" class="w-full bg-white hover:bg-slate-50 text-slate-950 font-bold rounded-full py-2.5 text-xs transition-colors cursor-pointer shadow-xs mb-2" @click="$store.modal.open('booking')">
-                                <i class="bi bi-calendar-check me-1.5"></i>{{ __('ui.common.book_now') }}
+                                <i class="bi bi-calendar-check me-1.5" aria-hidden="true"></i>{{ __('ui.common.book_now') }}
                             </button>
                             <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$settings['site_whatsapp'] ?? '971502456056') }}?text={{ urlencode('Hi! I read your blog about ' . $post->title . ' and would like to know more.') }}" class="btn-whatsapp w-full border border-white/40 hover:border-white text-white font-bold rounded-full py-2 text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer" target="_blank" rel="noopener noreferrer" data-action="whatsapp" data-tour-name="{{ $post->title }}">
-                                <i class="bi bi-whatsapp text-emerald-300"></i>{{ __('ui.common.whatsapp_inquire') }}
+                                <i class="bi bi-whatsapp text-emerald-300" aria-hidden="true"></i>{{ __('ui.common.whatsapp_inquire') }}
                             </a>
                         </div>
                     @endif
@@ -359,7 +362,7 @@
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                         <div class="p-4 border-b border-slate-200">
                             <p class="font-bold text-sm text-slate-900 flex items-center gap-1.5 mb-0">
-                                <i class="bi bi-tags text-primary"></i>Categories
+                                <i class="bi bi-tags text-primary" aria-hidden="true"></i>Categories
                             </p>
                         </div>
                         <div class="divide-y divide-slate-200">
@@ -378,7 +381,7 @@
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                         <div class="p-4 border-b border-slate-200">
                             <p class="font-bold text-sm text-slate-900 flex items-center gap-1.5 mb-0">
-                                <i class="bi bi-newspaper text-primary"></i>{{ __('ui.blog.related_posts') }}
+                                <i class="bi bi-newspaper text-primary" aria-hidden="true"></i>{{ __('ui.blog.related_posts') }}
                             </p>
                         </div>
                         <div class="divide-y divide-slate-200">
@@ -388,7 +391,7 @@
                                 <img src="{{ $rpImg }}" class="w-13 h-13 object-cover rounded-xl shrink-0" width="52" height="52" loading="lazy" alt="{{ $rp->title }}">
                                 <div>
                                     <div class="font-bold text-slate-900 text-xs line-clamp-2 group-hover:text-primary transition-colors leading-snug">{{ $rp->title }}</div>
-                                    <span class="text-slate-500 text-[11px] mt-1 block"><i class="bi bi-clock me-1 text-primary"></i>{{ $rp->read_time }} {{ __('ui.blog.read_time') }}</span>
+                                    <span class="text-slate-500 text-[11px] mt-1 block"><i class="bi bi-clock me-1 text-primary" aria-hidden="true"></i>{{ $rp->read_time }} {{ __('ui.blog.read_time') }}</span>
                                 </div>
                             </a>
                             @endforeach
@@ -433,7 +436,7 @@
                         <p class="text-slate-500 text-xs line-clamp-2 mb-3 leading-relaxed">{{ $rp->excerpt }}</p>
                     @endif
                     <div class="text-[11px] text-slate-500 mt-auto pt-2 border-t border-slate-200">
-                        <i class="bi bi-clock me-1 text-primary"></i>{{ $rp->read_time }} {{ __('ui.blog_journal.min_read') }}
+                        <i class="bi bi-clock me-1 text-primary" aria-hidden="true"></i>{{ $rp->read_time }} {{ __('ui.blog_journal.min_read') }}
                     </div>
                 </div>
             </article>

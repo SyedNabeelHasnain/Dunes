@@ -16,13 +16,14 @@ use App\Http\Controllers\RobotsTxtController;
 use App\Http\Middleware\AdminNoCacheMiddleware;
 use Illuminate\Support\Facades\Route;
 
-// ── Public Dynamic robots.txt Endpoint ──────────────────────────────────────
+// ── Public Dynamic robots.txt & WCAG WebVTT Video Captions ────────────────
 Route::get('/robots.txt', [RobotsTxtController::class, 'show'])->name('robots.txt');
+Route::get('/video-captions/{id}.vtt', [\App\Http\Controllers\VideoCaptionController::class, 'show'])->name('video.captions');
 
 // ── Admin Governance, RBAC, Audit Logs & Approval Workflows ─────────────────
 Route::prefix('admin')->name('admin.')->middleware(['auth', AdminNoCacheMiddleware::class])->group(function () {
     Route::get('/governance', [AdminGovernanceController::class, 'index'])
-        ->middleware('permission:governance.audit_logs,audit.view,seo.view')
+        ->middleware('permission:governance.audit_logs,governance.approve,governance.rbac')
         ->name('governance.index');
 
     Route::get('/governance/logs/export', [AdminGovernanceController::class, 'exportLogs'])
@@ -36,6 +37,18 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminNoCacheMiddlewa
     Route::post('/governance/approvals/{id}/reject', [AdminGovernanceController::class, 'reject'])
         ->middleware('permission:governance.approve')
         ->name('governance.approvals.reject');
+
+    Route::post('/governance/approvals/{id}/rollback', [AdminGovernanceController::class, 'rollback'])
+        ->middleware('permission:governance.approve')
+        ->name('governance.approvals.rollback');
+
+    // ── Staff TOTP Two-Factor Authentication (MFA) ──────────────────────────
+    Route::get('/security/mfa', [\App\Http\Controllers\Admin\AdminMfaController::class, 'show'])
+        ->name('security.mfa.show');
+    Route::post('/security/mfa/enable', [\App\Http\Controllers\Admin\AdminMfaController::class, 'enable'])
+        ->name('security.mfa.enable');
+    Route::post('/security/mfa/disable', [\App\Http\Controllers\Admin\AdminMfaController::class, 'disable'])
+        ->name('security.mfa.disable');
 
     Route::prefix('governance/users')->name('governance.users.')->middleware('permission:governance.rbac')->group(function () {
         Route::get('/', [AdminUserRoleController::class, 'index'])->name('index');
@@ -81,10 +94,21 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminNoCacheMiddlewa
         ->middleware('permission:content.edit,content.publish')
         ->name('editorial.revisions.restore');
 
-    // ── Single-Page On-Demand Audit Drawer ──────────────────────────────────
+    // ── Translation Review Queue Promotion / Rejection ──────────────────────
+    Route::post('/settings/translations/drafts/{id}/approve', [\App\Http\Controllers\Admin\AdminTranslationSettingController::class, 'approveDraft'])
+        ->middleware('permission:content.publish,seo.manage')
+        ->name('settings.translations.drafts.approve');
+    Route::post('/settings/translations/drafts/{id}/reject', [\App\Http\Controllers\Admin\AdminTranslationSettingController::class, 'rejectDraft'])
+        ->middleware('permission:content.publish,seo.manage')
+        ->name('settings.translations.drafts.reject');
+
+    // ── Single-Page On-Demand Audit Drawer & Single-Issue Re-Verification ───
     Route::post('/audit/page', [AdminAuditController::class, 'auditPage'])
         ->middleware('permission:audit.page_view,audit.run')
         ->name('audit.page');
+    Route::post('/audit/issues/{id}/verify', [AdminAuditController::class, 'verifyIssue'])
+        ->middleware('permission:audit.run,audit.triage')
+        ->name('audit.issues.verify');
 
     // ── Privacy & Consent Mode v2, DSAR, Security Headers, System Health & AI Visibility ──
     Route::get('/settings/privacy', [AdminPrivacyController::class, 'index'])
@@ -132,4 +156,18 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminNoCacheMiddlewa
     Route::delete('/ai-visibility/observations/{id}', [AdminAiVisibilityController::class, 'destroyObservation'])
         ->middleware('permission:ai_visibility.manage')
         ->name('ai-visibility.observations.destroy');
+
+    // ── CRO, Conversion Goals, SEO-Safe A/B Experiments & Search Analytics ──
+    Route::get('/cro', [\App\Http\Controllers\Admin\AdminCroController::class, 'index'])
+        ->middleware('permission:cro.manage,analytics.view')
+        ->name('cro.index');
+    Route::post('/cro/goals', [\App\Http\Controllers\Admin\AdminCroController::class, 'storeGoal'])
+        ->middleware('permission:cro.manage')
+        ->name('cro.goals.store');
+    Route::post('/cro/experiments', [\App\Http\Controllers\Admin\AdminCroController::class, 'storeExperiment'])
+        ->middleware('permission:cro.manage')
+        ->name('cro.experiments.store');
+    Route::post('/cro/experiments/{id}/status', [\App\Http\Controllers\Admin\AdminCroController::class, 'updateExperimentStatus'])
+        ->middleware('permission:cro.manage')
+        ->name('cro.experiments.status');
 });

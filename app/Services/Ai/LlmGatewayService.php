@@ -272,10 +272,16 @@ class LlmGatewayService
             $payload['response_format'] = ['type' => 'json_object'];
         }
 
-        $response = Http::withHeaders(array_merge([
+        \App\Services\Security\SafeUrlValidator::assertSafeUrl($endpoint, ! app()->runningUnitTests());
+
+        $client = app()->runningUnitTests()
+            ? Http::timeout(90)
+            : \App\Services\Security\SafeUrlValidator::httpClient(90, 2);
+
+        $response = $client->withHeaders(array_merge([
             'Authorization' => 'Bearer ' . $apiKey,
             'Content-Type' => 'application/json',
-        ], $extraHeaders))->timeout(90)->post($endpoint, $payload);
+        ], $extraHeaders))->post($endpoint, $payload);
 
         if (! $response->successful()) {
             $err = $response->json('error.message') ?: $response->body();

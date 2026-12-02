@@ -12,50 +12,40 @@
   "@@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "WebPage",
-      "@id": {!! json_encode($canonical . '#landing', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-      "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "name": {!! json_encode($pageTitle ?? $locationData['meta_title'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "description": {!! json_encode($pageDesc ?? $locationData['meta_desc'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "inLanguage": {!! json_encode($currentLocale ?? app()->getLocale() ?? 'en', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "isPartOf": {
-        "@id": {!! json_encode(url('/') . '#website', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-      },
-      "breadcrumb": {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": {!! json_encode(__('ui.nav.home') ?? 'Home', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-            "item": {!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": {!! json_encode(__('ui.nav.tours') ?? 'Desert Safari Dubai', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-            "item": {!! json_encode(localized_route('tours.index'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": {!! json_encode($locationData['name'] . ' Pickup', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-            "item": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-          }
-        ]
-      }
+      "@type": "BreadcrumbList",
+      "@id": {!! json_encode($canonical . '#breadcrumb', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": {!! json_encode(__('ui.nav.home') ?? 'Home', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+          "item": {!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": {!! json_encode(__('ui.nav.tours') ?? 'Desert Safari Dubai', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+          "item": {!! json_encode(localized_route('tours.index'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": {!! json_encode($locationData['name'] . ' Pickup', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+          "item": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
+        }
+      ]
     },
     {
       "@type": ["Product", "TouristTrip"],
-      "@id": {!! json_encode($canonical . '#trip', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "name": {!! json_encode($locationData['headline'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "description": {!! json_encode($locationData['subheadline'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "image": {!! json_encode(resolve_og_image($ogImage ?? ($settings['seo_default_og_image'] ?? 'images/evening-desert-safari-dubai-4x4-land-cruiser-lahbab-dunes.webp')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+      "@id": {!! json_encode($canonical . '#trip', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+      "name": {!! json_encode($locationData['headline'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+      "description": {!! json_encode($locationData['subheadline'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+      "image": {!! json_encode(resolve_og_image($ogImage ?? ($settings['seo_default_og_image'] ?? 'images/evening-desert-safari-dubai-4x4-land-cruiser-lahbab-dunes.webp')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
       "brand": {
-        "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+        "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
       },
       "provider": {
-        "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+        "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
       },
       "touristType": ["Adventure Tourists", "Couples", "Families", "Luxury Travelers"],
       "itinerary": {
@@ -65,7 +55,7 @@
           {
             "@type": "ListItem",
             "position": 1,
-            "name": {!! json_encode('Doorstep 4x4 Pickup from ' . $locationData['name'] . ' (Morning: ' . ($locationData['schedules']['morning']['pickup'] ?? '07:00 AM – 07:30 AM') . ' | Evening: ' . ($locationData['schedules']['evening']['pickup'] ?? '02:30 PM – 03:00 PM') . ')', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+            "name": {!! json_encode('Doorstep 4x4 Pickup from ' . $locationData['name'] . ' (Morning: ' . ($locationData['schedules']['morning']['pickup'] ?? '07:00 AM – 07:30 AM') . ' | Evening: ' . ($locationData['schedules']['evening']['pickup'] ?? '02:30 PM – 03:00 PM') . ')', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
           },
           {
             "@type": "ListItem",
@@ -90,22 +80,22 @@
           {
             "@type": "ListItem",
             "position": 6,
-            "name": {!! json_encode('Return Drop-off to ' . $locationData['name'] . ' (Morning: ' . ($locationData['schedules']['morning']['return'] ?? '10:30 AM – 11:00 AM') . ' | Evening: ' . ($locationData['schedules']['evening']['return'] ?? '09:00 PM – 09:30 PM') . ' | Overnight: ' . ($locationData['schedules']['overnight']['return'] ?? '06:30 AM – 07:00 AM Next Day') . ')', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+            "name": {!! json_encode('Return Drop-off to ' . $locationData['name'] . ' (Morning: ' . ($locationData['schedules']['morning']['return'] ?? '10:30 AM – 11:00 AM') . ' | Evening: ' . ($locationData['schedules']['evening']['return'] ?? '09:00 PM – 09:30 PM') . ' | Overnight: ' . ($locationData['schedules']['overnight']['return'] ?? '06:30 AM – 07:00 AM Next Day') . ')', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
           }
         ]
       },
       "offers": {
         "@type": "AggregateOffer",
-        "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+        "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
         "priceCurrency": "AED",
-        "lowPrice": {!! json_encode($locLowPrice, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "highPrice": {!! json_encode($locHighPrice, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+        "lowPrice": {!! json_encode($locLowPrice, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+        "highPrice": {!! json_encode($locHighPrice, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
         "offerCount": {{ max(1, count($safariTours)) }},
         "availability": "https://schema.org/InStock"
       }@if(count($reviews) > 0),
       "aggregateRating": {
         "@type": "AggregateRating",
-        "ratingValue": {!! json_encode($locAvgRating, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+        "ratingValue": {!! json_encode($locAvgRating, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
         "reviewCount": {{ count($reviews) }},
         "bestRating": "5",
         "worstRating": "1"
@@ -121,27 +111,27 @@
           },
           "author": {
             "@type": "Person",
-            "name": {!! json_encode($rev->reviewer_name ?: 'Verified Traveler', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}
+            "name": {!! json_encode($rev->reviewer_name ?: 'Verified Traveler', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
           },
           "datePublished": {!! json_encode($rev->published_date ? (\Carbon\Carbon::parse($rev->published_date)->format('Y-m-d')) : date('Y-m-d'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-          "reviewBody": {!! json_encode(Str::limit($rev->review_text ?: 'Incredible desert safari experience with Dunes Discovery Tourism.', 200), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}
+          "reviewBody": {!! json_encode(Str::limit($rev->review_text ?: 'Incredible desert safari experience with Dunes Discovery Tourism.', 200), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
         }{{ $loop->last ? '' : ',' }}
         @endforeach
       ]@endif
     },
     {
       "@type": "Service",
-      "@id": {!! json_encode($canonical . '#pickup-service', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "name": {!! json_encode('Doorstep 4x4 Desert Safari Hotel Pickup from ' . $locationData['name'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+      "@id": {!! json_encode($canonical . '#pickup-service', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+      "name": {!! json_encode('Doorstep 4x4 Desert Safari Hotel Pickup from ' . $locationData['name'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
       "serviceType": "Tourist Transfer & Desert Safari Tour Pickup",
       "provider": {
-        "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+        "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
       },
       "areaServed": {
         "@type": "Place",
-        "name": {!! json_encode($locationData['district'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+        "name": {!! json_encode($locationData['district'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
         @if(!empty($locationData['wikidata_uri']))
-        "sameAs": {!! json_encode($locationData['wikidata_uri'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+        "sameAs": {!! json_encode($locationData['wikidata_uri'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
         @endif
         "geo": {
           "@type": "GeoCoordinates",
@@ -152,15 +142,15 @@
     },
     {
       "@type": "FAQPage",
-      "@id": {!! json_encode($canonical . '#faq', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+      "@id": {!! json_encode($canonical . '#faq', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
       "mainEntity": [
         @foreach($locationData['faqs'] as $index => $faq)
         {
           "@type": "Question",
-          "name": {!! json_encode($faq['q'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+          "name": {!! json_encode($faq['q'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": {!! json_encode($faq['a'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+            "text": {!! json_encode($faq['a'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
           }
         }{{ $loop->last ? '' : ',' }}
         @endforeach
@@ -180,7 +170,7 @@
             <!-- Breadcrumbs -->
             <nav aria-label="{{ __('ui.common.breadcrumb') }}" class="mb-5">
                 <ol class="flex items-center gap-2 text-xs text-white/60 flex-wrap">
-                    <li><a href="{{ localized_route('home') }}" class="hover:text-white transition-colors inline-flex items-center gap-1"><i class="bi bi-house-door"></i> {{ __('ui.nav.home') ?? 'Home' }}</a></li>
+                    <li><a href="{{ localized_route('home') }}" class="hover:text-white transition-colors inline-flex items-center gap-1"><i class="bi bi-house-door" aria-hidden="true"></i> {{ __('ui.nav.home') ?? 'Home' }}</a></li>
                     <li class="text-white/30">/</li>
                     <li><a href="{{ localized_route('tours.index') }}" class="hover:text-white transition-colors">{{ __('ui.nav.tours') ?? 'Desert Safaris' }}</a></li>
                     <li class="text-white/30">/</li>
@@ -193,13 +183,13 @@
                     <!-- Badges -->
                     <div class="flex flex-wrap gap-2.5 mb-4">
                         <span class="inline-flex items-center gap-1.5 bg-amber-500/15 border border-amber-500/35 text-amber-400 text-xs px-3.5 py-1.5 rounded-full font-bold">
-                            <i class="bi bi-geo-alt-fill"></i> Official {{ $locationData['name'] }} Hub
+                            <i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Official {{ $locationData['name'] }} Hub
                         </span>
                         <span class="inline-flex items-center gap-1.5 bg-white/5 border border-white/10 text-slate-300 text-xs px-3.5 py-1.5 rounded-full font-medium">
-                            <i class="bi bi-shield-check text-emerald-400"></i> DET License #1430583
+                            <i class="bi bi-shield-check text-emerald-400" aria-hidden="true"></i> DET License #1430583
                         </span>
                         <span class="inline-flex items-center gap-1.5 bg-white/5 border border-white/10 text-slate-300 text-xs px-3.5 py-1.5 rounded-full font-medium">
-                            <i class="bi bi-stars text-amber-400"></i> 4.9/5 (1,250+ Reviews)
+                            <i class="bi bi-stars text-amber-400" aria-hidden="true"></i> 4.9/5 (1,250+ Reviews)
                         </span>
                     </div>
 
@@ -214,10 +204,10 @@
                     <!-- CTA Buttons -->
                     <div class="flex flex-col sm:flex-row gap-3.5 mb-8">
                         <a href="#safari-packages" class="btn-desert-animated font-bold rounded-full px-7 py-3.5 text-white text-center shadow-lg inline-flex items-center justify-center gap-2 text-sm sm:text-base w-full sm:w-auto min-h-[44px]">
-                            <i class="bi bi-compass"></i> View Safaris & Reserve Seats
+                            <i class="bi bi-compass" aria-hidden="true"></i> View Safaris & Reserve Seats
                         </a>
                         <a href="https://wa.me/971502456056?text={{ urlencode('Hi Dunes Discovery Tourism, I am staying in ' . $locationData['name'] . ' and would like to inquire about Desert Safari hotel pickup.') }}" target="_blank" rel="noopener" class="btn-whatsapp border border-white/25 hover:bg-white/10 text-white font-bold rounded-full px-6 py-3.5 text-center transition-colors inline-flex items-center justify-center gap-2 text-sm sm:text-base cursor-pointer w-full sm:w-auto min-h-[44px]" data-action="whatsapp" data-tour-name="Dubai Desert Safari ({{ $locationData['name'] }})">
-                            <i class="bi bi-whatsapp text-emerald-400"></i> WhatsApp Concierge
+                            <i class="bi bi-whatsapp text-emerald-400" aria-hidden="true"></i> WhatsApp Concierge
                         </a>
                     </div>
 
@@ -225,28 +215,28 @@
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div class="bg-slate-800/80 backdrop-blur-md border border-white/10 rounded-2xl p-3 text-center transition-all hover:border-amber-500/40">
                             <span class="text-amber-400 block text-[10px] uppercase font-bold tracking-wider mb-1 flex items-center justify-center gap-1">
-                                <i class="bi bi-sun"></i> Morning Safari
+                                <i class="bi bi-sun" aria-hidden="true"></i> Morning Safari
                             </span>
                             <span class="font-bold text-white text-xs sm:text-sm block">{{ $locationData['schedules']['morning']['pickup'] ?? '07:00 AM – 07:30 AM' }}</span>
                             <span class="text-white/50 text-[10px] block mt-0.5">Drop-off: {{ $locationData['schedules']['morning']['return'] ?? '10:30 AM – 11:00 AM' }}</span>
                         </div>
                         <div class="bg-slate-800/80 backdrop-blur-md border border-amber-500/40 rounded-2xl p-3 text-center transition-all hover:border-amber-400 shadow-sm">
                             <span class="text-amber-400 block text-[10px] uppercase font-bold tracking-wider mb-1 flex items-center justify-center gap-1">
-                                <i class="bi bi-sunset"></i> Evening Safari
+                                <i class="bi bi-sunset" aria-hidden="true"></i> Evening Safari
                             </span>
                             <span class="font-bold text-amber-300 text-xs sm:text-sm block">{{ $locationData['schedules']['evening']['pickup'] ?? '02:30 PM – 03:00 PM' }}</span>
                             <span class="text-white/50 text-[10px] block mt-0.5">Drop-off: {{ $locationData['schedules']['evening']['return'] ?? '09:00 PM – 09:30 PM' }}</span>
                         </div>
                         <div class="bg-slate-800/80 backdrop-blur-md border border-white/10 rounded-2xl p-3 text-center transition-all hover:border-amber-500/40">
                             <span class="text-indigo-400 block text-[10px] uppercase font-bold tracking-wider mb-1 flex items-center justify-center gap-1">
-                                <i class="bi bi-moon-stars"></i> Overnight Safari
+                                <i class="bi bi-moon-stars" aria-hidden="true"></i> Overnight Safari
                             </span>
                             <span class="font-bold text-white text-xs sm:text-sm block">{{ $locationData['schedules']['overnight']['pickup'] ?? '02:45 PM – 03:15 PM' }}</span>
                             <span class="text-white/50 text-[10px] block mt-0.5">Return: {{ $locationData['schedules']['overnight']['return'] ?? '06:30 AM – 07:00 AM Next Day' }}</span>
                         </div>
                         <div class="bg-slate-800/80 backdrop-blur-md border border-white/10 rounded-2xl p-3 text-center transition-all hover:border-emerald-500/40">
                             <span class="text-emerald-400 block text-[10px] uppercase font-bold tracking-wider mb-1 flex items-center justify-center gap-1">
-                                <i class="bi bi-truck"></i> Doorstep 4x4 Fleet
+                                <i class="bi bi-truck" aria-hidden="true"></i> Doorstep 4x4 Fleet
                             </span>
                             <span class="font-bold text-white text-xs sm:text-sm block">Toyota Land Cruiser</span>
                             <span class="text-white/50 text-[10px] block mt-0.5">{{ $locationData['transit_time'] }}</span>
@@ -259,7 +249,7 @@
                     <div class="bg-slate-900/85 backdrop-blur-xl border border-white/10 rounded-3xl p-6 shadow-2xl space-y-5">
                         <div class="flex items-center gap-3.5 pb-4 border-b border-white/10">
                             <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-primary flex items-center justify-center text-2xl shrink-0">
-                                <i class="bi bi-patch-check-fill"></i>
+                                <i class="bi bi-patch-check-fill" aria-hidden="true"></i>
                             </div>
                             <div>
                                 <p class="font-bold text-white text-base leading-tight">Doorstep Guaranteed</p>
@@ -269,26 +259,26 @@
 
                         <ul class="space-y-3.5 text-xs text-slate-300 list-none p-0">
                             <li class="flex items-start gap-2.5">
-                                <i class="bi bi-check2-circle text-emerald-400 text-base shrink-0 mt-0.5"></i>
+                                <i class="bi bi-check2-circle text-emerald-400 text-base shrink-0 mt-0.5" aria-hidden="true"></i>
                                 <span><strong class="text-white">Hotel Lobby Pickup:</strong> Direct lobby pickup from all major hotels & residences across {{ $locationData['name'] }}.</span>
                             </li>
                             <li class="flex items-start gap-2.5">
-                                <i class="bi bi-check2-circle text-emerald-400 text-base shrink-0 mt-0.5"></i>
+                                <i class="bi bi-check2-circle text-emerald-400 text-base shrink-0 mt-0.5" aria-hidden="true"></i>
                                 <span><strong class="text-white">Live WhatsApp Updates:</strong> Driver name, vehicle plate, and live GPS location shared prior to arrival.</span>
                             </li>
                             <li class="flex items-start gap-2.5">
-                                <i class="bi bi-check2-circle text-emerald-400 text-base shrink-0 mt-0.5"></i>
+                                <i class="bi bi-check2-circle text-emerald-400 text-base shrink-0 mt-0.5" aria-hidden="true"></i>
                                 <span><strong class="text-white">Full Luggage Accommodation:</strong> Spacious 300-series Land Cruiser trunks suitable for airport transfers.</span>
                             </li>
                             <li class="flex items-start gap-2.5">
-                                <i class="bi bi-check2-circle text-emerald-400 text-base shrink-0 mt-0.5"></i>
+                                <i class="bi bi-check2-circle text-emerald-400 text-base shrink-0 mt-0.5" aria-hidden="true"></i>
                                 <span><strong class="text-white">Pay on Pickup:</strong> Reserve with 25% advance or full payment via Ziina, or cash on departure.</span>
                             </li>
                         </ul>
 
                         <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-dashed border-amber-500/40 text-center">
                             <span class="text-amber-400 font-bold text-xs flex items-center justify-center gap-1.5 mb-0.5">
-                                <i class="bi bi-lightning-charge-fill"></i> Same-Day Pickup Available
+                                <i class="bi bi-lightning-charge-fill" aria-hidden="true"></i> Same-Day Pickup Available
                             </span>
                             <span class="text-white/60 text-[11px]">Book before 01:30 PM for today's evening safari</span>
                         </div>
@@ -310,28 +300,28 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
                 <div class="bg-slate-800/80 border border-white/10 rounded-2xl p-6 transition-all hover:-translate-y-1 hover:border-amber-500/40 hover:shadow-xl">
                     <div class="w-12 h-12 rounded-xl bg-amber-500/15 text-primary flex items-center justify-center text-xl mb-4">
-                        <i class="bi bi-building"></i>
+                        <i class="bi bi-building" aria-hidden="true"></i>
                     </div>
                     <h3 class="font-bold text-white text-base mb-1.5">{{ __('ui.location_hubs.direct_doorstep_title') }}</h3>
                     <p class="text-slate-400 text-xs leading-relaxed">We pick you up directly from your hotel lobby, Airbnb apartment tower, or private villa anywhere in {{ $locationData['district'] }}.</p>
                 </div>
                 <div class="bg-slate-800/80 border border-white/10 rounded-2xl p-6 transition-all hover:-translate-y-1 hover:border-amber-500/40 hover:shadow-xl">
                     <div class="w-12 h-12 rounded-xl bg-amber-500/15 text-primary flex items-center justify-center text-xl mb-4">
-                        <i class="bi bi-whatsapp"></i>
+                        <i class="bi bi-whatsapp" aria-hidden="true"></i>
                     </div>
                     <h3 class="font-bold text-white text-base mb-1.5">{{ __('ui.location_hubs.whatsapp_coord_title') }}</h3>
                     <p class="text-slate-400 text-xs leading-relaxed">Receive a live WhatsApp dispatch message with your captain's name, phone number, and exact vehicle ETA 30 minutes before pickup.</p>
                 </div>
                 <div class="bg-slate-800/80 border border-white/10 rounded-2xl p-6 transition-all hover:-translate-y-1 hover:border-amber-500/40 hover:shadow-xl">
                     <div class="w-12 h-12 rounded-xl bg-amber-500/15 text-primary flex items-center justify-center text-xl mb-4">
-                        <i class="bi bi-luggage"></i>
+                        <i class="bi bi-luggage" aria-hidden="true"></i>
                     </div>
                     <h3 class="font-bold text-white text-base mb-1.5">{{ __('ui.location_hubs.luggage_friendly_title') }}</h3>
                     <p class="text-slate-400 text-xs leading-relaxed">Checking out today? Store your travel bags safely in our secure vehicle trunk during the safari. Drop-off at DXB airport also available.</p>
                 </div>
                 <div class="bg-slate-800/80 border border-white/10 rounded-2xl p-6 transition-all hover:-translate-y-1 hover:border-amber-500/40 hover:shadow-xl">
                     <div class="w-12 h-12 rounded-xl bg-amber-500/15 text-primary flex items-center justify-center text-xl mb-4">
-                        <i class="bi bi-shield-check"></i>
+                        <i class="bi bi-shield-check" aria-hidden="true"></i>
                     </div>
                     <h3 class="font-bold text-white text-base mb-1.5">{{ __('ui.location_hubs.dtcm_certified_title') }}</h3>
                     <p class="text-slate-400 text-xs leading-relaxed">Full roll-cage protected Toyota Land Cruisers with comprehensive passenger insurance and expert licensed desert drivers.</p>
@@ -342,14 +332,14 @@
             <div class="p-5 sm:p-6 rounded-2xl bg-slate-800/60 border border-white/10 flex flex-col md:flex-row items-start md:items-center gap-4">
                 <div class="md:w-1/3">
                     <p class="font-bold text-white text-sm sm:text-base flex items-center gap-2 mb-0.5">
-                        <i class="bi bi-pin-map text-amber-400"></i> {{ __('ui.location_hubs.prime_landmarks') }}
+                        <i class="bi bi-pin-map text-amber-400" aria-hidden="true"></i> {{ __('ui.location_hubs.prime_landmarks') }}
                     </p>
                     <span class="text-slate-400 text-xs">Any hotel, resort, or tower across {{ $locationData['district'] }}</span>
                 </div>
                 <div class="md:w-2/3 flex flex-wrap gap-2">
                     @foreach($locationData['landmarks'] as $landmark)
                         <span class="inline-flex items-center gap-1.5 bg-white/5 border border-white/10 text-slate-200 text-xs px-3 py-1 rounded-full">
-                            <i class="bi bi-check-circle-fill text-amber-400"></i> {{ $landmark }}
+                            <i class="bi bi-check-circle-fill text-amber-400" aria-hidden="true"></i> {{ $landmark }}
                         </span>
                     @endforeach
                     <span class="inline-flex items-center gap-1.5 bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs px-3 py-1 rounded-full font-semibold">
@@ -371,7 +361,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="inline-flex items-center gap-1.5 bg-slate-900 border border-slate-700 text-slate-300 text-xs px-3.5 py-1.5 rounded-full font-medium">
-                        <i class="bi bi-shield-lock text-emerald-400"></i> {{ __('ui.location_hubs.best_price_guarantee') }}
+                        <i class="bi bi-shield-lock text-emerald-400" aria-hidden="true"></i> {{ __('ui.location_hubs.best_price_guarantee') }}
                     </span>
                 </div>
             </div>
@@ -398,36 +388,36 @@
 
                             <ul class="space-y-2 border-y border-white/10 py-3 mb-4 text-xs text-slate-300 list-none p-0">
                                 <li class="flex items-center gap-2">
-                                    <i class="bi bi-check-circle-fill text-amber-400 shrink-0"></i>
+                                    <i class="bi bi-check-circle-fill text-amber-400 shrink-0" aria-hidden="true"></i>
                                     <span>Doorstep pickup from {{ $locationData['name'] }}</span>
                                 </li>
                                 <li class="flex items-center gap-2">
-                                    <i class="bi bi-check-circle-fill text-amber-400 shrink-0"></i>
+                                    <i class="bi bi-check-circle-fill text-amber-400 shrink-0" aria-hidden="true"></i>
                                     <span>Red dune bashing (Lahbab Desert)</span>
                                 </li>
                                 @if(stripos($tour->slug, 'morning') !== false)
                                 <li class="flex items-center gap-2">
-                                    <i class="bi bi-check-circle-fill text-amber-400 shrink-0"></i>
+                                    <i class="bi bi-check-circle-fill text-amber-400 shrink-0" aria-hidden="true"></i>
                                     <span>Sandboarding, Camel Ride & Arabic Refreshments</span>
                                 </li>
                                 @elseif(stripos($tour->slug, 'quad') !== false)
                                 <li class="flex items-center gap-2">
-                                    <i class="bi bi-check-circle-fill text-amber-400 shrink-0"></i>
+                                    <i class="bi bi-check-circle-fill text-amber-400 shrink-0" aria-hidden="true"></i>
                                     <span>Included 30-min Quad Bike, BBQ Dinner & Shows</span>
                                 </li>
                                 @elseif(stripos($tour->slug, 'buggy') !== false)
                                 <li class="flex items-center gap-2">
-                                    <i class="bi bi-check-circle-fill text-amber-400 shrink-0"></i>
+                                    <i class="bi bi-check-circle-fill text-amber-400 shrink-0" aria-hidden="true"></i>
                                     <span>1000cc Buggy Self-Drive & Instructor Escort</span>
                                 </li>
                                 @elseif(stripos($tour->slug, 'overnight') !== false)
                                 <li class="flex items-center gap-2">
-                                    <i class="bi bi-check-circle-fill text-amber-400 shrink-0"></i>
+                                    <i class="bi bi-check-circle-fill text-amber-400 shrink-0" aria-hidden="true"></i>
                                     <span>BBQ Dinner, Bedouin Tent Stay & Sunrise Breakfast</span>
                                 </li>
                                 @else
                                 <li class="flex items-center gap-2">
-                                    <i class="bi bi-check-circle-fill text-amber-400 shrink-0"></i>
+                                    <i class="bi bi-check-circle-fill text-amber-400 shrink-0" aria-hidden="true"></i>
                                     <span>Live 5-star BBQ dinner & 3 cultural shows</span>
                                 </li>
                                 @endif
@@ -441,10 +431,10 @@
                                 </div>
                                 <div class="flex items-center gap-1.5">
                                     <button type="button" class="border border-slate-700 hover:border-slate-500 text-slate-300 rounded-full px-2.5 py-1 text-xs whitespace-nowrap btn-toggle-compare cursor-pointer" data-tour-id="{{ $tour->id }}" aria-label="{{ __('ui.common.compare') }} {{ $tour->name }}" onclick="event.preventDefault(); event.stopPropagation(); window.DunesCompare && window.DunesCompare.toggle(this);">
-                                        <i class="bi bi-shuffle me-0.5"></i> <span class="compare-btn-text">{{ __('ui.common.compare') }}</span>
+                                        <i class="bi bi-shuffle me-0.5" aria-hidden="true"></i> <span class="compare-btn-text">{{ __('ui.common.compare') }}</span>
                                     </button>
                                     <a href="{{ localized_route('tours.show', $tour->slug) }}" class="border border-white/20 hover:bg-white/10 text-white rounded-full px-3 py-1 text-xs font-semibold inline-flex items-center gap-1 transition-colors">
-                                        {{ __('ui.rate_card.details') }} <i class="bi bi-chevron-right rtl:rotate-180 text-[10px]"></i>
+                                        {{ __('ui.rate_card.details') }} <i class="bi bi-chevron-right rtl:rotate-180 text-[10px]" aria-hidden="true"></i>
                                     </a>
                                 </div>
                             </div>
@@ -453,7 +443,7 @@
                                     data-tour-id="{{ $tour->id }}"
                                     data-tier-id="{{ $firstTier ? $firstTier->id : '' }}"
                                     data-location-name="{{ $locationData['name'] }}">
-                                <i class="bi bi-calendar-check"></i> Book from {{ $locationData['name'] }}
+                                <i class="bi bi-calendar-check" aria-hidden="true"></i> Book from {{ $locationData['name'] }}
                             </button>
                         </div>
                     </div>
@@ -481,7 +471,7 @@
                     <div>
                         <div class="flex items-center justify-between mb-3">
                             <span class="inline-flex items-center gap-1.5 bg-amber-500/15 text-amber-400 text-xs font-bold px-2.5 py-1 rounded-full">
-                                <i class="bi bi-sun"></i> Morning Safari
+                                <i class="bi bi-sun" aria-hidden="true"></i> Morning Safari
                             </span>
                             <span class="text-slate-400 text-xs font-semibold">4 Hours</span>
                         </div>
@@ -513,7 +503,7 @@
                     <div>
                         <div class="flex items-center justify-between mb-3">
                             <span class="inline-flex items-center gap-1.5 bg-amber-500/25 text-amber-300 text-xs font-bold px-2.5 py-1 rounded-full">
-                                <i class="bi bi-sunset"></i> Evening Safari
+                                <i class="bi bi-sunset" aria-hidden="true"></i> Evening Safari
                             </span>
                             <span class="text-slate-400 text-xs font-semibold">6 Hours</span>
                         </div>
@@ -544,7 +534,7 @@
                     <div>
                         <div class="flex items-center justify-between mb-3">
                             <span class="inline-flex items-center gap-1.5 bg-indigo-500/20 text-indigo-300 text-xs font-bold px-2.5 py-1 rounded-full">
-                                <i class="bi bi-moon-stars"></i> Overnight Safari
+                                <i class="bi bi-moon-stars" aria-hidden="true"></i> Overnight Safari
                             </span>
                             <span class="text-slate-400 text-xs font-semibold">18 Hours</span>
                         </div>
@@ -575,7 +565,7 @@
                     <div>
                         <div class="flex items-center justify-between mb-3">
                             <span class="inline-flex items-center gap-1.5 bg-emerald-500/20 text-emerald-400 text-xs font-bold px-2.5 py-1 rounded-full">
-                                <i class="bi bi-speedometer2"></i> Quad & Buggy Safari
+                                <i class="bi bi-speedometer2" aria-hidden="true"></i> Quad & Buggy Safari
                             </span>
                             <span class="text-slate-400 text-xs font-semibold">7 Hours</span>
                         </div>
@@ -622,7 +612,7 @@
                             class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer"
                             role="tab"
                             :aria-selected="activeSchedule === 'evening'">
-                        <i class="bi bi-sunset"></i> Evening Safari (6h)
+                        <i class="bi bi-sunset" aria-hidden="true"></i> Evening Safari (6h)
                     </button>
                     <button type="button"
                             @click="activeSchedule = 'morning'"
@@ -630,7 +620,7 @@
                             class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer"
                             role="tab"
                             :aria-selected="activeSchedule === 'morning'">
-                        <i class="bi bi-sun"></i> Morning Safari (4h)
+                        <i class="bi bi-sun" aria-hidden="true"></i> Morning Safari (4h)
                     </button>
                     <button type="button"
                             @click="activeSchedule = 'overnight'"
@@ -638,7 +628,7 @@
                             class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer"
                             role="tab"
                             :aria-selected="activeSchedule === 'overnight'">
-                        <i class="bi bi-moon-stars"></i> Overnight Safari (16h)
+                        <i class="bi bi-moon-stars" aria-hidden="true"></i> Overnight Safari (16h)
                     </button>
                 </div>
             </div>
@@ -815,7 +805,7 @@
                         <div class="flex items-center justify-between mb-4">
                             <div class="text-amber-400 flex gap-1 text-sm">
                                 @for($i = 0; $i < (int) floor($rev->rating ?: 5); $i++)
-                                    <i class="bi bi-star-fill"></i>
+                                    <i class="bi bi-star-fill" aria-hidden="true"></i>
                                 @endfor
                             </div>
                             @if($isGoogle)
@@ -824,11 +814,11 @@
                                 </span>
                             @elseif($isTrip)
                                 <span class="inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                                    <i class="bi bi-star-fill text-emerald-400"></i> TripAdvisor
+                                    <i class="bi bi-star-fill text-emerald-400" aria-hidden="true"></i> TripAdvisor
                                 </span>
                             @else
                                 <span class="inline-flex items-center gap-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                                    <i class="bi bi-patch-check-fill"></i> Verified Guest
+                                    <i class="bi bi-patch-check-fill" aria-hidden="true"></i> Verified Guest
                                 </span>
                             @endif
                         </div>
@@ -911,11 +901,11 @@
                         <a href="{{ localized_route('tours.location', ['location' => $locKey]) }}" class="bg-slate-900/60 border border-white/10 hover:border-amber-500/50 hover:bg-slate-900 rounded-2xl p-5 transition-all hover:-translate-y-1 block group">
                             <div class="flex items-center justify-between mb-2">
                                 <h3 class="font-bold text-white text-sm sm:text-base group-hover:text-amber-400 transition-colors">{{ $loc['name'] }}</h3>
-                                <i class="bi bi-arrow-right text-amber-400 transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"></i>
+                                <i class="bi bi-arrow-right text-amber-400 transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" aria-hidden="true"></i>
                             </div>
                             <p class="text-slate-400 text-xs leading-relaxed mb-3">{{ Str::limit($loc['district'], 55) }}</p>
                             <div class="text-amber-400 text-xs flex items-center gap-1.5 font-medium">
-                                <i class="bi bi-clock"></i> Morning: {{ $loc['schedules']['morning']['pickup'] ?? '07:00 AM – 07:30 AM' }} · Evening: {{ $loc['schedules']['evening']['pickup'] ?? $loc['pickup_window'] }}
+                                <i class="bi bi-clock" aria-hidden="true"></i> Morning: {{ $loc['schedules']['morning']['pickup'] ?? '07:00 AM – 07:30 AM' }} · Evening: {{ $loc['schedules']['evening']['pickup'] ?? $loc['pickup_window'] }}
                             </div>
                         </a>
                     @endif
@@ -928,7 +918,7 @@
     <section class="py-16 sm:py-20 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 border-t border-amber-500/30">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center">
             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-bold mb-4">
-                <i class="bi bi-shield-check"></i> Free Cancellation Up to 24h Before Tour
+                <i class="bi bi-shield-check" aria-hidden="true"></i> Free Cancellation Up to 24h Before Tour
             </div>
             <h2 class="text-2xl sm:text-4xl font-black text-white tracking-tight mb-4">
                 Ready for the High Red Dunes from {{ $locationData['name'] }}?
@@ -940,10 +930,10 @@
                 <button type="button" class="btn-desert-animated font-bold rounded-full px-8 py-4 text-white text-sm sm:text-base shadow-xl btn-book-location cursor-pointer inline-flex items-center justify-center gap-2"
                         data-tour-id="{{ $safariTours->first() ? $safariTours->first()->id : '' }}"
                         data-location-name="{{ $locationData['name'] }}">
-                    <i class="bi bi-calendar2-check"></i> Book Desert Safari Now
+                    <i class="bi bi-calendar2-check" aria-hidden="true"></i> Book Desert Safari Now
                 </button>
                 <a href="https://wa.me/971502456056?text={{ urlencode('Hi Dunes Discovery Tourism, I want to book a Desert Safari from ' . $locationData['name'] . '. Please share details.') }}" target="_blank" rel="noopener" class="btn-whatsapp border border-white/20 hover:bg-white/10 text-white font-bold rounded-full px-6 py-4 text-sm sm:text-base transition-colors inline-flex items-center justify-center gap-2 cursor-pointer" data-action="whatsapp" data-tour-name="Dubai Desert Safari ({{ $locationData['name'] }})">
-                    <i class="bi bi-whatsapp text-emerald-400"></i> Ask via WhatsApp
+                    <i class="bi bi-whatsapp text-emerald-400" aria-hidden="true"></i> Ask via WhatsApp
                 </a>
             </div>
         </div>

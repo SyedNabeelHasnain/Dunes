@@ -38,7 +38,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
-                    <i class="bi bi-shield-lock-fill text-amber-500"></i> DET License #1430583
+                    <i class="bi bi-shield-lock-fill text-amber-500" aria-hidden="true"></i> DET License #1430583
                 </span>
             </div>
         </div>
@@ -56,7 +56,7 @@
                 <!-- Status Badge & Icon -->
                 <div class="flex items-center gap-4 mb-6">
                     <div class="w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
-                        <i class="bi bi-shield-x text-2xl"></i>
+                        <i class="bi bi-shield-x text-2xl" aria-hidden="true"></i>
                     </div>
                     <div>
                         <div class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-400 border border-rose-500/30 mb-1">
@@ -74,7 +74,7 @@
                 <!-- Unblock Appeal Section -->
                 <div class="rounded-2xl border border-slate-800/90 bg-slate-950/60 p-5 sm:p-6 mb-6">
                     <h2 class="text-xs font-black uppercase tracking-wider text-slate-200 mb-2 flex items-center gap-2">
-                        <i class="bi bi-person-check text-amber-500"></i> Request Immediate Access Review
+                        <i class="bi bi-person-check text-amber-500" aria-hidden="true"></i> Request Immediate Access Review
                     </h2>
                     <p class="text-xs text-slate-400 mb-4 leading-relaxed">
                         If you are an international traveler, corporate partner, or guest planning an excursion and believe this restriction is an error, please submit this verification request. Our operations desk will review and restore access promptly.
@@ -105,7 +105,7 @@
                         </div>
 
                         <button type="submit" id="btnSubmitAppeal" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-amber-600 px-5 py-3 text-xs font-bold text-white shadow-lg shadow-amber-600/20 hover:bg-amber-500 transition cursor-pointer">
-                            <i class="bi bi-send-fill"></i> Submit Unblock Appeal to Operations Desk
+                            <i class="bi bi-send-fill" aria-hidden="true"></i> Submit Unblock Appeal to Operations Desk
                         </button>
                     </form>
 
@@ -124,10 +124,10 @@
                             $waText = urlencode("Hello Dunes Discovery Team, my IP is " . ($clientIp ?? request()->ip()) . " and I was blocked while trying to visit the website. Please assist me with booking.");
                         @endphp
                         <a href="https://wa.me/{{ $cleanWa }}?text={{ $waText }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">
-                            <i class="bi bi-whatsapp"></i> WhatsApp Desk
+                            <i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp Desk
                         </a>
                         <a href="mailto:info@dunesdiscoverytourism.com?subject={{ urlencode('Unblock Request - IP ' . ($clientIp ?? request()->ip())) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition border border-slate-700">
-                            <i class="bi bi-envelope"></i> Email Support
+                            <i class="bi bi-envelope" aria-hidden="true"></i> Email Support
                         </a>
                     </div>
                 </div>
@@ -153,7 +153,7 @@
         const data = Object.fromEntries(formData.entries());
 
         btn.disabled = true;
-        btn.innerHTML = '<span class="inline-block animate-spin mr-2"><i class="bi bi-arrow-repeat"></i></span> Transmitting Review Request...';
+        btn.innerHTML = '<span class="inline-block animate-spin mr-2"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span> Transmitting Review Request...';
         feedback.classList.add('hidden');
 
         try {
@@ -194,11 +194,11 @@
             feedback.classList.remove('hidden');
         } catch (err) {
             feedback.className = 'p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-200 text-xs shadow-md';
-            feedback.innerHTML = '<div class="flex items-start gap-2"><i class="bi bi-x-circle-fill text-rose-400 shrink-0 mt-0.5"></i><div>An unexpected connection error occurred. Please reach out via WhatsApp or email directly.</div></div>';
+            feedback.innerHTML = '<div class="flex items-start gap-2"><i class="bi bi-x-circle-fill text-rose-400 shrink-0 mt-0.5" aria-hidden="true"></i><div>An unexpected connection error occurred. Please reach out via WhatsApp or email directly.</div></div>';
             feedback.classList.remove('hidden');
         } finally {
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-send-fill"></i> Submit Unblock Appeal to Operations Desk';
+            btn.innerHTML = '<i class="bi bi-send-fill" aria-hidden="true"></i> Submit Unblock Appeal to Operations Desk';
         }
     }
     </script>

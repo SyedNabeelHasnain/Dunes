@@ -28,17 +28,86 @@ class AdminTranslationSettingController extends Controller
      */
     public function index(): View
     {
-        $settings = Setting::whereIn('setting_key', [
-            'translation_active_service',
-            'deepl_auth_key',
-            'deepl_endpoint_type',
-            'google_translate_api_key',
-            'translation_require_review',
-        ])->pluck('setting_value', 'setting_key')->toArray();
+        $svc = app(SettingsService::class);
+        $settings = [
+            'translation_active_service' => $svc->get('translation_active_service', 'none'),
+            'deepl_auth_key' => $svc->get('deepl_auth_key', ''),
+            'deepl_endpoint_type' => $svc->get('deepl_endpoint_type', 'free'),
+            'google_translate_api_key' => $svc->get('google_translate_api_key', ''),
+            'translation_require_review' => $svc->get('translation_require_review', '1'),
+        ];
 
-        $activeService = strtolower(trim($settings['translation_active_service'] ?? 'none'));
+        $activeService = strtolower(trim((string) ($settings['translation_active_service'] ?? 'none')));
+        $pendingDrafts = \Illuminate\Support\Facades\Schema::hasTable('content_translation_drafts')
+            ? \App\Models\ContentTranslationDraft::where('status', 'pending_review')->latest('id')->limit(100)->get()
+            : collect();
 
-        return view('admin.settings.translations', compact('settings', 'activeService'));
+        return view('admin.settings.translations', compact('settings', 'activeService', 'pendingDrafts'));
+    }
+
+    /**
+     * Promote a staged machine-translation draft to live entity columns after human review.
+     */
+    public function approveDraft(int $id): RedirectResponse
+    {
+        $draft = \App\Models\ContentTranslationDraft::findOrFail($id);
+        $modelClass = $draft->entity_type;
+
+        if (! class_exists($modelClass) || ! is_subclass_of($modelClass, \Illuminate\Database\Eloquent\Model::class)) {
+            return back()->with('error', 'Unsupported entity type for translation draft.');
+        }
+
+        $record = $modelClass::find($draft->entity_id);
+        if (! $record || ! method_exists($record, 'setTranslation')) {
+            return back()->with('error', 'Target entity no longer exists or is not translatable.');
+        }
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($draft, $record): void {
+            $record->setTranslation($draft->attribute, $draft->locale, $draft->translated_text);
+            $record->save();
+
+            $draft->update([
+                'status' => 'approved',
+                'reviewed_by' => auth()->id(),
+                'reviewed_at' => now(),
+            ]);
+
+            app(\App\Services\Governance\ConfigAuditService::class)->log(
+                section: 'translations',
+                action: 'approve_draft',
+                entityType: $draft->entity_type,
+                entityId: $draft->entity_id,
+                summary: "Approved {$draft->locale} translation draft #{$draft->id} for {$draft->attribute}"
+            );
+        });
+
+        \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
+        \Illuminate\Support\Facades\Cache::forget('site_tours_header_cache');
+
+        return back()->with('success', "Translation draft #{$draft->id} ({$draft->locale}: {$draft->attribute}) published.");
+    }
+
+    /**
+     * Reject a staged machine-translation draft without modifying live content.
+     */
+    public function rejectDraft(int $id): RedirectResponse
+    {
+        $draft = \App\Models\ContentTranslationDraft::findOrFail($id);
+        $draft->update([
+            'status' => 'rejected',
+            'reviewed_by' => auth()->id(),
+            'reviewed_at' => now(),
+        ]);
+
+        app(\App\Services\Governance\ConfigAuditService::class)->log(
+            section: 'translations',
+            action: 'reject_draft',
+            entityType: $draft->entity_type,
+            entityId: $draft->entity_id,
+            summary: "Rejected {$draft->locale} translation draft #{$draft->id} for {$draft->attribute}"
+        );
+
+        return back()->with('success', "Translation draft #{$draft->id} rejected.");
     }
 
     /**
@@ -56,15 +125,39 @@ class AdminTranslationSettingController extends Controller
 
         $validated['translation_require_review'] = $request->boolean('translation_require_review') ? '1' : '0';
 
-        foreach ($validated as $key => $value) {
-            Setting::updateOrCreate(
-                ['setting_key' => $key],
-                ['setting_value' => $value ?? '']
-            );
-        }
+        $svc = app(SettingsService::class);
+        $audit = app(\App\Services\Governance\ConfigAuditService::class);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($validated, $request, $svc, $audit): void {
+            foreach ($validated as $key => $value) {
+                $normalized = trim((string) ($value ?? ''));
+                $oldVal = $svc->get($key, '');
+
+                // Preserve existing stored API keys when masked password inputs are submitted blank
+                if ($normalized === '' && in_array($key, ['deepl_auth_key', 'google_translate_api_key'], true) && $oldVal !== '' && ! $request->boolean('clear_'.$key)) {
+                    continue;
+                }
+
+                Setting::updateOrCreate(
+                    ['setting_key' => $key],
+                    ['setting_value' => $normalized]
+                );
+
+                if ((string) $oldVal !== $normalized) {
+                    $audit->log(
+                        section: 'translations',
+                        action: 'update',
+                        settingKey: $key,
+                        oldValue: $oldVal,
+                        newValue: $normalized,
+                        summary: "Updated translation setting '{$key}'"
+                    );
+                }
+            }
+        });
 
         $this->manager->clearCache();
-        app(SettingsService::class)->clearCache();
+        $svc->clearCache();
 
         return redirect()->route('admin.settings.translations')
             ->with('success', 'Translation service settings updated successfully.');
@@ -85,20 +178,21 @@ class AdminTranslationSettingController extends Controller
         $driverName = $validated['driver'];
 
         try {
-            // Instantiate driver directly with provided test keys or from database
+            $svc = app(SettingsService::class);
+            // Instantiate driver directly with provided test keys or decrypted from database
             if ($driverName === 'deepl') {
                 $authKey = ! empty($validated['auth_key'])
                     ? $validated['auth_key']
-                    : (Setting::where('setting_key', 'deepl_auth_key')->value('setting_value') ?? '');
+                    : (string) ($svc->get('deepl_auth_key', '') ?? '');
                 $endpointType = ! empty($validated['endpoint_type'])
                     ? $validated['endpoint_type']
-                    : (Setting::where('setting_key', 'deepl_endpoint_type')->value('setting_value') ?? 'free');
+                    : (string) ($svc->get('deepl_endpoint_type', 'free') ?? 'free');
 
                 $driver = new DeepLTranslationDriver($authKey, $endpointType);
             } else {
                 $apiKey = ! empty($validated['api_key'])
                     ? $validated['api_key']
-                    : (Setting::where('setting_key', 'google_translate_api_key')->value('setting_value') ?? '');
+                    : (string) ($svc->get('google_translate_api_key', '') ?? '');
 
                 $driver = new GoogleTranslationDriver($apiKey);
             }

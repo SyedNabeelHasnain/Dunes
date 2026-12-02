@@ -1,6 +1,9 @@
 @php
     $isMobile = $isMobile ?? false;
-    $isAnalyticsGroup = request()->routeIs('admin.analytics.*') || request()->routeIs('admin.reports.*') || request()->routeIs('admin.security.ip-rules') || request()->routeIs('admin.audit.*') || request()->routeIs('admin.qa-simulator.*') || request()->routeIs('admin.governance.*') || request()->routeIs('admin.health.*') || request()->routeIs('admin.ai-visibility.*') || request()->routeIs('admin.seo.crawl-analytics') || request()->routeIs('admin.settings.privacy*');
+    $navUser = auth()->user();
+    $canAny = static fn (array $perms): bool => $navUser ? $navUser->hasAnyPermission($perms) : false;
+
+    $isAnalyticsGroup = request()->routeIs('admin.analytics.*') || request()->routeIs('admin.reports.*') || request()->routeIs('admin.security.*') || request()->routeIs('admin.audit.*') || request()->routeIs('admin.qa-simulator.*') || request()->routeIs('admin.governance.*') || request()->routeIs('admin.health.*') || request()->routeIs('admin.ai-visibility.*') || request()->routeIs('admin.seo.crawl-analytics') || request()->routeIs('admin.settings.privacy*') || request()->routeIs('admin.cro.*');
     $isBookingsGroup = request()->routeIs('admin.bookings.*') || request()->routeIs('admin.pricing.*');
     $isOperationsGroup = request()->routeIs('admin.operations.*') || request()->routeIs('admin.drivers.*') || request()->routeIs('admin.vehicles.*');
     $isCatalogGroup = request()->routeIs('admin.tours.*') || request()->routeIs('admin.addons.*') || request()->routeIs('admin.tiers.*');
@@ -64,6 +67,7 @@
              class="ps-3.5 ms-4 border-s-2 border-slate-800/80 space-y-1 mt-1">
             
             <!-- Website Optimization & Audit Engine -->
+            @if($canAny(['audit.view', 'audit.run']))
             <a href="{{ route('admin.audit.index') }}" 
                class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.audit.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
                 <div class="flex items-center gap-2">
@@ -72,8 +76,10 @@
                 </div>
                 <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">AI+SEO</span>
             </a>
+            @endif
 
             <!-- Governance, Approvals & Audit Trail -->
+            @if($canAny(['governance.audit_logs', 'governance.approve', 'governance.rbac']))
             <a href="{{ route('admin.governance.index') }}" 
                class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.governance.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
                 <div class="flex items-center gap-2">
@@ -81,7 +87,9 @@
                     <span>Governance &amp; RBAC</span>
                 </div>
             </a>
+            @endif
 
+            @if($canAny(['system_health.view', 'performance.manage']))
             <a href="{{ route('admin.health.index') }}" 
                class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.health.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
                 <div class="flex items-center gap-2">
@@ -89,7 +97,9 @@
                     <span>CWV &amp; System Health</span>
                 </div>
             </a>
+            @endif
 
+            @if($canAny(['audit.run', 'system_health.view']))
             <a href="{{ route('admin.qa-simulator.index') }}" 
                class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.qa-simulator.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
                 <div class="flex items-center gap-2">
@@ -98,7 +108,9 @@
                 </div>
                 <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">E2E</span>
             </a>
+            @endif
 
+            @if($canAny(['ai_visibility.manage', 'seo.view', 'seo.manage']))
             <a href="{{ route('admin.ai-visibility.index') }}" 
                class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.ai-visibility.*') || request()->routeIs('admin.seo.crawl-analytics') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
                 <div class="flex items-center gap-2">
@@ -106,7 +118,20 @@
                     <span>AI Visibility &amp; Crawlers</span>
                 </div>
             </a>
+            @endif
 
+            @if(\Illuminate\Support\Facades\Route::has('admin.cro.index') && $canAny(['cro.manage', 'analytics.view']))
+            <a href="{{ route('admin.cro.index') }}" 
+               class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.cro.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.cro.*') ? 'bg-amber-400' : 'bg-slate-600' }}"></span>
+                    <span>CRO &amp; A/B Experiments</span>
+                </div>
+                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">CRO</span>
+            </a>
+            @endif
+
+            @if($canAny(['privacy.manage']))
             <a href="{{ route('admin.settings.privacy.index') }}" 
                class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.settings.privacy*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
                 <div class="flex items-center gap-2">
@@ -114,8 +139,10 @@
                     <span>Privacy &amp; Consent v2</span>
                 </div>
             </a>
+            @endif
 
             <!-- Real-Time Analytics -->
+            @if($canAny(['analytics.view', 'analytics.manage']))
             <a href="{{ route('admin.analytics.index') }}" 
                class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.analytics.index') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
                 <div class="flex items-center gap-2">
@@ -160,19 +187,43 @@
                     <span>Enterprise BI Reports</span>
                 </div>
             </a>
+            @endif
 
             <!-- IP Firewall, Headers & Filters -->
+            @if($canAny(['security.manage']))
             <a href="{{ route('admin.security.ip-rules') }}" 
                class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.security.ip-rules') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
                 <div class="flex items-center gap-2">
                     <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.security.ip-rules') ? 'bg-rose-400' : 'bg-slate-600' }}"></span>
                     <span>Security, Firewall &amp; Headers</span>
                 </div>
+                @php
+                    $pendingAppealsCount = (int) ($sidebarCounts['pending_appeals'] ?? 0);
+                @endphp
+                @if($pendingAppealsCount > 0)
+                    <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white animate-pulse">
+                        {{ $pendingAppealsCount }}
+                    </span>
+                @endif
+            </a>
+            @endif
+
+            <!-- Staff 2FA / MFA -->
+            <a href="{{ route('admin.security.mfa.show') }}" 
+               class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.security.mfa.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.security.mfa.*') ? 'bg-emerald-400' : 'bg-slate-600' }}"></span>
+                    <span>My 2FA Security (MFA)</span>
+                </div>
+                @if(auth()->user()?->hasTwoFactorEnabled())
+                    <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ON</span>
+                @endif
             </a>
         </div>
     </div>
 
     <!-- 2. BOOKINGS & SALES GROUP (Collapsible Tree) -->
+    @if($canAny(['bookings.view', 'bookings.manage', 'commerce.manage']))
     <div class="pt-2">
         <button type="button" 
                 @click="toggle('bookings')" 
@@ -246,20 +297,12 @@
                 <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.pricing*') ? 'bg-primary' : 'bg-slate-600' }}"></span>
                 <span>Pricing Matrix</span>
             </a>
-
-            <!-- Executive Reports & BI -->
-            <a href="{{ route('admin.reports.index') }}" 
-               class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.reports*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
-                <div class="flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.reports*') ? 'bg-emerald-400' : 'bg-slate-600' }}"></span>
-                    <span>Executive Reports & BI</span>
-                </div>
-                <i class="bi bi-bar-chart-line-fill text-[11px] text-emerald-400"></i>
-            </a>
         </div>
     </div>
+    @endif
 
     <!-- 3. DAILY OPERATIONS & FLEET (Collapsible Tree) -->
+    @if($canAny(['bookings.view', 'bookings.manage']))
     <div class="pt-2">
         <button type="button" 
                 @click="toggle('operations')" 
@@ -301,8 +344,10 @@
             </a>
         </div>
     </div>
+    @endif
 
     <!-- 4. TOUR CATALOG & INVENTORY (Collapsible Tree) -->
+    @if($canAny(['content.edit', 'content.publish', 'commerce.manage']))
     <div class="pt-2">
         <button type="button" 
                 @click="toggle('catalog')" 
@@ -347,8 +392,10 @@
             </a>
         </div>
     </div>
+    @endif
 
     <!-- 5. CUSTOMER COMMUNICATIONS & LEADS (Collapsible Tree) -->
+    @if($canAny(['crm.view', 'crm.manage', 'content.edit']))
     <div class="pt-2">
         <button type="button" 
                 @click="toggle('communications')" 
@@ -430,8 +477,10 @@
             </a>
         </div>
     </div>
+    @endif
 
     <!-- 6. MARKETING & PROMOTIONS (Collapsible Tree) -->
+    @if($canAny(['commerce.manage', 'crm.manage', 'seo.manage']))
     <div class="pt-2">
         <button type="button" 
                 @click="toggle('marketing')" 
@@ -507,16 +556,20 @@
             </a>
         </div>
     </div>
+    @endif
 
     <!-- 7. STANDALONE MEDIA MANAGEMENT -->
+    @if($canAny(['media.manage', 'content.edit']))
     <a href="{{ route('admin.media.index') }}" 
        class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition {{ request()->routeIs('admin.media.*') ? 'bg-primary text-white font-semibold shadow-sm' : 'text-slate-400 hover:bg-slate-900 hover:text-white' }}"
        @if(!$isMobile) :class="$store.admin.sidebarCollapsed ? 'justify-center px-0' : ''" :title="$store.admin.sidebarCollapsed ? 'Media Management' : ''" @endif>
         <i class="bi bi-images text-base shrink-0 {{ request()->routeIs('admin.media.*') ? 'text-white' : 'text-rose-400' }}"></i>
         <span @if(!$isMobile) x-show="!$store.admin.sidebarCollapsed" @endif class="whitespace-nowrap text-sm">Media Management</span>
     </a>
+    @endif
 
     <!-- 8. CONTENT & KNOWLEDGE PORTAL (Collapsible Tree) -->
+    @if($canAny(['content.edit', 'content.publish', 'seo.item_edit']))
     <div class="pt-1">
         <button type="button" 
                 @click="toggle('content')" 
@@ -597,8 +650,10 @@
             </a>
         </div>
     </div>
+    @endif
 
-    <!-- 8. PORTAL SETTINGS & INTEGRATIONS (Collapsible Tree) -->
+    <!-- 9. PORTAL SETTINGS & INTEGRATIONS (Collapsible Tree) -->
+    @if($canAny(['settings.manage', 'seo.manage', 'seo.templates', 'redirects.manage', 'robots.request_approval', 'robots.publish', 'keywords.manage']))
     <div class="pt-2">
         <button type="button" 
                 @click="toggle('settings')" 
@@ -704,33 +759,9 @@
                 <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.settings.notifications*') ? 'bg-primary' : 'bg-slate-600' }}"></span>
                 <span>Notifications & Alerts</span>
             </a>
-
-            <a href="{{ route('admin.qa-simulator.index') }}" 
-               class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.qa-simulator.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
-                <div class="flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.qa-simulator.*') ? 'bg-cyan-400' : 'bg-slate-600' }}"></span>
-                    <span>Automated E2E QA</span>
-                </div>
-                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">E2E</span>
-            </a>
-
-            <a href="{{ route('admin.security.ip-rules') }}" 
-               class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.security*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
-                <div class="flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.security*') ? 'bg-primary' : 'bg-slate-600' }}"></span>
-                    <span>IP Rules & Firewall</span>
-                </div>
-                @php
-                    $pendingAppealsCount = (int) ($sidebarCounts['pending_appeals'] ?? 0);
-                @endphp
-                @if($pendingAppealsCount > 0)
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white animate-pulse">
-                        {{ $pendingAppealsCount }}
-                    </span>
-                @endif
-            </a>
         </div>
     </div>
+    @endif
 
     <!-- 9. EXTERNAL QUICK LINKS -->
     <div class="pt-3">

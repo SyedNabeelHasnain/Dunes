@@ -19,8 +19,17 @@ Schedule::command('tours:send-review-requests')->dailyAt('10:00')->timezone('Asi
 // Recover abandoned booking checkouts created in the last 24 hours (hourly frequency)
 Schedule::command('bookings:recover-abandoned')->hourly()->withoutOverlapping(30);
 
-// Process queued background jobs (e.g. Meta CAPI, notifications, recovery) every minute
-Schedule::command('queue:work --stop-when-empty --tries=3')->everyMinute()->withoutOverlapping(5);
+// Process queued background jobs (e.g. Meta CAPI, notifications, recovery) every minute with safe time bound
+Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=55')->everyMinute()->withoutOverlapping(5);
+
+// Prune stale failed queue jobs older than 7 days
+Schedule::command('queue:prune-failed --hours=168')->dailyAt('02:30')->timezone('Asia/Dubai')->withoutOverlapping(15);
+
+// Automated verified database backup with retention pruning daily at 03:10 AM Dubai time
+Schedule::command('app:backup-database --verify --prune=14')->dailyAt('03:10')->timezone('Asia/Dubai')->withoutOverlapping(30);
+
+// Publish scheduled blog articles whose published_at timestamp has elapsed
+Schedule::command('blog:publish-scheduled')->everyFiveMinutes()->withoutOverlapping(10);
 
 // Synchronize foreign currency exchange rates (USD, EUR, GBP, SAR, INR) daily at 02:00 AM Dubai time
 Schedule::command('currency:sync-rates')->dailyAt('02:00')->timezone('Asia/Dubai')->withoutOverlapping(30);

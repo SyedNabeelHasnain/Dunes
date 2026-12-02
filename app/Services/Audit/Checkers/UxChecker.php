@@ -59,11 +59,29 @@ class UxChecker implements AuditCheckerInterface
         // 2. Probed Live Pages: Viewport Meta, Broken Status, Broken Internal Links & Primary Booking CTA Check
         $activeTourSlugs = [];
         $knownCatchAllSlugs = [];
+        $publishedBlogSlugs = [];
+        $activeWikiPillarSlugs = [];
+        $publishedWikiPairs = [];
         try {
             $activeTourSlugs = Tour::where('status', 'active')->pluck('slug')->flip()->all();
             $knownCatchAllSlugs = $activeTourSlugs;
             foreach (\App\Models\BlogPost::where('status', 'published')->pluck('slug') as $bs) {
                 $knownCatchAllSlugs[(string) $bs] = true;
+                $publishedBlogSlugs[(string) $bs] = true;
+            }
+            if (Schema::hasTable('wiki_pillars')) {
+                $pillars = \App\Models\WikiPillar::where('status', 'active')->pluck('slug', 'id');
+                foreach ($pillars as $pid => $pslug) {
+                    $activeWikiPillarSlugs[(string) $pslug] = true;
+                }
+                if (Schema::hasTable('wiki_articles')) {
+                    foreach (\App\Models\WikiArticle::where('status', 'published')->get(['pillar_id', 'slug']) as $wa) {
+                        $pSlug = $pillars[$wa->pillar_id] ?? null;
+                        if ($pSlug) {
+                            $publishedWikiPairs[$pSlug.'/'.$wa->slug] = true;
+                        }
+                    }
+                }
             }
             foreach (\App\Services\LocationLandingService::getLocations() as $loc) {
                 if (! empty($loc['slug'])) {
@@ -160,6 +178,15 @@ class UxChecker implements AuditCheckerInterface
                             if (in_array($routeName, ['tours.show', 'locale.tours.show'], true)) {
                                 $slugParam = (string) ($matched->parameter('slug') ?: ltrim($linkPath, '/'));
                                 $checkedLinks[$linkPath] = isset($knownCatchAllSlugs[$slugParam]);
+                            } elseif (in_array($routeName, ['blog.show', 'locale.blog.show'], true)) {
+                                $slugParam = (string) ($matched->parameter('slug') ?: '');
+                                $checkedLinks[$linkPath] = $slugParam !== '' && isset($publishedBlogSlugs[$slugParam]);
+                            } elseif (in_array($routeName, ['wiki.pillar', 'locale.wiki.pillar'], true)) {
+                                $pillarParam = (string) ($matched->parameter('pillarSlug') ?: '');
+                                $checkedLinks[$linkPath] = $pillarParam !== '' && isset($activeWikiPillarSlugs[$pillarParam]);
+                            } elseif (in_array($routeName, ['wiki.article', 'locale.wiki.article'], true)) {
+                                $pair = (string) ($matched->parameter('pillarSlug') ?: '').'/'.(string) ($matched->parameter('articleSlug') ?: '');
+                                $checkedLinks[$linkPath] = isset($publishedWikiPairs[$pair]);
                             } else {
                                 $checkedLinks[$linkPath] = true;
                             }

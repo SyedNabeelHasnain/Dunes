@@ -51,6 +51,7 @@ class TourObserver
             foreach ($activeCodes as $code) {
                 Cache::forget('site_active_tours_search_' . $code);
                 Cache::forget('site_search_modal_catalog_v4_' . $code);
+                Cache::forget('site_home_general_faqs_' . $code);
             }
 
             // Never submit unpublished/draft tours; during tests only submit if IndexNowService is explicitly bound/mocked

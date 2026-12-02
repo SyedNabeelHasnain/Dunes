@@ -96,13 +96,27 @@ class SitemapController extends Controller
         }
 
         if ($entity) {
+            if ($entity instanceof \App\Models\Page && isset($entity->status) && strtolower((string) $entity->status) !== 'published') {
+                return true;
+            }
             $meta = method_exists($entity, 'seoMeta') ? $entity->seoMeta : null;
             if ($meta && $meta->include_in_sitemap === false) {
+                return true;
+            }
+            if ($meta && in_array($meta->editorial_status, ['draft', 'in_review', 'needs_revision', 'archived'], true)) {
                 return true;
             }
             $robots = strtolower((string) ($meta?->robots_directive ?: ($entity->robots ?? '')));
             if ($meta?->include_in_sitemap !== true && str_contains($robots, 'noindex')) {
                 return true;
+            }
+            // Exclude entities pointing a canonical_override to a different URL
+            $canonOverride = trim((string) ($meta?->canonical_override ?: ($entity->canonical_url ?? '')));
+            if ($canonOverride !== '') {
+                $canonPath = RedirectRule::normalizePath((string) parse_url($canonOverride, PHP_URL_PATH));
+                if ($canonPath !== '' && $canonPath !== $norm) {
+                    return true;
+                }
             }
         }
 
@@ -706,41 +720,47 @@ class SitemapController extends Controller
             $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
             $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">'."\n";
 
+            $groupedByPage = [];
             foreach ($videoReviews as $item) {
                 $pageUrl = ! empty($item['tour_slug'])
                     ? url('/'.$item['tour_slug'])
                     : url('/gallery');
-                $videoUrl = $item['url'];
-                $thumbnailUrl = $item['poster_url'];
-                $title = $item['title'];
-                $description = ! empty($item['description']) ? $item['description'] : ($item['caption'] ?: $title);
-                $duration = (int) ($item['duration'] ?? 30);
-                $pubDate = ! empty($item['published_date'])
-                    ? \Carbon\Carbon::parse($item['published_date'])->format('Y-m-d\TH:i:s+04:00')
-                    : now()->format('Y-m-d\TH:i:s+04:00');
+                $groupedByPage[$pageUrl][] = $item;
+            }
 
+            foreach ($groupedByPage as $pageUrl => $pageVideos) {
                 $xml .= "  <url>\n";
                 $xml .= '    <loc>'.$this->xmlEscape($pageUrl)."</loc>\n";
-                $xml .= "    <video:video>\n";
-                $xml .= '      <video:thumbnail_loc>'.$this->xmlEscape($thumbnailUrl)."</video:thumbnail_loc>\n";
-                $xml .= '      <video:title>'.$this->xmlEscape($title)."</video:title>\n";
-                $xml .= '      <video:description>'.$this->xmlEscape($description)."</video:description>\n";
-                $xml .= '      <video:content_loc>'.$this->xmlEscape($videoUrl)."</video:content_loc>\n";
-                $xml .= '      <video:player_loc>'.$this->xmlEscape($pageUrl)."</video:player_loc>\n";
-                $xml .= '      <video:duration>'.$duration."</video:duration>\n";
-                $xml .= '      <video:publication_date>'.$pubDate."</video:publication_date>\n";
-                $xml .= "      <video:family_friendly>yes</video:family_friendly>\n";
-                $xml .= '      <video:uploader info="'.url('/').'">Dunes Discovery Tourism</video:uploader>'."\n";
-                $xml .= "      <video:live>no</video:live>\n";
-                $xml .= "      <video:requires_subscription>no</video:requires_subscription>\n";
+                foreach ($pageVideos as $item) {
+                    $videoUrl = $item['url'];
+                    $thumbnailUrl = $item['poster_url'];
+                    $title = $item['title'];
+                    $description = ! empty($item['description']) ? $item['description'] : ($item['caption'] ?: $title);
+                    $duration = (int) ($item['duration'] ?? 30);
+                    $pubDate = ! empty($item['published_date'])
+                        ? \Carbon\Carbon::parse($item['published_date'])->format('Y-m-d\TH:i:s+04:00')
+                        : now()->format('Y-m-d\TH:i:s+04:00');
 
-                if (! empty($item['keywords']) && is_array($item['keywords'])) {
-                    foreach (array_slice($item['keywords'], 0, 5) as $tag) {
-                        $xml .= '      <video:tag>'.$this->xmlEscape($tag)."</video:tag>\n";
+                    $xml .= "    <video:video>\n";
+                    $xml .= '      <video:thumbnail_loc>'.$this->xmlEscape($thumbnailUrl)."</video:thumbnail_loc>\n";
+                    $xml .= '      <video:title>'.$this->xmlEscape($title)."</video:title>\n";
+                    $xml .= '      <video:description>'.$this->xmlEscape($description)."</video:description>\n";
+                    $xml .= '      <video:content_loc>'.$this->xmlEscape($videoUrl)."</video:content_loc>\n";
+                    $xml .= '      <video:duration>'.$duration."</video:duration>\n";
+                    $xml .= '      <video:publication_date>'.$pubDate."</video:publication_date>\n";
+                    $xml .= "      <video:family_friendly>yes</video:family_friendly>\n";
+                    $xml .= '      <video:uploader info="'.url('/').'">Dunes Discovery Tourism</video:uploader>'."\n";
+                    $xml .= "      <video:live>no</video:live>\n";
+                    $xml .= "      <video:requires_subscription>no</video:requires_subscription>\n";
+
+                    if (! empty($item['keywords']) && is_array($item['keywords'])) {
+                        foreach (array_slice($item['keywords'], 0, 5) as $tag) {
+                            $xml .= '      <video:tag>'.$this->xmlEscape($tag)."</video:tag>\n";
+                        }
                     }
-                }
 
-                $xml .= "    </video:video>\n";
+                    $xml .= "    </video:video>\n";
+                }
                 $xml .= "  </url>\n";
             }
 

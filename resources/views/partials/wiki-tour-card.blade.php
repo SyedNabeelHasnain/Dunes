@@ -7,7 +7,7 @@
         </div>
         <div class="flex-1 text-center md:text-start">
             <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-2">
-                <i class="bi bi-star-fill text-amber-400"></i> Recommended Desert Experience
+                <i class="bi bi-star-fill text-amber-400" aria-hidden="true"></i> Recommended Desert Experience
             </div>
             <p class="text-base sm:text-lg font-bold text-white mb-1.5">
                 {{ $tour->name }}
@@ -16,9 +16,9 @@
                 {{ $tour->short_desc }}
             </p>
             <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 text-xs text-slate-400">
-                <span class="flex items-center gap-1"><i class="bi bi-clock text-amber-400"></i> {{ $tour->duration ?? '6 Hours' }}</span>
-                <span class="flex items-center gap-1"><i class="bi bi-shield-check text-emerald-400"></i> DET Licensed Guide</span>
-                <span class="flex items-center gap-1"><i class="bi bi-patch-check-fill text-primary"></i> Free Cancellation</span>
+                <span class="flex items-center gap-1"><i class="bi bi-clock text-amber-400" aria-hidden="true"></i> {{ $tour->duration ?? '6 Hours' }}</span>
+                <span class="flex items-center gap-1"><i class="bi bi-shield-check text-emerald-400" aria-hidden="true"></i> DET Licensed Guide</span>
+                <span class="flex items-center gap-1"><i class="bi bi-patch-check-fill text-primary" aria-hidden="true"></i> Free Cancellation</span>
             </div>
         </div>
         <div class="shrink-0 flex flex-col items-center md:items-end w-full md:w-auto pt-3 md:pt-0 border-t md:border-t-0 border-white/10">
@@ -32,7 +32,7 @@
             <div class="flex items-center gap-2 w-full md:w-auto">
                 <a href="{{ localized_route('tours.show', $tour->slug) }}" class="flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold shadow-md transition-all">
                     <span>Explore Tour</span>
-                    <i class="bi bi-arrow-right rtl:rotate-180"></i>
+                    <i class="bi bi-arrow-right rtl:rotate-180" aria-hidden="true"></i>
                 </a>
                 <button type="button" @click="$store.modal.open('booking', { tourId: '{{ $tour->id }}' })" class="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all">
                     Book Now

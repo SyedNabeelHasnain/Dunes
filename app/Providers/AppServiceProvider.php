@@ -71,6 +71,15 @@ class AppServiceProvider extends ServiceProvider
             return new AppValidator($translator, $data, $rules, $messages, $customAttributes);
         });
 
+        // Enforce OWASP ASVS password baseline (stronger in production while keeping test fixtures valid)
+        \Illuminate\Validation\Rules\Password::defaults(function () {
+            $rule = \Illuminate\Validation\Rules\Password::min(10);
+
+            return $this->app->isProduction()
+                ? $rule->mixedCase()->numbers()->symbols()->uncompromised()
+                : $rule;
+        });
+
         // Force HTTPS in production
         if ($this->app->environment('production')) {
             URL::forceScheme('https');

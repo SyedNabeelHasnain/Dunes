@@ -81,10 +81,10 @@
     window.addEventListener('load', refreshDocMetrics, { once: true, passive: true });
     window.addEventListener('resize', refreshDocMetrics, { passive: true });
 
-    // Lightweight async pageview beacon so Hostinger LiteSpeed edge-cached guest pages still log human visits
+    // Lightweight async pageview beacon — strictly gated on analytics consent
     function sendPageviewBeaconOnce() {
         try {
-            if (window._dunesPvSent) return;
+            if (window._dunesPvSent || !hasAnalyticsConsent()) return;
             window._dunesPvSent = true;
             const attr = getSessionAttribution() || {};
             const payload = JSON.stringify({
@@ -115,6 +115,7 @@
     }
 
     function getSessionAttribution() {
+        if (!hasAnalyticsConsent()) return {};
         try {
             const rawAttr = sessionStorage.getItem('dunes_attribution') || sessionStorage.getItem('dunes_telemetry_attr');
             if (rawAttr) {
@@ -580,7 +581,24 @@
 
     window.addEventListener('dunes:consent-updated', function (e) {
         if (e && e.detail && e.detail.analytics) {
+            sendPageviewBeaconOnce();
             onFirstHumanInteraction();
+        } else {
+            // Immediately halt active rrweb recording, timers & client telemetry storage on consent withdrawal
+            try {
+                if (typeof stopRecordingFn === 'function') {
+                    stopRecordingFn();
+                    stopRecordingFn = null;
+                }
+                if (flushTimer) {
+                    clearInterval(flushTimer);
+                    flushTimer = null;
+                }
+                eventBuffer = [];
+                recordingStarted = false;
+                sessionStorage.removeItem('dunes_telemetry_attr');
+                sessionStorage.removeItem('dunes_telemetry_pages');
+            } catch (err) {}
         }
     });
 

@@ -26,14 +26,7 @@
       "datePublished": {!! json_encode(($article->created_at ?? now())->toIso8601String(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
       "dateModified": {!! json_encode(($article->updated_at ?? $article->created_at ?? now())->toIso8601String(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
       "author": {
-        "@type": "Organization",
-        "name": "Dunes Discovery Tourism LLC",
-        "url": {!! json_encode(url('/'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-        "identifier": {
-          "@type": "PropertyValue",
-          "name": "DET Tourism License",
-          "value": "1430583"
-        }
+        "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
       },
       @if(!empty($article->reviewed_by_name))
       "reviewedBy": {
@@ -41,8 +34,7 @@
         "name": {!! json_encode($article->reviewed_by_name, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
         "jobTitle": {!! json_encode($article->reviewed_by_title ?: 'Operations Lead (DET #1430583)', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
         "worksFor": {
-          "@type": "TravelAgency",
-          "name": "Dunes Discovery Tourism LLC"
+          "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
         }
       },
       @endif
@@ -95,7 +87,7 @@
 
         <div class="max-w-4xl">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold uppercase tracking-wider mb-4">
-                <i class="bi {{ $pillar->icon ?: 'bi-compass' }}"></i> {{ $pillar->name }}
+                <i class="bi {{ $pillar->icon ?: 'bi-compass' }}" aria-hidden="true"></i> {{ $pillar->name }}
             </div>
             <h1 class="text-2xl sm:text-3xl lg:text-5xl font-black tracking-tight text-white mb-4 leading-tight">
                 {{ $article->title }}
@@ -108,13 +100,19 @@
 
             <!-- Metadata & Verification Bar -->
             <div class="flex flex-wrap items-center gap-4 text-xs text-slate-400 pt-4 border-t border-white/10">
-                <span class="flex items-center gap-1.5"><i class="bi bi-clock text-amber-400"></i> {{ $article->reading_time_minutes }} min read</span>
-                <span>•</span>
-                <span class="flex items-center gap-1.5"><i class="bi bi-calendar3 text-slate-400"></i> Published: {{ $article->created_at ? $article->created_at->format('M d, Y') : 'Recent' }}</span>
-                <span>•</span>
+                <span class="flex items-center gap-1.5"><i class="bi bi-clock text-amber-400" aria-hidden="true"></i> {{ $article->reading_time_minutes }} min read</span>
+                <span aria-hidden="true">•</span>
+                <span class="flex items-center gap-1.5"><i class="bi bi-calendar3 text-slate-400" aria-hidden="true"></i> Published: {{ $article->created_at ? $article->created_at->format('M d, Y') : 'Recent' }}</span>
+                @if($article->updated_at)
+                <span aria-hidden="true">•</span>
+                <span class="flex items-center gap-1.5"><i class="bi bi-arrow-clockwise text-amber-400" aria-hidden="true"></i> Last Updated: <time datetime="{{ $article->updated_at->toDateString() }}">{{ $article->updated_at->format('M d, Y') }}</time></span>
+                @endif
+                @if(!empty($article->reviewed_by_name))
+                <span aria-hidden="true">•</span>
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 font-semibold">
-                    <i class="bi bi-shield-check text-emerald-400"></i> Vetted by {{ $article->reviewed_by_name }} ({{ $article->last_reviewed_at ? $article->last_reviewed_at->format('M Y') : 'Recent' }})
+                    <i class="bi bi-shield-check text-emerald-400" aria-hidden="true"></i> Vetted by {{ $article->reviewed_by_name }} ({{ $article->last_reviewed_at ? $article->last_reviewed_at->format('M Y') : ($article->updated_at?->format('M Y') ?? 'Verified') }})
                 </span>
+                @endif
             </div>
         </div>
     </div>
@@ -131,9 +129,9 @@
                     @if(!empty($toc) && count($toc) > 0)
                     <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
                         <div class="text-xs font-bold uppercase tracking-wider text-slate-900 mb-3 flex items-center gap-2">
-                            <i class="bi bi-list-nested text-primary"></i> On This Page
+                            <i class="bi bi-list-nested text-primary" aria-hidden="true"></i> On This Page
                         </div>
-                        <nav class="space-y-1.5 text-xs">
+                        <nav aria-label="Article table of contents" class="space-y-1.5 text-xs">
                             @foreach($toc as $item)
                             @php
                                 $tocIndent = match ((int) ($item['level'] ?? 2)) {
@@ -154,25 +152,25 @@
                     <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
                         <div class="flex items-center gap-3 mb-3">
                             <div class="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-lg">
-                                <i class="bi bi-person-badge"></i>
+                                <i class="bi bi-person-badge" aria-hidden="true"></i>
                             </div>
                             <div>
-                                <div class="text-xs font-bold text-slate-900">{{ $article->reviewed_by_name }}</div>
-                                <div class="text-[11px] text-slate-500">{{ $article->reviewed_by_title }}</div>
+                                <div class="text-xs font-bold text-slate-900">{{ $article->reviewed_by_name ?: 'Dunes Discovery Editorial Team' }}</div>
+                                <div class="text-[11px] text-slate-500">{{ $article->reviewed_by_title ?: 'DET-Licensed Safari Operations Specialists' }}</div>
                             </div>
                         </div>
                         <p class="text-[11px] text-slate-500 leading-relaxed mb-3">
                             Licensed under Dubai Department of Economy and Tourism (DET License #1430583) with over 15 years leading desert expeditions across Lahbab.
                         </p>
                         <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-emerald-600 font-semibold">
-                            <span><i class="bi bi-patch-check-fill"></i> DET Certified Fact-Check</span>
+                            <span><i class="bi bi-patch-check-fill" aria-hidden="true"></i> DET Certified Fact-Check</span>
                             <span>{{ $article->last_reviewed_at ? $article->last_reviewed_at->format('M Y') : 'Active' }}</span>
                         </div>
                     </div>
 
                     <!-- Return to Pillar -->
                     <a href="{{ localized_route('wiki.pillar', $pillar->slug) }}" class="inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all">
-                        <i class="bi bi-arrow-left"></i>
+                        <i class="bi bi-arrow-left" aria-hidden="true"></i>
                         <span>More in {{ $pillar->name }}</span>
                     </a>
                 </div>
@@ -191,7 +189,7 @@
                     <!-- AI Search & GEO "Key Takeaways & Field Specs" Direct Answer Box -->
                     <div class="border-s-4 border-amber-500 bg-amber-500/5 rounded-2xl p-5 mb-8">
                         <div class="flex items-center gap-2 mb-2">
-                            <i class="bi bi-lightbulb-fill text-amber-500"></i>
+                            <i class="bi bi-lightbulb-fill text-amber-500" aria-hidden="true"></i>
                             <span class="font-bold text-xs uppercase text-amber-700 tracking-wider">Executive Takeaways & Field Specs</span>
                         </div>
                         <p class="text-slate-800 text-sm leading-relaxed mb-3 page-summary">
@@ -244,10 +242,10 @@
                         <div class="flex items-center gap-2">
                             <span class="font-bold text-slate-700">Share this guide:</span>
                             <a href="https://wa.me/?text={{ urlencode($article->title . ' - ' . $canonical) }}" target="_blank" rel="noopener noreferrer" class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center hover:bg-emerald-600 hover:text-white transition-colors" title="Share via WhatsApp">
-                                <i class="bi bi-whatsapp"></i>
+                                <i class="bi bi-whatsapp" aria-hidden="true"></i>
                             </a>
                             <a href="https://twitter.com/intent/tweet?text={{ urlencode($article->title) }}&url={{ urlencode($canonical) }}" target="_blank" rel="noopener noreferrer" class="w-8 h-8 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center hover:bg-sky-600 hover:text-white transition-colors" title="Share on Twitter / X">
-                                <i class="bi bi-twitter-x"></i>
+                                <i class="bi bi-twitter-x" aria-hidden="true"></i>
                             </a>
                         </div>
                     </div>
@@ -261,11 +259,11 @@
                         @foreach($relatedArticles as $ra)
                         <a href="{{ localized_route('wiki.article', ['pillarSlug' => $pillar->slug, 'articleSlug' => $ra->slug]) }}" class="bg-white p-4 rounded-xl border border-slate-200/80 hover:border-primary/40 hover:shadow-md transition-all flex flex-col justify-between">
                             <div>
-                                <div class="text-[11px] text-slate-400 mb-1"><i class="bi bi-clock"></i> {{ $ra->reading_time_minutes }} min read</div>
+                                <div class="text-[11px] text-slate-400 mb-1"><i class="bi bi-clock" aria-hidden="true"></i> {{ $ra->reading_time_minutes }} min read</div>
                                 <div class="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 mb-2">{{ $ra->title }}</div>
                             </div>
                             <div class="text-[11px] font-bold text-primary flex items-center gap-1">
-                                Read Guide <i class="bi bi-chevron-right text-[9px]"></i>
+                                Read Guide <i class="bi bi-chevron-right text-[9px]" aria-hidden="true"></i>
                             </div>
                         </a>
                         @endforeach

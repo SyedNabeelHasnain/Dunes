@@ -687,7 +687,14 @@ class PageController extends Controller
 
             foreach ($request->file('photos') as $photoFile) {
                 if ($photoFile->isValid()) {
+                    $realPath = $photoFile->getRealPath();
                     $ext = safe_uploaded_image_ext($photoFile, 'jpg');
+                    if ($realPath && is_file($realPath)) {
+                        \App\Services\Security\SvgSanitizer::assertNoScriptPolyglot($realPath, $ext);
+                        if ($ext !== 'avif' && @getimagesize($realPath) === false) {
+                            continue;
+                        }
+                    }
                     $filename = 'rev_'.uniqid().'_'.time().'.'.$ext;
                     $photoFile->move($uploadDir, $filename);
                     $storedPhotos[] = 'uploads/reviews/'.$filename;

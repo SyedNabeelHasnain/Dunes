@@ -43,43 +43,20 @@
 <script type="application/ld+json">
 {
   "@@context": "https://schema.org",
-  "@graph": [
+  "@type": "BreadcrumbList",
+  "@id": {!! json_encode($canonical . '#breadcrumb', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+  "itemListElement": [
     {
-      "@type": "WebPage",
-      "@id": {!! json_encode($canonical . '#ratecard', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-      "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "name": {!! json_encode($pageTitle, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "description": {!! json_encode($pageDesc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "inLanguage": {!! json_encode($currentLocale ?? app()->getLocale() ?? 'en', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "isPartOf": {
-        "@type": "WebSite",
-        "@id": {!! json_encode(url('/') . '#website', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "url": {!! json_encode(url('/'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "name": "Dunes Discovery Tourism LLC Dubai"
-      },
-      "breadcrumb": {
-        "@type": "BreadcrumbList",
-        "@id": {!! json_encode($canonical . '#breadcrumb', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": {!! json_encode(__('ui.nav.home') ?? 'Home', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-            "item": {!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Rate Card",
-            "item": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-          }
-        ]
-      },
-      "publisher": {
-        "@type": "TravelAgency",
-        "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "name": "Dunes Discovery Tourism L.L.C"
-      }
+      "@type": "ListItem",
+      "position": 1,
+      "name": {!! json_encode(__('ui.nav.home') ?? 'Home', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+      "item": {!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Rate Card",
+      "item": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
     }
   ]
 }
@@ -94,7 +71,7 @@
         <div class="rc-floating-bar relative z-10 p-3 sm:p-4 mb-6 flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200/90 shadow-xs">
             <div class="flex items-center gap-2.5">
                 <a href="{{ localized_route('tours.index') }}" class="border border-slate-300 hover:border-primary text-slate-700 hover:text-primary rounded-full px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1 transition-colors">
-                    <i class="bi bi-arrow-left rtl:rotate-180"></i> {{ __('ui.rate_card.back_to_tours') }}
+                    <i class="bi bi-arrow-left rtl:rotate-180" aria-hidden="true"></i> {{ __('ui.rate_card.back_to_tours') }}
                 </a>
                 <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-3 py-1 text-xs font-bold inline-flex items-center gap-1">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span> {{ __('ui.rate_card.verified_rates') }}
@@ -102,10 +79,10 @@
             </div>
             <div class="flex items-center gap-2">
                 <button type="button" class="btn-desert-animated rounded-full px-4 py-1.5 text-xs font-bold text-white shadow-sm inline-flex items-center gap-1.5 cursor-pointer" onclick="window.print()">
-                    <i class="bi bi-printer-fill"></i> {{ __('ui.rate_card.print_pdf') }}
+                    <i class="bi bi-printer-fill" aria-hidden="true"></i> {{ __('ui.rate_card.print_pdf') }}
                 </button>
                 <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}?text={{ urlencode('Hello Dunes Discovery Tourism, I am viewing your official rate card and would like to make an inquiry.') }}" target="_blank" rel="noopener" class="btn-whatsapp btn-whatsapp-animated rounded-full px-4 py-1.5 text-xs font-bold text-white inline-flex items-center gap-1.5 shadow-sm cursor-pointer" data-action="whatsapp" data-tour-name="Official Rate Card Inquiry">
-                    <i class="bi bi-whatsapp"></i> {{ __('ui.rate_card.whatsapp_booking') }}
+                    <i class="bi bi-whatsapp" aria-hidden="true"></i> {{ __('ui.rate_card.whatsapp_booking') }}
                 </a>
             </div>
         </div>
@@ -128,16 +105,16 @@
                     </p>
                     <div class="flex flex-wrap gap-2 text-white text-xs">
                         <span class="bg-white/10 border border-white/20 rounded-lg px-3 py-1.5 inline-flex items-center gap-1.5">
-                            <i class="bi bi-telephone-fill text-primary"></i> {{ $phone }}
+                            <i class="bi bi-telephone-fill text-primary" aria-hidden="true"></i> {{ $phone }}
                         </span>
                         <span class="bg-white/10 border border-white/20 rounded-lg px-3 py-1.5 inline-flex items-center gap-1.5">
-                            <i class="bi bi-whatsapp text-emerald-400"></i> WhatsApp: {{ $waPhone }}
+                            <i class="bi bi-whatsapp text-emerald-400" aria-hidden="true"></i> WhatsApp: {{ $waPhone }}
                         </span>
                         <span class="bg-white/10 border border-white/20 rounded-lg px-3 py-1.5 inline-flex items-center gap-1.5">
-                            <i class="bi bi-envelope-fill text-primary"></i> {{ $email }}
+                            <i class="bi bi-envelope-fill text-primary" aria-hidden="true"></i> {{ $email }}
                         </span>
                         <span class="bg-white/10 border border-white/20 rounded-lg px-3 py-1.5 inline-flex items-center gap-1.5">
-                            <i class="bi bi-globe text-primary"></i> dunesdiscoverytourism.com
+                            <i class="bi bi-globe text-primary" aria-hidden="true"></i> dunesdiscoverytourism.com
                         </span>
                     </div>
                 </div>
@@ -147,7 +124,7 @@
                         <div class="flex items-center gap-2 mb-1">
                             <span class="text-2xl font-black text-white">4.9 / 5.0</span>
                             <div class="text-amber-400 text-xs flex gap-0.5">
-                                <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                                <i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i>
                             </div>
                         </div>
                         <div class="text-slate-300 text-xs">{{ __('ui.rate_card.verified_platform') }}</div>
@@ -161,7 +138,7 @@
         <div class="mb-8 p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-orange-50 to-amber-50 border-2 border-orange-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
             <div class="flex items-center gap-4">
                 <div class="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center text-xl shrink-0 shadow-xs">
-                    <i class="bi bi-car-front-fill"></i>
+                    <i class="bi bi-car-front-fill" aria-hidden="true"></i>
                 </div>
                 <div>
                     <div class="font-extrabold text-slate-900 text-sm sm:text-base leading-snug">
@@ -173,7 +150,7 @@
                 </div>
             </div>
             <span class="bg-slate-900 text-white rounded-full px-3.5 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1">
-                <i class="bi bi-check-circle-fill text-emerald-400"></i> {{ __('ui.rate_card.zero_hidden_fees') }}
+                <i class="bi bi-check-circle-fill text-emerald-400" aria-hidden="true"></i> {{ __('ui.rate_card.zero_hidden_fees') }}
             </span>
         </div>
 
@@ -218,9 +195,11 @@
                                 
                                 <div class="flex flex-wrap gap-3 text-xs text-slate-500 mb-3">
                                     @if($t->pickup_time)
-                                    <span><i class="bi bi-clock-history me-1 text-primary"></i>{{ $t->pickup_time }} - {{ $t->dropoff_time }}</span>
+                                    <span><i class="bi bi-clock-history me-1 text-primary" aria-hidden="true"></i>{{ $t->pickup_time }} - {{ $t->dropoff_time }}</span>
                                     @endif
-                                    <span><i class="bi bi-star-fill text-amber-400 me-1"></i>{{ $t->rating ?? '4.9' }} ({{ $t->review_count ?? '500+' }})</span>
+                                    @if((int) ($t->review_count ?? 0) > 0)
+                                    <span><i class="bi bi-star-fill text-amber-400 me-1" aria-hidden="true"></i>{{ $t->rating ?: '4.9' }} ({{ number_format((int) $t->review_count) }})</span>
+                                    @endif
                                 </div>
 
                                 <p class="text-slate-600 text-xs sm:text-sm leading-relaxed mb-4">
@@ -230,20 +209,20 @@
 
                             <div class="flex flex-wrap gap-1.5">
                                 <span class="bg-slate-100 text-slate-700 rounded-md px-2 py-0.5 text-[11px] font-semibold inline-flex items-center gap-1 border border-slate-200">
-                                    <i class="bi bi-check-circle-fill text-primary"></i> {{ __('ui.rate_card.free_pickup') }}
+                                    <i class="bi bi-check-circle-fill text-primary" aria-hidden="true"></i> {{ __('ui.rate_card.free_pickup') }}
                                 </span>
                                 <span class="bg-slate-100 text-slate-700 rounded-md px-2 py-0.5 text-[11px] font-semibold inline-flex items-center gap-1 border border-slate-200">
-                                    <i class="bi bi-check-circle-fill text-primary"></i> {{ __('ui.rate_card.pro_guide') }}
+                                    <i class="bi bi-check-circle-fill text-primary" aria-hidden="true"></i> {{ __('ui.rate_card.pro_guide') }}
                                 </span>
                                 <span class="bg-slate-100 text-slate-700 rounded-md px-2 py-0.5 text-[11px] font-semibold inline-flex items-center gap-1 border border-slate-200">
-                                    <i class="bi bi-check-circle-fill text-primary"></i> {{ __('ui.rate_card.refreshments') }}
+                                    <i class="bi bi-check-circle-fill text-primary" aria-hidden="true"></i> {{ __('ui.rate_card.refreshments') }}
                                 </span>
                                 @if(str_contains(strtolower((string) $t->slug), 'evening') || str_contains(strtolower((string) $t->slug), 'cruise') || str_contains(strtolower((string) $t->slug), 'overnight'))
                                 <span class="bg-slate-100 text-slate-700 rounded-md px-2 py-0.5 text-[11px] font-semibold inline-flex items-center gap-1 border border-slate-200">
-                                    <i class="bi bi-check-circle-fill text-primary"></i> {{ __('ui.rate_card.buffet_dinner') }}
+                                    <i class="bi bi-check-circle-fill text-primary" aria-hidden="true"></i> {{ __('ui.rate_card.buffet_dinner') }}
                                 </span>
                                 <span class="bg-slate-100 text-slate-700 rounded-md px-2 py-0.5 text-[11px] font-semibold inline-flex items-center gap-1 border border-slate-200">
-                                    <i class="bi bi-check-circle-fill text-primary"></i> {{ __('ui.rate_card.live_shows') }}
+                                    <i class="bi bi-check-circle-fill text-primary" aria-hidden="true"></i> {{ __('ui.rate_card.live_shows') }}
                                 </span>
                                 @endif
                             </div>
@@ -289,7 +268,7 @@
 
                             <div class="pt-4 mt-3 border-t border-slate-200 flex flex-col sm:flex-row gap-2 rc-btn-action">
                                 <a href="{{ localized_route('tours.show', $t->slug) }}" class="flex-1 text-center border border-slate-300 hover:border-slate-800 text-slate-800 rounded-full py-2.5 px-3 text-xs font-bold transition-colors min-h-[40px] inline-flex items-center justify-center">
-                                    {{ __('ui.rate_card.details') }} <i class="bi bi-arrow-right rtl:rotate-180 ms-1"></i>
+                                    {{ __('ui.rate_card.details') }} <i class="bi bi-arrow-right rtl:rotate-180 ms-1" aria-hidden="true"></i>
                                 </a>
                                 <button type="button" class="btn-desert-animated rounded-full px-4 py-2.5 text-xs font-bold text-white shadow-xs cursor-pointer min-h-[40px] inline-flex items-center justify-center" data-action="open-booking" data-tour="{{ $t->id }}" @click.stop="$store.modal.open('booking', { tourId: {{ $t->id }} })">
                                     {{ __('ui.rate_card.book_tour') }}
@@ -337,22 +316,22 @@
         <!-- Why Choose Us & Guarantees -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
             <div class="bg-white p-5 rounded-2xl border border-slate-200 text-center shadow-xs">
-                <i class="bi bi-shield-check text-2xl text-primary mb-2 block"></i>
+                <i class="bi bi-shield-check text-2xl text-primary mb-2 block" aria-hidden="true"></i>
                 <h3 class="font-bold text-slate-900 text-xs sm:text-sm mb-1">{{ __('ui.why_choose_us.best_price') }}</h3>
                 <p class="text-slate-500 text-xs mb-0">{{ __('ui.why_choose_us.direct_pricing') }}</p>
             </div>
             <div class="bg-white p-5 rounded-2xl border border-slate-200 text-center shadow-xs">
-                <i class="bi bi-arrow-counterclockwise text-2xl text-primary mb-2 block"></i>
+                <i class="bi bi-arrow-counterclockwise text-2xl text-primary mb-2 block" aria-hidden="true"></i>
                 <h3 class="font-bold text-slate-900 text-xs sm:text-sm mb-1">{{ __('ui.why_choose_us.free_cancel') }}</h3>
                 <p class="text-slate-500 text-xs mb-0">{{ __('ui.why_choose_us.free_cancel_desc') }}</p>
             </div>
             <div class="bg-white p-5 rounded-2xl border border-slate-200 text-center shadow-xs">
-                <i class="bi bi-car-front-fill text-2xl text-primary mb-2 block"></i>
+                <i class="bi bi-car-front-fill text-2xl text-primary mb-2 block" aria-hidden="true"></i>
                 <h3 class="font-bold text-slate-900 text-xs sm:text-sm mb-1">{{ __('ui.why_choose_us.doorstep_pickup') }}</h3>
                 <p class="text-slate-500 text-xs mb-0">{{ __('ui.why_choose_us.doorstep_pickup_desc') }}</p>
             </div>
             <div class="bg-white p-5 rounded-2xl border border-slate-200 text-center shadow-xs">
-                <i class="bi bi-whatsapp text-2xl text-emerald-500 mb-2 block"></i>
+                <i class="bi bi-whatsapp text-2xl text-emerald-500 mb-2 block" aria-hidden="true"></i>
                 <h3 class="font-bold text-slate-900 text-xs sm:text-sm mb-1">{{ __('ui.why_choose_us.instant_support') }}</h3>
                 <p class="text-slate-500 text-xs mb-0">{{ __('ui.why_choose_us.instant_support_desc') }}</p>
             </div>
@@ -366,10 +345,10 @@
             </p>
             <div class="flex flex-wrap justify-center gap-3">
                 <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}?text={{ urlencode('Hello Dunes Discovery Tourism, I would like to request a custom group / corporate tour quote.') }}" target="_blank" rel="noopener" class="btn-whatsapp btn-whatsapp-animated rounded-full px-6 py-3 font-bold text-white text-xs sm:text-sm inline-flex items-center gap-2 shadow-sm cursor-pointer" data-action="whatsapp" data-tour-name="Corporate Group Tour Inquiry">
-                    <i class="bi bi-whatsapp text-lg"></i> {{ __('ui.rate_card.chat_whatsapp') }}
+                    <i class="bi bi-whatsapp text-lg" aria-hidden="true"></i> {{ __('ui.rate_card.chat_whatsapp') }}
                 </a>
                 <button type="button" class="btn-desert-animated rounded-full px-6 py-3 font-bold text-white text-xs sm:text-sm inline-flex items-center gap-2 shadow-sm cursor-pointer" onclick="window.print()">
-                    <i class="bi bi-printer-fill"></i> {{ __('ui.rate_card.save_print') }}
+                    <i class="bi bi-printer-fill" aria-hidden="true"></i> {{ __('ui.rate_card.save_print') }}
                 </button>
             </div>
         </div>

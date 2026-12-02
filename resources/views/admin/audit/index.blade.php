@@ -108,18 +108,49 @@
         </div>
     </div>
 
-    <!-- Run-to-Run Diff Banner -->
+    <!-- Run-to-Run Diff Banner & Expandable Resolved/New Lists -->
     @if(!empty($comparison))
-        <div class="rounded-2xl border border-sky-200 bg-sky-50/70 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div class="flex flex-wrap items-center gap-3">
-                <span class="font-extrabold text-sky-900">Run Comparison vs #{{ $comparison['previous_run_id'] }}:</span>
-                <span class="px-2.5 py-0.5 rounded-full font-black {{ $comparison['score_delta'] >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
-                    {{ $comparison['score_delta'] >= 0 ? '+' : '' }}{{ $comparison['score_delta'] }} pts
-                </span>
-                <span class="text-emerald-700 font-bold">{{ $comparison['resolved_count'] }} resolved</span> ·
-                <span class="text-amber-700 font-bold">{{ $comparison['new_count'] }} new</span>
+        <div class="rounded-2xl border border-sky-200 bg-sky-50/70 px-5 py-3.5 space-y-3 text-xs" x-data="{ showDiffList: false }">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="font-extrabold text-sky-900">Run Comparison vs #{{ $comparison['previous_run_id'] }}:</span>
+                    <span class="px-2.5 py-0.5 rounded-full font-black {{ $comparison['score_delta'] >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
+                        {{ $comparison['score_delta'] >= 0 ? '+' : '' }}{{ $comparison['score_delta'] }} pts
+                    </span>
+                    <span class="text-emerald-700 font-bold">{{ $comparison['resolved_count'] }} resolved</span> ·
+                    <span class="text-amber-700 font-bold">{{ $comparison['new_count'] }} new</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    @if($comparison['resolved_count'] > 0 || $comparison['new_count'] > 0)
+                        <button type="button" @click="showDiffList = !showDiffList" class="font-bold text-slate-700 hover:text-primary cursor-pointer">
+                            <span x-text="showDiffList ? 'Hide Diff Details' : 'View Resolved & New Findings'"></span>
+                        </button>
+                    @endif
+                    <a href="{{ route('admin.audit.show', $comparison['previous_run_id']) }}" class="font-bold text-sky-800 hover:underline">Inspect Baseline Run #{{ $comparison['previous_run_id'] }}</a>
+                </div>
             </div>
-            <a href="{{ route('admin.audit.show', $comparison['previous_run_id']) }}" class="font-bold text-sky-800 hover:underline">Inspect Baseline Run #{{ $comparison['previous_run_id'] }}</a>
+            <div x-show="showDiffList" x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-sky-200/70">
+                <div>
+                    <div class="font-extrabold text-emerald-800 mb-1.5">Resolved Since Run #{{ $comparison['previous_run_id'] }}</div>
+                    <ul class="space-y-1 text-[11px] text-emerald-900">
+                        @forelse(($comparison['resolved_issues'] ?? []) as $ri)
+                            <li>&#10003; {{ $ri->title }} <span class="text-slate-500">({{ $ri->category }})</span></li>
+                        @empty
+                            <li class="text-slate-500">No issues resolved in this delta.</li>
+                        @endforelse
+                    </ul>
+                </div>
+                <div>
+                    <div class="font-extrabold text-amber-800 mb-1.5">Newly Detected in Run #{{ $latestRun->id }}</div>
+                    <ul class="space-y-1 text-[11px] text-amber-900">
+                        @forelse(($comparison['new_issues'] ?? []) as $ni)
+                            <li>+ {{ $ni->title }} <span class="text-slate-500">({{ $ni->severity }} · {{ $ni->category }})</span></li>
+                        @empty
+                            <li class="text-slate-500">No new regressions detected.</li>
+                        @endforelse
+                    </ul>
+                </div>
+            </div>
         </div>
     @endif
 
@@ -235,7 +266,12 @@
                     </div>
                     <div class="flex items-center justify-between text-[11px] text-slate-500">
                         <span>Weight: {{ $catData['weight'] ?? 0 }}%</span>
-                        <span>Issues: {{ $catData['counts']['total'] ?? 0 }}</span>
+                        <span>
+                            Issues: {{ $catData['counts']['total'] ?? 0 }}
+                            @if(isset($comparison['category_deltas'][$catKey]) && $comparison['category_deltas'][$catKey] !== 0)
+                                <strong class="{{ $comparison['category_deltas'][$catKey] > 0 ? 'text-emerald-600' : 'text-rose-600' }} ms-1">({{ $comparison['category_deltas'][$catKey] > 0 ? '+' : '' }}{{ $comparison['category_deltas'][$catKey] }})</strong>
+                            @endif
+                        </span>
                     </div>
                 </a>
             @endforeach
@@ -271,9 +307,16 @@
                         <option value="{{ $st }}" @selected(request('status') === $st)>{{ ucwords(str_replace('_', ' ', $st)) }}</option>
                     @endforeach
                 </select>
+                <select name="assigned_to" class="rounded-xl border border-slate-200 text-xs px-3 py-1.5 bg-white text-slate-700 font-medium">
+                    <option value="">All Owners</option>
+                    <option value="unassigned" @selected(request('assigned_to') === 'unassigned')>Unassigned</option>
+                    @foreach($staffUsers as $staffOpt)
+                        <option value="{{ $staffOpt->id }}" @selected((string) request('assigned_to') === (string) $staffOpt->id)>{{ $staffOpt->name }}</option>
+                    @endforeach
+                </select>
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Search title or URL..." class="rounded-xl border border-slate-200 text-xs px-3 py-1.5 bg-white">
                 <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold">Filter</button>
-                @if(request()->hasAny(['category', 'severity', 'status', 'verification_type', 'search']))
+                @if(request()->hasAny(['category', 'severity', 'status', 'verification_type', 'assigned_to', 'search']))
                     <a href="{{ route('admin.audit.index') }}" class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-medium">Reset</a>
                 @endif
             </form>
@@ -341,10 +384,21 @@
                             <td class="py-3.5 px-4 align-top whitespace-nowrap">
                                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border capitalize {{ $statusBadge }}">{{ str_replace('_', ' ', $issue->status) }}</span>
                                 <div class="text-[10px] text-slate-500 mt-1">{{ $issue->assignee?->name ?? 'Unassigned' }}</div>
+                                @if(!empty($issue->verification_status))
+                                    <div class="text-[10px] font-bold mt-0.5 {{ $issue->verification_status === 'verified_fixed' ? 'text-emerald-600' : 'text-rose-600' }}">
+                                        {{ $issue->verification_status === 'verified_fixed' ? '✓ Verified Fixed' : '✗ Still Failing' }}
+                                    </div>
+                                @endif
                             </td>
-                            <td class="py-3.5 px-4 align-top text-end whitespace-nowrap">
+                            <td class="py-3.5 px-4 align-top text-end whitespace-nowrap space-x-1">
                                 @php $issuePayload = $issue->only(['id', 'title', 'status', 'assigned_to', 'remediation_notes']); @endphp
-                                <button type="button" data-issue="{{ json_encode($issuePayload) }}" @click="openRemediate(JSON.parse($el.dataset.issue))" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">
+                                <form action="{{ route('admin.audit.issues.verify', $issue->id) }}" method="POST" class="inline">
+                                    @csrf
+                                    <button type="submit" class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[11px] font-bold text-emerald-800 cursor-pointer" title="Re-run live check on this issue">
+                                        Re-Verify
+                                    </button>
+                                </form>
+                                <button type="button" data-issue="{{ json_encode($issuePayload) }}" @click="openRemediate(JSON.parse($el.dataset.issue))" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer">
                                     Assign / Update
                                 </button>
                             </td>

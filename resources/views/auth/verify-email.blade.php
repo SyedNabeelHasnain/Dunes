@@ -6,7 +6,7 @@
 
     @if (session('status') == 'verification-link-sent')
         <div class="mb-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
-            <i class="bi bi-check-circle-fill text-emerald-500 text-sm"></i>
+            <i class="bi bi-check-circle-fill text-emerald-500 text-sm" aria-hidden="true"></i>
             <span>{{ __('A new verification link has been sent to your email address.') }}</span>
         </div>
     @endif

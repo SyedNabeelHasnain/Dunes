@@ -22,12 +22,18 @@ class TranslationManager
     protected function getSettings(): array
     {
         return Cache::remember(self::CACHE_KEY, 3600, function () {
-            return Setting::whereIn('setting_key', [
+            $raw = Setting::whereIn('setting_key', [
                 'translation_active_service',
                 'deepl_auth_key',
                 'deepl_endpoint_type',
                 'google_translate_api_key',
             ])->pluck('setting_value', 'setting_key')->toArray();
+
+            foreach ($raw as $k => $v) {
+                $raw[$k] = \App\Services\SettingsService::decryptFromStorage((string) $k, is_string($v) ? $v : (string) $v);
+            }
+
+            return $raw;
         });
     }
 

@@ -277,6 +277,14 @@ class SocialProfileService
             $urls[] = $tripAdvisorUrl;
         }
 
+        // Apple Business Connect & Bing Places local directory entities when configured
+        foreach (['apple_business_connect_url', 'bing_places_url'] as $dirKey) {
+            $dirUrl = self::normalizeUrl(isset($settings[$dirKey]) ? (string) $settings[$dirKey] : null);
+            if ($dirUrl !== null) {
+                $urls[] = $dirUrl;
+            }
+        }
+
         foreach (self::getActiveProfiles($settings) as $profile) {
             $urls[] = $profile['url'];
         }

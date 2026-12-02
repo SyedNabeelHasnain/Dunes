@@ -67,6 +67,13 @@ class RobotsHeaderMiddleware
             return $response;
         }
 
+        // JSON live-search & wiki autocomplete endpoints should not be indexed
+        if (in_array($normalizedPath, ['search/live', 'wiki/search'], true)) {
+            $response->headers->set('X-Robots-Tag', 'noindex, follow');
+
+            return $response;
+        }
+
         // Mirror HTML <meta name="robots" content="...noindex..."> onto HTTP X-Robots-Tag
         $contentType = strtolower((string) $response->headers->get('Content-Type', ''));
         if (str_contains($contentType, 'text/html')) {

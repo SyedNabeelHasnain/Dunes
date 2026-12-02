@@ -68,17 +68,17 @@
         <div>
             @if($bestseller)
                 <span class="bg-primary-accessible text-white text-xs font-bold px-3 py-1 rounded-full shadow-md inline-flex items-center gap-1">
-                    <i class="bi bi-fire text-amber-200"></i>{{ __('ui.home_popular.bestseller') }}
+                    <i class="bi bi-fire text-amber-200" aria-hidden="true"></i>{{ __('ui.home_popular.bestseller') }}
                 </span>
             @elseif($featured)
                 <span class="bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md inline-flex items-center gap-1">
-                    <i class="bi bi-award"></i>{{ __('ui.common.featured') }}
+                    <i class="bi bi-award" aria-hidden="true"></i>{{ __('ui.common.featured') }}
                 </span>
             @endif
         </div>
         @if($catName)
             <span class="glass-dark text-white text-xs font-semibold px-2.5 py-1 rounded-full inline-flex items-center gap-1 shadow-2xs">
-                <i class="bi bi-tag-fill text-primary"></i>{{ $catName }}
+                <i class="bi bi-tag-fill text-primary" aria-hidden="true"></i>{{ $catName }}
             </span>
         @endif
     </div>
@@ -92,19 +92,19 @@
                 @click.prevent.stop="prev($event)"
                 aria-label="Previous image"
                 class="absolute start-2 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-slate-950/70 hover:bg-primary text-white flex items-center justify-center opacity-90 sm:opacity-0 group-hover:opacity-100 transition-all duration-200 shadow-md backdrop-blur-xs cursor-pointer focus:outline-hidden hover:scale-105 active:scale-95">
-            <i class="bi bi-chevron-left text-sm rtl:rotate-180"></i>
+            <i class="bi bi-chevron-left text-sm rtl:rotate-180" aria-hidden="true"></i>
         </button>
         <button type="button"
                 @click.prevent.stop="next($event)"
                 aria-label="Next image"
                 class="absolute end-2 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-slate-950/70 hover:bg-primary text-white flex items-center justify-center opacity-90 sm:opacity-0 group-hover:opacity-100 transition-all duration-200 shadow-md backdrop-blur-xs cursor-pointer focus:outline-hidden hover:scale-105 active:scale-95">
-            <i class="bi bi-chevron-right text-sm rtl:rotate-180"></i>
+            <i class="bi bi-chevron-right text-sm rtl:rotate-180" aria-hidden="true"></i>
         </button>
 
         <!-- Bottom Controls: Compact Counter Badge (Avoids tiny sub-44px dot spam) -->
         <div class="absolute bottom-2.5 inset-x-3 z-20 flex items-center justify-between pointer-events-none">
             <span class="bg-black/65 backdrop-blur-xs text-white text-xs font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 shadow-2xs">
-                <i class="bi bi-camera-fill text-amber-400"></i>
+                <i class="bi bi-camera-fill text-amber-400" aria-hidden="true"></i>
                 <span x-text="(activeIdx + 1) + '/{{ min($totalCount, 6) }}'">1/{{ min($totalCount, 6) }}</span>
             </span>
         </div>

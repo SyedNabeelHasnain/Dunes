@@ -71,65 +71,37 @@
 </style>
 @endpush
 
-@section('content')
+@push('schema')
 <script type="application/ld+json">
 {
   "@@context": "https://schema.org",
-  "@graph": [
+  "@type": "BreadcrumbList",
+  "@id": {!! json_encode($canonical . '#breadcrumb', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+  "itemListElement": [
     {
-      "@type": "WebPage",
-      "@id": {!! json_encode($canonical . '#legalpage', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-      "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-      "name": {!! json_encode($pageTitle ?? $page->title, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-      "description": {!! json_encode($pageDesc ?? $page->description, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-      "inLanguage": {!! json_encode($currentLocale ?? app()->getLocale() ?? 'en', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-      "isPartOf": {
-        "@type": "WebSite",
-        "@id": {!! json_encode(url('/') . '#website', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-        "url": {!! json_encode(url('/'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-        "name": "Dunes Discovery Tourism LLC Dubai"
-      },
-      "publisher": {
-        "@type": "TravelAgency",
-        "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-        "name": "Dunes Discovery Tourism L.L.C",
-        "url": {!! json_encode(url('/'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-        "telephone": {!! json_encode($settings['site_phone'] ?? '+971502456056', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-        "email": {!! json_encode($settings['site_email'] ?? 'info@dunesdiscoverytourism.com', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Dubai",
-          "addressCountry": "AE"
-        }
-      }
+      "@type": "ListItem",
+      "position": 1,
+      "name": {!! json_encode(__('ui.nav.home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+      "item": {!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
     },
     {
-      "@type": "BreadcrumbList",
-      "@id": {!! json_encode($canonical . '#breadcrumb', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": {!! json_encode(__('ui.nav.home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-          "item": {!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": {!! json_encode(__('ui.nav.legal_policies'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-          "item": {!! json_encode(localized_route('terms'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
-          "name": {!! json_encode($page->title, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-          "item": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
-        }
-      ]
+      "@type": "ListItem",
+      "position": 2,
+      "name": {!! json_encode(__('ui.nav.legal_policies'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+      "item": {!! json_encode(localized_route('terms'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": {!! json_encode($page->title, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+      "item": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
     }
   ]
 }
 </script>
+@endpush
+
+@section('content')
 
 @php
     $isAr = (($currentLocale ?? app()->getLocale() ?? 'en') === 'ar');
@@ -158,7 +130,7 @@
         <div class="flex flex-col md:flex-row justify-between md:items-center gap-4">
             <div>
                 <div class="inline-flex items-center gap-2 bg-amber-500/15 text-amber-400 border border-amber-500/30 rounded-full px-3.5 py-1 text-xs font-semibold mb-2.5">
-                    <i class="bi bi-shield-check"></i>
+                    <i class="bi bi-shield-check" aria-hidden="true"></i>
                     <span>Official UAE Tourism Document &bull; License {{ $settings['company_license_number'] ?? '1430583' }}</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight mb-1.5" id="legalPageHeaderTitle">{{ $isAr ? $pageTitleAr : $pageTitleEn }}</h1>
@@ -192,20 +164,20 @@
         <!-- Utility Action Bar -->
         <div class="legal-action-bar bg-white rounded-2xl shadow-xs border border-slate-200 p-4 mb-6 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3 text-slate-500 text-xs sm:text-sm flex-wrap">
-                <span class="flex items-center gap-1.5"><i class="bi bi-calendar-check text-primary"></i> Last Verified: September 2026</span>
+                <span class="flex items-center gap-1.5"><i class="bi bi-calendar-check text-primary" aria-hidden="true"></i> Last Updated: {{ optional($page->updated_at)->format('F j, Y') ?? now()->format('F Y') }}</span>
                 <span class="hidden sm:inline text-slate-300">|</span>
-                <span class="hidden sm:flex items-center gap-1.5"><i class="bi bi-building text-primary"></i> Dubai DET Registered</span>
+                <span class="hidden sm:flex items-center gap-1.5"><i class="bi bi-building text-primary" aria-hidden="true"></i> Dubai DET Registered</span>
                 <span class="hidden md:inline text-slate-300">|</span>
-                <span class="hidden md:flex items-center gap-1.5"><i class="bi bi-translate text-primary"></i> Bilingual (EN / AR)</span>
+                <span class="hidden md:flex items-center gap-1.5"><i class="bi bi-translate text-primary" aria-hidden="true"></i> Bilingual (EN / AR)</span>
             </div>
 
             <div class="flex items-center gap-2 flex-wrap">
                 <button type="button" onclick="window.print()" class="text-xs sm:text-sm border border-slate-300 hover:bg-slate-100 text-slate-700 font-medium rounded-full px-4 py-2 inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[40px]">
-                    <i class="bi bi-printer"></i>
+                    <i class="bi bi-printer" aria-hidden="true"></i>
                     <span>Print / Save PDF</span>
                 </button>
                 <a href="https://wa.me/{{ $legalWaPhone }}?text={{ urlencode('Hello Dunes Discovery Tourism, I have an inquiry regarding: ' . $pageTitleEn) }}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp text-xs sm:text-sm border border-emerald-600 text-emerald-600 hover:bg-emerald-600 hover:text-white font-medium rounded-full px-4 py-2 inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[40px]" data-action="whatsapp" data-tour-name="{{ $pageTitleEn }}">
-                    <i class="bi bi-whatsapp"></i>
+                    <i class="bi bi-whatsapp" aria-hidden="true"></i>
                     <span>Inquire via WhatsApp</span>
                 </a>
             </div>
@@ -216,10 +188,10 @@
             <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
                 <button type="button" @click="openToc = !openToc" class="w-full px-5 py-3.5 flex items-center justify-between text-start font-bold text-slate-900 text-sm cursor-pointer min-h-[48px]">
                     <span class="inline-flex items-center gap-2">
-                        <i class="bi bi-list-nested text-primary"></i>
+                        <i class="bi bi-list-nested text-primary" aria-hidden="true"></i>
                         <span>{{ $isAr ? 'أقسام الوثيقة (انتقال سريع)' : 'Document Sections (Quick Jump)' }}</span>
                     </span>
-                    <i class="bi bi-chevron-down transition-transform duration-200 text-slate-500" :class="openToc ? 'rotate-180 text-primary' : ''"></i>
+                    <i class="bi bi-chevron-down transition-transform duration-200 text-slate-500" :class="openToc ? 'rotate-180 text-primary' : ''" aria-hidden="true"></i>
                 </button>
                 <div x-show="openToc" x-collapse x-cloak class="px-5 pb-4 pt-1 border-t border-slate-100 flex flex-col gap-1">
                     @foreach($page->sections as $sec)
@@ -241,10 +213,10 @@
             <div class="hidden lg:block lg:col-span-3 legal-toc-col">
                 <div class="legal-toc-list bg-white rounded-2xl shadow-xs border border-slate-200 p-4">
                     <div class="flex items-center gap-2 pb-3 mb-3 border-b border-slate-100">
-                        <i class="bi bi-list-nested text-primary"></i>
+                        <i class="bi bi-list-nested text-primary" aria-hidden="true"></i>
                         <span class="font-bold text-slate-900 text-xs uppercase tracking-wider">Document Sections</span>
                     </div>
-                    <nav class="flex flex-col gap-1" id="legalTocNav">
+                    <nav aria-label="Document sections" class="flex flex-col gap-1" id="legalTocNav">
                         @foreach($page->sections as $sec)
                         @php
                             $secHeadEn = $sec->getTranslation('heading', 'en', true) ?: $sec->heading;
@@ -284,7 +256,7 @@
                                                     {{ $secHeadEn }}
                                                 </h2>
                                                 <a href="#sec-{{ $section->id }}" class="text-slate-400 hover:text-primary transition-colors text-xs pt-1" title="{{ __('ui.common.direct_link') }}">
-                                                    <i class="bi bi-link-45deg text-lg"></i>
+                                                    <i class="bi bi-link-45deg text-lg" aria-hidden="true"></i>
                                                 </a>
                                             </div>
 
@@ -296,7 +268,7 @@
                                                 <ul class="space-y-3 ms-2 list-none p-0">
                                                     @foreach($section->items as $item)
                                                         <li class="flex items-start gap-3">
-                                                            <i class="bi bi-check-circle-fill text-primary mt-1 shrink-0 text-sm"></i>
+                                                            <i class="bi bi-check-circle-fill text-primary mt-1 shrink-0 text-sm" aria-hidden="true"></i>
                                                             <span class="text-slate-600 text-sm sm:text-base leading-relaxed">{{ $item->getTranslation('content', 'en', true) ?: $item->content }}</span>
                                                         </li>
                                                     @endforeach
@@ -310,7 +282,7 @@
                                 </div>
                             @else
                                 <div class="text-center py-12 text-slate-400">
-                                    <i class="bi bi-hourglass-split text-4xl mb-3 block text-primary"></i>
+                                    <i class="bi bi-hourglass-split text-4xl mb-3 block text-primary" aria-hidden="true"></i>
                                     <p class="text-sm">Legal document updates in progress.</p>
                                 </div>
                             @endif
@@ -337,7 +309,7 @@
                                                     {{ $secHeadAr }}
                                                 </h2>
                                                 <a href="#sec-ar-{{ $section->id }}" class="text-slate-400 hover:text-primary transition-colors text-xs pt-1" title="رابط مباشر للبند">
-                                                    <i class="bi bi-link-45deg text-lg"></i>
+                                                    <i class="bi bi-link-45deg text-lg" aria-hidden="true"></i>
                                                 </a>
                                             </div>
 
@@ -349,7 +321,7 @@
                                                 <ul class="space-y-3 ms-2 list-none p-0">
                                                     @foreach($section->items as $item)
                                                         <li class="flex items-start gap-3">
-                                                            <i class="bi bi-check-circle-fill text-primary mt-1 shrink-0 text-sm"></i>
+                                                            <i class="bi bi-check-circle-fill text-primary mt-1 shrink-0 text-sm" aria-hidden="true"></i>
                                                             <span class="text-slate-600 text-sm sm:text-base leading-loose">{{ $item->getTranslation('content', 'ar', false) ?: ($item->content_ar ?: $item->getTranslation('content', 'en', true)) }}</span>
                                                         </li>
                                                     @endforeach
@@ -363,7 +335,7 @@
                                 </div>
                             @else
                                 <div class="text-center py-12 text-slate-400">
-                                    <i class="bi bi-hourglass-split text-4xl mb-3 block text-primary"></i>
+                                    <i class="bi bi-hourglass-split text-4xl mb-3 block text-primary" aria-hidden="true"></i>
                                     <p class="text-sm">جاري تحديث المحتوى القانوني.</p>
                                 </div>
                             @endif
@@ -375,7 +347,7 @@
                 <!-- Assistance / Contact Banner -->
                 <div class="legal-contact-card mt-8 p-6 sm:p-8 text-center bg-white rounded-2xl shadow-xs border border-slate-200">
                     <div class="inline-flex items-center justify-center bg-amber-500/15 text-primary rounded-full shadow-xs mb-3 w-16 h-16">
-                        <i class="bi bi-shield-lock-fill text-2xl"></i>
+                        <i class="bi bi-shield-lock-fill text-2xl" aria-hidden="true"></i>
                     </div>
                     <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mb-2" id="legalHelpTitle">{{ $isAr ? 'هل لديك أي استفسار حول سياساتنا أو التراخيص الرسمية؟' : 'Questions About Our Policies or Compliance?' }}</h3>
                     <p class="text-slate-500 text-sm sm:text-base mb-4 max-w-xl mx-auto leading-relaxed" id="legalHelpDesc">
@@ -389,11 +361,11 @@
                     @endif
                     <div class="flex flex-col sm:flex-row justify-center gap-3">
                         <a href="https://wa.me/{{ $legalWaPhone }}?text={{ urlencode('Hi Dunes Discovery Tourism, I have a question regarding: ' . $pageTitleEn) }}" class="btn-whatsapp btn-whatsapp-animated text-sm sm:text-base font-bold rounded-full px-6 py-3 text-white inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer" target="_blank" rel="noopener noreferrer" data-action="whatsapp" data-tour-name="{{ $pageTitleEn }}">
-                            <i class="bi bi-whatsapp"></i>
+                            <i class="bi bi-whatsapp" aria-hidden="true"></i>
                             <span>Chat with Legal Desk</span>
                         </a>
                         <a href="{{ localized_route('contact') }}" class="btn-desert-animated text-sm sm:text-base font-bold rounded-full px-6 py-3 text-white inline-flex items-center justify-center gap-2 shadow-sm">
-                            <i class="bi bi-envelope"></i>
+                            <i class="bi bi-envelope" aria-hidden="true"></i>
                             <span>Submit Formal Inquiry</span>
                         </a>
                     </div>

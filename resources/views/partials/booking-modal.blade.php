@@ -55,7 +55,7 @@
             <div class="flex items-center justify-between py-3.5 px-4 sm:px-6 border-b border-slate-200 bg-white sticky top-0 z-20 shrink-0">
                 <div class="flex items-center gap-3">
                     <button type="button" class="w-11 h-11 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer hidden" id="headerBackBtn" aria-label="{{ __('ui.common.back') ?? 'Back' }}">
-                        <i class="bi bi-chevron-left rtl:rotate-180 text-sm"></i>
+                        <i class="bi bi-chevron-left rtl:rotate-180 text-sm" aria-hidden="true"></i>
                     </button>
                     <div>
                         <p class="text-base sm:text-lg font-black text-slate-900 leading-tight mb-0" id="bookingModalTitle">{{ __('ui.booking.title') }}</p>
@@ -66,7 +66,7 @@
                         class="w-11 h-11 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer" 
                         @click="$store.modal.close()" 
                         aria-label="{{ __('ui.common.close') }}">
-                    <i class="bi bi-x-lg text-sm"></i>
+                    <i class="bi bi-x-lg text-sm" aria-hidden="true"></i>
                 </button>
             </div>
 
@@ -102,10 +102,10 @@
                             <div id="customBuilderCard" class="hidden mb-5 p-4 rounded-2xl bg-amber-50/80 border-2 border-primary shadow-xs">
                                 <div class="flex items-center justify-between mb-2.5">
                                     <span class="rounded-full px-3 py-1 text-xs font-bold bg-primary text-white inline-flex items-center gap-1.5 shadow-2xs">
-                                        <i class="bi bi-sliders"></i> Custom Safari Configurator
+                                        <i class="bi bi-sliders" aria-hidden="true"></i> Custom Safari Configurator
                                     </span>
                                     <span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                                        <i class="bi bi-patch-check-fill"></i> Quote Guaranteed
+                                        <i class="bi bi-patch-check-fill" aria-hidden="true"></i> Quote Guaranteed
                                     </span>
                                 </div>
                                 <div class="space-y-1 text-xs text-slate-700" id="customBuilderSummaryItems"></div>
@@ -125,7 +125,7 @@
                                         @endforeach
                                     </select>
                                     <div class="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400 flex items-center justify-center">
-                                        <i class="bi bi-chevron-down text-xs font-black"></i>
+                                        <i class="bi bi-chevron-down text-xs font-black" aria-hidden="true"></i>
                                     </div>
                                 </div>
                             </div>
@@ -134,7 +134,7 @@
                                 <div class="text-xs font-black uppercase tracking-wider text-slate-800 mb-2">{{ __('ui.booking.select_package') }}</div>
                                 <div class="tier-cards" id="tierCards">
                                     <div class="text-center py-6 text-slate-400">
-                                        <i class="bi bi-cursor-fill text-3xl mb-1 block"></i>
+                                        <i class="bi bi-cursor-fill text-3xl mb-1 block" aria-hidden="true"></i>
                                         <small class="font-bold text-xs">Select a tour above to view packages</small>
                                     </div>
                                 </div>
@@ -146,12 +146,12 @@
                                     <div class="text-xs font-black uppercase tracking-wider text-slate-800">{{ __('ui.booking.when') }}</div>
                                     <div class="flex items-center gap-2">
                                         <button type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer min-h-[44px]" id="calendarTrigger">
-                                            <i class="bi bi-calendar3 text-primary"></i>
+                                            <i class="bi bi-calendar3 text-primary" aria-hidden="true"></i>
                                             <span>{{ __('ui.booking.select_date') }}</span>
                                         </button>
                                         <div class="date-nav flex items-center gap-1">
-                                            <button type="button" class="w-11 h-11 rounded-full bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-700 shadow-2xs transition-colors cursor-pointer" id="datePrev" aria-label="{{ __('ui.common.previous_date') }}"><i class="bi bi-chevron-left rtl:rotate-180 text-xs"></i></button>
-                                            <button type="button" class="w-11 h-11 rounded-full bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-700 shadow-2xs transition-colors cursor-pointer" id="dateNext" aria-label="{{ __('ui.common.next_date') }}"><i class="bi bi-chevron-right rtl:rotate-180 text-xs"></i></button>
+                                            <button type="button" class="w-11 h-11 rounded-full bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-700 shadow-2xs transition-colors cursor-pointer" id="datePrev" aria-label="{{ __('ui.common.previous_date') }}"><i class="bi bi-chevron-left rtl:rotate-180 text-xs" aria-hidden="true"></i></button>
+                                            <button type="button" class="w-11 h-11 rounded-full bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-700 shadow-2xs transition-colors cursor-pointer" id="dateNext" aria-label="{{ __('ui.common.next_date') }}"><i class="bi bi-chevron-right rtl:rotate-180 text-xs" aria-hidden="true"></i></button>
                                         </div>
                                     </div>
                                 </div>
@@ -164,21 +164,21 @@
                                     <label class="block text-xs font-black uppercase tracking-wider text-slate-800 mb-2" for="bookingAdults">{{ __('ui.booking.guests') }}</label>
                                     <div class="flex items-center justify-between bg-white shadow-2xs rounded-2xl border-2 border-slate-200 p-1 h-[52px]">
                                         <button type="button" class="w-11 h-11 flex items-center justify-center text-primary hover:bg-orange-50 rounded-xl transition-colors cursor-pointer" data-action="minus" data-target="adults" aria-label="{{ __('ui.booking.decrease_guests') }}">
-                                            <i class="bi bi-dash-circle-fill text-xl"></i>
+                                            <i class="bi bi-dash-circle-fill text-xl" aria-hidden="true"></i>
                                         </button>
                                         <input type="number" class="w-10 text-center font-black text-slate-900 border-0 bg-transparent p-0 text-base focus:outline-none" name="adults" id="bookingAdults" value="1" min="1" max="50" step="1" readonly autocomplete="off">
                                         <button type="button" class="w-11 h-11 flex items-center justify-center text-primary hover:bg-orange-50 rounded-xl transition-colors cursor-pointer" data-action="plus" data-target="adults" aria-label="{{ __('ui.booking.increase_guests') }}">
-                                            <i class="bi bi-plus-circle-fill text-xl"></i>
+                                            <i class="bi bi-plus-circle-fill text-xl" aria-hidden="true"></i>
                                         </button>
                                     </div>
                                 </div>
                                 <div class="sm:col-span-8 lg:col-span-9 booking-location-wrapper relative">
                                     <label class="block text-xs font-black uppercase tracking-wider text-slate-800 mb-2" for="bookingLocation">{{ __('ui.booking.pickup_location_label') }}</label>
                                     <div class="relative rounded-2xl bg-white shadow-2xs border-2 border-slate-200 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 flex items-center h-[52px] transition-all">
-                                        <span class="ps-3.5 pe-2 text-primary shrink-0"><i class="bi bi-geo-alt-fill text-base"></i></span>
+                                        <span class="ps-3.5 pe-2 text-primary shrink-0"><i class="bi bi-geo-alt-fill text-base" aria-hidden="true"></i></span>
                                         <input type="text" class="flex-1 bg-transparent font-bold text-slate-900 text-base sm:text-sm border-0 focus:outline-none placeholder:text-slate-400 min-w-0" name="location" id="bookingLocation" required placeholder="{{ __('ui.booking.pickup_placeholder') }}" autocomplete="off">
                                         <button class="px-3.5 h-full min-w-[44px] text-slate-400 hover:text-primary hover:bg-slate-50 border-s border-slate-100 transition-colors cursor-pointer rounded-e-2xl shrink-0 flex items-center justify-center" type="button" id="detectLocation" aria-label="{{ __('ui.common.detect_location') }}" title="{{ __('ui.common.detect_location') }}">
-                                            <i class="bi bi-crosshair"></i>
+                                            <i class="bi bi-crosshair" aria-hidden="true"></i>
                                         </button>
                                     </div>
                                 </div>
@@ -193,11 +193,11 @@
                                     </div>
                                     <div class="flex items-center justify-between bg-white shadow-2xs rounded-xl border border-slate-200 p-0.5 h-[48px]">
                                         <button type="button" class="w-11 h-11 flex items-center justify-center text-primary hover:bg-orange-50 rounded-lg transition-colors cursor-pointer" data-action="minus" data-target="children" aria-label="Decrease children">
-                                            <i class="bi bi-dash-circle-fill text-lg"></i>
+                                            <i class="bi bi-dash-circle-fill text-lg" aria-hidden="true"></i>
                                         </button>
                                         <input type="number" class="w-8 text-center font-black text-slate-900 border-0 bg-transparent p-0 text-sm focus:outline-none" name="children" id="bookingChildren" value="0" min="0" max="30" readonly autocomplete="off">
                                         <button type="button" class="w-11 h-11 flex items-center justify-center text-primary hover:bg-orange-50 rounded-lg transition-colors cursor-pointer" data-action="plus" data-target="children" aria-label="Increase children">
-                                            <i class="bi bi-plus-circle-fill text-lg"></i>
+                                            <i class="bi bi-plus-circle-fill text-lg" aria-hidden="true"></i>
                                         </button>
                                     </div>
                                 </div>
@@ -208,17 +208,17 @@
                                     </div>
                                     <div class="flex items-center justify-between bg-white shadow-2xs rounded-xl border border-slate-200 p-0.5 h-[48px]">
                                         <button type="button" class="w-11 h-11 flex items-center justify-center text-primary hover:bg-orange-50 rounded-lg transition-colors cursor-pointer" data-action="minus" data-target="infants" aria-label="Decrease infants">
-                                            <i class="bi bi-dash-circle-fill text-lg"></i>
+                                            <i class="bi bi-dash-circle-fill text-lg" aria-hidden="true"></i>
                                         </button>
                                         <input type="number" class="w-8 text-center font-black text-slate-900 border-0 bg-transparent p-0 text-sm focus:outline-none" name="infants" id="bookingInfants" value="0" min="0" max="15" readonly autocomplete="off">
                                         <button type="button" class="w-11 h-11 flex items-center justify-center text-primary hover:bg-orange-50 rounded-lg transition-colors cursor-pointer" data-action="plus" data-target="infants" aria-label="Increase infants">
-                                            <i class="bi bi-plus-circle-fill text-lg"></i>
+                                            <i class="bi bi-plus-circle-fill text-lg" aria-hidden="true"></i>
                                         </button>
                                     </div>
                                 </div>
                             </div>
                             <div class="mb-3 px-1 text-[11px] text-slate-500 leading-snug flex items-center gap-1.5">
-                                <i class="bi bi-shield-check text-emerald-600 shrink-0"></i>
+                                <i class="bi bi-shield-check text-emerald-600 shrink-0" aria-hidden="true"></i>
                                 <span>Infants (&lt;3 yrs) join free. Under UAE tourism safety rules, infants bypass rough dune bashing via direct-to-camp transfer or scenic gentle drive.</span>
                             </div>
                         </div>
@@ -228,7 +228,7 @@
                             <!-- Package Summary Bar -->
                             <div class="p-3.5 rounded-2xl bg-white shadow-2xs border border-slate-200 mb-4 flex items-center gap-3">
                                 <div class="w-10 h-10 rounded-xl bg-orange-50 text-primary flex items-center justify-center shrink-0">
-                                    <i class="bi bi-check-lg text-lg font-black"></i>
+                                    <i class="bi bi-check-lg text-lg font-black" aria-hidden="true"></i>
                                 </div>
                                 <div class="flex-1 min-w-0">
                                     <small class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Selected Experience</small>
@@ -245,7 +245,7 @@
                             <div class="mb-6" id="addonsSection" style="display:none">
                                 <div class="flex items-center justify-between mb-2.5">
                                     <div class="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                                        <i class="bi bi-stars text-amber-500"></i>
+                                        <i class="bi bi-stars text-amber-500" aria-hidden="true"></i>
                                         <span>{{ __('ui.booking.addons_title') }}</span>
                                     </div>
                                     <span class="px-2.5 py-0.5 rounded-full bg-orange-50 text-primary border border-orange-200/60 text-[10px] font-extrabold uppercase tracking-wide">1-Click Add</span>
@@ -281,11 +281,11 @@
                                                 <span class="inline-block w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>
                                             </span>
                                             <button type="button" id="sendEmailOtpBtn" class="hidden h-full px-3.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-[11px] uppercase tracking-wider shadow-xs transition-all cursor-pointer items-center gap-1.5 shrink-0">
-                                                <i class="bi bi-shield-lock-fill text-xs"></i>
+                                                <i class="bi bi-shield-lock-fill text-xs" aria-hidden="true"></i>
                                                 <span>{{ __('ui.booking.verify') }}</span>
                                             </button>
                                             <span id="emailVerifiedIcon" class="hidden px-3 text-emerald-500 text-lg items-center" title="Email Verified">
-                                                <i class="bi bi-patch-check-fill"></i>
+                                                <i class="bi bi-patch-check-fill" aria-hidden="true"></i>
                                             </span>
                                         </div>
                                     </div>
@@ -297,7 +297,7 @@
                                             <div class="flex items-start justify-between gap-2 mb-3">
                                                 <div class="flex items-center gap-2.5 min-w-0">
                                                     <div class="w-8 h-8 rounded-xl bg-orange-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-                                                        <i class="bi bi-envelope-check-fill text-sm"></i>
+                                                        <i class="bi bi-envelope-check-fill text-sm" aria-hidden="true"></i>
                                                     </div>
                                                     <div class="min-w-0">
                                                         <div class="text-xs font-black text-slate-900 uppercase tracking-wide leading-tight">{{ __('ui.booking.email_verification') }}</div>
@@ -328,7 +328,7 @@
 
                                             <!-- Error Alert inside OTP Card -->
                                             <div id="otpErrorMsg" class="hidden items-center gap-1.5 text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 my-2">
-                                                <i class="bi bi-exclamation-circle-fill shrink-0"></i>
+                                                <i class="bi bi-exclamation-circle-fill shrink-0" aria-hidden="true"></i>
                                                 <span id="otpErrorText">Invalid verification code.</span>
                                             </div>
 
@@ -337,11 +337,11 @@
                                                 <div class="flex items-center gap-2 text-xs">
                                                     <span class="text-slate-500 font-semibold text-[11px]" id="otpTimer"></span>
                                                     <button type="button" class="font-extrabold text-primary hover:text-primary-dark hover:underline text-xs cursor-pointer disabled:opacity-50 disabled:pointer-events-none py-1" id="resendOtpBtn">
-                                                        <i class="bi bi-arrow-repeat me-0.5"></i>{{ __('ui.booking.resend_code') }}
+                                                        <i class="bi bi-arrow-repeat me-0.5" aria-hidden="true"></i>{{ __('ui.booking.resend_code') }}
                                                     </button>
                                                 </div>
                                                 <button type="button" id="verifyOtpBtn" class="px-4 py-2 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm transition-all cursor-pointer inline-flex items-center gap-1.5 ms-auto">
-                                                    <i class="bi bi-check2-circle"></i>
+                                                    <i class="bi bi-check2-circle" aria-hidden="true"></i>
                                                     <span>{{ __('ui.booking.verify') }} Code</span>
                                                 </button>
                                             </div>
@@ -353,13 +353,13 @@
                                 <div>
                                     <div class="flex items-center justify-between mb-1">
                                         <label class="block text-[11px] font-extrabold text-slate-800 uppercase tracking-wider" for="bookingPhone">{{ __('ui.booking.phone') }} <span class="text-rose-500">*</span></label>
-                                        <span class="text-[10px] font-semibold text-emerald-600 inline-flex items-center gap-1"><i class="bi bi-whatsapp"></i> Instant Confirmation</span>
+                                        <span class="text-[10px] font-semibold text-emerald-600 inline-flex items-center gap-1"><i class="bi bi-whatsapp" aria-hidden="true"></i> Instant Confirmation</span>
                                     </div>
                                     <div class="welcome-phone-field rounded-2xl bg-white border border-slate-200 shadow-2xs focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all" id="bookingPhoneContainer">
                                         <input type="tel" class="w-full py-3 px-4 bg-transparent text-base sm:text-sm font-semibold text-slate-900 border-0 focus:outline-none placeholder:text-slate-400" id="bookingPhone" name="phone" placeholder="{{ __('ui.booking.phone_placeholder') }}" autocomplete="tel" required data-form="booking" data-field="phone">
                                     </div>
                                     <p id="bookingPhoneError" class="text-[11px] font-semibold text-rose-600 mt-1 hidden items-center gap-1">
-                                        <i class="bi bi-exclamation-circle-fill"></i>
+                                        <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
                                         <span>Please enter a valid phone or WhatsApp number.</span>
                                     </p>
                                 </div>
@@ -375,10 +375,10 @@
                             <div class="p-4 rounded-2xl bg-white shadow-2xs border border-slate-200 mb-5" id="promoCodeCard">
                                 <div class="flex items-center justify-between mb-2">
                                     <label class="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5" for="bookingPromoCode">
-                                        <i class="bi bi-ticket-perforated-fill text-primary"></i> {{ __('ui.booking.promo_code') }}
+                                        <i class="bi bi-ticket-perforated-fill text-primary" aria-hidden="true"></i> {{ __('ui.booking.promo_code') }}
                                     </label>
                                     <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold hidden" id="promoAppliedBadge">
-                                        <i class="bi bi-check2-circle"></i> {{ __('ui.booking.promo_applied') }}
+                                        <i class="bi bi-check2-circle" aria-hidden="true"></i> {{ __('ui.booking.promo_applied') }}
                                     </span>
                                 </div>
                                 <div class="flex rounded-xl border border-slate-200 bg-white overflow-hidden focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all" id="promoInputGroup">
@@ -386,14 +386,14 @@
                                     <input type="text" class="flex-1 px-3.5 py-2.5 bg-transparent text-base sm:text-sm font-semibold text-slate-800 border-0 focus:outline-none placeholder:text-slate-400 uppercase" id="bookingPromoCode" name="coupon_code" placeholder="{{ __('ui.booking.promo_placeholder') }}" autocomplete="off" spellcheck="false">
                                     <button class="px-4 min-h-[44px] bg-primary hover:bg-primary-dark text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1" type="button" id="applyPromoBtn">
                                         <span>{{ __('ui.booking.apply') }}</span>
-                                        <i class="bi bi-arrow-right-short rtl:rotate-180"></i>
+                                        <i class="bi bi-arrow-right-short rtl:rotate-180" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 
                                 <div class="hidden mt-2 items-center justify-between" id="promoSuccessBox">
                                     <div class="flex items-center gap-2.5">
                                         <div class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 text-sm">
-                                            <i class="bi bi-check-lg"></i>
+                                            <i class="bi bi-check-lg" aria-hidden="true"></i>
                                         </div>
                                         <div>
                                             <div class="flex items-center gap-2">
@@ -404,11 +404,11 @@
                                         </div>
                                     </div>
                                     <button type="button" class="text-xs text-red-500 hover:text-red-700 font-semibold cursor-pointer py-2 px-2.5 min-h-[44px] inline-flex items-center" id="removePromoBtn" aria-label="{{ __('ui.common.remove') }}">
-                                        <i class="bi bi-x-circle me-1"></i>{{ __('ui.common.remove') }}
+                                        <i class="bi bi-x-circle me-1" aria-hidden="true"></i>{{ __('ui.common.remove') }}
                                     </button>
                                 </div>
                                 <div class="hidden mt-2 text-xs text-red-600 items-center gap-1.5" id="promoErrorBox">
-                                    <i class="bi bi-exclamation-circle-fill shrink-0"></i>
+                                    <i class="bi bi-exclamation-circle-fill shrink-0" aria-hidden="true"></i>
                                     <span id="promoErrorMessage">{{ __('ui.booking.invalid_promo') }}</span>
                                 </div>
                             </div>
@@ -443,7 +443,7 @@
                                     </div>
                                     @endif
                                 </div>
-                                <div class="p-3 rounded-xl bg-red-50 text-red-700 text-xs border border-red-200 mt-3 hidden" id="bookingError"></div>
+                                <div class="p-3 rounded-xl bg-red-50 text-red-700 text-xs border border-red-200 mt-3 hidden" id="bookingError" role="alert" aria-live="assertive"></div>
                             </div>
 
                             <!-- Legal Agreement -->
@@ -477,13 +477,13 @@
                                     class="px-6 sm:px-8 py-3 min-h-[44px] rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all cursor-pointer inline-flex items-center justify-center gap-2" 
                                     id="nextStep">
                                 <span>{{ __('ui.common.continue') }}</span>
-                                <i class="bi bi-arrow-right rtl:rotate-180"></i>
+                                <i class="bi bi-arrow-right rtl:rotate-180" aria-hidden="true"></i>
                             </button>
                             <button type="submit" 
                                     class="px-6 sm:px-8 py-3 min-h-[44px] rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all cursor-pointer hidden items-center justify-center gap-2" 
                                     id="submitBooking">
                                 <span>{{ __('ui.common.confirm_booking') }}</span>
-                                <i class="bi bi-check-lg text-base"></i>
+                                <i class="bi bi-check-lg text-base" aria-hidden="true"></i>
                             </button>
                         </div>
                     </div>
@@ -632,7 +632,7 @@
             if (!isSilent) {
                 if (applyBtn) {
                     applyBtn.disabled = false;
-                    applyBtn.innerHTML = '<span>Apply</span> <i class="bi bi-arrow-right-short rtl:rotate-180 text-base"></i>';
+                    applyBtn.innerHTML = '<span>Apply</span> <i class="bi bi-arrow-right-short rtl:rotate-180 text-base" aria-hidden="true"></i>';
                 }
                 if (promoInput) promoInput.disabled = false;
             }
@@ -698,7 +698,7 @@
             if (!isSilent) {
                 if (applyBtn) {
                     applyBtn.disabled = false;
-                    applyBtn.innerHTML = '<span>Apply</span> <i class="bi bi-arrow-right-short rtl:rotate-180 text-base"></i>';
+                    applyBtn.innerHTML = '<span>Apply</span> <i class="bi bi-arrow-right-short rtl:rotate-180 text-base" aria-hidden="true"></i>';
                 }
                 if (promoInput) promoInput.disabled = false;
                 if (errorBox) {

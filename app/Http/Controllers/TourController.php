@@ -3,15 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\BlogPost;
+use App\Models\Booking;
 use App\Models\Category;
 use App\Models\Faq;
 use App\Models\FaqAssignment;
 use App\Models\Review;
+use App\Models\SearchLog;
 use App\Models\Tour;
 use App\Services\ReviewMediaGalleryService;
 use App\Services\SettingsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class TourController extends Controller
@@ -59,7 +63,61 @@ class TourController extends Controller
             ? 'noindex, follow'
             : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
-        return view('tours.index', compact('categories', 'tours', 'selectedCategorySlug', 'pageTitle', 'pageDesc', 'pageKeys', 'canonical', 'ogImage', 'pageRobots'));
+        $recentTourBookingCounts = $this->getRecentTourBookingCounts();
+
+        return view('tours.index', compact('categories', 'tours', 'selectedCategorySlug', 'recentTourBookingCounts', 'pageTitle', 'pageDesc', 'pageKeys', 'canonical', 'ogImage', 'pageRobots'));
+    }
+
+    /**
+     * Real 24-hour booking counts per tour (never fabricated synthetic numbers).
+     *
+     * @return array<int, int>
+     */
+    protected function getRecentTourBookingCounts(): array
+    {
+        try {
+            if (! Schema::hasTable('bookings')) {
+                return [];
+            }
+
+            return Cache::remember('site_recent_tour_booking_counts_24h', 300, function (): array {
+                return Booking::where('created_at', '>=', now()->subHours(24))
+                    ->whereNotIn('status', ['cancelled', 'draft', 'incomplete'])
+                    ->whereNotNull('tour_id')
+                    ->select('tour_id', DB::raw('COUNT(*) as cnt'))
+                    ->groupBy('tour_id')
+                    ->pluck('cnt', 'tour_id')
+                    ->map(fn ($v) => (int) $v)
+                    ->all();
+            });
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Persist internal search query telemetry (non-blocking).
+     */
+    protected function recordSearchLog(Request $request, string $rawQuery, string $scope, int $resultsCount, bool $isZeroResult): void
+    {
+        try {
+            $normalized = mb_strtolower(trim($rawQuery), 'UTF-8');
+            if (mb_strlen($normalized, 'UTF-8') < 2 || ! Schema::hasTable('search_logs')) {
+                return;
+            }
+
+            SearchLog::create([
+                'query_normalized' => mb_substr($normalized, 0, 255, 'UTF-8'),
+                'raw_query' => mb_substr(trim($rawQuery), 0, 255, 'UTF-8'),
+                'scope' => $scope,
+                'locale' => app()->getLocale() ?: 'en',
+                'results_count' => max(0, $resultsCount),
+                'is_zero_result' => $isZeroResult,
+                'client_ip_hash' => hash('sha256', (string) $request->ip().'|'.(string) config('app.key')),
+                'searched_at' => now(),
+            ]);
+        } catch (\Throwable) {
+        }
     }
 
     public function showBuggy(...$params)
@@ -310,6 +368,39 @@ class TourController extends Controller
         // 2. Score and Rank Tours based on Search Query & Intent
         $scoredTours = $this->scoreAndRankTours($allActiveTours, $cleanQuery, $intent);
 
+        // Apply optional faceted search filters (category, max_price, sort)
+        $selectedCategory = trim((string) $request->input('category', ''));
+        $maxPriceFilter = $request->filled('max_price') && is_numeric($request->input('max_price'))
+            ? max(0.0, (float) $request->input('max_price'))
+            : null;
+        $sortBy = (string) $request->input('sort', 'relevance');
+
+        if ($selectedCategory !== '' && $selectedCategory !== 'all') {
+            $scoredTours = $scoredTours->filter(function ($tour) use ($selectedCategory) {
+                $catSlug = strtolower((string) ($tour->category?->slug ?? ''));
+                $catName = strtolower((string) ($tour->category?->name ?? ''));
+
+                return $catSlug === strtolower($selectedCategory) || $catName === strtolower($selectedCategory);
+            })->values();
+        }
+
+        if ($maxPriceFilter !== null && $maxPriceFilter > 0) {
+            $scoredTours = $scoredTours->filter(function ($tour) use ($maxPriceFilter) {
+                $price = (float) ($tour->tiers->min('pivot.price') ?? $tour->starting_price ?? 0);
+
+                return $price > 0 && $price <= $maxPriceFilter;
+            })->values();
+        }
+
+        if ($sortBy === 'price_asc') {
+            $scoredTours = $scoredTours->sortBy(fn ($t) => (float) ($t->tiers->min('pivot.price') ?? $t->starting_price ?? 999999))->values();
+        } elseif ($sortBy === 'price_desc') {
+            $scoredTours = $scoredTours->sortByDesc(fn ($t) => (float) ($t->tiers->min('pivot.price') ?? $t->starting_price ?? 0))->values();
+        } elseif ($sortBy === 'rating') {
+            $scoredTours = $scoredTours->sortByDesc(fn ($t) => (float) ($t->rating ?? 0))->values();
+        }
+
+        $matchedCount = $scoredTours->count();
         $isFallback = false;
         if ($scoredTours->isEmpty()) {
             $isFallback = true;
@@ -329,6 +420,9 @@ class TourController extends Controller
         } else {
             $tours = $scoredTours;
         }
+
+        $this->recordSearchLog($request, $cleanQuery, 'tours', $matchedCount, $isFallback);
+        $recentTourBookingCounts = $this->getRecentTourBookingCounts();
 
         // 3. Dynamic Price Calculation
         $minPrice = $tours->flatMap->tiers->min('pivot.price') ?? 120;
@@ -365,6 +459,10 @@ class TourController extends Controller
             'displayQuery',
             'tours',
             'categories',
+            'selectedCategory',
+            'maxPriceFilter',
+            'sortBy',
+            'recentTourBookingCounts',
             'intent',
             'isFallback',
             'minPrice',
@@ -588,6 +686,11 @@ class TourController extends Controller
                 }
             }
 
+            if ($cleanQuery !== '' && ! $isAll) {
+                $totalMatches = $results->count() + count($articles) + count($locations);
+                $this->recordSearchLog($request, $cleanQuery, 'live', $totalMatches, $totalMatches === 0);
+            }
+
             return response()->json([
                 'success' => true,
                 'query' => $cleanQuery,
@@ -746,15 +849,44 @@ class TourController extends Controller
     }
 
     /**
-     * Score and rank active tours by multi-field elastic match.
+     * Score and rank active tours by Unicode-safe multi-field match with synonym expansion & bounded typo tolerance.
      */
     protected function scoreAndRankTours($allTours, string $query, array $intent)
     {
-        $qLower = strtolower($query);
+        $qLower = mb_strtolower($query, 'UTF-8');
         $stopWords = ['in', 'the', 'a', 'an', 'to', 'for', 'of', 'and', 'dubai', 'tour', 'tours', 'best', 'deals', 'packages'];
-        $tokens = array_filter(explode(' ', $qLower), function ($t) use ($stopWords) {
-            return strlen($t) > 1 && ! in_array($t, $stopWords);
-        });
+        $rawTokens = array_values(array_filter(preg_split('/\s+/u', $qLower) ?: [], function ($t) use ($stopWords) {
+            return mb_strlen($t, 'UTF-8') > 1 && ! in_array($t, $stopWords, true);
+        }));
+
+        // Expand domain synonyms BEFORE matching so e.g. "atv" matches "quad", "barbecue" matches "bbq", "yacht" matches "cruise"
+        $synonymMap = [
+            'atv' => ['quad', 'quads'],
+            'quad' => ['atv'],
+            'quads' => ['quad', 'atv'],
+            'buggies' => ['buggy'],
+            'canam' => ['can-am', 'buggy'],
+            '4x4' => ['land cruiser', 'dune bashing'],
+            'barbecue' => ['bbq', 'dinner'],
+            'bbq' => ['barbecue', 'dinner'],
+            'yacht' => ['cruise', 'dhow', 'marina'],
+            'boat' => ['cruise', 'dhow'],
+            'sunset' => ['evening'],
+            'sunrise' => ['morning'],
+            'camping' => ['overnight', 'camp'],
+            'luxury' => ['vip', 'private'],
+            'royal' => ['vip', 'private'],
+        ];
+
+        $tokens = $rawTokens;
+        foreach ($rawTokens as $rt) {
+            if (isset($synonymMap[$rt])) {
+                foreach ($synonymMap[$rt] as $syn) {
+                    $tokens[] = $syn;
+                }
+            }
+        }
+        $tokens = array_values(array_unique($tokens));
 
         $scored = [];
 
@@ -762,17 +894,17 @@ class TourController extends Controller
             $score = 0;
             $allNames = method_exists($tour, 'getTranslations') ? array_values($tour->getTranslations('name')) : [];
             $allNames[] = (string) $tour->name;
-            $tName = strtolower(implode(' ', array_filter($allNames)));
+            $tName = mb_strtolower(implode(' ', array_filter($allNames)), 'UTF-8');
 
             $allShort = method_exists($tour, 'getTranslations') ? array_values($tour->getTranslations('short_desc')) : [];
             $allFull = method_exists($tour, 'getTranslations') ? array_values($tour->getTranslations('full_desc')) : [];
             $allDesc = array_merge($allShort, $allFull, [(string) ($tour->short_desc ?? ''), (string) ($tour->full_desc ?? '')]);
-            $tDesc = strtolower(implode(' ', array_filter($allDesc)));
+            $tDesc = mb_strtolower(implode(' ', array_filter($allDesc)), 'UTF-8');
 
-            $tKeys = strtolower($tour->meta_keywords ?? '');
-            $catSlug = strtolower($tour->category ? $tour->category->slug : '');
-            $catName = strtolower($tour->category ? $tour->category->name : '');
-            $tierNames = strtolower($tour->tiers->pluck('name')->implode(' '));
+            $tKeys = mb_strtolower((string) ($tour->meta_keywords ?? ''), 'UTF-8');
+            $catSlug = mb_strtolower((string) ($tour->category ? $tour->category->slug : ''), 'UTF-8');
+            $catName = mb_strtolower((string) ($tour->category ? $tour->category->name : ''), 'UTF-8');
+            $tierNames = mb_strtolower((string) $tour->tiers->pluck('name')->implode(' '), 'UTF-8');
 
             // Exact phrase matches
             if (str_contains($tName, $qLower)) {
@@ -785,26 +917,7 @@ class TourController extends Controller
                 $score += 30;
             }
 
-            // Token matches
-            foreach ($tokens as $token) {
-                if (str_contains($tName, $token)) {
-                    $score += 15;
-                }
-                if (str_contains($tKeys, $token)) {
-                    $score += 10;
-                }
-                if (str_contains($catSlug, $token) || str_contains($catName, $token)) {
-                    $score += 10;
-                }
-                if (str_contains($tierNames, $token)) {
-                    $score += 8;
-                }
-                if (str_contains($tDesc, $token)) {
-                    $score += 4;
-                }
-            }
-
-            // Only apply intent boost & quality boost if the tour actually matched the search terms
+            // Token + synonym matches
             $hasTermMatch = (
                 str_contains($tName, $qLower) ||
                 str_contains($tKeys, $qLower) ||
@@ -812,11 +925,49 @@ class TourController extends Controller
                 str_contains($catName, $qLower)
             );
 
-            if (! $hasTermMatch) {
-                foreach ($tokens as $token) {
-                    if (str_contains($tName, $token) || str_contains($tKeys, $token) || str_contains($catSlug, $token) || str_contains($catName, $token) || str_contains($tierNames, $token) || str_contains($tDesc, $token)) {
-                        $hasTermMatch = true;
-                        break;
+            foreach ($tokens as $token) {
+                $matchedThisToken = false;
+                if (str_contains($tName, $token)) {
+                    $score += 15;
+                    $matchedThisToken = true;
+                }
+                if (str_contains($tKeys, $token)) {
+                    $score += 10;
+                    $matchedThisToken = true;
+                }
+                if (str_contains($catSlug, $token) || str_contains($catName, $token)) {
+                    $score += 10;
+                    $matchedThisToken = true;
+                }
+                if (str_contains($tierNames, $token)) {
+                    $score += 8;
+                    $matchedThisToken = true;
+                }
+                if (str_contains($tDesc, $token)) {
+                    $score += 4;
+                    $matchedThisToken = true;
+                }
+                if ($matchedThisToken) {
+                    $hasTermMatch = true;
+                }
+            }
+
+            // Bounded Levenshtein typo tolerance (distance <= 1 for ASCII words >= 5 chars, e.g. "saffari" -> "safari")
+            if (! $hasTermMatch && ! empty($rawTokens)) {
+                $nameWords = array_values(array_unique(preg_split('/[^a-z0-9]+/', $tName.' '.$catName) ?: []));
+                foreach ($rawTokens as $rt) {
+                    if (strlen($rt) < 5 || preg_match('/[^a-z0-9]/', $rt)) {
+                        continue;
+                    }
+                    foreach ($nameWords as $nw) {
+                        if (strlen($nw) < 4 || abs(strlen($nw) - strlen($rt)) > 1) {
+                            continue;
+                        }
+                        if (levenshtein($rt, $nw) <= 1) {
+                            $score += 12;
+                            $hasTermMatch = true;
+                            break 2;
+                        }
                     }
                 }
             }

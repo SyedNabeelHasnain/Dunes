@@ -272,6 +272,23 @@ class WikiController extends Controller
                 ];
             });
 
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('search_logs')) {
+                $totalFound = $articles->count() + $terms->count();
+                \App\Models\SearchLog::create([
+                    'query_normalized' => mb_strtolower(mb_substr($q, 0, 255, 'UTF-8'), 'UTF-8'),
+                    'raw_query' => mb_substr($q, 0, 255, 'UTF-8'),
+                    'scope' => 'wiki',
+                    'locale' => app()->getLocale() ?: 'en',
+                    'results_count' => $totalFound,
+                    'is_zero_result' => $totalFound === 0,
+                    'client_ip_hash' => hash('sha256', (string) $request->ip().'|'.(string) config('app.key')),
+                    'searched_at' => now(),
+                ]);
+            }
+        } catch (\Throwable) {
+        }
+
         return response()->json([
             'articles' => $articles,
             'terms' => $terms,

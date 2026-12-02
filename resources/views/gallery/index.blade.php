@@ -57,13 +57,13 @@
             <div class="max-w-3xl">
                 <div class="flex flex-wrap items-center gap-2 mb-3">
                     <span class="glass-dark text-white rounded-full px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs">
-                        <i class="bi bi-camera-fill text-amber-400"></i> {{ __('ui.gallery_section.eyebrow') ?? 'Verified Guest Moments' }}
+                        <i class="bi bi-camera-fill text-amber-400" aria-hidden="true"></i> {{ __('ui.gallery_section.eyebrow') ?? 'Verified Guest Moments' }}
                     </span>
                     <span class="bg-emerald-600/90 rounded-full px-3.5 py-1 text-xs font-semibold text-white inline-flex items-center gap-1.5 shadow-xs">
-                        <i class="bi bi-patch-check-fill text-emerald-200"></i> {{ __('ui.trust_strip.dtcm_licensed') ?? 'DTCM Licensed' }}
+                        <i class="bi bi-patch-check-fill text-emerald-200" aria-hidden="true"></i> {{ __('ui.trust_strip.dtcm_licensed') ?? 'DTCM Licensed' }}
                     </span>
                     <span class="bg-primary/20 text-primary border border-primary/40 rounded-full px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5">
-                        <i class="bi bi-shield-check"></i> {{ __('ui.trust.best_price_guarantee') ?? '100% Authentic Photos' }}
+                        <i class="bi bi-shield-check" aria-hidden="true"></i> {{ __('ui.trust.best_price_guarantee') ?? '100% Authentic Photos' }}
                     </span>
                 </div>
 
@@ -99,28 +99,28 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-google text-blue-500 text-xl shrink-0"></i>
+                <i class="bi bi-google text-blue-500 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">Google Verified</div>
                     <div class="text-slate-500 text-[11px]">Direct from Google Maps</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-star-fill text-emerald-600 text-xl shrink-0"></i>
+                <i class="bi bi-star-fill text-emerald-600 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">TripAdvisor Reviews</div>
                     <div class="text-slate-500 text-[11px]">Traveler Choice Excellence</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-camera-reels-fill text-amber-500 text-xl shrink-0"></i>
+                <i class="bi bi-camera-reels-fill text-amber-500 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">Real Dune Action</div>
                     <div class="text-slate-500 text-[11px]">Live Photos & Video Clips</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-shield-check text-cyan-600 text-xl shrink-0"></i>
+                <i class="bi bi-shield-check text-cyan-600 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">Zero Stock Images</div>
                     <div class="text-slate-500 text-[11px]">Authentic Guest Experiences</div>
@@ -336,7 +336,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div>
                 <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-                    <i class="bi bi-camera-fill text-primary"></i>
+                    <i class="bi bi-camera-fill text-primary" aria-hidden="true"></i>
                     <span>Authentic Guest Photo Gallery</span>
                 </h2>
                 <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -346,9 +346,9 @@
             @if(!empty($videoReviews) && count($videoReviews) > 0)
             <div class="shrink-0">
                 <a href="#guest-video-reels" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-all shadow-2xs hover:shadow-xs cursor-pointer">
-                    <i class="bi bi-camera-video-fill text-rose-600"></i>
+                    <i class="bi bi-camera-video-fill text-rose-600" aria-hidden="true"></i>
                     <span>Watch All {{ count($videoReviews) }} Video Reviews</span>
-                    <i class="bi bi-arrow-down text-[10px]"></i>
+                    <i class="bi bi-arrow-down text-[10px]" aria-hidden="true"></i>
                 </a>
             </div>
             @endif
@@ -372,7 +372,7 @@
                             @click="scrollCategories(-260)"
                             class="pointer-events-auto w-9 h-9 rounded-full bg-white border border-slate-200/90 text-slate-700 hover:text-primary hover:border-primary/40 shadow-md hover:shadow-lg flex items-center justify-center transition-all cursor-pointer active:scale-95"
                             aria-label="{{ __('ui.gallery_section.prev') ?? 'Scroll left' }}">
-                        <i class="bi bi-chevron-left rtl:rotate-180 text-xs font-bold"></i>
+                        <i class="bi bi-chevron-left rtl:rotate-180 text-xs font-bold" aria-hidden="true"></i>
                     </button>
                 </div>
 
@@ -390,7 +390,7 @@
                         @click="filterCategory('all', $event)" 
                         :class="category === 'all' ? 'bg-primary text-white shadow-sm ring-2 ring-primary/20' : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900'"
                         class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 cursor-pointer inline-flex items-center gap-2 min-h-[40px] snap-start shrink-0">
-                        <i class="bi bi-grid-fill"></i>
+                        <i class="bi bi-grid-fill" aria-hidden="true"></i>
                         <span>{{ __('ui.gallery_section.filter_all') ?? 'All Moments' }}</span>
                     </button>
 
@@ -398,7 +398,7 @@
                         @click="filterCategory('red_dunes', $event)" 
                         :class="category === 'red_dunes' ? 'bg-primary text-white shadow-sm ring-2 ring-primary/20' : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900'"
                         class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 cursor-pointer inline-flex items-center gap-2 min-h-[40px] snap-start shrink-0">
-                        <i class="bi bi-compass-fill"></i>
+                        <i class="bi bi-compass-fill" aria-hidden="true"></i>
                         <span>{{ __('ui.gallery_section.filter_red_dunes') ?? 'Red Dunes & Safari' }}</span>
                     </button>
 
@@ -406,7 +406,7 @@
                         @click="filterCategory('buggy_quad', $event)" 
                         :class="category === 'buggy_quad' ? 'bg-primary text-white shadow-sm ring-2 ring-primary/20' : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900'"
                         class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 cursor-pointer inline-flex items-center gap-2 min-h-[40px] snap-start shrink-0">
-                        <i class="bi bi-lightning-charge-fill"></i>
+                        <i class="bi bi-lightning-charge-fill" aria-hidden="true"></i>
                         <span>{{ __('ui.gallery_section.filter_buggy_quad') ?? 'Buggies & Quads' }}</span>
                     </button>
 
@@ -414,7 +414,7 @@
                         @click="filterCategory('camp_bbq', $event)" 
                         :class="category === 'camp_bbq' ? 'bg-primary text-white shadow-sm ring-2 ring-primary/20' : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900'"
                         class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 cursor-pointer inline-flex items-center gap-2 min-h-[40px] snap-start shrink-0">
-                        <i class="bi bi-fire"></i>
+                        <i class="bi bi-fire" aria-hidden="true"></i>
                         <span>{{ __('ui.gallery_section.filter_camp_bbq') ?? 'Camp & BBQ' }}</span>
                     </button>
 
@@ -422,7 +422,7 @@
                         @click="filterCategory('sunset_camels', $event)" 
                         :class="category === 'sunset_camels' ? 'bg-primary text-white shadow-sm ring-2 ring-primary/20' : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900'"
                         class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 cursor-pointer inline-flex items-center gap-2 min-h-[40px] snap-start shrink-0">
-                        <i class="bi bi-sunset-fill"></i>
+                        <i class="bi bi-sunset-fill" aria-hidden="true"></i>
                         <span>{{ __('ui.gallery_section.filter_sunset_camels') ?? 'Sunset & Camels' }}</span>
                     </button>
 
@@ -430,7 +430,7 @@
                         @click="filterCategory('city_landmarks', $event)" 
                         :class="category === 'city_landmarks' ? 'bg-primary text-white shadow-sm ring-2 ring-primary/20' : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900'"
                         class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 cursor-pointer inline-flex items-center gap-2 min-h-[40px] snap-start shrink-0">
-                        <i class="bi bi-building"></i>
+                        <i class="bi bi-building" aria-hidden="true"></i>
                         <span>{{ __('ui.gallery_section.filter_city_landmarks') ?? 'City Tours & Landmarks' }}</span>
                     </button>
 
@@ -438,7 +438,7 @@
                         @click="filterCategory('marina_cruise', $event)" 
                         :class="category === 'marina_cruise' ? 'bg-primary text-white shadow-sm ring-2 ring-primary/20' : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900'"
                         class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 cursor-pointer inline-flex items-center gap-2 min-h-[40px] snap-start shrink-0">
-                        <i class="bi bi-water"></i>
+                        <i class="bi bi-water" aria-hidden="true"></i>
                         <span>{{ __('ui.gallery_section.filter_marina_cruise') ?? 'Dhow & Marina Cruise' }}</span>
                     </button>
 
@@ -447,7 +447,7 @@
                         @click="filterCategory('videos', $event)" 
                         :class="category === 'videos' ? 'bg-primary text-white shadow-sm ring-2 ring-primary/20' : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900'"
                         class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 cursor-pointer inline-flex items-center gap-2 min-h-[40px] snap-start shrink-0">
-                        <i class="bi bi-camera-video-fill"></i>
+                        <i class="bi bi-camera-video-fill" aria-hidden="true"></i>
                         <span>{{ __('ui.gallery_section.filter_videos') ?? 'Video Clips' }}</span>
                     </button>
                     @endif
@@ -467,7 +467,7 @@
                             @click="scrollCategories(260)"
                             class="pointer-events-auto w-9 h-9 rounded-full bg-white border border-slate-200/90 text-slate-700 hover:text-primary hover:border-primary/40 shadow-md hover:shadow-lg flex items-center justify-center transition-all cursor-pointer active:scale-95"
                             aria-label="{{ __('ui.gallery_section.next') ?? 'Scroll right' }}">
-                        <i class="bi bi-chevron-right rtl:rotate-180 text-xs font-bold"></i>
+                        <i class="bi bi-chevron-right rtl:rotate-180 text-xs font-bold" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
@@ -484,7 +484,7 @@
                     @click="filterSource('ddt')"
                     :class="source === 'ddt' ? 'bg-white text-amber-600 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900 font-medium'"
                     class="px-3 py-1.5 rounded-full text-xs transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap min-h-[36px]">
-                    <i class="bi bi-camera-fill text-amber-500 text-xs"></i>
+                    <i class="bi bi-camera-fill text-amber-500 text-xs" aria-hidden="true"></i>
                     DDT Moments
                 </button>
                 <button type="button" 
@@ -498,7 +498,7 @@
                     @click="filterSource('tripadvisor')"
                     :class="source === 'tripadvisor' ? 'bg-white text-emerald-700 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900 font-medium'"
                     class="px-3 py-1.5 rounded-full text-xs transition-all cursor-pointer inline-flex items-center gap-1 whitespace-nowrap min-h-[36px]">
-                    <i class="bi bi-star-fill text-emerald-500 text-xs"></i>
+                    <i class="bi bi-star-fill text-emerald-500 text-xs" aria-hidden="true"></i>
                     TripAdvisor
                 </button>
             </div>
@@ -524,12 +524,12 @@
                                      x-on:error="reportBrokenLink(item.url, $el.closest('.gallery-item-card'))">
                                 <div class="absolute inset-0 bg-slate-950/40 flex items-center justify-center group-hover:bg-slate-950/20 transition-colors">
                                     <span class="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shadow-lg transform group-hover:scale-110 transition-transform">
-                                        <i class="bi bi-play-fill text-2xl ml-0.5"></i>
+                                        <i class="bi bi-play-fill text-2xl ml-0.5" aria-hidden="true"></i>
                                     </span>
                                 </div>
                                 <template x-if="item.duration">
                                     <span class="absolute bottom-2.5 end-2.5 bg-slate-950/85 backdrop-blur-xs text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-md flex items-center gap-1 shadow-sm pointer-events-none">
-                                        <i class="bi bi-clock-fill text-amber-400 text-[9px]"></i>
+                                        <i class="bi bi-clock-fill text-amber-400 text-[9px]" aria-hidden="true"></i>
                                         <span x-text="Math.floor(item.duration / 60) + ':' + String(item.duration % 60).padStart(2, '0')"></span>
                                     </span>
                                 </template>
@@ -556,13 +556,13 @@
                             <!-- Source Badge -->
                             <template x-if="item.type === 'video'">
                                 <span class="bg-gradient-to-r from-red-600 to-amber-600 text-white rounded-full px-2.5 py-1 text-[11px] font-bold flex items-center gap-1 shadow-xs">
-                                    <i class="bi bi-camera-video-fill text-[10px]"></i>
+                                    <i class="bi bi-camera-video-fill text-[10px]" aria-hidden="true"></i>
                                     <span>Verified Video</span>
                                 </span>
                             </template>
                             <template x-if="item.type !== 'video' && item.source === 'ddt'">
                                 <span class="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-full px-2.5 py-1 text-[11px] font-bold flex items-center gap-1 shadow-xs">
-                                    <i class="bi bi-camera-fill text-[10px]"></i>
+                                    <i class="bi bi-camera-fill text-[10px]" aria-hidden="true"></i>
                                     <span>DDT Moments</span>
                                 </span>
                             </template>
@@ -574,13 +574,13 @@
                             </template>
                             <template x-if="item.source === 'tripadvisor'">
                                 <span class="bg-emerald-600/95 backdrop-blur-md text-white rounded-full px-2.5 py-1 text-[11px] font-bold flex items-center gap-1 shadow-xs">
-                                    <i class="bi bi-star-fill text-amber-300 text-[10px]"></i>
+                                    <i class="bi bi-star-fill text-amber-300 text-[10px]" aria-hidden="true"></i>
                                     <span>TripAdvisor</span>
                                 </span>
                             </template>
                             <template x-if="item.source !== 'google' && item.source !== 'tripadvisor' && item.source !== 'ddt'">
                                 <span class="bg-amber-500 text-white rounded-full px-2.5 py-1 text-[11px] font-bold flex items-center gap-1 shadow-xs">
-                                    <i class="bi bi-patch-check-fill text-[10px]"></i>
+                                    <i class="bi bi-patch-check-fill text-[10px]" aria-hidden="true"></i>
                                     <span>{{ __('ui.reviews_section.verified_guest') ?? 'Verified' }}</span>
                                 </span>
                             </template>
@@ -589,10 +589,10 @@
                         <!-- Hover Expand Icon Overlay -->
                         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-3">
                             <span class="text-white text-xs font-semibold inline-flex items-center gap-1">
-                                <i class="bi bi-arrows-angle-expand text-amber-400"></i> Tap to View Fullscreen
+                                <i class="bi bi-arrows-angle-expand text-amber-400" aria-hidden="true"></i> Tap to View Fullscreen
                             </span>
                             <span class="text-amber-400 text-xs flex gap-0.5">
-                                <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                                <i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i>
                             </span>
                         </div>
                     </div>
@@ -618,7 +618,7 @@
         <!-- Empty State -->
         <div x-show="visibleItems.length === 0" x-cloak class="text-center py-16 bg-slate-50 rounded-3xl border border-dashed border-slate-300 my-8">
             <div class="w-16 h-16 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center text-3xl mx-auto mb-4">
-                <i class="bi bi-camera"></i>
+                <i class="bi bi-camera" aria-hidden="true"></i>
             </div>
             <p class="text-lg font-bold text-slate-800 mb-1">No media found for this filter</p>
             <p class="text-sm text-slate-500 mb-4">Try selecting "All Moments" to view our complete collection of verified guest photos.</p>
@@ -645,7 +645,7 @@
         <button type="button" 
                 @click.stop="closeLightbox()" 
                 class="absolute top-4 end-4 sm:top-6 sm:end-6 z-50 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all cursor-pointer border border-white/20 shadow-lg hover:scale-105 active:scale-95">
-            <i class="bi bi-x-lg text-lg"></i>
+            <i class="bi bi-x-lg text-lg" aria-hidden="true"></i>
             <span class="sr-only">Close</span>
         </button>
 
@@ -653,7 +653,7 @@
         <button type="button" 
                 @click.stop="prevItem()" 
                 class="absolute start-2 sm:start-6 top-1/2 -translate-y-1/2 z-50 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all cursor-pointer border border-white/20 shadow-lg hover:scale-105 active:scale-95">
-            <i class="bi bi-chevron-left text-xl"></i>
+            <i class="bi bi-chevron-left text-xl" aria-hidden="true"></i>
             <span class="sr-only">Previous</span>
         </button>
 
@@ -661,7 +661,7 @@
         <button type="button" 
                 @click.stop="nextItem()" 
                 class="absolute end-2 sm:end-6 top-1/2 -translate-y-1/2 z-50 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all cursor-pointer border border-white/20 shadow-lg hover:scale-105 active:scale-95">
-            <i class="bi bi-chevron-right text-xl"></i>
+            <i class="bi bi-chevron-right text-xl" aria-hidden="true"></i>
             <span class="sr-only">Next</span>
         </button>
 
@@ -702,7 +702,7 @@
                                 <div class="flex items-center gap-1.5 mt-0.5">
                                     <template x-if="activeItem && activeItem.source === 'ddt'">
                                         <span class="text-amber-400 font-bold text-xs inline-flex items-center gap-1">
-                                            <i class="bi bi-camera-fill text-xs text-amber-400"></i>
+                                            <i class="bi bi-camera-fill text-xs text-amber-400" aria-hidden="true"></i>
                                             DDT Moments
                                         </span>
                                     </template>
@@ -714,7 +714,7 @@
                                     </template>
                                     <template x-if="activeItem && activeItem.source === 'tripadvisor'">
                                         <span class="text-emerald-400 font-bold text-xs inline-flex items-center gap-1">
-                                            <i class="bi bi-star-fill text-xs text-amber-400"></i>
+                                            <i class="bi bi-star-fill text-xs text-amber-400" aria-hidden="true"></i>
                                             TripAdvisor Review
                                         </span>
                                     </template>
@@ -723,7 +723,7 @@
                                 </div>
                                 <template x-if="activeItem && activeItem.location">
                                     <div class="text-[11px] text-white/60 flex items-center gap-1 mt-1">
-                                        <i class="bi bi-geo-alt-fill text-amber-400 text-xs"></i>
+                                        <i class="bi bi-geo-alt-fill text-amber-400 text-xs" aria-hidden="true"></i>
                                         <span x-text="activeItem.location"></span>
                                     </div>
                                 </template>
@@ -732,14 +732,14 @@
 
                         <!-- Rating Badge -->
                         <div class="text-amber-400 text-sm flex gap-0.5">
-                            <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i>
                         </div>
                     </div>
 
                     <!-- Category Pill -->
                     <div class="mb-3">
                         <span class="bg-primary/20 text-primary border border-primary/30 rounded-full px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5">
-                            <i class="bi bi-tag-fill"></i>
+                            <i class="bi bi-tag-fill" aria-hidden="true"></i>
                             <span x-text="activeItem ? activeItem.category_label : 'Desert Safari'"></span>
                         </span>
                     </div>
@@ -754,7 +754,7 @@
                     <template x-if="activeItem && activeItem.transcript">
                         <div class="mb-5 p-3.5 bg-slate-800/90 rounded-2xl border border-white/10 text-xs">
                             <div class="font-bold text-amber-400 mb-1 flex items-center gap-1.5">
-                                <i class="bi bi-chat-quote-fill"></i> Spoken Customer Review Transcript:
+                                <i class="bi bi-chat-quote-fill" aria-hidden="true"></i> Spoken Customer Review Transcript:
                             </div>
                             <p class="text-slate-200 italic leading-relaxed" x-text="'&ldquo;' + activeItem.transcript + '&rdquo;'"></p>
                         </div>
@@ -764,7 +764,7 @@
                 <!-- Social Sharing Bar (Deep-Link Magnet) -->
                 <div class="py-2.5 px-3 bg-slate-800/80 rounded-2xl border border-white/10 mb-3 flex items-center justify-between gap-2 flex-wrap">
                     <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                        <i class="bi bi-share text-amber-400"></i> Share Moment:
+                        <i class="bi bi-share text-amber-400" aria-hidden="true"></i> Share Moment:
                     </span>
                     <div class="flex items-center gap-1.5">
                         <!-- 1-Click Copy Link -->
@@ -772,7 +772,7 @@
                                 @click="copyShareLink()"
                                 class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all inline-flex items-center gap-1 cursor-pointer shadow-2xs border"
                                 :class="copiedShare ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-slate-700/80 hover:bg-slate-600 text-slate-200 border-white/10'">
-                            <i :class="copiedShare ? 'bi bi-check2 text-xs' : 'bi bi-link-45deg text-sm'"></i>
+                            <i :class="copiedShare ? 'bi bi-check2 text-xs' : 'bi bi-link-45deg text-sm'" aria-hidden="true"></i>
                             <span x-text="copiedShare ? 'Copied!' : 'Copy Link'"></span>
                         </button>
                         
@@ -781,7 +781,7 @@
                            target="_blank" 
                            rel="noopener"
                            class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-600/80 hover:bg-emerald-600 text-white border border-emerald-500/30 transition-all inline-flex items-center gap-1 cursor-pointer">
-                            <i class="bi bi-whatsapp text-xs"></i> WhatsApp
+                            <i class="bi bi-whatsapp text-xs" aria-hidden="true"></i> WhatsApp
                         </a>
 
                         <!-- Mobile Native Share -->
@@ -790,7 +790,7 @@
                                     @click="nativeShare()"
                                     class="p-1.5 rounded-xl bg-slate-700/80 hover:bg-slate-600 text-slate-200 border border-white/10 transition-all inline-flex items-center justify-center cursor-pointer"
                                     title="More share options">
-                                <i class="bi bi-three-dots text-xs"></i>
+                                <i class="bi bi-three-dots text-xs" aria-hidden="true"></i>
                             </button>
                         </template>
                     </div>
@@ -801,7 +801,7 @@
                     <template x-if="activeItem && activeItem.tour_slug">
                         <a :href="'/' + activeItem.tour_slug"
                            class="btn-desert-animated w-full py-3 px-4 rounded-xl font-bold text-sm text-white shadow-lg flex items-center justify-center gap-2 cursor-pointer text-center">
-                            <i class="bi bi-compass-fill text-base"></i>
+                            <i class="bi bi-compass-fill text-base" aria-hidden="true"></i>
                             <span x-text="'Book ' + (activeItem.tour_name || 'This Tour')"></span>
                         </a>
                     </template>
@@ -810,7 +810,7 @@
                         <button type="button" 
                                 class="btn-desert-animated w-full py-3 px-4 rounded-xl font-bold text-sm text-white shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                                 @click="closeLightbox(); $store.modal.open('booking');">
-                            <i class="bi bi-calendar-check-fill text-base"></i>
+                            <i class="bi bi-calendar-check-fill text-base" aria-hidden="true"></i>
                             <span>{{ __('ui.gallery_section.book_this') ?? 'Book This Safari Adventure' }}</span>
                         </button>
                     </template>
@@ -819,7 +819,7 @@
                        target="_blank" 
                        rel="noopener"
                        class="w-full py-2.5 px-4 rounded-xl font-bold text-xs text-emerald-400 bg-emerald-950/50 hover:bg-emerald-900/50 border border-emerald-500/30 flex items-center justify-center gap-2 transition-colors">
-                        <i class="bi bi-whatsapp text-sm"></i>
+                        <i class="bi bi-whatsapp text-sm" aria-hidden="true"></i>
                         <span>Chat with Safari Specialist on WhatsApp</span>
                     </a>
                 </div>
@@ -892,13 +892,13 @@
                         @click="scrollReels(-320)" 
                         class="w-11 h-11 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center border border-slate-700 transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
                         aria-label="Previous videos">
-                    <i class="bi bi-chevron-left text-sm"></i>
+                    <i class="bi bi-chevron-left text-sm" aria-hidden="true"></i>
                 </button>
                 <button type="button" 
                         @click="scrollReels(320)" 
                         class="w-11 h-11 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center border border-slate-700 transition-all cursor-pointer shadow-sm hover:scale-105 active:scale-95"
                         aria-label="Next videos">
-                    <i class="bi bi-chevron-right text-sm"></i>
+                    <i class="bi bi-chevron-right text-sm" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -923,7 +923,7 @@
                         <!-- Top Badges Overlay -->
                         <div class="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none z-10">
                             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-950/80 backdrop-blur-md text-[10px] font-bold text-white border border-white/10 shadow-xs">
-                                <i class="bi bi-patch-check-fill text-amber-400"></i>
+                                <i class="bi bi-patch-check-fill text-amber-400" aria-hidden="true"></i>
                                 <span>Verified Guest</span>
                             </span>
                             @if(!empty($v['reviewer_country']))
@@ -936,7 +936,7 @@
                         <!-- Center Play Button Overlay -->
                         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent flex items-center justify-center group-hover:bg-slate-950/30 transition-colors">
                             <span class="w-14 h-14 rounded-full bg-gradient-to-r from-red-600 to-amber-500 text-white flex items-center justify-center shadow-xl transform group-hover:scale-115 transition-transform duration-300">
-                                <i class="bi bi-play-fill text-3xl ml-1"></i>
+                                <i class="bi bi-play-fill text-3xl ml-1" aria-hidden="true"></i>
                             </span>
                         </div>
 
@@ -944,7 +944,7 @@
                         <div class="absolute bottom-3 inset-x-3 pointer-events-none z-10">
                             <div class="flex items-center justify-between text-white text-[11px] mb-1">
                                 <span class="font-bold flex items-center gap-1 text-amber-400">
-                                    <i class="bi bi-star-fill text-[10px]"></i>
+                                    <i class="bi bi-star-fill text-[10px]" aria-hidden="true"></i>
                                     <span>5.0</span>
                                 </span>
                                 <span class="bg-slate-950/80 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] font-mono font-semibold">
@@ -967,7 +967,7 @@
                         </p>
                         <div class="mt-2 pt-2 border-t border-slate-700/50 flex items-center justify-between text-[11px]">
                             <span class="text-amber-400 font-semibold inline-flex items-center gap-1 group-hover:underline">
-                                <i class="bi bi-play-circle text-xs"></i> Play Review
+                                <i class="bi bi-play-circle text-xs" aria-hidden="true"></i> Play Review
                             </span>
                             <span class="text-slate-400 text-[10px]">{{ $v['formatted_date'] }}</span>
                         </div>
@@ -998,7 +998,7 @@
         <button type="button" 
                 @click="closeModal()" 
                 class="absolute top-4 end-4 sm:top-6 sm:end-6 z-50 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all cursor-pointer border border-white/20 shadow-lg hover:scale-105 active:scale-95">
-            <i class="bi bi-x-lg text-lg"></i>
+            <i class="bi bi-x-lg text-lg" aria-hidden="true"></i>
             <span class="sr-only">Close video</span>
         </button>
 
@@ -1015,8 +1015,10 @@
                            :poster="activeVideo.poster_url || activeVideo.thumbnail_url"
                            controls 
                            playsinline
+                           crossorigin="anonymous"
                            preload="metadata"
                            class="w-full h-full object-contain max-h-[60vh]">
+                        <track kind="captions" srclang="en" label="English" :src="activeVideo.captions_url || ('/video-captions/' + encodeURIComponent(activeVideo.id || '') + '.vtt')" default>
                     </video>
                 </template>
             </div>
@@ -1026,7 +1028,7 @@
                 <div class="flex items-start justify-between gap-4 mb-3">
                     <div>
                         <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold border border-amber-500/30 mb-1.5">
-                            <i class="bi bi-patch-check-fill text-amber-400"></i>
+                            <i class="bi bi-patch-check-fill text-amber-400" aria-hidden="true"></i>
                             <span x-text="activeVideo ? activeVideo.tour_name : 'Dubai Desert Safari'"></span>
                         </div>
                         <p class="text-base sm:text-lg font-bold text-white line-clamp-2" x-text="activeVideo ? activeVideo.title : ''"></p>
@@ -1034,7 +1036,7 @@
                     </div>
                     <div class="text-right shrink-0">
                         <div class="flex items-center gap-1 text-amber-400 text-xs font-bold justify-end">
-                            <i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-fill" aria-hidden="true"></i>
                             <span x-text="activeVideo ? activeVideo.rating.toFixed(1) : '5.0'"></span>
                         </div>
                         <span class="text-[10px] text-slate-400">Verified Experience</span>
@@ -1051,14 +1053,14 @@
                     <template x-if="activeVideo && activeVideo.tour_slug">
                         <a :href="'/' + activeVideo.tour_slug"
                            class="btn-desert-animated w-full sm:flex-1 py-3 px-4 rounded-xl font-bold text-xs sm:text-sm text-white shadow-lg flex items-center justify-center gap-2 text-center cursor-pointer">
-                            <i class="bi bi-compass-fill"></i>
+                            <i class="bi bi-compass-fill" aria-hidden="true"></i>
                             <span x-text="'Book ' + (activeVideo.tour_name || 'This Tour')"></span>
                         </a>
                     </template>
                     <button type="button" 
                             class="w-full sm:flex-1 py-3 px-4 rounded-xl font-bold text-xs sm:text-sm text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-2 transition-colors cursor-pointer"
                             @click="closeModal(); $store.modal.open('booking');">
-                        <i class="bi bi-calendar-check-fill text-amber-400"></i>
+                        <i class="bi bi-calendar-check-fill text-amber-400" aria-hidden="true"></i>
                         <span>{{ __('ui.common.book_online_now') ?? 'Book Desert Safari' }}</span>
                     </button>
                 </div>
@@ -1072,7 +1074,7 @@
 <section class="py-12 sm:py-16 bg-slate-950 text-white relative overflow-hidden border-t border-slate-800">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
         <span class="rounded-full px-3.5 py-1 text-xs font-bold bg-primary/20 border border-primary/40 text-primary inline-flex items-center gap-1.5 mb-4">
-            <i class="bi bi-stars"></i> Make Memories Like These
+            <i class="bi bi-stars" aria-hidden="true"></i> Make Memories Like These
         </span>
         <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-4">
             Ready to Capture Your Own Desert Moments?
@@ -1082,11 +1084,11 @@
         </p>
         <div class="flex flex-col sm:flex-row gap-3 justify-center items-center">
             <button type="button" class="btn-desert-animated text-sm sm:text-base font-bold rounded-full px-8 py-3.5 shadow-xl text-white inline-flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto" @click="$store.modal.open('booking')">
-                <i class="bi bi-calendar-check text-lg"></i>
+                <i class="bi bi-calendar-check text-lg" aria-hidden="true"></i>
                 <span>{{ __('ui.common.book_online_now') ?? 'Book Desert Safari Now' }}</span>
             </button>
             <a href="{{ localized_route('tours.index') }}" class="inline-flex items-center justify-center gap-2 text-sm sm:text-base font-bold rounded-full px-6 py-3.5 border border-white/20 text-white hover:bg-white/10 transition-colors w-full sm:w-auto">
-                <i class="bi bi-compass"></i>
+                <i class="bi bi-compass" aria-hidden="true"></i>
                 <span>{{ __('ui.common.view_all_tours') ?? 'Explore All Packages' }}</span>
             </a>
         </div>

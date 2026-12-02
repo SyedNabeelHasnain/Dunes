@@ -770,20 +770,19 @@ class MediaManagerService
             $counter++;
         }
 
-        // Move to public destination
+        // Security: Sanitize SVG or scan binary for script polyglots BEFORE moving into public webroot
+        $tempPath = $file->getRealPath();
+        if ($tempPath && is_file($tempPath)) {
+            if ($ext === 'svg') {
+                \App\Services\Security\SvgSanitizer::sanitizeFile($tempPath);
+            } else {
+                \App\Services\Security\SvgSanitizer::assertNoScriptPolyglot($tempPath, $ext);
+            }
+        }
+
+        // Move verified file to public destination
         $file->move($targetDir, $uniqueFilename);
         $fullPath = $targetDir . DIRECTORY_SEPARATOR . $uniqueFilename;
-
-        try {
-            if ($ext === 'svg') {
-                \App\Services\Security\SvgSanitizer::sanitizeFile($fullPath);
-            } else {
-                \App\Services\Security\SvgSanitizer::assertNoScriptPolyglot($fullPath, $ext);
-            }
-        } catch (\Throwable $secEx) {
-            @unlink($fullPath);
-            throw $secEx;
-        }
 
         $relativePath = $subfolder . '/' . $uniqueFilename;
         $publicUrl = '/' . $relativePath;

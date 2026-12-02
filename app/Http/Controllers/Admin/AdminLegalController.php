@@ -66,6 +66,14 @@ class AdminLegalController extends Controller
         }
 
         $page->update($data);
+        \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
+        app(\App\Services\Governance\ConfigAuditService::class)->log(
+            section: 'legal',
+            action: 'update',
+            entityType: LegalPage::class,
+            entityId: $page->id,
+            summary: "Updated legal page '{$page->slug}'"
+        );
 
         return redirect()->route('admin.legal.index')->with('success', 'Legal page updated successfully.');
     }

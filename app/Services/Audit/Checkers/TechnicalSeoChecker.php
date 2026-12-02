@@ -125,10 +125,10 @@ class TechnicalSeoChecker implements AuditCheckerInterface
             ];
         }
 
-        // 5. Multilingual ISO Code Standards
+        // 5. Multilingual BCP-47 / ISO 639-1 Code Standards
         $languages = Language::all();
         foreach ($languages as $lang) {
-            if (strlen($lang->code) !== 2) {
+            if (! preg_match('/^[a-z]{2}(?:-[a-z]{2})?$/i', (string) $lang->code)) {
                 $issues[] = [
                     'category' => 'technical_seo',
                     'check_key' => 'tech_seo_invalid_lang_iso_code',
@@ -195,10 +195,8 @@ class TechnicalSeoChecker implements AuditCheckerInterface
             }
 
             $orphanCount = 0;
+            $reportedOrphans = 0;
             foreach ($publishedBlogs as $b) {
-                if ($orphanCount >= 5) {
-                    break;
-                }
                 $blogSlugPattern = '~(?:/blog/'.preg_quote(strtolower((string) $b->slug), '~').')(?:["\'?#/\s<]|$)~';
                 $hasInbound = preg_match($blogSlugPattern, $sharedCorpus) === 1;
                 if (! $hasInbound) {
@@ -211,17 +209,20 @@ class TechnicalSeoChecker implements AuditCheckerInterface
                 }
                 if (! $hasInbound) {
                     $orphanCount++;
-                    $issues[] = [
-                        'category' => 'technical_seo',
-                        'check_key' => 'tech_seo_orphan_internal_linking',
-                        'title' => "No Contextual Inbound Links to Blog '{$b->title}'",
-                        'description' => 'While listed on the blog archive, no other tour, blog post, or wiki article links contextually to this URL.',
-                        'severity' => 'low',
-                        'verification_type' => 'partial_automated',
-                        'affected_url' => url('/blog/'.$b->slug),
-                        'evidence' => "Zero occurrences of '/blog/{$b->slug}' across published body copy.",
-                        'recommended_action' => 'Add 1–2 contextual internal links from related tours, wiki pillars, or blog guides.',
-                    ];
+                    if ($reportedOrphans < 20) {
+                        $reportedOrphans++;
+                        $issues[] = [
+                            'category' => 'technical_seo',
+                            'check_key' => 'tech_seo_orphan_internal_linking',
+                            'title' => "No Contextual Inbound Links to Blog '{$b->title}'",
+                            'description' => 'While listed on the blog archive, no other tour, blog post, or wiki article links contextually to this URL.',
+                            'severity' => 'low',
+                            'verification_type' => 'partial_automated',
+                            'affected_url' => url('/blog/'.$b->slug),
+                            'evidence' => "Zero occurrences of '/blog/{$b->slug}' across published body copy.",
+                            'recommended_action' => 'Add 1–2 contextual internal links from related tours, wiki pillars, or blog guides.',
+                        ];
+                    }
                 }
             }
         } catch (\Throwable $e) {

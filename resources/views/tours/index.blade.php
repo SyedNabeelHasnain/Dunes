@@ -25,10 +25,10 @@
             <div>
                 <div class="flex flex-wrap gap-2 mb-3">
                     <span class="glass-dark text-white rounded-full px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs">
-                        <i class="bi bi-star-fill text-amber-400"></i>Rated 4.9/5 by 2,847+ Travelers
+                        <i class="bi bi-star-fill text-amber-400" aria-hidden="true"></i>Rated 4.9/5 by 2,847+ Travelers
                     </span>
                     <span class="bg-emerald-600/90 rounded-full px-3.5 py-1 text-xs font-semibold text-white inline-flex items-center gap-1.5 shadow-xs">
-                        <i class="bi bi-patch-check-fill text-emerald-200"></i>DTCM Licensed Operator
+                        <i class="bi bi-patch-check-fill text-emerald-200" aria-hidden="true"></i>DTCM Licensed Operator
                     </span>
                 </div>
                 <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-2">
@@ -50,7 +50,7 @@
             </div>
             <div class="hidden lg:block shrink-0">
                 <span class="bg-primary/20 text-primary border border-primary/40 px-4 py-2 rounded-full font-bold text-sm inline-flex items-center gap-1.5">
-                    <i class="bi bi-shield-check"></i>Best Price Guarantee
+                    <i class="bi bi-shield-check" aria-hidden="true"></i>Best Price Guarantee
                 </span>
             </div>
         </div>
@@ -62,28 +62,28 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-patch-check-fill text-primary text-xl shrink-0"></i>
+                <i class="bi bi-patch-check-fill text-primary text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">{{ __('ui.trust_strip.dtcm_licensed') }}</div>
                     <div class="text-slate-500 text-[11px]">{{ __('ui.trust_strip.dtcm_desc') }}</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-arrow-repeat text-emerald-600 text-xl shrink-0"></i>
+                <i class="bi bi-arrow-repeat text-emerald-600 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">{{ __('ui.trust_strip.free_cancel') }}</div>
                     <div class="text-slate-500 text-[11px]">{{ __('ui.trust_strip.free_cancel_desc') }}</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-award-fill text-amber-500 text-xl shrink-0"></i>
+                <i class="bi bi-award-fill text-amber-500 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">{{ __('ui.trust_strip.halal_food') }}</div>
                     <div class="text-slate-500 text-[11px]">{{ __('ui.trust_strip.halal_food_desc') }}</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-shield-lock-fill text-cyan-600 text-xl shrink-0"></i>
+                <i class="bi bi-shield-lock-fill text-cyan-600 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">{{ __('ui.trust_strip.secure_checkout') }}</div>
                     <div class="text-slate-500 text-[11px]">{{ __('ui.trust_strip.secure_checkout_desc') }}</div>
@@ -108,11 +108,11 @@
                 <div class="text-center lg:text-start">
                     <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2 mb-2">
                         <span class="rounded-full px-3 py-1 font-bold text-xs bg-primary/20 border border-primary/40 text-primary inline-flex items-center gap-1">
-                            <i class="bi bi-stars"></i> {{ __('ui.home_concierge.badge') }}
+                            <i class="bi bi-stars" aria-hidden="true"></i> {{ __('ui.home_concierge.badge') }}
                         </span>
                         @if($conciergePromoActive)
                         <span class="bg-amber-400 text-slate-950 rounded-full px-2.5 py-0.5 text-xs font-bold inline-flex items-center gap-1">
-                            <i class="bi bi-gift-fill"></i> {{ __('ui.home_concierge.discount_badge') }}
+                            <i class="bi bi-gift-fill" aria-hidden="true"></i> {{ __('ui.home_concierge.discount_badge') }}
                         </span>
                         @endif
                     </div>
@@ -123,7 +123,7 @@
                 </div>
                 <div class="shrink-0 w-full sm:w-auto text-center lg:text-end">
                     <button type="button" class="w-full sm:w-auto btn-desert-animated rounded-full px-6 py-3 font-bold text-white text-sm shadow-md inline-flex items-center justify-center gap-2 cursor-pointer" @click="$store.modal.open('safari-matcher')">
-                        <i class="bi bi-compass text-base"></i>
+                        <i class="bi bi-compass text-base" aria-hidden="true"></i>
                         <span>{{ __('ui.home_concierge.quiz_btn') }}</span>
                     </button>
                 </div>
@@ -136,7 +136,7 @@
                 <!-- Search Input with Focus Ring and Interactive Clear Button -->
                 <div class="w-full lg:w-72 xl:w-80 shrink-0">
                     <div class="relative flex items-center bg-white rounded-full border border-slate-200 shadow-2xs hover:border-slate-300 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all p-1.5 ps-4">
-                        <i class="bi bi-search text-slate-400 text-sm shrink-0 me-2.5"></i>
+                        <i class="bi bi-search text-slate-400 text-sm shrink-0 me-2.5" aria-hidden="true"></i>
                         <input type="text" 
                                id="tourSearchInput" 
                                aria-label="{{ __('ui.nav.search_placeholder') }}"
@@ -148,7 +148,7 @@
                                 onclick="resetFilters()" 
                                 title="{{ __('ui.common.clear_search') ?? 'Clear search' }}"
                                 class="text-slate-400 hover:text-slate-600 w-9 h-9 transition-colors text-sm items-center justify-center shrink-0 cursor-pointer hidden">
-                            <i class="bi bi-x-circle-fill"></i>
+                            <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -159,7 +159,7 @@
                 <!-- Category Filter Pills with Smooth Snap Scroll -->
                 <div class="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar scrollbar-none pb-1 -mx-2 px-2 sm:mx-0 sm:px-0 snap-x justify-start lg:justify-end">
                     <button type="button" onclick="filterTours('')" data-category="" class="filter-btn {{ !$selectedCategorySlug ? 'bg-slate-900 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300' }} rounded-full px-4 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition-colors min-h-[44px] snap-start">
-                        <i class="bi bi-grid-fill"></i> {{ __('ui.common.view_all') }} ({{ $tours->count() }})
+                        <i class="bi bi-grid-fill" aria-hidden="true"></i> {{ __('ui.common.view_all') }} ({{ $tours->count() }})
                     </button>
                     @foreach($categories as $cat)
                         @php
@@ -173,7 +173,7 @@
                             $icon = $iconMap[$cat->slug] ?? 'bi-compass-fill';
                         @endphp
                         <button type="button" onclick="filterTours('{{ $cat->slug }}')" data-category="{{ $cat->slug }}" class="filter-btn {{ $selectedCategorySlug === $cat->slug ? 'bg-slate-900 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300' }} rounded-full px-4 py-2 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer transition-colors min-h-[44px] snap-start">
-                            <i class="bi {{ $icon }}"></i> {{ $cat->name }} ({{ $catCount }})
+                            <i class="bi {{ $icon }}" aria-hidden="true"></i> {{ $cat->name }} ({{ $catCount }})
                         </button>
                     @endforeach
                 </div>
@@ -195,28 +195,30 @@
                             <div class="p-5 flex flex-col flex-grow">
                                 <div class="flex justify-between items-center text-xs mb-2">
                                     <div class="text-slate-500 inline-flex items-center gap-1">
-                                        <i class="bi bi-clock text-primary"></i>{{ $t->duration }}
+                                        <i class="bi bi-clock text-primary" aria-hidden="true"></i>{{ $t->duration }}
                                     </div>
                                     <div class="text-amber-500 font-bold inline-flex items-center gap-1">
-                                        <i class="bi bi-star-fill"></i>{{ $t->rating ?: '4.9' }}
+                                        <i class="bi bi-star-fill" aria-hidden="true"></i>{{ $t->rating ?: '4.9' }}
                                     </div>
                                 </div>
                                 <h2 class="text-base font-bold text-slate-900 mb-2 line-clamp-2 group-hover:text-primary transition-colors leading-snug">{{ $t->name }}</h2>
-                                @php $bookingsToday = (int)(($t->id * 3 + (int)date('j')) % 5 + 3); @endphp
+                                @php $bookingsRecent = (int) ($recentTourBookingCounts[$t->id] ?? 0); @endphp
+                                @if($bookingsRecent > 0)
                                 <div class="inline-flex items-center gap-1.5 text-red-600 text-xs font-bold mb-3">
-                                    <i class="bi bi-fire text-red-500"></i>
-                                    <span>{{ __('ui.home_popular.booked_recent', ['count' => $bookingsToday]) }}</span>
+                                    <i class="bi bi-fire text-red-500" aria-hidden="true"></i>
+                                    <span>{{ __('ui.home_popular.booked_recent', ['count' => $bookingsRecent]) }}</span>
                                 </div>
+                                @endif
                                 
                                 <div class="flex flex-wrap gap-1.5 mb-4">
                                     <span class="bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-medium px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                                        <i class="bi bi-check2 text-emerald-600"></i>{{ __('ui.rate_card.free_pickup') }}
+                                        <i class="bi bi-check2 text-emerald-600" aria-hidden="true"></i>{{ __('ui.rate_card.free_pickup') }}
                                     </span>
                                     <span class="bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-medium px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                                        <i class="bi bi-check2 text-emerald-600"></i>{{ __('ui.trust_strip.halal_food') }}
+                                        <i class="bi bi-check2 text-emerald-600" aria-hidden="true"></i>{{ __('ui.trust_strip.halal_food') }}
                                     </span>
                                     <span class="bg-slate-50 text-slate-600 border border-slate-200 text-[10px] font-medium px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                                        <i class="bi bi-check2 text-emerald-600"></i>{{ __('ui.trust_strip.free_cancel') }}
+                                        <i class="bi bi-check2 text-emerald-600" aria-hidden="true"></i>{{ __('ui.trust_strip.free_cancel') }}
                                     </span>
                                 </div>
 
@@ -227,13 +229,13 @@
                                     </div>
                                     <div class="flex items-center gap-1.5">
                                         <button type="button" class="border border-slate-300 hover:border-primary text-slate-700 bg-white hover:text-primary text-xs font-semibold rounded-full px-2.5 py-1 transition-colors btn-toggle-compare inline-flex items-center gap-1 cursor-pointer min-h-[36px]" data-tour-id="{{ $t->id }}" aria-label="{{ __('ui.common.compare') }} {{ $t->name }}" onclick="event.preventDefault(); event.stopPropagation(); window.DunesCompare && window.DunesCompare.toggle(this);">
-                                            <i class="bi bi-shuffle"></i> <span class="compare-btn-text hidden sm:inline">{{ __('ui.common.compare') }}</span>
+                                            <i class="bi bi-shuffle" aria-hidden="true"></i> <span class="compare-btn-text hidden sm:inline">{{ __('ui.common.compare') }}</span>
                                         </button>
                                         <span role="button" tabindex="0" class="btn-circle-whatsapp fab-whatsapp w-9 h-9 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center cursor-pointer shadow-xs transition-transform hover:scale-105 shrink-0" data-tour-name="{{ $t->name }}" aria-label="Book {{ $t->name }} via WhatsApp" onclick="event.preventDefault(); event.stopPropagation(); if(window.App && typeof window.App.openWhatsApp === 'function'){ window.App.openWhatsApp(this.dataset.tourName); }" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();if(window.App&&typeof window.App.openWhatsApp==='function'){window.App.openWhatsApp(this.dataset.tourName);}}">
-                                            <i class="bi bi-whatsapp text-sm"></i>
+                                            <i class="bi bi-whatsapp text-sm" aria-hidden="true"></i>
                                         </span>
                                         <div class="w-9 h-9 rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-colors shrink-0">
-                                            <i class="bi bi-arrow-right rtl:rotate-180 text-sm"></i>
+                                            <i class="bi bi-arrow-right rtl:rotate-180 text-sm" aria-hidden="true"></i>
                                         </div>
                                     </div>
                                 </div>
@@ -246,7 +248,7 @@
 
         <div id="no-tours-message" class="text-center py-12" style="display: none;">
             <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl text-slate-500">
-                <i class="bi bi-search"></i>
+                <i class="bi bi-search" aria-hidden="true"></i>
             </div>
             <p class="text-2xl font-bold text-slate-900 mb-2">No Tours Found</p>
             <p class="text-slate-500 mb-6 text-sm">We couldn't find any tours matching your criteria.</p>
@@ -255,7 +257,7 @@
         @else
         <div class="text-center py-12">
             <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl text-slate-500">
-                <i class="bi bi-search"></i>
+                <i class="bi bi-search" aria-hidden="true"></i>
             </div>
             <p class="text-2xl font-bold text-slate-900 mb-2">No Tours Found</p>
             <p class="text-slate-500 mb-6 text-sm">We couldn't find any tours matching your search query. Try exploring all our amazing experiences!</p>
@@ -281,21 +283,21 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow">
                 <div class="flex items-center gap-2.5 mb-2.5">
-                    <i class="bi bi-sun-fill text-amber-500 text-xl"></i>
+                    <i class="bi bi-sun-fill text-amber-500 text-xl" aria-hidden="true"></i>
                     <h3 class="text-base font-bold text-slate-900">Best for First-Timers</h3>
                 </div>
                 <p class="text-slate-600 text-sm leading-relaxed">The <strong>Evening Desert Safari</strong> offers the complete Dubai experience: dune bashing in Lahbab Red Dunes, camel ride, sandboarding, 5-star live BBQ dinner, and live shows.</p>
             </div>
             <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow">
                 <div class="flex items-center gap-2.5 mb-2.5">
-                    <i class="bi bi-speedometer2 text-primary text-xl"></i>
+                    <i class="bi bi-speedometer2 text-primary text-xl" aria-hidden="true"></i>
                     <h3 class="text-base font-bold text-slate-900">Best for Thrill-Seekers</h3>
                 </div>
                 <p class="text-slate-600 text-sm leading-relaxed">Choose our <strong>1000cc Dune Buggy (Can-Am / Polaris)</strong> or <strong>Quad Biking ATV tours</strong> for self-drive high-speed excitement across open dunes with full safety gear included.</p>
             </div>
             <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow">
                 <div class="flex items-center gap-2.5 mb-2.5">
-                    <i class="bi bi-star-fill text-amber-500 text-xl"></i>
+                    <i class="bi bi-star-fill text-amber-500 text-xl" aria-hidden="true"></i>
                     <h3 class="text-base font-bold text-slate-900">Best for Luxury & VIPs</h3>
                 </div>
                 <p class="text-slate-600 text-sm leading-relaxed">Book the <strong>VIP Chalet Desert Safari</strong> or <strong>Marina Catamaran Dinner Cruise</strong> featuring private air-conditioned seating, dedicated waiter service, and gourmet cuisine.</p>
@@ -321,7 +323,7 @@
                 </p>
             </div>
             <div class="flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full w-fit">
-                <i class="bi bi-shield-check"></i> DET Licensed Pricing
+                <i class="bi bi-shield-check" aria-hidden="true"></i> DET Licensed Pricing
             </div>
         </div>
 
@@ -369,7 +371,7 @@
                         <td class="py-3.5 px-4 text-end">
                             <a href="{{ localized_route('tours.show', $t->slug) }}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-primary text-white text-xs font-bold transition-colors">
                                 <span>View Tour</span>
-                                <i class="bi bi-chevron-right text-[10px]"></i>
+                                <i class="bi bi-chevron-right text-[10px]" aria-hidden="true"></i>
                             </a>
                         </td>
                     </tr>
@@ -483,24 +485,24 @@ window.addEventListener('popstate', () => {
     {
       "@type": "CollectionPage",
       "@id": {!! json_encode($canonical . '#collection', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-      "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "name": {!! json_encode($pageTitle, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "description": {!! json_encode($pageDesc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "inLanguage": {!! json_encode($currentLocale ?? app()->getLocale() ?? 'en', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+      "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+      "name": {!! json_encode($pageTitle, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+      "description": {!! json_encode($pageDesc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+      "inLanguage": {!! json_encode($currentLocale ?? app()->getLocale() ?? 'en', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
       "breadcrumb": {
         "@type": "BreadcrumbList",
         "itemListElement": [
           {
             "@type": "ListItem",
             "position": 1,
-            "name": {!! json_encode(__('ui.nav.home') ?? 'Home', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-            "item": {!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+            "name": {!! json_encode(__('ui.nav.home') ?? 'Home', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+            "item": {!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
           },
           {
             "@type": "ListItem",
             "position": 2,
-            "name": {!! json_encode(__('ui.nav.tours') ?? 'Tours', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-            "item": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+            "name": {!! json_encode(__('ui.nav.tours') ?? 'Tours', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+            "item": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
           }
         ]
       },
@@ -512,8 +514,8 @@ window.addEventListener('popstate', () => {
           {
             "@type": "ListItem",
             "position": {{ $loop->iteration }},
-            "name": {!! json_encode($t->name, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-            "url": {!! json_encode(localized_route('tours.show', ['slug' => $t->slug]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+            "name": {!! json_encode($t->name, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+            "url": {!! json_encode(localized_route('tours.show', ['slug' => $t->slug]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
           }{{ $loop->last ? '' : ',' }}
           @endforeach
         ]

@@ -55,10 +55,10 @@
             <div>
                 <div class="flex flex-wrap gap-2 mb-3">
                     <span class="glass-dark text-white rounded-full px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs">
-                        <i class="bi bi-headset text-primary"></i>{{ __('ui.contact_page.concierge') }}
+                        <i class="bi bi-headset text-primary" aria-hidden="true"></i>{{ __('ui.contact_page.concierge') }}
                     </span>
                     <span class="bg-emerald-600/90 rounded-full px-3.5 py-1 text-xs font-semibold text-white inline-flex items-center gap-1.5 shadow-xs">
-                        <i class="bi bi-patch-check-fill text-emerald-200"></i>{{ __('ui.trust.licensed_operator') }}
+                        <i class="bi bi-patch-check-fill text-emerald-200" aria-hidden="true"></i>{{ __('ui.trust.licensed_operator') }}
                     </span>
                 </div>
                 <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-2">{{ $contactTitle }}</h1>
@@ -66,7 +66,7 @@
             </div>
             <div class="hidden lg:block shrink-0">
                 <span class="bg-primary/20 text-primary border border-primary/40 px-4 py-2 rounded-full font-bold text-sm inline-flex items-center gap-1.5">
-                    <i class="bi bi-lightning-charge"></i>{{ __('ui.contact_page.instant_whatsapp') }}
+                    <i class="bi bi-lightning-charge" aria-hidden="true"></i>{{ __('ui.contact_page.instant_whatsapp') }}
                 </span>
             </div>
         </div>
@@ -78,28 +78,28 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-patch-check-fill text-primary text-xl shrink-0"></i>
+                <i class="bi bi-patch-check-fill text-primary text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">DTCM Licensed Operator</div>
                     <div class="text-slate-500 text-[11px]">Dubai Tourism Authority</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-arrow-repeat text-emerald-600 text-xl shrink-0"></i>
+                <i class="bi bi-arrow-repeat text-emerald-600 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">100% Free Cancellation</div>
                     <div class="text-slate-500 text-[11px]">Full refund 24h prior</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-award-fill text-amber-500 text-xl shrink-0"></i>
+                <i class="bi bi-award-fill text-amber-500 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">100% Halal Food</div>
                     <div class="text-slate-500 text-[11px]">Veg, Non-Veg & Jain</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-shield-lock-fill text-cyan-600 text-xl shrink-0"></i>
+                <i class="bi bi-shield-lock-fill text-cyan-600 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">Direct Operator</div>
                     <div class="text-slate-500 text-[11px]">No Middleman Markup</div>
@@ -122,7 +122,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-6 mb-8 sm:mb-12">
             <a href="tel:{{ preg_replace('/[^0-9+]/','',$phoneVal) }}" class="bg-slate-50 hover:bg-white rounded-2xl p-5 sm:p-6 text-center border border-slate-200 hover:border-primary/40 shadow-xs hover:shadow-lg transition-all duration-300 group">
                 <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-xl mx-auto mb-3 group-hover:scale-110 transition-transform">
-                    <i class="bi bi-telephone"></i>
+                    <i class="bi bi-telephone" aria-hidden="true"></i>
                 </div>
                 <div class="font-bold text-slate-900 text-base mb-1">{{ __('ui.contact_page.phone_title') }}</div>
                 <div class="text-slate-600 text-sm">{{ $phoneVal }}</div>
@@ -130,7 +130,7 @@
             
             <a href="mailto:{{ $emailVal }}" class="bg-slate-50 hover:bg-white rounded-2xl p-6 text-center border border-slate-200 hover:border-primary/40 shadow-xs hover:shadow-lg transition-all duration-300 group">
                 <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-xl mx-auto mb-3 group-hover:scale-110 transition-transform">
-                    <i class="bi bi-envelope"></i>
+                    <i class="bi bi-envelope" aria-hidden="true"></i>
                 </div>
                 <div class="font-bold text-slate-900 text-base mb-1">{{ __('ui.contact_page.email_title') }}</div>
                 <div class="text-slate-600 text-sm">{{ $emailVal }}</div>
@@ -141,7 +141,7 @@
             
             <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$whatsappVal) }}" target="_blank" rel="noopener" class="bg-slate-50 hover:bg-white rounded-2xl p-6 text-center border border-slate-200 hover:border-primary/40 shadow-xs hover:shadow-lg transition-all duration-300 group cursor-pointer btn-whatsapp" data-action="whatsapp">
                 <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mx-auto mb-3 group-hover:scale-110 transition-transform">
-                    <i class="bi bi-whatsapp"></i>
+                    <i class="bi bi-whatsapp" aria-hidden="true"></i>
                 </div>
                 <div class="font-bold text-slate-900 text-base mb-1">{{ __('ui.contact_page.whatsapp_title') }}</div>
                 <div class="text-slate-600 text-sm">{{ __('ui.contact_page.chat_247') }}</div>
@@ -208,11 +208,11 @@
                                             <span class="inline-block w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>
                                         </span>
                                         <button type="button" id="contactSendEmailOtpBtn" class="hidden h-full px-3 rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-[11px] uppercase tracking-wider shadow-xs transition-all cursor-pointer items-center gap-1 shrink-0">
-                                            <i class="bi bi-shield-lock-fill text-xs"></i>
+                                            <i class="bi bi-shield-lock-fill text-xs" aria-hidden="true"></i>
                                             <span>{{ __('ui.booking.verify') }}</span>
                                         </button>
                                         <span id="contactEmailVerifiedIcon" class="hidden px-2.5 text-emerald-500 text-lg items-center" title="Email Verified">
-                                            <i class="bi bi-patch-check-fill"></i>
+                                            <i class="bi bi-patch-check-fill" aria-hidden="true"></i>
                                         </span>
                                     </div>
                                 </div>
@@ -225,7 +225,7 @@
                                     <div class="flex items-start justify-between gap-2 mb-3">
                                         <div class="flex items-center gap-2.5 min-w-0">
                                             <div class="w-8 h-8 rounded-xl bg-orange-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-                                                <i class="bi bi-envelope-check-fill text-sm"></i>
+                                                <i class="bi bi-envelope-check-fill text-sm" aria-hidden="true"></i>
                                             </div>
                                             <div class="min-w-0">
                                                 <div class="text-xs font-black text-slate-900 uppercase tracking-wide leading-tight">{{ __('ui.booking.email_verification') }}</div>
@@ -252,8 +252,8 @@
                                         @endfor
                                     </div>
 
-                                    <div id="contactOtpErrorMsg" class="hidden items-center gap-1.5 text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 my-2">
-                                        <i class="bi bi-exclamation-circle-fill shrink-0"></i>
+                                    <div id="contactOtpErrorMsg" role="alert" aria-live="assertive" class="hidden items-center gap-1.5 text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 my-2">
+                                        <i class="bi bi-exclamation-circle-fill shrink-0" aria-hidden="true"></i>
                                         <span id="contactOtpErrorText">Invalid verification code.</span>
                                     </div>
 
@@ -261,11 +261,11 @@
                                         <div class="flex items-center gap-2 text-xs">
                                             <span class="text-slate-500 font-semibold text-[11px]" id="contactOtpTimer"></span>
                                             <button type="button" class="font-extrabold text-primary hover:text-primary-dark hover:underline text-xs cursor-pointer disabled:opacity-50 disabled:pointer-events-none py-1" id="contactResendOtpBtn">
-                                                <i class="bi bi-arrow-repeat me-0.5"></i>{{ __('ui.booking.resend_code') }}
+                                                <i class="bi bi-arrow-repeat me-0.5" aria-hidden="true"></i>{{ __('ui.booking.resend_code') }}
                                             </button>
                                         </div>
                                         <button type="button" id="contactVerifyOtpBtn" class="px-4 py-2 min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm transition-all cursor-pointer inline-flex items-center gap-1.5 ms-auto">
-                                            <i class="bi bi-check2-circle"></i>
+                                            <i class="bi bi-check2-circle" aria-hidden="true"></i>
                                             <span>{{ __('ui.booking.verify') }} Code</span>
                                         </button>
                                     </div>
@@ -325,22 +325,22 @@
                         </div>
 
                         <!-- Error Message Banner -->
-                        <div class="hidden" id="contactErrorAlert">
+                        <div class="hidden" id="contactErrorAlert" role="alert" aria-live="assertive">
                             <div class="bg-red-50 text-red-700 border border-red-200 p-3 rounded-xl text-xs sm:text-sm font-semibold" id="contactErrorMessage"></div>
                         </div>
 
                         <!-- Success Message Banner -->
-                        <div class="hidden" id="contactSuccessAlert">
+                        <div class="hidden" id="contactSuccessAlert" role="status" aria-live="polite">
                             <div class="bg-emerald-50 text-emerald-700 border border-emerald-200 p-3 rounded-xl text-xs sm:text-sm font-semibold" id="contactSuccessMessage">Thank you! Your message has been sent successfully.</div>
                         </div>
 
                         <div class="text-center pt-2 space-y-2.5">
                             <button type="submit" class="btn-desert-animated text-base font-bold rounded-full px-8 py-3.5 text-white shadow-md inline-flex items-center gap-2 cursor-pointer w-full sm:w-auto justify-center" id="submitContactBtn">
                                 <span>{{ __('ui.contact_page.send_btn') }}</span>
-                                <i class="bi bi-send"></i>
+                                <i class="bi bi-send" aria-hidden="true"></i>
                             </button>
                             <div class="text-[11px] text-slate-400 flex items-center justify-center gap-1.5">
-                                <i class="bi bi-shield-lock-fill text-emerald-600"></i>
+                                <i class="bi bi-shield-lock-fill text-emerald-600" aria-hidden="true"></i>
                                 <span>Protected by Multi-Layer Anti-Spam &amp; Instant Email Verification</span>
                             </div>
                         </div>
@@ -355,17 +355,17 @@
                     <div class="flex items-center justify-between gap-4 mb-4">
                         <div class="flex items-center gap-3">
                             <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl shrink-0">
-                                <i class="bi bi-google"></i>
+                                <i class="bi bi-google" aria-hidden="true"></i>
                             </div>
                             <div>
                                 <h2 class="text-sm font-black text-slate-900 leading-tight">Dunes Discovery Tourism LLC</h2>
                                 <div class="flex items-center gap-1.5 mt-0.5">
                                     <div class="flex text-amber-400 text-xs">
-                                        <i class="bi bi-star-fill"></i>
-                                        <i class="bi bi-star-fill"></i>
-                                        <i class="bi bi-star-fill"></i>
-                                        <i class="bi bi-star-fill"></i>
-                                        <i class="bi bi-star-fill"></i>
+                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
                                     </div>
                                     <span class="text-xs font-bold text-slate-900">4.9</span>
                                     <span class="text-xs text-slate-500">(2,840+ {{ __('ui.contact_page.google_reviews') }})</span>
@@ -373,7 +373,7 @@
                             </div>
                         </div>
                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200 shrink-0">
-                            <i class="bi bi-patch-check-fill text-emerald-600"></i> Verified
+                            <i class="bi bi-patch-check-fill text-emerald-600" aria-hidden="true"></i> Verified
                         </span>
                     </div>
 
@@ -383,15 +383,15 @@
 
                     <div class="space-y-2 mb-5 text-sm text-slate-600">
                         <div class="flex items-center gap-2">
-                            <i class="bi bi-geo-alt-fill text-primary shrink-0"></i>
+                            <i class="bi bi-geo-alt-fill text-primary shrink-0" aria-hidden="true"></i>
                             <span>{{ $settings['site_address'] ?? 'Al Fahidi, Bur Dubai, Dubai, United Arab Emirates' }}</span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <i class="bi bi-clock-fill text-slate-400 shrink-0"></i>
+                            <i class="bi bi-clock-fill text-slate-400 shrink-0" aria-hidden="true"></i>
                             <span>{{ (app()->getLocale() === 'en' && !empty($settings['google_business_hours'])) ? $settings['google_business_hours'] : __('ui.contact_page.business_hours') }}</span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <i class="bi bi-shield-check text-emerald-600 shrink-0"></i>
+                            <i class="bi bi-shield-check text-emerald-600 shrink-0" aria-hidden="true"></i>
                             <span>{{ __('ui.contact_page.license_verified') }}</span>
                         </div>
                     </div>
@@ -401,14 +401,14 @@
                            target="_blank" 
                            rel="nofollow noopener noreferrer" 
                            class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800 transition">
-                            <i class="bi bi-star-fill text-amber-500"></i>
+                            <i class="bi bi-star-fill text-amber-500" aria-hidden="true"></i>
                             <span>{{ __('ui.contact_page.write_review') }}</span>
                         </a>
                         <a href="https://maps.google.com/?q={{ $settings['site_latitude'] ?? '25.2048' }},{{ $settings['site_longitude'] ?? '55.2708' }}" 
                            target="_blank" 
                            rel="noopener noreferrer" 
                            class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-[#e07b32] text-xs font-bold text-white shadow-xs transition">
-                            <i class="bi bi-geo-alt"></i>
+                            <i class="bi bi-geo-alt" aria-hidden="true"></i>
                             <span>{{ __('ui.contact_page.get_directions') }}</span>
                         </a>
                     </div>

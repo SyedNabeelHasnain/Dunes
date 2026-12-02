@@ -323,10 +323,12 @@ class ReviewMediaGalleryService
                     }
                     $uploadDateIso = $publishedDate->format('Y-m-d\TH:i:s+04:00');
 
+                    $videoId = $entry['id'] ?? ('video_'.md5($filename));
                     $parsed[] = [
-                        'id' => $entry['id'] ?? ('video_'.md5($filename)),
+                        'id' => $videoId,
                         'url' => $videoUrl,
                         'video_url' => $videoUrl,
+                        'captions_url' => url('/video-captions/'.rawurlencode((string) $videoId).'.vtt'),
                         'type' => 'video',
                         'thumbnail_url' => $posterUrl,
                         'poster_url' => $posterUrl,

@@ -94,7 +94,7 @@
                 <div class="relative w-full">
                     <input type="search" name="search" aria-label="{{ __('ui.nav.search') }}" class="w-full rounded-full ps-4 pe-11 py-2.5 bg-slate-50 border border-slate-200 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:bg-white min-h-[44px] transition-colors" placeholder="{{ __('ui.nav.search') }}..." value="{{ $search }}">
                     <button type="submit" class="absolute end-0 top-0 bottom-0 px-3.5 flex items-center justify-center text-slate-500 hover:text-primary transition-colors min-w-[44px] min-h-[44px] cursor-pointer" aria-label="{{ __('ui.nav.search') }}">
-                        <i class="bi bi-search text-xs"></i>
+                        <i class="bi bi-search text-xs" aria-hidden="true"></i>
                     </button>
                 </div>
             </form>
@@ -108,7 +108,7 @@
     <div class="mb-12">
         <div class="flex items-center gap-2 mb-6">
             <span class="bg-amber-400 text-slate-950 font-bold px-3.5 py-1 rounded-full text-xs inline-flex items-center gap-1.5">
-                <i class="bi bi-star-fill"></i> {{ __('ui.common.featured') }}
+                <i class="bi bi-star-fill" aria-hidden="true"></i> {{ __('ui.common.featured') }}
             </span>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -134,10 +134,10 @@
                                 @endif
                             </div>
                             <div class="flex items-center gap-4 text-slate-500 text-xs pt-3 border-t border-slate-200">
-                                <span><i class="bi bi-person text-primary me-1"></i>{{ $featuredPost->author_name ?: 'Dunes Discovery' }}</span>
-                                <span><i class="bi bi-clock text-primary me-1"></i>{{ $featuredPost->read_time }} {{ __('ui.blog.read_time') }}</span>
+                                <span><i class="bi bi-person text-primary me-1" aria-hidden="true"></i>{{ $featuredPost->author_name ?: 'Dunes Discovery' }}</span>
+                                <span><i class="bi bi-clock text-primary me-1" aria-hidden="true"></i>{{ $featuredPost->read_time }} {{ __('ui.blog.read_time') }}</span>
                                 @if ($featuredPost->published_at)
-                                    <span><i class="bi bi-calendar3 text-primary me-1"></i>{{ $featuredPost->published_at->format('M j, Y') }}</span>
+                                    <span><i class="bi bi-calendar3 text-primary me-1" aria-hidden="true"></i>{{ $featuredPost->published_at->format('M j, Y') }}</span>
                                 @endif
                             </div>
                         </div>
@@ -188,7 +188,7 @@
     <!-- Post Grid -->
     @if ($posts->count() === 0)
     <div class="text-center py-16">
-        <i class="bi bi-search text-5xl text-slate-300 block mb-4"></i>
+        <i class="bi bi-search text-5xl text-slate-300 block mb-4" aria-hidden="true"></i>
         <p class="text-xl font-bold text-slate-900 mb-1">{{ __('ui.blog_journal.no_articles_title') }}</p>
         <p class="text-slate-500 text-sm mb-6">{{ __('ui.blog_journal.no_articles_desc') }}</p>
         <a href="{{ localized_route('blog.index') }}" class="btn-desert-animated-dark text-white rounded-full px-6 py-3 min-h-[44px] text-xs font-bold inline-flex items-center shadow-md">{{ __('ui.blog_journal.browse_all') }}</a>
@@ -233,12 +233,12 @@
                 <p class="text-slate-600 text-xs sm:text-sm line-clamp-3 mb-4 flex-grow leading-relaxed">{{ $post->excerpt }}</p>
                 @endif
                 <div class="flex justify-between items-center mt-auto pt-3 border-t border-slate-200 text-xs text-slate-500">
-                    <span class="inline-flex items-center gap-1"><i class="bi bi-person-circle text-primary"></i>{{ $post->author_name ?: 'Dunes Discovery' }}</span>
+                    <span class="inline-flex items-center gap-1"><i class="bi bi-person-circle text-primary" aria-hidden="true"></i>{{ $post->author_name ?: 'Dunes Discovery' }}</span>
                     <div class="flex gap-2.5">
                         @if ($post->published_at)
                             <span>{{ $post->published_at->format('M j') }}</span>
                         @endif
-                        <span><i class="bi bi-clock me-1 text-primary"></i>{{ $post->read_time }}m</span>
+                        <span><i class="bi bi-clock me-1 text-primary" aria-hidden="true"></i>{{ $post->read_time }}m</span>
                     </div>
                 </div>
             </div>
@@ -252,7 +252,7 @@
         <ul class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-center">
             @if ($page > 1)
             <li>
-                <a class="w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-xl flex items-center justify-center font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors" href="{{ $posts->previousPageUrl() }}" aria-label="Previous page"><i class="bi bi-chevron-left rtl:rotate-180"></i></a>
+                <a class="w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-xl flex items-center justify-center font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors" href="{{ $posts->previousPageUrl() }}" aria-label="Previous page"><i class="bi bi-chevron-left rtl:rotate-180" aria-hidden="true"></i></a>
             </li>
             @endif
             @for ($p = max(1, $page-2); $p <= min($totalPages, $page+2); $p++)
@@ -262,7 +262,7 @@
             @endfor
             @if ($page < $totalPages)
             <li>
-                <a class="w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-xl flex items-center justify-center font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors" href="{{ $posts->nextPageUrl() }}" aria-label="Next page"><i class="bi bi-chevron-right rtl:rotate-180"></i></a>
+                <a class="w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-xl flex items-center justify-center font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors" href="{{ $posts->nextPageUrl() }}" aria-label="Next page"><i class="bi bi-chevron-right rtl:rotate-180" aria-hidden="true"></i></a>
             </li>
             @endif
         </ul>

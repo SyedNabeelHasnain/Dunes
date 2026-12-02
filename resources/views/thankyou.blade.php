@@ -100,7 +100,7 @@
         <!-- Success Header Card -->
         <div class="bg-white rounded-3xl shadow-xs border border-slate-200 p-6 sm:p-10 mb-6 text-center">
             <div class="inline-flex items-center justify-center rounded-full bg-emerald-50 text-emerald-600 w-20 h-20 mb-4 text-3xl">
-                <i class="bi bi-check-lg"></i>
+                <i class="bi bi-check-lg" aria-hidden="true"></i>
             </div>
             <h1 class="text-3xl sm:text-4xl font-black text-slate-900 mb-2">Thank You!</h1>
             <p class="text-slate-600 text-base sm:text-lg leading-relaxed">
@@ -142,7 +142,7 @@
                 <p class="text-slate-500 text-sm mb-3">{{ $subtitle }}</p>
                 <div class="p-3.5 bg-amber-500/10 border border-amber-500/20 rounded-xl mb-6">
                     <p class="font-semibold text-primary text-sm flex items-center gap-2 mb-0">
-                        <i class="bi bi-info-circle-fill shrink-0"></i>
+                        <i class="bi bi-info-circle-fill shrink-0" aria-hidden="true"></i>
                         <span>Dunes Discovery will contact you shortly to confirm the exact pickup time.</span>
                     </p>
                 </div>
@@ -219,7 +219,7 @@
         <!-- Official E-Ticket Voucher Card -->
         <div class="bg-white rounded-3xl shadow-xs border border-slate-200 border-t-4 border-t-primary p-6 sm:p-10 mb-6 text-center relative overflow-hidden">
             <div class="inline-flex items-center justify-center rounded-full bg-amber-500/15 text-primary w-16 h-16 mb-4 mx-auto text-2xl">
-                <i class="bi bi-ticket-perforated-fill"></i>
+                <i class="bi bi-ticket-perforated-fill" aria-hidden="true"></i>
             </div>
             <h3 class="text-xl sm:text-2xl font-black text-slate-900 mb-2">Your Official E-Ticket & Boarding Pass</h3>
             <p class="text-slate-500 text-sm sm:text-base mb-6 max-w-xl mx-auto leading-relaxed">
@@ -227,10 +227,10 @@
             </p>
             <div class="flex flex-col sm:flex-row justify-center gap-3">
                 <a href="{{ route('booking.voucher', ['reference' => $booking->reference]) }}" target="_blank" rel="noopener noreferrer" class="btn-desert-animated font-bold rounded-full px-6 py-3.5 text-white shadow-md inline-flex items-center justify-center gap-2 text-sm sm:text-base">
-                    <i class="bi bi-phone text-lg"></i> View Digital Boarding Pass
+                    <i class="bi bi-phone text-lg" aria-hidden="true"></i> View Digital Boarding Pass
                 </a>
                 <a href="{{ route('booking.voucher.pdf', ['reference' => $booking->reference]) }}" class="border border-slate-800 hover:bg-slate-900 hover:text-white text-slate-800 font-bold rounded-full px-6 py-3.5 transition-colors inline-flex items-center justify-center gap-2 text-sm sm:text-base">
-                    <i class="bi bi-file-earmark-pdf text-rose-500 text-lg"></i> Download PDF Voucher
+                    <i class="bi bi-file-earmark-pdf text-rose-500 text-lg" aria-hidden="true"></i> Download PDF Voucher
                 </a>
             </div>
         </div>
@@ -241,10 +241,10 @@
             <h4 class="text-lg font-extrabold text-slate-900 mb-4 text-center">What's Next?</h4>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <a href="{{ localized_route('home') }}" class="btn-desert-animated w-full font-bold rounded-full py-3.5 text-white text-center inline-flex items-center justify-center gap-2 text-sm shadow-sm">
-                    <i class="bi bi-house-door-fill"></i> Home
+                    <i class="bi bi-house-door-fill" aria-hidden="true"></i> Home
                 </a>
                 <a href="{{ localized_route('tours.index') }}" class="btn-desert-animated-dark w-full font-bold rounded-full py-3.5 text-white text-center inline-flex items-center justify-center gap-2 text-sm shadow-sm">
-                    <i class="bi bi-compass-fill"></i> Explore Tours
+                    <i class="bi bi-compass-fill" aria-hidden="true"></i> Explore Tours
                 </a>
                 @php
                     $waLink = "https://wa.me/" . preg_replace('/[^0-9]/','',$whatsappVal);
@@ -254,7 +254,7 @@
                     }
                 @endphp
                 <a href="{{ $waLink }}" target="_blank" rel="noopener" class="btn-whatsapp-animated w-full font-bold rounded-full py-3.5 text-white text-center inline-flex items-center justify-center gap-2 text-sm shadow-sm">
-                    <i class="bi bi-whatsapp"></i> {{ __('ui.home_cta.whatsapp_btn') }}
+                    <i class="bi bi-whatsapp" aria-hidden="true"></i> {{ __('ui.home_cta.whatsapp_btn') }}
                 </a>
             </div>
         </div>

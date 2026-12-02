@@ -11,7 +11,7 @@
         <div class="bg-white rounded-3xl shadow-xl border border-slate-100 p-8 sm:p-10 text-center">
             
             <div class="w-16 h-16 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center text-3xl mx-auto mb-4">
-                <i class="bi bi-chat-heart"></i>
+                <i class="bi bi-chat-heart" aria-hidden="true"></i>
             </div>
 
             <h1 class="text-2xl font-black text-slate-900 mb-2">{{ __('ui.review_submit.feedback_title') }}</h1>
@@ -34,7 +34,7 @@
             <div class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500">
                 Need immediate assistance? Speak directly with our guest relations team on 
                 <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $settings['site_whatsapp'] ?? '971502456056') }}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp text-emerald-600 font-bold hover:underline inline-flex items-center gap-1 cursor-pointer" data-action="whatsapp" data-tour-name="Guest Feedback Assistance">
-                    <i class="bi bi-whatsapp"></i> WhatsApp
+                    <i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp
                 </a>.
             </div>
 

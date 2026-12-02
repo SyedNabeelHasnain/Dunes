@@ -6,9 +6,9 @@
   "@@context": "https://schema.org",
   "@type": "BreadcrumbList",
   "itemListElement": [
-    {"@type":"ListItem","position":1,"name":{!! json_encode(__('ui.nav.home') ?? 'Home', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},"item":{!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}},
-    {"@type":"ListItem","position":2,"name":{!! json_encode('Knowledge Portal', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},"item":{!! json_encode(localized_route('wiki.index'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}},
-    {"@type":"ListItem","position":3,"name":{!! json_encode($pillar->name, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},"item":{!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}}
+    {"@type":"ListItem","position":1,"name":{!! json_encode(__('ui.nav.home') ?? 'Home', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},"item":{!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}},
+    {"@type":"ListItem","position":2,"name":{!! json_encode('Knowledge Portal', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},"item":{!! json_encode(localized_route('wiki.index'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}},
+    {"@type":"ListItem","position":3,"name":{!! json_encode($pillar->name, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},"item":{!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}}
   ]
 }
 </script>
@@ -17,10 +17,10 @@
 {
   "@@context": "https://schema.org",
   "@type": "CollectionPage",
-  "name": {!! json_encode($pageTitle, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-  "description": {!! json_encode($pageDesc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-  "inLanguage": {!! json_encode(app()->getLocale(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-  "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+  "name": {!! json_encode($pageTitle, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+  "description": {!! json_encode($pageDesc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+  "inLanguage": {!! json_encode(app()->getLocale(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+  "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
 }
 </script>
 
@@ -39,7 +39,7 @@
 
         <div class="max-w-3xl">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 border border-primary/40 text-primary-light text-xs font-bold uppercase tracking-wider mb-3">
-                <i class="bi {{ $pillar->icon ?: 'bi-compass' }}"></i> Knowledge Pillar Hub
+                <i class="bi {{ $pillar->icon ?: 'bi-compass' }}" aria-hidden="true"></i> Knowledge Pillar Hub
             </div>
             <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white mb-4">
                 {{ $pillar->name }}
@@ -48,9 +48,9 @@
                 {{ $pillar->headline ?: $pillar->description }}
             </p>
             <div class="flex items-center gap-4 text-xs text-slate-400">
-                <span class="flex items-center gap-1.5"><i class="bi bi-file-earmark-text text-amber-400"></i> {{ $articles->count() }} Verified Guides</span>
+                <span class="flex items-center gap-1.5"><i class="bi bi-file-earmark-text text-amber-400" aria-hidden="true"></i> {{ $articles->count() }} Verified Guides</span>
                 <span>•</span>
-                <span class="flex items-center gap-1.5"><i class="bi bi-shield-check text-emerald-400"></i> DET Licensed Standards</span>
+                <span class="flex items-center gap-1.5"><i class="bi bi-shield-check text-emerald-400" aria-hidden="true"></i> DET Licensed Standards</span>
             </div>
         </div>
     </div>
@@ -72,9 +72,9 @@
                     <div class="flex-1 flex flex-col justify-between">
                         <div>
                             <div class="flex items-center gap-2 text-[11px] text-slate-400 mb-1.5">
-                                <span><i class="bi bi-clock"></i> {{ $article->reading_time_minutes }} min read</span>
+                                <span><i class="bi bi-clock" aria-hidden="true"></i> {{ $article->reading_time_minutes }} min read</span>
                                 <span>•</span>
-                                <span class="text-emerald-600 font-semibold flex items-center gap-1"><i class="bi bi-shield-check"></i> Verified by {{ $article->reviewed_by_name }}</span>
+                                <span class="text-emerald-600 font-semibold flex items-center gap-1"><i class="bi bi-shield-check" aria-hidden="true"></i> Verified by {{ $article->reviewed_by_name }}</span>
                             </div>
                             <h2 class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-primary transition-colors line-clamp-2 mb-2">
                                 <a href="{{ localized_route('wiki.article', ['pillarSlug' => $pillar->slug, 'articleSlug' => $article->slug]) }}">
@@ -87,7 +87,7 @@
                         </div>
                         <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs font-bold text-primary">
                             <span>Read Full Guide</span>
-                            <i class="bi bi-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                            <i class="bi bi-arrow-right group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
                         </div>
                     </div>
                 </article>
@@ -103,13 +103,13 @@
                 <!-- Other Pillars Box -->
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
                     <h3 class="text-sm font-bold text-slate-900 mb-4 pb-2 border-b border-slate-100 flex items-center gap-2">
-                        <i class="bi bi-compass text-primary"></i> Other Knowledge Pillars
+                        <i class="bi bi-compass text-primary" aria-hidden="true"></i> Other Knowledge Pillars
                     </h3>
                     <div class="space-y-2">
                         @foreach($otherPillars as $op)
                         <a href="{{ localized_route('wiki.pillar', $op->slug) }}" class="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 text-xs font-medium text-slate-700 hover:text-primary transition-colors">
                             <span class="flex items-center gap-2">
-                                <i class="bi {{ $op->icon ?: 'bi-compass' }} text-slate-400"></i>
+                                <i class="bi {{ $op->icon ?: 'bi-compass' }} text-slate-400" aria-hidden="true"></i>
                                 {{ $op->name }}
                             </span>
                             <span class="text-[10px] bg-slate-100 px-2 py-0.5 rounded-full text-slate-500 font-bold">{{ $op->active_articles_count }}</span>
@@ -127,7 +127,7 @@
                     </p>
                     <a href="{{ localized_route('wiki.glossary') }}" class="inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold transition-all shadow-sm">
                         <span>Open A-Z Glossary</span>
-                        <i class="bi bi-arrow-right"></i>
+                        <i class="bi bi-arrow-right" aria-hidden="true"></i>
                     </a>
                 </div>
             </div>

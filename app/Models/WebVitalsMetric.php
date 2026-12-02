@@ -18,6 +18,7 @@ class WebVitalsMetric extends Model
         'rating',
         'navigation_type',
         'connection_type',
+        'source',
         'session_id',
         'recorded_at',
     ];

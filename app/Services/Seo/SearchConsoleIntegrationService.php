@@ -94,12 +94,14 @@ class SearchConsoleIntegrationService
             }
 
             $json = $response->json();
+            $rows = is_array($json['rows'] ?? null) ? $json['rows'] : [];
+            $this->persistSnapshot('google_search_console', $property, $rows);
 
             return [
                 'success' => true,
                 'status' => 'connected',
                 'source' => 'google_search_console_api',
-                'rows' => is_array($json['rows'] ?? null) ? $json['rows'] : [],
+                'rows' => $rows,
             ];
         } catch (\Throwable $e) {
             Log::warning('SearchConsoleIntegrationService Google API failure: '.$e->getMessage());
@@ -154,12 +156,14 @@ class SearchConsoleIntegrationService
             }
 
             $json = $response->json();
+            $stats = is_array($json['d'] ?? null) ? $json['d'] : [];
+            $this->persistSnapshot('bing_webmaster', $siteUrl, $stats);
 
             return [
                 'success' => true,
                 'status' => 'connected',
                 'source' => 'bing_webmaster_api',
-                'stats' => is_array($json['d'] ?? null) ? $json['d'] : [],
+                'stats' => $stats,
             ];
         } catch (\Throwable $e) {
             $safeMessage = (string) preg_replace('/(apikey=)[^&\s]+/i', '$1[REDACTED]', $e->getMessage());
@@ -171,6 +175,66 @@ class SearchConsoleIntegrationService
                 'message' => 'Unable to reach Bing Webmaster API safely: '.$safeMessage,
                 'stats' => [],
             ];
+        }
+    }
+
+    /**
+     * Persist verified external Search Console / Bing Webmaster telemetry snapshots.
+     */
+    protected function persistSnapshot(string $provider, string $propertyUrl, array $rows): void
+    {
+        try {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('gsc_analytics_snapshots')) {
+                return;
+            }
+
+            $clicks = 0;
+            $impressions = 0;
+            $posSum = 0.0;
+            $posCount = 0;
+            foreach ($rows as $r) {
+                $clicks += (int) ($r['clicks'] ?? $r['Clicks'] ?? 0);
+                $impressions += (int) ($r['impressions'] ?? $r['Impressions'] ?? 0);
+                if (isset($r['position']) && is_numeric($r['position'])) {
+                    $posSum += (float) $r['position'];
+                    $posCount++;
+                }
+            }
+
+            \Illuminate\Support\Facades\DB::table('gsc_analytics_snapshots')->insert([
+                'provider' => $provider,
+                'property_url' => mb_substr($propertyUrl, 0, 255),
+                'snapshot_date' => now()->toDateString(),
+                'clicks' => $clicks,
+                'impressions' => $impressions,
+                'ctr' => $impressions > 0 ? round(($clicks / $impressions) * 100, 3) : null,
+                'avg_position' => $posCount > 0 ? round($posSum / $posCount, 2) : null,
+                'top_rows_json' => json_encode(array_slice($rows, 0, 25), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::debug('SearchConsoleIntegrationService snapshot persistence skipped: '.$e->getMessage());
+        }
+    }
+
+    /**
+     * Retrieve recent persisted Search Console / Bing Webmaster snapshots.
+     */
+    public function getRecentSnapshots(int $limit = 10): array
+    {
+        try {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('gsc_analytics_snapshots')) {
+                return [];
+            }
+
+            return \Illuminate\Support\Facades\DB::table('gsc_analytics_snapshots')
+                ->orderByDesc('id')
+                ->limit($limit)
+                ->get()
+                ->all();
+        } catch (\Throwable) {
+            return [];
         }
     }
 }

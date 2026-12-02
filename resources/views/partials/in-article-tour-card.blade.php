@@ -101,15 +101,15 @@
     <div class="flex items-center justify-between flex-wrap gap-2.5 mb-5 pb-3.5 border-b border-slate-200/70">
         <div class="flex items-center gap-2">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-white text-xs font-black uppercase tracking-wider shadow-xs">
-                <i class="bi bi-star-fill text-amber-300"></i> Recommended Experience
+                <i class="bi bi-star-fill text-amber-300" aria-hidden="true"></i> Recommended Experience
             </span>
             <span class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hidden sm:inline-flex">
-                <i class="bi bi-geo-alt-fill text-primary"></i> Dubai, UAE
+                <i class="bi bi-geo-alt-fill text-primary" aria-hidden="true"></i> Dubai, UAE
             </span>
         </div>
         <div class="flex items-center gap-2">
             <span class="inline-flex items-center gap-1 text-emerald-700 font-bold text-xs bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full">
-                <i class="bi bi-patch-check-fill text-emerald-600"></i> DET Licensed Operator
+                <i class="bi bi-patch-check-fill text-emerald-600" aria-hidden="true"></i> DET Licensed Operator
             </span>
         </div>
     </div>
@@ -128,18 +128,18 @@
                 
                 <!-- Duration Badge -->
                 <span class="absolute bottom-3 start-3 bg-slate-950/85 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-xs flex items-center gap-1.5">
-                    <i class="bi bi-clock text-primary"></i>{{ $tour->duration }}
+                    <i class="bi bi-clock text-primary" aria-hidden="true"></i>{{ $tour->duration }}
                 </span>
 
                 <!-- Rating Badge -->
                 <span class="absolute top-3 end-3 bg-white/95 backdrop-blur-md text-slate-900 text-[11px] font-black px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
-                    <i class="bi bi-star-fill text-amber-500"></i>{{ $tour->rating ?: '4.9' }}
+                    <i class="bi bi-star-fill text-amber-500" aria-hidden="true"></i>{{ $tour->rating ?: '4.9' }}
                     <span class="text-slate-500 font-semibold text-[10px]">({{ number_format($tour->review_count ?: 1247) }})</span>
                 </span>
 
                 @if ($tour->is_bestseller)
                 <span class="absolute top-3 start-3 bg-red-600 text-white text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shadow-xs flex items-center gap-1">
-                    <i class="bi bi-fire text-amber-300"></i> Bestseller
+                    <i class="bi bi-fire text-amber-300" aria-hidden="true"></i> Bestseller
                 </span>
                 @endif
             </div>
@@ -162,7 +162,7 @@
                 <ul class="space-y-1.5 mb-4 text-xs text-slate-700">
                     @foreach (array_slice($highlights, 0, 3) as $hl)
                     <li class="flex items-center gap-2">
-                        <i class="bi bi-check-circle-fill text-emerald-500 shrink-0 text-sm"></i>
+                        <i class="bi bi-check-circle-fill text-emerald-500 shrink-0 text-sm" aria-hidden="true"></i>
                         <span class="font-medium">{{ $hl }}</span>
                     </li>
                     @endforeach
@@ -181,7 +181,7 @@
                         @endif
                     </div>
                     <div class="text-[11px] font-bold text-red-600 flex items-center gap-1 mt-1">
-                        <i class="bi bi-fire text-red-500"></i> Selling fast for today &amp; tomorrow
+                        <i class="bi bi-fire text-red-500" aria-hidden="true"></i> Selling fast for today &amp; tomorrow
                     </div>
                 </div>
 
@@ -191,7 +191,7 @@
                             data-action="open-booking" 
                             data-tour="{{ $tour->id }}"
                             @click="$store.modal.open('booking', { tourId: {{ $tour->id }} })">
-                        <i class="bi bi-calendar-check-fill text-sm"></i>
+                        <i class="bi bi-calendar-check-fill text-sm" aria-hidden="true"></i>
                         <span>{{ __('ui.common.book_online') }}</span>
                     </button>
 
@@ -202,7 +202,7 @@
                        data-action="whatsapp"
                        data-tour-name="{{ $tour->name }}"
                        aria-label="Ask about {{ $tour->name }} on WhatsApp">
-                        <i class="bi bi-whatsapp text-sm"></i>
+                        <i class="bi bi-whatsapp text-sm" aria-hidden="true"></i>
                         <span>{{ __('ui.common.whatsapp') }}</span>
                     </a>
                 </div>
@@ -212,11 +212,11 @@
 
     <!-- Bottom Trust Footer -->
     <div class="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-between flex-wrap gap-2 text-[11px] text-slate-500">
-        <span class="flex items-center gap-1"><i class="bi bi-shield-check text-emerald-600"></i> {{ __('ui.trust.licensed_operator') }}</span>
-        <span class="flex items-center gap-1"><i class="bi bi-clock-history text-primary"></i> {{ __('ui.trust.instant_confirmation') }}</span>
-        <span class="flex items-center gap-1"><i class="bi bi-arrow-counterclockwise text-blue-600"></i> {{ __('ui.trust_strip.free_cancel') }}</span>
+        <span class="flex items-center gap-1"><i class="bi bi-shield-check text-emerald-600" aria-hidden="true"></i> {{ __('ui.trust.licensed_operator') }}</span>
+        <span class="flex items-center gap-1"><i class="bi bi-clock-history text-primary" aria-hidden="true"></i> {{ __('ui.trust.instant_confirmation') }}</span>
+        <span class="flex items-center gap-1"><i class="bi bi-arrow-counterclockwise text-blue-600" aria-hidden="true"></i> {{ __('ui.trust_strip.free_cancel') }}</span>
         <a href="{{ localized_route('tours.show', $tour->slug) }}" class="font-bold text-primary hover:underline ms-auto flex items-center gap-1">
-            <span>Full Tour Itinerary</span><i class="bi bi-chevron-right text-[10px] rtl:rotate-180"></i>
+            <span>Full Tour Itinerary</span><i class="bi bi-chevron-right text-[10px] rtl:rotate-180" aria-hidden="true"></i>
         </a>
     </div>
 </div>
@@ -230,7 +230,7 @@
     <div class="relative z-10">
         <div class="text-center max-w-2xl mx-auto mb-6">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/20 border border-primary/40 text-amber-300 text-xs font-black uppercase tracking-wider mb-2">
-                <i class="bi bi-compass-fill"></i> Experience It Firsthand
+                <i class="bi bi-compass-fill" aria-hidden="true"></i> Experience It Firsthand
             </span>
             <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight mb-2">
                 Ready to Experience This in Dubai?
@@ -251,7 +251,7 @@
                              class="w-full h-full object-cover" 
                              loading="lazy">
                         <span class="absolute top-2.5 end-2.5 bg-slate-900/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                            <i class="bi bi-star-fill text-amber-400"></i>{{ $tour->rating ?: '4.9' }}
+                            <i class="bi bi-star-fill text-amber-400" aria-hidden="true"></i>{{ $tour->rating ?: '4.9' }}
                         </span>
                     </div>
                 </div>
@@ -266,7 +266,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300 mb-4">
                             @foreach ($highlights as $hl)
                             <div class="flex items-center gap-2">
-                                <i class="bi bi-check2 text-emerald-400 shrink-0 font-bold"></i>
+                                <i class="bi bi-check2 text-emerald-400 shrink-0 font-bold" aria-hidden="true"></i>
                                 <span class="truncate">{{ $hl }}</span>
                             </div>
                             @endforeach
@@ -290,7 +290,7 @@
                                     data-action="open-booking" 
                                     data-tour="{{ $tour->id }}"
                                     @click="$store.modal.open('booking', { tourId: {{ $tour->id }} })">
-                                <i class="bi bi-calendar-check-fill"></i>
+                                <i class="bi bi-calendar-check-fill" aria-hidden="true"></i>
                                 <span>{{ __('ui.common.book_online_now') }}</span>
                             </button>
                             <a href="{{ $waUrl }}" 
@@ -299,7 +299,7 @@
                                class="btn-whatsapp w-full sm:w-auto btn-whatsapp-animated font-extrabold text-xs px-4 py-2.5 rounded-full shadow-md inline-flex items-center justify-center gap-2 text-white cursor-pointer"
                                data-action="whatsapp"
                                data-tour-name="{{ $tour->name }}">
-                                <i class="bi bi-whatsapp"></i>
+                                <i class="bi bi-whatsapp" aria-hidden="true"></i>
                                 <span>{{ __('ui.common.whatsapp_inquire') }}</span>
                             </a>
                         </div>
@@ -350,10 +350,10 @@
     <div class="relative z-10">
         <div class="flex items-center justify-between gap-2 mb-3">
             <span class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-primary text-white px-2 py-0.5 rounded-full">
-                <i class="bi bi-star-fill text-amber-300"></i> Featured Tour
+                <i class="bi bi-star-fill text-amber-300" aria-hidden="true"></i> Featured Tour
             </span>
             <span class="text-[11px] font-bold text-amber-400 flex items-center gap-1">
-                <i class="bi bi-star-fill"></i>{{ $tour->rating ?: '4.9' }}
+                <i class="bi bi-star-fill" aria-hidden="true"></i>{{ $tour->rating ?: '4.9' }}
             </span>
         </div>
 
@@ -365,7 +365,7 @@
                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
                  loading="lazy">
             <span class="absolute bottom-2 start-2 bg-slate-950/80 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-                <i class="bi bi-clock me-1 text-primary"></i>{{ $tour->duration }}
+                <i class="bi bi-clock me-1 text-primary" aria-hidden="true"></i>{{ $tour->duration }}
             </span>
         </div>
 
@@ -378,7 +378,7 @@
         <div class="space-y-1 mb-4 text-[11px] text-slate-300">
             @foreach (array_slice($highlights, 0, 3) as $hl)
             <div class="flex items-center gap-1.5">
-                <i class="bi bi-check2 text-emerald-400 font-bold shrink-0"></i>
+                <i class="bi bi-check2 text-emerald-400 font-bold shrink-0" aria-hidden="true"></i>
                 <span class="truncate">{{ $hl }}</span>
             </div>
             @endforeach
@@ -397,7 +397,7 @@
                 data-action="open-booking" 
                 data-tour="{{ $tour->id }}"
                 @click="$store.modal.open('booking', { tourId: {{ $tour->id }} })">
-            <i class="bi bi-calendar-check-fill"></i>
+            <i class="bi bi-calendar-check-fill" aria-hidden="true"></i>
             <span>{{ __('ui.common.book_online_now') }}</span>
         </button>
 
@@ -408,14 +408,14 @@
            target="_blank" 
            rel="noopener noreferrer" 
            aria-label="Inquire about {{ $tour->name }} on WhatsApp">
-            <i class="bi bi-whatsapp"></i>
+            <i class="bi bi-whatsapp" aria-hidden="true"></i>
             <span>{{ __('ui.common.whatsapp_inquire') }}</span>
         </a>
 
         <div class="mt-3 text-center">
             <a href="{{ localized_route('tours.show', $tour->slug) }}" class="text-[11px] text-slate-400 hover:text-primary transition-colors font-medium inline-flex items-center gap-1">
                 <span>{{ __('ui.common.view_details') }}</span>
-                <i class="bi bi-arrow-right rtl:rotate-180 text-[10px]"></i>
+                <i class="bi bi-arrow-right rtl:rotate-180 text-[10px]" aria-hidden="true"></i>
             </a>
         </div>
     </div>
@@ -440,13 +440,13 @@
     <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
             <div class="flex items-center gap-1 text-xs font-black uppercase text-primary tracking-wider">
-                <i class="bi bi-fire text-red-500"></i>
+                <i class="bi bi-fire text-red-500" aria-hidden="true"></i>
                 <span class="truncate">{{ $tour->name }}</span>
             </div>
             <div class="flex items-baseline gap-1.5">
                 <span class="text-sm font-black text-slate-900" data-aed="{{ $minPrice }}">{{ __('ui.common.aed') }} {{ number_format($minPrice) }}</span>
                 <span class="text-xs text-slate-600">/ {{ __('ui.rate_card.per_person') }}</span>
-                <span class="text-xs text-amber-600 font-bold ms-1"><i class="bi bi-star-fill text-xs"></i> {{ $tour->rating ?: '4.9' }}</span>
+                <span class="text-xs text-amber-600 font-bold ms-1"><i class="bi bi-star-fill text-xs" aria-hidden="true"></i> {{ $tour->rating ?: '4.9' }}</span>
             </div>
         </div>
 
@@ -458,7 +458,7 @@
                target="_blank" 
                rel="noopener noreferrer" 
                aria-label="{{ __('ui.common.inquire_whatsapp') }}">
-                <i class="bi bi-whatsapp"></i>
+                <i class="bi bi-whatsapp" aria-hidden="true"></i>
             </a>
 
             <button type="button" 
@@ -466,7 +466,7 @@
                     data-action="open-booking" 
                     data-tour="{{ $tour->id }}"
                     @click="$store.modal.open('booking', { tourId: {{ $tour->id }} })">
-                <i class="bi bi-calendar-check-fill text-[11px]"></i>
+                <i class="bi bi-calendar-check-fill text-[11px]" aria-hidden="true"></i>
                 <span>{{ __('ui.common.book_now') }}</span>
             </button>
         </div>

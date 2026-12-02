@@ -7,19 +7,19 @@
     <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
         <div>
             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-orange-50 text-primary border border-orange-200/60 uppercase tracking-wider mb-2">
-                <i class="bi bi-layers"></i> {{ __('ui.tier_matrix.badge') }}
+                <i class="bi bi-layers" aria-hidden="true"></i> {{ __('ui.tier_matrix.badge') }}
             </div>
             <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mb-1">{{ __('ui.tier_matrix.title') }}</h2>
             <p class="text-slate-500 text-xs sm:text-sm">{{ __('ui.tier_matrix.subtitle') }}</p>
         </div>
         <div class="flex items-center gap-2">
             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">
-                <i class="bi bi-shield-check text-emerald-500"></i> {{ __('ui.tier_matrix.instant_confirm') }}
+                <i class="bi bi-shield-check text-emerald-500" aria-hidden="true"></i> {{ __('ui.tier_matrix.instant_confirm') }}
             </span>
         </div>
     </div>
     <div class="sm:hidden text-[11px] text-slate-500 font-medium flex items-center gap-1.5 mb-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-        <i class="bi bi-arrow-left-right text-primary"></i> {{ __('ui.tier_matrix.swipe_hint') }}
+        <i class="bi bi-arrow-left-right text-primary" aria-hidden="true"></i> {{ __('ui.tier_matrix.swipe_hint') }}
     </div>
 
     <div class="overflow-x-auto rounded-2xl border border-slate-200">
@@ -56,7 +56,7 @@
                 @if($isBuggyTour)
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-speedometer2 text-primary"></i> {!! __('ui.tier_matrix.feat_buggy_engine') !!}
+                        <i class="bi bi-speedometer2 text-primary" aria-hidden="true"></i> {!! __('ui.tier_matrix.feat_buggy_engine') !!}
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
@@ -72,7 +72,7 @@
                 </tr>
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-people-fill text-primary"></i> {{ __('ui.tier_matrix.feat_seating') }}
+                        <i class="bi bi-people-fill text-primary" aria-hidden="true"></i> {{ __('ui.tier_matrix.feat_seating') }}
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
@@ -88,7 +88,7 @@
                 </tr>
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-stopwatch-fill text-primary"></i> {{ __('ui.tier_matrix.feat_drive_duration') }}
+                        <i class="bi bi-stopwatch-fill text-primary" aria-hidden="true"></i> {{ __('ui.tier_matrix.feat_drive_duration') }}
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
@@ -98,7 +98,7 @@
                 </tr>
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-shield-shaded text-primary"></i> Roll Cage & Safety
+                        <i class="bi bi-shield-shaded text-primary" aria-hidden="true"></i> Roll Cage & Safety
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
@@ -108,18 +108,18 @@
                 </tr>
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-eyeglasses text-primary"></i> Safety Gear & Guide
+                        <i class="bi bi-eyeglasses text-primary" aria-hidden="true"></i> Safety Gear & Guide
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 text-emerald-600 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
-                        <i class="bi bi-check-circle-fill text-base"></i>
+                        <i class="bi bi-check-circle-fill text-base" aria-hidden="true"></i>
                         <small class="block text-slate-500 text-[10px]">Helmet, Goggles & Lead Marshal</small>
                     </td>
                     @endforeach
                 </tr>
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-truck text-primary"></i> Hotel Transfer
+                        <i class="bi bi-truck text-primary" aria-hidden="true"></i> Hotel Transfer
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
@@ -129,7 +129,7 @@
                 </tr>
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-card-checklist text-primary"></i> Driving Licence
+                        <i class="bi bi-card-checklist text-primary" aria-hidden="true"></i> Driving Licence
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
@@ -140,7 +140,7 @@
                 @else
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-compass text-primary"></i> Dune Bashing & Sandboarding
+                        <i class="bi bi-compass text-primary" aria-hidden="true"></i> Dune Bashing & Sandboarding
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
@@ -156,12 +156,12 @@
                 </tr>
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-house-door text-primary"></i> Camp Seating & Service
+                        <i class="bi bi-house-door text-primary" aria-hidden="true"></i> Camp Seating & Service
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
                         @if(stripos($tier->name, 'vip') !== false)
-                            <span class="font-bold text-primary flex items-center justify-center gap-1"><i class="bi bi-star-fill text-amber-400"></i> AC VIP Majlis & Waiter</span>
+                            <span class="font-bold text-primary flex items-center justify-center gap-1"><i class="bi bi-star-fill text-amber-400" aria-hidden="true"></i> AC VIP Majlis & Waiter</span>
                         @elseif(stripos($tier->name, 'premium') !== false)
                             <span class="text-slate-800 font-semibold">Reserved Table Seating</span>
                         @else
@@ -172,18 +172,18 @@
                 </tr>
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-fire text-primary"></i> Live Desert Shows
+                        <i class="bi bi-fire text-primary" aria-hidden="true"></i> Live Desert Shows
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 text-emerald-600 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
-                        <i class="bi bi-check-circle-fill text-base"></i>
+                        <i class="bi bi-check-circle-fill text-base" aria-hidden="true"></i>
                         <small class="block text-slate-500 text-[10px]">Tanoura, Fire & Belly</small>
                     </td>
                     @endforeach
                 </tr>
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-egg-fried text-primary"></i> BBQ Buffet Dinner
+                        <i class="bi bi-egg-fried text-primary" aria-hidden="true"></i> BBQ Buffet Dinner
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
@@ -197,7 +197,7 @@
                 </tr>
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-truck text-primary"></i> Transfer Vehicle
+                        <i class="bi bi-truck text-primary" aria-hidden="true"></i> Transfer Vehicle
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
@@ -211,7 +211,7 @@
                 </tr>
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-speedometer2 text-primary"></i> Quad Biking / Buggy
+                        <i class="bi bi-speedometer2 text-primary" aria-hidden="true"></i> Quad Biking / Buggy
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
@@ -225,11 +225,11 @@
                 </tr>
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-heart text-primary"></i> Camel Ride & Henna
+                        <i class="bi bi-heart text-primary" aria-hidden="true"></i> Camel Ride & Henna
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 text-emerald-600 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
-                        <i class="bi bi-check-circle-fill text-base"></i>
+                        <i class="bi bi-check-circle-fill text-base" aria-hidden="true"></i>
                     </td>
                     @endforeach
                 </tr>

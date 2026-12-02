@@ -63,6 +63,15 @@ class AdminLanguageController extends Controller
 
         // Build the 100% complete locale ecosystem immediately
         $this->localeManager->buildLocale($code);
+        \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
+        app(\App\Services\Governance\ConfigAuditService::class)->log(
+            section: 'languages',
+            action: 'create',
+            entityType: Language::class,
+            entityId: $language->id,
+            newValue: ['code' => $code, 'name' => $language->name, 'direction' => $language->direction],
+            summary: "Added locale '{$code}' ({$language->name})"
+        );
 
         return redirect()->route('admin.settings.languages')
             ->with('success', "Language [{$language->name}] added and complete locale ecosystem built successfully.");
@@ -104,6 +113,15 @@ class AdminLanguageController extends Controller
 
         // Ensure locale files are intact
         $this->localeManager->buildLocale($language->code);
+        \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
+        app(\App\Services\Governance\ConfigAuditService::class)->log(
+            section: 'languages',
+            action: 'update',
+            entityType: Language::class,
+            entityId: $language->id,
+            newValue: ['code' => $language->code, 'is_active' => (bool) $language->is_active],
+            summary: "Updated locale '{$language->code}'"
+        );
 
         return redirect()->route('admin.settings.languages')
             ->with('success', "Language [{$language->name}] updated successfully.");
@@ -130,6 +148,15 @@ class AdminLanguageController extends Controller
 
         // Purge complete locale directory and files
         $this->localeManager->removeLocale($code);
+        \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
+        app(\App\Services\Governance\ConfigAuditService::class)->log(
+            section: 'languages',
+            action: 'delete',
+            entityType: Language::class,
+            entityId: $id,
+            oldValue: ['code' => $code, 'name' => $name],
+            summary: "Deleted locale '{$code}' ({$name})"
+        );
 
         return redirect()->route('admin.settings.languages')
             ->with('success', "Language [{$name}] and its entire locale ecosystem were permanently purged.");
@@ -149,6 +176,15 @@ class AdminLanguageController extends Controller
 
         $language->is_active = ! $language->is_active;
         $language->save();
+        \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
+        app(\App\Services\Governance\ConfigAuditService::class)->log(
+            section: 'languages',
+            action: 'toggle',
+            entityType: Language::class,
+            entityId: $language->id,
+            newValue: ['code' => $language->code, 'is_active' => (bool) $language->is_active],
+            summary: "Toggled locale '{$language->code}' to ".($language->is_active ? 'active' : 'inactive')
+        );
 
         return redirect()->route('admin.settings.languages')
             ->with('success', "Status for [{$language->name}] updated to ".($language->is_active ? 'Active' : 'Inactive').'.');

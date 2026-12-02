@@ -34,7 +34,7 @@
                 <div>
                     <div class="flex items-center gap-2 mb-1">
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-primary/20 text-primary border border-primary/40 uppercase tracking-wider">
-                            <i class="bi bi-sliders"></i> {{ __('ui.customizer.badge') }}
+                            <i class="bi bi-sliders" aria-hidden="true"></i> {{ __('ui.customizer.badge') }}
                         </span>
                         <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                             DET #1430583
@@ -48,7 +48,7 @@
                         class="w-11 h-11 rounded-full bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer" 
                         @click="$store.modal.close()" 
                         aria-label="{{ __('ui.common.close') }}">
-                    <i class="bi bi-x-lg text-sm"></i>
+                    <i class="bi bi-x-lg text-sm" aria-hidden="true"></i>
                 </button>
             </div>
 
@@ -70,7 +70,7 @@
                                      class="p-3 rounded-2xl cursor-pointer transition-all border text-start"
                                      :class="base.name === 'Standard Evening Red Dunes' ? 'bg-orange-500/15 border-primary shadow-sm' : 'bg-slate-900/90 border-slate-700/80 hover:border-slate-500'">
                                     <div class="flex items-center justify-between mb-1.5">
-                                        <i class="bi bi-sunset text-lg text-amber-400"></i>
+                                        <i class="bi bi-sunset text-lg text-amber-400" aria-hidden="true"></i>
                                         <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-[9px]">Popular</span>
                                     </div>
                                     <div class="font-bold text-white text-xs mb-0.5">Standard Evening</div>
@@ -83,7 +83,7 @@
                                      class="p-3 rounded-2xl cursor-pointer transition-all border text-start"
                                      :class="base.name === 'VIP Luxury Evening Safari' ? 'bg-orange-500/15 border-primary shadow-sm' : 'bg-slate-900/90 border-slate-700/80 hover:border-slate-500'">
                                     <div class="flex items-center justify-between mb-1.5">
-                                        <i class="bi bi-award text-lg text-amber-400"></i>
+                                        <i class="bi bi-award text-lg text-amber-400" aria-hidden="true"></i>
                                         <span class="px-2 py-0.5 rounded-full bg-slate-800 text-amber-400 border border-amber-400/40 font-black text-[9px]">VIP</span>
                                     </div>
                                     <div class="font-bold text-white text-xs mb-0.5">VIP Luxury Safari</div>
@@ -96,7 +96,7 @@
                                      class="p-3 rounded-2xl cursor-pointer transition-all border text-start"
                                      :class="base.name === 'Morning Desert Safari' ? 'bg-orange-500/15 border-primary shadow-sm' : 'bg-slate-900/90 border-slate-700/80 hover:border-slate-500'">
                                     <div class="flex items-center justify-between mb-1.5">
-                                        <i class="bi bi-sunrise text-lg text-sky-400"></i>
+                                        <i class="bi bi-sunrise text-lg text-sky-400" aria-hidden="true"></i>
                                         <span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-black text-[9px]">Cooler</span>
                                     </div>
                                     <div class="font-bold text-white text-xs mb-0.5">Morning Safari</div>
@@ -109,7 +109,7 @@
                                      class="p-3 rounded-2xl cursor-pointer transition-all border text-start"
                                      :class="base.name === 'Overnight Stargazing Safari' ? 'bg-orange-500/15 border-primary shadow-sm' : 'bg-slate-900/90 border-slate-700/80 hover:border-slate-500'">
                                     <div class="flex items-center justify-between mb-1.5">
-                                        <i class="bi bi-moon-stars text-lg text-emerald-400"></i>
+                                        <i class="bi bi-moon-stars text-lg text-emerald-400" aria-hidden="true"></i>
                                         <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-black text-[9px]">Glamping</span>
                                     </div>
                                     <div class="font-bold text-white text-xs mb-0.5">Overnight Safari</div>
@@ -258,14 +258,14 @@
                                 <span class="text-[10px] uppercase font-bold text-slate-300 block tracking-wider mb-0.5">{{ __('ui.customizer.summary_total') }}</span>
                                 <div class="text-3xl font-black text-amber-400 font-mono my-1" x-text="'AED ' + total">AED 300</div>
                                 <div class="text-emerald-400 font-semibold text-[10px] mb-4 flex items-center justify-center gap-1">
-                                    <i class="bi bi-shield-check"></i> Best Price Guarantee • Free Cancel 24h
+                                    <i class="bi bi-shield-check" aria-hidden="true"></i> Best Price Guarantee • Free Cancel 24h
                                 </div>
 
                                 <div class="space-y-2">
                                     <button type="button" 
                                             class="w-full py-3.5 min-h-[44px] rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-xs sm:text-sm shadow-md transition-all cursor-pointer flex items-center justify-center gap-2" 
                                             @click="book()">
-                                        <i class="bi bi-calendar-check-fill"></i>
+                                        <i class="bi bi-calendar-check-fill" aria-hidden="true"></i>
                                         <span>{{ __('ui.customizer.book_custom_btn') }}</span>
                                     </button>
                                     <a :href="waUrl" 
@@ -274,7 +274,7 @@
                                        class="w-full py-3 min-h-[44px] rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
                                        :data-tour-name="base ? base.name : 'Custom Desert Safari'"
                                        @click.prevent.stop="window.openWhatsApp ? window.openWhatsApp(base ? base.name : 'Custom Desert Safari', waUrl) : null">
-                                        <i class="bi bi-whatsapp"></i>
+                                        <i class="bi bi-whatsapp" aria-hidden="true"></i>
                                         <span>{{ __('ui.customizer.whatsapp_help') }}</span>
                                     </a>
                                 </div>

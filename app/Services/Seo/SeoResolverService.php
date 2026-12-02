@@ -328,7 +328,7 @@ class SeoResolverService
             $candidateEntity = $vars['article'];
         } elseif (in_array($routeName, ['wiki.pillar', 'locale.wiki.pillar'], true) && isset($vars['pillar']) && $vars['pillar'] instanceof WikiPillar) {
             $candidateEntity = $vars['pillar'];
-        } elseif (isset($vars['page']) && $vars['page'] instanceof Page) {
+        } elseif (isset($vars['page']) && ($vars['page'] instanceof Page || $vars['page'] instanceof \App\Models\LegalPage)) {
             $candidateEntity = $vars['page'];
         } elseif ($routeName === '') {
             $candidateEntity = $vars['tour']
@@ -345,8 +345,10 @@ class SeoResolverService
             $entity instanceof BlogPost => 'blog_post',
             $entity instanceof WikiArticle => 'wiki_article',
             $entity instanceof WikiPillar => 'wiki_pillar',
+            $entity instanceof \App\Models\LegalPage => 'legal_page',
+            in_array($routeName, ['tours.location', 'locale.tours.location'], true) => 'location_landing',
+            in_array($routeName, ['home', 'locale.home'], true) || ($request && trim($request->path(), '/') === '') => 'home',
             $entity instanceof Page => 'page',
-            $request && trim($request->path(), '/') === '' => 'home',
             default => 'page',
         };
 
@@ -476,9 +478,17 @@ class SeoResolverService
             }
         }
 
-        // 3. Canonical & Social & Custom Schema overrides from normalized seo_metadata
-        if (! empty($seoMeta?->canonical_override) && $locale === 'en') {
-            $out['canonicalUrl'] = (string) $seoMeta->canonical_override;
+        // 3. Canonical, Social, Twitter Card & Schema overrides from normalized seo_metadata + templates
+        if (! empty($seoMeta?->canonical_override)) {
+            $overrideUrl = trim((string) $seoMeta->canonical_override);
+            if ($locale === 'en' || str_contains($overrideUrl, url('/'.$locale))) {
+                $out['canonical'] = $overrideUrl;
+                $out['canonicalUrl'] = $overrideUrl;
+                $currentUrl = rtrim((string) ($vars['canonical'] ?? ($request?->url() ?? '')), '/');
+                if ($currentUrl !== '' && rtrim($overrideUrl, '/') !== $currentUrl) {
+                    $out['hasNonSelfCanonicalOverride'] = true;
+                }
+            }
         }
         if (! empty($seoMeta?->og_title)) {
             $out['ogTitle'] = (string) $seoMeta->og_title;
@@ -488,6 +498,17 @@ class SeoResolverService
         }
         if (! empty($seoMeta?->og_image)) {
             $out['ogImage'] = resolve_og_image((string) $seoMeta->og_image);
+        }
+        if (empty($vars['ogType']) && $dbTemplate && ! empty($dbTemplate->og_type_default)) {
+            $out['ogType'] = (string) $dbTemplate->og_type_default;
+        }
+        if (! empty($seoMeta?->twitter_card)) {
+            $out['twitterCard'] = (string) $seoMeta->twitter_card;
+        }
+        if (! empty($seoMeta?->schema_type_override)) {
+            $out['schemaPageType'] = (string) $seoMeta->schema_type_override;
+        } elseif (empty($vars['schemaPageType']) && $dbTemplate && ! empty($dbTemplate->schema_type_default) && in_array($dbTemplate->schema_type_default, ['WebPage', 'AboutPage', 'ContactPage', 'FAQPage', 'CollectionPage', 'ItemPage', 'SearchResultsPage', 'ProfilePage'], true)) {
+            $out['schemaPageType'] = (string) $dbTemplate->schema_type_default;
         }
         if (! empty($seoMeta?->schema_json_override)) {
             $out['seoCustomSchemaJson'] = (string) $seoMeta->schema_json_override;

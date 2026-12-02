@@ -196,6 +196,8 @@ class AdminMediaController extends Controller
             'category' => 'nullable|string|max:50',
             'title' => 'nullable|string|max:255',
             'alt_text' => 'nullable|string|max:255',
+            'caption' => 'nullable|string|max:500',
+            'description' => 'nullable|string|max:1000',
             'force_upload' => 'nullable',
             'convert_format' => 'nullable|string|in:webp,avif,original',
             'convert_quality' => 'nullable|string|max:20',
@@ -301,7 +303,13 @@ class AdminMediaController extends Controller
                     'category' => $request->input('category', 'general'),
                     'title' => $request->input('title'),
                     'alt_text' => $request->input('alt_text'),
+                    'caption' => $request->input('caption'),
+                    'description' => $request->input('description'),
                 ], $userId, $forceUpload);
+
+                if ($asset->is_image && ! $asset->is_optimized && ! app()->runningUnitTests()) {
+                    \App\Jobs\OptimizeMediaAssetJob::dispatch($asset->id)->afterResponse();
+                }
 
                 $createdAssets[] = [
                     'id' => $asset->id,

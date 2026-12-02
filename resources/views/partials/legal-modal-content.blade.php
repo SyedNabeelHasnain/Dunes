@@ -39,7 +39,7 @@
                     <ul class="space-y-2 text-xs sm:text-sm text-slate-600">
                         @foreach($section->items as $item)
                             <li class="flex items-start gap-2">
-                                <i class="bi bi-check2 text-primary shrink-0 mt-0.5 font-bold"></i>
+                                <i class="bi bi-check2 text-primary shrink-0 mt-0.5 font-bold" aria-hidden="true"></i>
                                 <span>{{ $item->getTranslation('content', 'en') ?: $item->content }}</span>
                             </li>
                         @endforeach
@@ -72,7 +72,7 @@
                     <ul class="space-y-2 text-xs sm:text-sm text-slate-600 pe-0">
                         @foreach($section->items as $item)
                             <li class="flex items-start gap-2">
-                                <i class="bi bi-check2 text-primary shrink-0 mt-0.5 font-bold"></i>
+                                <i class="bi bi-check2 text-primary shrink-0 mt-0.5 font-bold" aria-hidden="true"></i>
                                 <span>{{ $item->content_ar ?: $item->getTranslation('content', 'ar', false) ?: $item->content }}</span>
                             </li>
                         @endforeach
@@ -99,7 +99,7 @@
     <div class="pt-4 mt-6 border-t border-slate-200 flex justify-between items-center flex-wrap gap-2 text-xs">
         <a href="{{ localized_route($legalRouteName) }}" target="_blank" rel="noopener noreferrer" class="text-primary font-bold hover:underline inline-flex items-center gap-1">
             <span>View Full Document</span>
-            <i class="bi bi-box-arrow-up-right text-[10px]"></i>
+            <i class="bi bi-box-arrow-up-right text-[10px]" aria-hidden="true"></i>
         </a>
         <span class="text-slate-400">Dunes Discovery Tourism LLC &bull; Dubai</span>
     </div>

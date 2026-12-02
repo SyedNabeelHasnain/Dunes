@@ -205,6 +205,11 @@ class AdminPrivacyController extends Controller
             'subscribers_anonymized' => 0,
             'contacts_anonymized' => 0,
             'whatsapp_leads_anonymized' => 0,
+            'coupon_usages_anonymized' => 0,
+            'reviews_anonymized' => 0,
+            'unblock_requests_anonymized' => 0,
+            'verified_emails_deleted' => 0,
+            'campaign_logs_anonymized' => 0,
             'bookings_retained_statutory' => 0,
         ];
 
@@ -246,6 +251,45 @@ class AdminPrivacyController extends Controller
                     'message_text' => '[Erased per GDPR DSAR request]',
                 ])->save();
                 $affected['whatsapp_leads_anonymized']++;
+            }
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('coupon_usages')) {
+                $affected['coupon_usages_anonymized'] = DB::table('coupon_usages')
+                    ->whereRaw('LOWER(customer_email) = ?', [$email])
+                    ->update([
+                        'customer_name' => 'Erased Subject',
+                        'customer_email' => 'erased@erased.invalid',
+                        'customer_phone' => null,
+                    ]);
+            }
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('reviews') && \Illuminate\Support\Facades\Schema::hasColumn('reviews', 'reviewer_email')) {
+                $affected['reviews_anonymized'] = DB::table('reviews')
+                    ->whereRaw('LOWER(reviewer_email) = ?', [$email])
+                    ->update(['reviewer_name' => 'Anonymous Guest', 'reviewer_email' => null]);
+            }
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('unblock_requests')) {
+                $affected['unblock_requests_anonymized'] = DB::table('unblock_requests')
+                    ->whereRaw('LOWER(email) = ?', [$email])
+                    ->update([
+                        'name' => 'Erased Subject',
+                        'email' => 'erased@erased.invalid',
+                        'ip_address' => '0.0.0.0',
+                        'reason' => '[Erased per GDPR DSAR request]',
+                    ]);
+            }
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('verified_emails')) {
+                $affected['verified_emails_deleted'] = DB::table('verified_emails')
+                    ->whereRaw('LOWER(email) = ?', [$email])
+                    ->delete();
+            }
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('email_campaign_logs') && \Illuminate\Support\Facades\Schema::hasColumn('email_campaign_logs', 'email')) {
+                $affected['campaign_logs_anonymized'] = DB::table('email_campaign_logs')
+                    ->whereRaw('LOWER(email) = ?', [$email])
+                    ->update(['email' => 'erased@erased.invalid']);
             }
 
             $affected['bookings_retained_statutory'] = Booking::withTrashed()
@@ -304,17 +348,41 @@ class AdminPrivacyController extends Controller
             ->whereRaw('LOWER(email) = ?', [$email])
             ->get(['id', 'reference', 'tour_name', 'tour_date', 'name', 'email', 'phone', 'total', 'currency', 'status', 'payment_status', 'created_at']);
 
+        $couponUsages = \Illuminate\Support\Facades\Schema::hasTable('coupon_usages')
+            ? DB::table('coupon_usages')->whereRaw('LOWER(customer_email) = ?', [$email])->get(['id', 'coupon_id', 'customer_name', 'customer_email', 'discount_amount', 'created_at'])
+            : collect();
+
+        $unblockRequests = \Illuminate\Support\Facades\Schema::hasTable('unblock_requests')
+            ? DB::table('unblock_requests')->whereRaw('LOWER(email) = ?', [$email])->get(['id', 'name', 'email', 'status', 'created_at'])
+            : collect();
+
+        $verifiedEmails = \Illuminate\Support\Facades\Schema::hasTable('verified_emails')
+            ? DB::table('verified_emails')->whereRaw('LOWER(email) = ?', [$email])->get(['id', 'email', 'verified_at'])
+            : collect();
+
+        $campaignLogs = (\Illuminate\Support\Facades\Schema::hasTable('email_campaign_logs') && \Illuminate\Support\Facades\Schema::hasColumn('email_campaign_logs', 'email'))
+            ? DB::table('email_campaign_logs')->whereRaw('LOWER(email) = ?', [$email])->limit(200)->get(['id', 'campaign_id', 'email', 'status', 'created_at'])
+            : collect();
+
         return [
             'counts' => [
                 'subscribers' => $subscribers->count(),
                 'contacts' => $contacts->count(),
                 'whatsapp_leads' => $whatsappLeads->count(),
                 'bookings' => $bookings->count(),
+                'coupon_usages' => $couponUsages->count(),
+                'unblock_requests' => $unblockRequests->count(),
+                'verified_emails' => $verifiedEmails->count(),
+                'campaign_logs' => $campaignLogs->count(),
             ],
             'subscribers' => $subscribers->toArray(),
             'contacts' => $contacts->toArray(),
             'whatsapp_leads' => $whatsappLeads->toArray(),
             'bookings' => $bookings->toArray(),
+            'coupon_usages' => $couponUsages->toArray(),
+            'unblock_requests' => $unblockRequests->toArray(),
+            'verified_emails' => $verifiedEmails->toArray(),
+            'campaign_logs' => $campaignLogs->toArray(),
         ];
     }
 }

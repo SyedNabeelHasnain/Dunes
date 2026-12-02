@@ -17,6 +17,7 @@ class AuditRun extends Model
         'status',
         'health_score',
         'category_scores',
+        'checks_summary',
         'total_issues_count',
         'critical_count',
         'high_count',
@@ -33,6 +34,7 @@ class AuditRun extends Model
 
     protected $casts = [
         'category_scores' => 'array',
+        'checks_summary' => 'array',
         'health_score' => 'integer',
         'total_issues_count' => 'integer',
         'critical_count' => 'integer',

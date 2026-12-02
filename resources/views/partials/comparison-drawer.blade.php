@@ -103,7 +103,7 @@
                 class="px-4 py-2 min-h-[44px] rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-xs shadow-sm hover:shadow-md transition-all whitespace-nowrap cursor-pointer flex items-center justify-center gap-1.5" 
                 id="openCompareDrawerBtn" 
                 @click="$store.modal.open('compare')">
-            <i class="bi bi-shuffle"></i>
+            <i class="bi bi-shuffle" aria-hidden="true"></i>
             <span>{{ __('ui.common.compare_safaris') }}</span>
         </button>
         <button type="button" 
@@ -111,7 +111,7 @@
                 id="clearCompareBtn" 
                 @click="$store.compare.clear()" 
                 title="{{ __('ui.comparison.clear') }}">
-            <i class="bi bi-x-circle-fill text-base"></i>
+            <i class="bi bi-x-circle-fill text-base" aria-hidden="true"></i>
         </button>
     </div>
 </div>
@@ -158,7 +158,7 @@
         <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-800 bg-slate-900/90 backdrop-blur-md sticky top-0 z-10">
             <div class="flex items-center gap-3">
                 <span class="w-9 h-9 rounded-full bg-primary/20 text-primary flex items-center justify-center shrink-0">
-                    <i class="bi bi-shuffle text-lg"></i>
+                    <i class="bi bi-shuffle text-lg" aria-hidden="true"></i>
                 </span>
                 <div>
                     <p id="compareDrawerTitle" class="font-extrabold text-sm sm:text-base text-white leading-tight mb-0">{{ __('ui.comparison.title') }}</p>
@@ -170,14 +170,14 @@
                         class="px-3.5 py-2 min-h-[44px] rounded-full border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-white text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer flex items-center justify-center gap-1.5" 
                         id="drawerPresetBtn"
                         @click="$store.compare.loadBestsellers()">
-                    <i class="bi bi-lightning-fill text-amber-400"></i>
+                    <i class="bi bi-lightning-fill text-amber-400" aria-hidden="true"></i>
                     <span>{{ __('ui.comparison.compare_top_3') }}</span>
                 </button>
                 <button type="button" 
                         class="w-11 h-11 rounded-full bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer" 
                         @click="$store.modal.close()" 
                         aria-label="Close">
-                    <i class="bi bi-x-lg text-sm"></i>
+                    <i class="bi bi-x-lg text-sm" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -187,7 +187,7 @@
             <!-- Empty State -->
             <div id="compareEmptyState" class="text-center py-12" x-show="!$store.compare.items || $store.compare.items.length === 0">
                 <div class="w-16 h-16 rounded-full bg-slate-900 border border-slate-800 text-slate-300 flex items-center justify-center mx-auto mb-4 text-2xl">
-                    <i class="bi bi-compass"></i>
+                    <i class="bi bi-compass" aria-hidden="true"></i>
                 </div>
                 <p class="text-base sm:text-lg font-bold text-white mb-2">{{ __('ui.comparison.title') }}</p>
                 <p class="text-slate-300 text-xs sm:text-sm max-w-md mx-auto mb-6">
@@ -196,7 +196,7 @@
                 <button type="button" 
                         class="px-5 py-2.5 min-h-[44px] rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-xs sm:text-sm shadow-md transition-all cursor-pointer inline-flex items-center justify-center gap-2" 
                         @click="$store.compare.loadBestsellers()">
-                    <i class="bi bi-stars"></i>
+                    <i class="bi bi-stars" aria-hidden="true"></i>
                     <span>{{ __('ui.comparison.compare_bestsellers') }}</span>
                 </button>
             </div>
@@ -211,28 +211,28 @@
                     </thead>
                     <tbody class="divide-y divide-slate-700/80 text-xs sm:text-sm">
                         <tr id="compareRowPrice">
-                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-cash-stack text-amber-400"></i>{{ __('ui.common.starting_from') }}</td>
+                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-cash-stack text-amber-400" aria-hidden="true"></i>{{ __('ui.common.starting_from') }}</td>
                         </tr>
                         <tr id="compareRowDuration">
-                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-clock-history text-amber-400"></i>{{ __('ui.tour_glance.duration') }}</td>
+                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-clock-history text-amber-400" aria-hidden="true"></i>{{ __('ui.tour_glance.duration') }}</td>
                         </tr>
                         <tr id="compareRowVehicle">
-                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-truck text-amber-400"></i>{{ __('ui.tour_glance.transfer_vehicle') }}</td>
+                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-truck text-amber-400" aria-hidden="true"></i>{{ __('ui.tour_glance.transfer_vehicle') }}</td>
                         </tr>
                         <tr id="compareRowDuneBashing">
-                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-speedometer2 text-amber-400"></i>{{ __('ui.reviews_section.dune_bashing') }}</td>
+                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-speedometer2 text-amber-400" aria-hidden="true"></i>{{ __('ui.reviews_section.dune_bashing') }}</td>
                         </tr>
                         <tr id="compareRowDining">
-                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-cup-hot-fill text-amber-400"></i>{{ __('ui.tour_glance.dining_beverages') }}</td>
+                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-cup-hot-fill text-amber-400" aria-hidden="true"></i>{{ __('ui.tour_glance.dining_beverages') }}</td>
                         </tr>
                         <tr id="compareRowShows">
-                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-fire text-amber-400"></i>{{ __('ui.tour_glance.bbq_live_shows') }}</td>
+                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-fire text-amber-400" aria-hidden="true"></i>{{ __('ui.tour_glance.bbq_live_shows') }}</td>
                         </tr>
                         <tr id="compareRowInclusions">
-                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-gift-fill text-amber-400"></i>{{ __('ui.tour.inclusions') }}</td>
+                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-gift-fill text-amber-400" aria-hidden="true"></i>{{ __('ui.tour.inclusions') }}</td>
                         </tr>
                         <tr id="compareRowCancellation">
-                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-shield-check text-emerald-400"></i>{{ __('ui.tour_glance.cancellation') }}</td>
+                            <td class="py-3 font-semibold text-slate-300 flex items-center gap-2"><i class="bi bi-shield-check text-emerald-400" aria-hidden="true"></i>{{ __('ui.tour_glance.cancellation') }}</td>
                         </tr>
                         <tr id="compareRowAction">
                             <td class="py-3 font-semibold text-slate-300">{{ __('ui.comparison.book_experience') }}</td>

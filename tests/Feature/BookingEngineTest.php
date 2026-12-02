@@ -458,8 +458,7 @@ class BookingEngineTest extends TestCase
             'name' => 'Admin User',
             'email' => 'admin@dunesdiscovery.com',
             'password' => bcrypt('password123'),
-            'role' => 'super_admin',
-        ]);
+        ])->fresh();
 
         $coupon = Coupon::create([
             'code' => 'PURGE5',
@@ -572,8 +571,7 @@ class BookingEngineTest extends TestCase
             'name' => 'Admin User',
             'email' => 'admin_bulk@dunesdiscovery.com',
             'password' => bcrypt('password123'),
-            'role' => 'super_admin',
-        ]);
+        ])->fresh();
 
         $b1 = Booking::create([
             'reference' => 'DDT-BULK-001',
@@ -628,8 +626,7 @@ class BookingEngineTest extends TestCase
             'name' => 'Admin WhatsApp',
             'email' => 'admin_wa@dunesdiscovery.com',
             'password' => bcrypt('password123'),
-            'role' => 'super_admin',
-        ]);
+        ])->fresh();
 
         // 1. Single Lead Deletion Test
         $logPrimary = RequestLog::create([
@@ -715,8 +712,7 @@ class BookingEngineTest extends TestCase
             'name' => 'Admin Inquiries',
             'email' => 'admin_inq@dunesdiscovery.com',
             'password' => bcrypt('password123'),
-            'role' => 'super_admin',
-        ]);
+        ])->fresh();
 
         // 1. Single Inquiry Deletion Test
         $logPrimary = RequestLog::create([
@@ -995,8 +991,7 @@ class BookingEngineTest extends TestCase
             'name' => 'Admin Operations',
             'email' => 'admin_ops@dunesdiscovery.com',
             'password' => bcrypt('password123'),
-            'role' => 'super_admin',
-        ]);
+        ])->fresh();
 
         $emptyDate = now()->addDays(30)->format('Y-m-d');
         $response = $this->actingAs($admin)->get("/admin/operations?date={$emptyDate}");

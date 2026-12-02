@@ -46,13 +46,13 @@
             <div class="max-w-3xl">
                 <div class="flex flex-wrap items-center gap-2 mb-3">
                     <span class="glass-dark text-white rounded-full px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs">
-                        <i class="bi bi-newspaper text-amber-400"></i> Official Media Resources
+                        <i class="bi bi-newspaper text-amber-400" aria-hidden="true"></i> Official Media Resources
                     </span>
                     <span class="bg-emerald-600/90 rounded-full px-3.5 py-1 text-xs font-semibold text-white inline-flex items-center gap-1.5 shadow-xs">
-                        <i class="bi bi-patch-check-fill text-emerald-200"></i> DET Permit #{{ $facts['license_number'] }}
+                        <i class="bi bi-patch-check-fill text-emerald-200" aria-hidden="true"></i> DET Permit #{{ $facts['license_number'] }}
                     </span>
                     <span class="bg-primary/20 text-primary border border-primary/40 rounded-full px-3.5 py-1 text-xs font-semibold inline-flex items-center gap-1.5">
-                        <i class="bi bi-star-fill text-amber-400"></i> 5.0 Star Verified Rating
+                        <i class="bi bi-star-fill text-amber-400" aria-hidden="true"></i> 5.0 Star Verified Rating
                     </span>
                 </div>
 
@@ -67,13 +67,13 @@
             <!-- Quick Jump Actions -->
             <div class="flex flex-wrap gap-2.5 shrink-0">
                 <a href="#brand-assets" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all inline-flex items-center gap-2 border border-white/15">
-                    <i class="bi bi-palette-fill text-amber-400"></i> Brand Assets
+                    <i class="bi bi-palette-fill text-amber-400" aria-hidden="true"></i> Brand Assets
                 </a>
                 <a href="#fact-sheet" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all inline-flex items-center gap-2 border border-white/15">
-                    <i class="bi bi-file-earmark-text-fill text-blue-400"></i> Fact Sheet
+                    <i class="bi bi-file-earmark-text-fill text-blue-400" aria-hidden="true"></i> Fact Sheet
                 </a>
                 <a href="#partner-badges" class="px-4 py-2.5 rounded-xl bg-primary hover:bg-[#e07b32] text-white text-xs font-bold transition-all inline-flex items-center gap-2 shadow-lg">
-                    <i class="bi bi-shield-check"></i> Embed Partner Badges
+                    <i class="bi bi-shield-check" aria-hidden="true"></i> Embed Partner Badges
                 </a>
             </div>
         </div>
@@ -96,7 +96,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             <div class="p-5 rounded-2xl border border-slate-200 bg-white shadow-xs">
                 <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center text-lg mb-3">
-                    <i class="bi bi-building"></i>
+                    <i class="bi bi-building" aria-hidden="true"></i>
                 </div>
                 <div class="text-xs text-slate-500 uppercase tracking-wider font-bold">Legal Corporate Entity</div>
                 <div class="text-base font-extrabold text-slate-900 mt-1">{{ $facts['company_name'] }}</div>
@@ -105,7 +105,7 @@
 
             <div class="p-5 rounded-2xl border border-slate-200 bg-white shadow-xs">
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center text-lg mb-3">
-                    <i class="bi bi-patch-check"></i>
+                    <i class="bi bi-patch-check" aria-hidden="true"></i>
                 </div>
                 <div class="text-xs text-slate-500 uppercase tracking-wider font-bold">Government Licensing</div>
                 <div class="text-base font-extrabold text-slate-900 mt-1">DET License #{{ $facts['license_number'] }}</div>
@@ -114,7 +114,7 @@
 
             <div class="p-5 rounded-2xl border border-slate-200 bg-white shadow-xs">
                 <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center text-lg mb-3">
-                    <i class="bi bi-truck"></i>
+                    <i class="bi bi-truck" aria-hidden="true"></i>
                 </div>
                 <div class="text-xs text-slate-500 uppercase tracking-wider font-bold">Fleet &amp; Equipment</div>
                 <div class="text-base font-extrabold text-slate-900 mt-1">{{ $facts['fleet_size'] }}</div>
@@ -123,7 +123,7 @@
 
             <div class="p-5 rounded-2xl border border-slate-200 bg-white shadow-xs">
                 <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center text-lg mb-3">
-                    <i class="bi bi-geo-alt"></i>
+                    <i class="bi bi-geo-alt" aria-hidden="true"></i>
                 </div>
                 <div class="text-xs text-slate-500 uppercase tracking-wider font-bold">Desert Operating Base</div>
                 <div class="text-base font-extrabold text-slate-900 mt-1">Lahbab Red Dunes</div>
@@ -132,7 +132,7 @@
 
             <div class="p-5 rounded-2xl border border-slate-200 bg-white shadow-xs">
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center text-lg mb-3">
-                    <i class="bi bi-star-fill"></i>
+                    <i class="bi bi-star-fill" aria-hidden="true"></i>
                 </div>
                 <div class="text-xs text-slate-500 uppercase tracking-wider font-bold">Verified Reputation</div>
                 <div class="text-base font-extrabold text-slate-900 mt-1">{{ $facts['rating_google'] }}</div>
@@ -141,7 +141,7 @@
 
             <div class="p-5 rounded-2xl border border-slate-200 bg-white shadow-xs">
                 <div class="w-10 h-10 rounded-xl bg-purple-50 border border-purple-200 text-purple-600 flex items-center justify-center text-lg mb-3">
-                    <i class="bi bi-envelope-paper"></i>
+                    <i class="bi bi-envelope-paper" aria-hidden="true"></i>
                 </div>
                 <div class="text-xs text-slate-500 uppercase tracking-wider font-bold">Media Contact &amp; Inquiries</div>
                 <div class="text-base font-extrabold text-slate-900 mt-1">{{ $facts['contact_press'] }}</div>
@@ -184,7 +184,7 @@
                         @click="copyEmbed('{{ $badge['id'] }}', $el.dataset.embed)"
                         class="w-full py-2.5 px-4 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                         :class="copiedId === '{{ $badge['id'] }}' ? 'bg-emerald-600 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'">
-                    <i :class="copiedId === '{{ $badge['id'] }}' ? 'bi bi-check2-all text-base' : 'bi bi-clipboard text-sm'"></i>
+                    <i :class="copiedId === '{{ $badge['id'] }}' ? 'bi bi-check2-all text-base' : 'bi bi-clipboard text-sm'" aria-hidden="true"></i>
                     <span x-text="copiedId === '{{ $badge['id'] }}' ? 'Embed Code Copied!' : 'Copy HTML Embed Code'"></span>
                 </button>
             </div>
@@ -206,21 +206,21 @@
             <!-- Logo Files -->
             <div class="p-6 rounded-3xl border border-slate-200 bg-white shadow-xs">
                 <h3 class="text-base font-extrabold text-slate-900 mb-4 flex items-center gap-2">
-                    <i class="bi bi-image text-primary"></i> Official Logo Packages
+                    <i class="bi bi-image text-primary" aria-hidden="true"></i> Official Logo Packages
                 </h3>
                 
                 <div class="space-y-4">
                     <div class="p-4 rounded-2xl bg-slate-950 flex items-center justify-between gap-4">
                         <img src="{{ asset('images/logo.png') }}" alt="Dunes Discovery Logo" class="h-10 w-auto object-contain" width="160" height="40">
                         <a href="{{ asset('images/logo.png') }}" download class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all inline-flex items-center gap-1.5 shrink-0">
-                            <i class="bi bi-download"></i> PNG (Hi-Res)
+                            <i class="bi bi-download" aria-hidden="true"></i> PNG (Hi-Res)
                         </a>
                     </div>
 
                     <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4">
                         <img src="{{ asset('images/logo.png') }}" alt="Dunes Discovery Logo" class="h-10 w-auto object-contain" width="160" height="40">
                         <a href="{{ asset('images/favicon.png') }}" download class="px-3.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition-all inline-flex items-center gap-1.5 shrink-0">
-                            <i class="bi bi-download"></i> App Icon / Favicon
+                            <i class="bi bi-download" aria-hidden="true"></i> App Icon / Favicon
                         </a>
                     </div>
                 </div>
@@ -233,7 +233,7 @@
             <!-- Brand Color Palette -->
             <div class="p-6 rounded-3xl border border-slate-200 bg-white shadow-xs" x-data="{ copiedColor: null, copyHex(hex) { navigator.clipboard.writeText(hex).then(() => { this.copiedColor = hex; setTimeout(() => { this.copiedColor = null; }, 2000); }); } }">
                 <h3 class="text-base font-extrabold text-slate-900 mb-4 flex items-center gap-2">
-                    <i class="bi bi-palette text-primary"></i> Primary Color Palette
+                    <i class="bi bi-palette text-primary" aria-hidden="true"></i> Primary Color Palette
                 </h3>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -306,7 +306,7 @@
                         <div class="text-[10px] text-slate-500 mb-3">{{ $img['credit'] }}</div>
                     </div>
                     <a href="{{ asset('images/' . $img['filename']) }}" download class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-all inline-flex items-center justify-center gap-1.5">
-                        <i class="bi bi-download"></i> Download Media
+                        <i class="bi bi-download" aria-hidden="true"></i> Download Media
                     </a>
                 </div>
             </div>
@@ -319,7 +319,7 @@
         <div class="absolute inset-0 w-full h-full bg-[radial-gradient(ellipse_at_80%_20%,rgba(246,144,68,0.2)_0%,transparent_60%)] pointer-events-none"></div>
         <div class="relative z-10 max-w-3xl">
             <span class="rounded-full px-3.5 py-1 text-xs font-bold bg-primary/20 border border-primary/40 text-primary inline-flex items-center gap-1.5 mb-3">
-                <i class="bi bi-chat-heart-fill"></i> Media Partnerships &amp; PR
+                <i class="bi bi-chat-heart-fill" aria-hidden="true"></i> Media Partnerships &amp; PR
             </span>
             <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-3">
                 Need an Interview, Quote, or Custom Visual Assets?
@@ -330,10 +330,10 @@
 
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <a href="mailto:{{ $facts['contact_press'] }}" class="btn-desert-animated text-xs font-bold rounded-xl px-5 py-3 text-white inline-flex items-center justify-center gap-2 shadow-lg w-full sm:w-auto min-h-[44px] truncate">
-                    <i class="bi bi-envelope-fill shrink-0"></i> <span class="truncate">Contact PR Team ({{ $facts['contact_press'] }})</span>
+                    <i class="bi bi-envelope-fill shrink-0" aria-hidden="true"></i> <span class="truncate">Contact PR Team ({{ $facts['contact_press'] }})</span>
                 </a>
                 <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $facts['phone']) }}?text={{ urlencode('Hello Dunes Discovery Media Team, I am reaching out regarding a press / editorial feature.') }}" target="_blank" rel="noopener" class="px-5 py-3 rounded-xl bg-emerald-600/90 hover:bg-emerald-600 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-all shadow-md w-full sm:w-auto min-h-[44px]">
-                    <i class="bi bi-whatsapp shrink-0"></i> <span>WhatsApp Press Desk</span>
+                    <i class="bi bi-whatsapp shrink-0" aria-hidden="true"></i> <span>WhatsApp Press Desk</span>
                 </a>
             </div>
         </div>

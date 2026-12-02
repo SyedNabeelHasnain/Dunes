@@ -192,6 +192,13 @@ class AdminWhatsappController extends Controller
             );
         }
 
+        app(\App\Services\Governance\ConfigAuditService::class)->log(
+            section: 'whatsapp',
+            action: 'update',
+            newValue: ['keys' => array_keys($settings)],
+            summary: 'Updated WhatsApp integration settings'
+        );
+
         Cache::forget('site_settings_cache');
         Cache::forget('site_home_cache');
         app(\App\Services\SettingsService::class)->clearCache();

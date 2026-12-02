@@ -114,11 +114,11 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                             <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
                                 <div class="font-bold text-slate-600 mb-1">Current State</div>
-                                <pre class="text-[11px] text-slate-700 whitespace-pre-wrap break-all">{{ json_encode($approval->previous_payload ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
+                                <pre class="text-[11px] text-slate-700 whitespace-pre-wrap break-all">{{ json_encode(\App\Services\Governance\ApprovalWorkflowService::redactPayload($approval->previous_payload), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
                             </div>
                             <div class="rounded-xl bg-amber-50/50 border border-amber-200 p-3">
                                 <div class="font-bold text-amber-800 mb-1">Proposed Change</div>
-                                <pre class="text-[11px] text-slate-800 whitespace-pre-wrap break-all">{{ json_encode($approval->payload ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
+                                <pre class="text-[11px] text-slate-800 whitespace-pre-wrap break-all">{{ json_encode(\App\Services\Governance\ApprovalWorkflowService::redactPayload($approval->payload), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
                             </div>
                         </div>
                     </div>
@@ -126,6 +126,37 @@
             </div>
         @endif
     </div>
+
+    @if ($recentApprovals->isNotEmpty())
+    <!-- Recent Decisions & Rollback History -->
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100">
+            <h6 class="text-sm font-extrabold text-slate-900">Recent Approval Decisions &amp; Configuration Rollback</h6>
+            <p class="text-xs text-slate-500">Applied configuration proposals with captured snapshots can be safely rolled back by an authorized approver.</p>
+        </div>
+        <div class="divide-y divide-slate-100">
+            @foreach ($recentApprovals as $item)
+                <div class="px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase mr-1.5 {{ $item->status === 'applied' ? 'bg-emerald-100 text-emerald-800' : ($item->status === 'rolled_back' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800') }}">{{ $item->status }}</span>
+                        <span class="font-bold text-slate-800">#{{ $item->id }} · {{ $item->summary }}</span>
+                        <div class="text-[11px] text-slate-500 mt-0.5">
+                            Section: <code>{{ $item->section }}</code> · Target: <code>{{ $item->target_key }}</code> · Reviewed by {{ $item->reviewer?->name ?? 'System' }} {{ $item->reviewed_at?->diffForHumans() }}
+                        </div>
+                    </div>
+                    @if ($item->status === 'applied' && !empty($item->previous_payload) && auth()->user()?->hasPermission('governance.approve'))
+                        <form method="POST" action="{{ route('admin.governance.approvals.rollback', $item->id) }}" onsubmit="return confirm('Restore previous configuration snapshot for proposal #{{ $item->id }}?');">
+                            @csrf
+                            <button type="submit" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-bold hover:bg-amber-100 transition cursor-pointer">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i> Rollback
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+    </div>
+    @endif
 
     <!-- Immutable Configuration Audit Log -->
     <div class="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">

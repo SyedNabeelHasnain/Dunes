@@ -54,10 +54,16 @@ class EnforceAdminRbac
             return $this->deny($request, 'Your role does not grant permission to launch sitewide audits.');
         }
 
+        // Any active authenticated staff user may manage their own TOTP MFA setup
+        if ($request->is('admin/security/mfa*')) {
+            return $next($request);
+        }
+
         $rules = [
             'admin/governance/users*' => ['governance.rbac'],
             'admin/governance/approvals/*' => ['governance.approve'],
             'admin/governance/logs/*' => ['governance.audit_logs'],
+            'admin/governance*' => ['governance.audit_logs', 'governance.approve', 'governance.rbac'],
             'admin/security*' => ['security.manage'],
             'admin/run-migrations*' => ['security.manage'],
             'admin/clear-cache*' => ['security.manage', 'performance.manage', 'seo.manage'],
@@ -75,6 +81,7 @@ class EnforceAdminRbac
             'admin/settings/meta*' => ['seo.manage', 'security.manage'],
             'admin/settings/indexnow*' => ['seo.manage', 'security.manage'],
             'admin/settings/sync-currency*' => ['seo.manage', 'security.manage'],
+            'admin/settings/marketing*' => ['seo.manage', 'security.manage', 'cro.manage'],
             'admin/whatsapp-settings*' => ['security.manage', 'seo.manage'],
             'admin/settings/seo-templates*' => ['seo.templates', 'seo.manage'],
             'admin/settings/robots*' => ['robots.request_approval', 'robots.publish', 'seo.manage'],
@@ -83,13 +90,45 @@ class EnforceAdminRbac
             'admin/api/redirects*' => ['redirects.manage'],
             'admin/api/visitors/quick-block*' => ['security.manage'],
             'admin/api/visitors/quick-ignore*' => ['security.manage'],
-            'admin/quick-payment*' => ['security.manage'],
-            'admin/bookings/*/payment-link*' => ['security.manage'],
-            'admin/campaigns/*/send*' => ['content.publish', 'security.manage'],
+            'admin/api/visitor-journey*' => ['analytics.view', 'security.manage'],
+            'admin/api/translate*' => ['content.edit', 'seo.manage'],
+            'admin/api/kpis*' => ['analytics.view', 'bookings.view'],
+            'admin/quick-payment*' => ['commerce.manage', 'security.manage'],
+            'admin/bookings/*/payment-link*' => ['commerce.manage', 'bookings.manage'],
+            'admin/bookings*' => $isMutation ? ['bookings.manage'] : ['bookings.view', 'bookings.manage'],
+            'admin/operations*' => $isMutation ? ['bookings.manage'] : ['bookings.view', 'bookings.manage'],
+            'admin/drivers*' => $isMutation ? ['bookings.manage'] : ['bookings.view', 'bookings.manage'],
+            'admin/vehicles*' => $isMutation ? ['bookings.manage'] : ['bookings.view', 'bookings.manage'],
+            'admin/inquiries*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
+            'admin/whatsapp-leads*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
+            'admin/subscribers*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
+            'admin/subscriber-groups*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
+            'admin/email-templates*' => ['crm.manage', 'security.manage'],
+            'admin/campaigns/*/send*' => ['crm.manage', 'content.publish', 'security.manage'],
+            'admin/campaigns*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
+            'admin/coupons*' => ['commerce.manage'],
+            'admin/tiers*' => ['commerce.manage', 'content.edit'],
+            'admin/addons*' => ['commerce.manage', 'content.edit'],
+            'admin/pricing*' => ['commerce.manage'],
+            'admin/reports*' => ['analytics.view', 'bookings.view'],
+            'admin/cro*' => $isMutation ? ['cro.manage', 'seo.manage'] : ['cro.manage', 'analytics.view', 'seo.view'],
+            'admin/tours*' => $isMutation ? ['content.edit', 'content.publish'] : ['content.edit', 'seo.view'],
+            'admin/blogs*' => $isMutation ? ['content.edit', 'content.publish'] : ['content.edit', 'seo.view'],
+            'admin/wiki*' => $isMutation ? ['content.edit', 'content.publish'] : ['content.edit', 'seo.view'],
+            'admin/pages*' => $isMutation ? ['content.edit', 'content.publish'] : ['content.edit', 'seo.view'],
+            'admin/menus*' => ['content.edit', 'seo.manage'],
+            'admin/legal-pages*' => ['privacy.manage', 'security.manage', 'content.publish'],
+            'admin/faqs*' => $isMutation ? ['content.edit', 'content.publish'] : ['content.edit', 'seo.view'],
+            'admin/reviews*' => $isMutation ? ['content.edit', 'content.publish'] : ['content.edit', 'seo.view', 'analytics.view'],
+            'admin/video-reviews*' => $isMutation ? ['media.manage', 'content.edit'] : ['media.manage', 'content.edit', 'seo.view'],
+            'admin/media*' => ['media.manage', 'content.edit'],
+            'admin/backlinks*' => $isMutation ? ['seo.manage', 'keywords.manage'] : ['seo.view', 'seo.manage'],
             'admin/analytics/recordings/purge*' => ['security.manage', 'privacy.manage'],
             'admin/analytics/recordings/settings*' => ['security.manage', 'privacy.manage'],
+            'admin/analytics/recordings*' => ['analytics.view', 'privacy.manage'],
             'admin/analytics/heatmaps/purge*' => ['security.manage', 'privacy.manage'],
             'admin/analytics/heatmaps/settings*' => ['security.manage', 'privacy.manage'],
+            'admin/analytics*' => ['analytics.view', 'seo.view'],
             'admin/audit/page*' => ['audit.page_view', 'audit.run'],
             'admin/audit/issues*' => ['audit.manage'],
             'admin/audit/export*' => ['audit.manage', 'audit.view'],
@@ -109,12 +148,29 @@ class EnforceAdminRbac
             'admin/seo/crawl-analytics*' => ['seo.view', 'seo.manage', 'system_health.view'],
         ];
 
+        // Block CSV/run-sheet PII exports for viewer accounts lacking explicit bookings/crm view rights
+        if ($request->is('admin/*/export*') || $request->is('admin/bookings/drafts/export*') || $request->is('admin/drivers/*/run-sheet*')) {
+            if (! $user->hasAnyPermission(['bookings.view', 'crm.view', 'governance.audit_logs', 'audit.manage'])) {
+                return $this->deny($request, 'Your role does not permit exporting customer PII records.');
+            }
+        }
+
+        // Enforce content.publish for explicit publish / status-toggle endpoints
+        if ($isMutation && ($request->is('admin/tours/*/toggle*') || $request->is('admin/blogs/*/toggle*') || $request->is('admin/pages/*/toggle*') || $request->is('admin/reviews/*/approve*') || $request->is('admin/video-reviews/*/toggle*'))) {
+            if (! $user->hasAnyPermission(['content.publish', 'seo.manage'])) {
+                return $this->deny($request, 'Publishing or toggling live visibility requires content.publish permission.');
+            }
+        }
+
         foreach ($rules as $pattern => $requiredPermissions) {
             $matched = $pattern === 'admin/settings'
                 ? ($path === 'admin/settings')
                 : $request->is($pattern);
-            if ($matched && ! $user->hasAnyPermission($requiredPermissions)) {
-                return $this->deny($request, 'Your role does not grant access to this CMS capability.');
+            if ($matched) {
+                if (! $user->hasAnyPermission($requiredPermissions)) {
+                    return $this->deny($request, 'Your role does not grant access to this CMS capability.');
+                }
+                break;
             }
         }
 
@@ -129,6 +185,21 @@ class EnforceAdminRbac
 
     private function deny(Request $request, string $message): Response
     {
+        try {
+            $actor = $request->user();
+            app(\App\Services\Governance\ConfigAuditService::class)->log(
+                section: 'security',
+                action: 'rbac_denied',
+                settingKey: mb_substr(trim($request->path(), '/'), 0, 120),
+                oldValue: null,
+                newValue: ['method' => $request->method(), 'path' => $request->path(), 'role' => method_exists($actor, 'normalizedRole') ? $actor->normalizedRole() : 'unknown'],
+                summary: "RBAC 403 denied on {$request->method()} /{$request->path()}",
+                actor: $actor instanceof \App\Models\User ? $actor : null,
+            );
+        } catch (\Throwable) {
+            // Non-blocking security telemetry
+        }
+
         if ($request->expectsJson()) {
             return response()->json(['message' => $message], 403);
         }

@@ -11,14 +11,11 @@
   "@graph": [
     {
       "@type": "Service",
-      "@id": {!! json_encode(($canonical ?? localized_route('tours.customizer')) . '#service', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+      "@id": {!! json_encode(($canonical ?? localized_route('tours.customizer')) . '#service', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
       "name": "Custom Dubai Desert Safari Builder & Configurator",
-      "inLanguage": {!! json_encode($currentLocale ?? app()->getLocale() ?? 'en', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
+      "inLanguage": {!! json_encode($currentLocale ?? app()->getLocale() ?? 'en', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
       "provider": {
-        "@type": "TravelAgency",
-        "name": "Dunes Discovery Tourism LLC",
-        "url": {!! json_encode(url('/'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "telephone": "+971502456056"
+        "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
       },
       "serviceType": "Desert Safari Customization",
       "description": "Design and build your bespoke Dubai desert safari with private 4x4 Land Cruisers, 1000cc Can-Am buggies, 400cc quad bikes, and VIP table service.",
@@ -37,20 +34,20 @@
         {
           "@type": "ListItem",
           "position": 1,
-          "name": {!! json_encode(__('ui.nav.home') ?? 'Home', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-          "item": {!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+          "name": {!! json_encode(__('ui.nav.home') ?? 'Home', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+          "item": {!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
         },
         {
           "@type": "ListItem",
           "position": 2,
-          "name": {!! json_encode(__('ui.nav.tours') ?? 'Tours', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-          "item": {!! json_encode(localized_route('tours.index'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+          "name": {!! json_encode(__('ui.nav.tours') ?? 'Tours', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+          "item": {!! json_encode(localized_route('tours.index'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
         },
         {
           "@type": "ListItem",
           "position": 3,
           "name": "Build Your Own Safari",
-          "item": {!! json_encode($canonical ?? localized_route('tours.customizer'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+          "item": {!! json_encode($canonical ?? localized_route('tours.customizer'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
         }
       ]
     }
@@ -77,13 +74,13 @@
             <div>
                 <div class="flex flex-wrap gap-2 mb-3">
                     <span class="rounded-full px-3.5 py-1 text-xs font-bold bg-primary/20 border border-primary/40 text-primary inline-flex items-center gap-1.5">
-                        <i class="bi bi-sliders"></i> Interactive Safari Customizer
+                        <i class="bi bi-sliders" aria-hidden="true"></i> Interactive Safari Customizer
                     </span>
                     <span class="bg-emerald-600/90 rounded-full px-3.5 py-1 text-xs font-semibold text-white inline-flex items-center gap-1.5">
-                        <i class="bi bi-patch-check-fill text-emerald-200"></i>DET Licensed #1430583
+                        <i class="bi bi-patch-check-fill text-emerald-200" aria-hidden="true"></i>DET Licensed #1430583
                     </span>
                     <span class="bg-amber-400 text-slate-950 rounded-full px-3.5 py-1 text-xs font-bold inline-flex items-center gap-1.5">
-                        <i class="bi bi-lightning-charge-fill"></i> Real-Time Live Pricing
+                        <i class="bi bi-lightning-charge-fill" aria-hidden="true"></i> Real-Time Live Pricing
                     </span>
                 </div>
                 <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-2">
@@ -95,7 +92,7 @@
             </div>
             <div class="hidden lg:block shrink-0">
                 <button type="button" class="border border-amber-400 text-amber-400 hover:bg-amber-400 hover:text-slate-950 rounded-full px-4 py-2 text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5" @click="$store.modal.open('safari-matcher')">
-                    <i class="bi bi-compass"></i> Try Safari Match Concierge
+                    <i class="bi bi-compass" aria-hidden="true"></i> Try Safari Match Concierge
                 </button>
             </div>
         </div>
@@ -107,28 +104,28 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-patch-check-fill text-primary text-xl shrink-0"></i>
+                <i class="bi bi-patch-check-fill text-primary text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">DTCM Licensed Operator</div>
                     <div class="text-slate-500 text-[11px]">Govt. Approved Fleet</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-arrow-repeat text-emerald-600 text-xl shrink-0"></i>
+                <i class="bi bi-arrow-repeat text-emerald-600 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">100% Free Cancellation</div>
                     <div class="text-slate-500 text-[11px]">Full refund 24h prior</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-award-fill text-amber-500 text-xl shrink-0"></i>
+                <i class="bi bi-award-fill text-amber-500 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">100% Halal Live BBQ</div>
                     <div class="text-slate-500 text-[11px]">Veg, Non-Veg & Jain</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-shield-lock-fill text-cyan-600 text-xl shrink-0"></i>
+                <i class="bi bi-shield-lock-fill text-cyan-600 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">Pay Online or Pickup</div>
                     <div class="text-slate-500 text-[11px]">Cards, Cash & Bank Transfer</div>
@@ -179,7 +176,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-primary bg-primary/5 shadow-xs selected" data-group="base" data-name="Standard Evening Safari" data-price="79" data-tour-id="1">
                             <div class="flex justify-between items-start mb-2">
-                                <span class="text-2xl text-amber-500"><i class="bi bi-sunset"></i></span>
+                                <span class="text-2xl text-amber-500"><i class="bi bi-sunset" aria-hidden="true"></i></span>
                                 <span class="bg-amber-400 text-slate-950 font-bold rounded-full px-2.5 py-0.5 text-xs">Popular</span>
                             </div>
                             <h3 class="font-bold text-slate-900 text-sm mb-1">Sunset Evening Red Dunes</h3>
@@ -191,7 +188,7 @@
 
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="base" data-name="VIP Luxury Evening Safari" data-price="130" data-tour-id="1">
                             <div class="flex justify-between items-start mb-2">
-                                <span class="text-2xl text-amber-500"><i class="bi bi-award"></i></span>
+                                <span class="text-2xl text-amber-500"><i class="bi bi-award" aria-hidden="true"></i></span>
                                 <span class="bg-slate-900 text-amber-400 font-bold rounded-full px-2.5 py-0.5 text-xs">VIP Perks</span>
                             </div>
                             <h3 class="font-bold text-slate-900 text-sm mb-1">VIP Luxury Red Dunes Safari</h3>
@@ -203,7 +200,7 @@
 
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="base" data-name="Morning Desert Safari" data-price="140" data-tour-id="2">
                             <div class="flex justify-between items-start mb-2">
-                                <span class="text-2xl text-amber-500"><i class="bi bi-sunrise"></i></span>
+                                <span class="text-2xl text-amber-500"><i class="bi bi-sunrise" aria-hidden="true"></i></span>
                                 <span class="bg-cyan-600 text-white font-bold rounded-full px-2.5 py-0.5 text-xs">Cooler</span>
                             </div>
                             <h3 class="font-bold text-slate-900 text-sm mb-1">Fresh Morning Desert Adventure</h3>
@@ -215,7 +212,7 @@
 
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="base" data-name="Overnight Stargazing Safari" data-price="399" data-tour-id="3">
                             <div class="flex justify-between items-start mb-2">
-                                <span class="text-2xl text-amber-500"><i class="bi bi-moon-stars"></i></span>
+                                <span class="text-2xl text-amber-500"><i class="bi bi-moon-stars" aria-hidden="true"></i></span>
                                 <span class="bg-emerald-600 text-white font-bold rounded-full px-2.5 py-0.5 text-xs">Glamping</span>
                             </div>
                             <h3 class="font-bold text-slate-900 text-sm mb-1">Overnight Desert Camp & Stargazing</h3>
@@ -235,7 +232,7 @@
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-primary bg-primary/5 shadow-xs selected" data-group="transfer" data-name="Shared 4x4 Land Cruiser" data-price="0" data-type="flat">
-                            <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-car-front-fill"></i></div>
+                            <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-car-front-fill" aria-hidden="true"></i></div>
                             <h3 class="font-bold text-slate-900 text-sm mb-1">Shared 4x4 Pickup</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Doorstep hotel pickup in a 6-passenger Land Cruiser shared with other friendly travelers.
@@ -244,7 +241,7 @@
                         </div>
 
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="transfer" data-name="Private 7-Seater Land Cruiser" data-price="350" data-type="flat">
-                            <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-gem"></i></div>
+                            <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-gem" aria-hidden="true"></i></div>
                             <h3 class="font-bold text-slate-900 text-sm mb-1">Private 7-Seater 4x4</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Exclusive Land Cruiser strictly for your party. Flexible pickup timing & customized dune drive intensity.
@@ -253,7 +250,7 @@
                         </div>
 
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="transfer" data-name="VIP Luxury SUV / Range Rover" data-price="750" data-type="flat">
-                            <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-speedometer2"></i></div>
+                            <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-speedometer2" aria-hidden="true"></i></div>
                             <h3 class="font-bold text-slate-900 text-sm mb-1">VIP Luxury Range Rover</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Ultra-luxury VIP SUV pickup with premium chilled amenities, cold towels, and first-class chauffeur.
@@ -271,7 +268,7 @@
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-primary bg-primary/5 shadow-xs selected" data-group="sports" data-name="No Motorized Sports" data-price="0" data-type="per_person">
-                            <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-compass"></i></div>
+                            <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-compass" aria-hidden="true"></i></div>
                             <h3 class="font-bold text-slate-900 text-sm mb-1">Scenic Only</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Enjoy 4x4 dune bashing, camel riding, and sandboarding without motor sports.
@@ -280,7 +277,7 @@
                         </div>
 
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="sports" data-name="30-Min 250cc Quad Biking" data-price="120" data-type="per_person">
-                            <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-bicycle"></i></div>
+                            <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-bicycle" aria-hidden="true"></i></div>
                             <h3 class="font-bold text-slate-900 text-sm mb-1">30-Min 250cc Quad</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Dedicated desert quad track session with helmet, goggles & guide assistance.
@@ -289,7 +286,7 @@
                         </div>
 
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="sports" data-name="60-Min 400cc Quad Biking" data-price="220" data-type="per_person">
-                            <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-lightning-charge"></i></div>
+                            <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-lightning-charge" aria-hidden="true"></i></div>
                             <h3 class="font-bold text-slate-900 text-sm mb-1">60-Min 400cc Quad</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Open red dunes exploration with high-power Yamaha 400cc automatic ATV.
@@ -298,7 +295,7 @@
                         </div>
 
                         <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="sports" data-name="1000cc Can-Am Buggy (2-Seater)" data-price="550" data-type="flat">
-                            <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-speedometer2"></i></div>
+                            <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-speedometer2" aria-hidden="true"></i></div>
                             <h3 class="font-bold text-slate-900 text-sm mb-1">1000cc Can-Am Buggy</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 2-Seater Can-Am Maverick Turbo buggy with roll cage & 4-point racing harness.
@@ -375,11 +372,11 @@
                             </div>
                             <div class="flex items-center gap-2">
                                 <button type="button" class="w-11 h-11 rounded-full border border-slate-300 hover:border-slate-400 flex items-center justify-center text-slate-700 cursor-pointer min-h-[44px]" id="customizerAdultsMinus" aria-label="Decrease Adults">
-                                    <i class="bi bi-dash text-lg"></i>
+                                    <i class="bi bi-dash text-lg" aria-hidden="true"></i>
                                 </button>
                                 <span class="font-black text-lg px-2 text-slate-900" id="customizerAdultsCount">2</span>
                                 <button type="button" class="w-11 h-11 rounded-full border border-primary bg-primary text-white hover:bg-primary-hover flex items-center justify-center cursor-pointer min-h-[44px]" id="customizerAdultsPlus" aria-label="Increase Adults">
-                                    <i class="bi bi-plus text-lg"></i>
+                                    <i class="bi bi-plus text-lg" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
@@ -391,11 +388,11 @@
                             </div>
                             <div class="flex items-center gap-2">
                                 <button type="button" class="w-11 h-11 rounded-full border border-slate-300 hover:border-slate-400 flex items-center justify-center text-slate-700 cursor-pointer min-h-[44px]" id="customizerChildrenMinus" aria-label="Decrease Children">
-                                    <i class="bi bi-dash text-lg"></i>
+                                    <i class="bi bi-dash text-lg" aria-hidden="true"></i>
                                 </button>
                                 <span class="font-black text-lg px-2 text-slate-900" id="customizerChildrenCount">0</span>
                                 <button type="button" class="w-11 h-11 rounded-full border border-primary bg-primary text-white hover:bg-primary-hover flex items-center justify-center cursor-pointer min-h-[44px]" id="customizerChildrenPlus" aria-label="Increase Children">
-                                    <i class="bi bi-plus text-lg"></i>
+                                    <i class="bi bi-plus text-lg" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
@@ -410,7 +407,7 @@
                     
                     <div class="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
                         <div class="flex items-center gap-2.5">
-                            <span class="text-xl text-amber-400"><i class="bi bi-receipt"></i></span>
+                            <span class="text-xl text-amber-400"><i class="bi bi-receipt" aria-hidden="true"></i></span>
                             <div>
                                 <h2 class="font-bold text-white text-base">Custom Safari Spec</h2>
                                 <span class="text-slate-300 text-xs">Live Calculation</span>
@@ -463,25 +460,25 @@
                             <button class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold px-4 py-2 text-xs transition-colors cursor-pointer shrink-0" type="button" id="customizerApplyPromoBtn">{{ __('ui.booking.apply') }}</button>
                         </div>
                         <div class="text-xs text-emerald-400 font-bold mt-1.5 hidden" id="customizerPromoNotice">
-                            <i class="bi bi-check-circle-fill me-1"></i> {{ __('ui.booking.promo_applied') }}
+                            <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i> {{ __('ui.booking.promo_applied') }}
                         </div>
                     </div>
 
                     <!-- Action CTAs -->
                     <div class="space-y-2.5">
                         <button type="button" class="w-full btn-desert-animated font-bold rounded-full py-3.5 text-white text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer" id="customizerBookNowBtn">
-                            <i class="bi bi-calendar-check-fill"></i>
+                            <i class="bi bi-calendar-check-fill" aria-hidden="true"></i>
                             <span>{{ __('ui.common.book_online') }}</span>
                         </button>
                         <a href="#" target="_blank" rel="noopener" class="btn-whatsapp w-full btn-whatsapp-animated rounded-full py-3 font-bold text-white text-sm flex items-center justify-center gap-2 shadow-xs cursor-pointer" id="customizerWhatsAppBtn" data-action="whatsapp" data-tour-name="Bespoke Dubai Desert Safari">
-                            <i class="bi bi-whatsapp"></i>
+                            <i class="bi bi-whatsapp" aria-hidden="true"></i>
                             <span>{{ __('ui.common.whatsapp_inquire') }}</span>
                         </a>
                     </div>
 
                     <div class="text-center mt-4 pt-3 border-t border-white/10">
                         <span class="text-slate-400 text-[11px] inline-flex items-center gap-1">
-                            <i class="bi bi-shield-check text-emerald-400"></i> Free cancellation up to 24h before tour
+                            <i class="bi bi-shield-check text-emerald-400" aria-hidden="true"></i> Free cancellation up to 24h before tour
                         </span>
                     </div>
 
@@ -500,10 +497,10 @@
     </div>
     <div class="flex items-center gap-2">
         <a href="#" target="_blank" rel="noopener" class="w-11 h-11 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs cursor-pointer" id="customizerMobileWhatsAppBtn" aria-label="Inquire via WhatsApp">
-            <i class="bi bi-whatsapp text-lg"></i>
+            <i class="bi bi-whatsapp text-lg" aria-hidden="true"></i>
         </a>
         <button type="button" class="btn-desert-animated text-xs sm:text-sm font-bold text-white rounded-full px-5 py-2.5 shadow-md whitespace-nowrap cursor-pointer inline-flex items-center justify-center gap-1.5 min-h-[44px] h-11" id="customizerMobileBookBtn">
-            <i class="bi bi-calendar-check-fill"></i>
+            <i class="bi bi-calendar-check-fill" aria-hidden="true"></i>
             <span>{{ __('ui.common.book_online') }}</span>
         </button>
     </div>

@@ -306,9 +306,13 @@ class StockImageAcquisitionService
         $url = (string) ($cand['download_url'] ?? '');
         SafeUrlValidator::assertSafeUrl($url, ! app()->runningUnitTests());
 
-        $dlRes = Http::withHeaders([
+        $client = app()->runningUnitTests()
+            ? Http::timeout(25)
+            : SafeUrlValidator::httpClient(25, 3);
+
+        $dlRes = $client->withHeaders([
             'User-Agent' => 'DunesDiscoveryEditorialCMS/1.0 (https://dunesdiscoverytourism.com)',
-        ])->timeout(25)->get($url);
+        ])->get($url);
 
         if (! $dlRes->successful()) {
             throw new \RuntimeException('Download HTTP ' . $dlRes->status());

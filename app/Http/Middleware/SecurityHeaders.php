@@ -17,7 +17,22 @@ class SecurityHeaders
     {
         $response = $next($request);
 
-        $cspPolicy = "upgrade-insecure-requests; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https:;";
+        $cspPolicy = implode('; ', [
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://googleads.g.doubleclick.net https://connect.facebook.net https://www.clarity.ms https://scripts.clarity.ms https://challenges.cloudflare.com https://www.google.com https://www.gstatic.com https://maps.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
+            "img-src 'self' data: blob: https:",
+            "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
+            "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://www.googletagmanager.com https://graph.facebook.com https://www.facebook.com https://www.clarity.ms https://*.clarity.ms https://photon.komoot.io https://api-v2.ziina.com https://pay.ziina.com https://maps.googleapis.com",
+            "frame-src 'self' https://www.google.com https://maps.google.com https://challenges.cloudflare.com https://www.googletagmanager.com https://pay.ziina.com https://www.youtube.com https://www.youtube-nocookie.com",
+            "media-src 'self' blob: https:",
+            "worker-src 'self' blob:",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "frame-ancestors 'self'",
+            "form-action 'self' https://pay.ziina.com https://api-v2.ziina.com https://wa.me https://api.whatsapp.com",
+            'upgrade-insecure-requests',
+        ]).';';
         $referrerPolicy = 'strict-origin-when-cross-origin';
         $permissionsPolicy = 'camera=(), microphone=(), geolocation=(self)';
         $hstsEnabled = true;

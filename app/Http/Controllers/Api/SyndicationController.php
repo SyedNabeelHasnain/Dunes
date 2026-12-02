@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Review;
 use App\Models\Setting;
 use App\Models\Tour;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 class SyndicationController extends Controller
 {
@@ -24,12 +26,13 @@ class SyndicationController extends Controller
         $category = trim((string) $request->input('category', ''));
         $slug = trim((string) $request->input('tour', $request->input('slug', '')));
         $partnerId = trim((string) $request->input('partner_id', $request->input('partner', '')));
+        $limit = $request->filled('limit') ? max(1, min(50, (int) $request->input('limit'))) : 0;
 
         // Exclude partner_id from cache key so arbitrary partner strings cannot flood cache storage
-        $cacheKey = 'syndication_tours_' . md5("{$category}_{$slug}");
+        $cacheKey = 'syndication_tours_' . md5("{$category}_{$slug}_{$limit}");
 
-        $data = Cache::remember($cacheKey, $this->cacheTtl, function () use ($category, $slug) {
-            return $this->buildSyndicationPayload($category, $slug);
+        $data = Cache::remember($cacheKey, $this->cacheTtl, function () use ($category, $slug, $limit) {
+            return $this->buildSyndicationPayload($category, $slug, '', $limit);
         });
 
         if ($partnerId !== '' && ! empty($data['tours']) && is_array($data['tours'])) {
@@ -55,7 +58,7 @@ class SyndicationController extends Controller
     /**
      * Build the syndication dataset.
      */
-    protected function buildSyndicationPayload(string $categoryFilter, string $slugFilter, string $partnerId = ''): array
+    protected function buildSyndicationPayload(string $categoryFilter, string $slugFilter, string $partnerId = '', int $limit = 0): array
     {
         try {
             $settings = Setting::pluck('setting_value', 'setting_key')->all();
@@ -67,7 +70,37 @@ class SyndicationController extends Controller
         $whatsapp = $settings['site_whatsapp'] ?? '971502456056';
         $license = $settings['company_license_number'] ?? ($settings['site_det_license'] ?? '1430583');
 
+        // Resolve live aggregate rating from approved reviews or verified settings (never hardcoded static counts)
+        $useVerifiedReviews = ($settings['schema_use_verified_review_count'] ?? '0') === '1';
+        $liveReviewCount = 0;
+        $liveAvgRating = null;
+        try {
+            if (Schema::hasTable('reviews')) {
+                $liveReviewCount = (int) Review::where('status', 'approved')->count();
+                if ($liveReviewCount > 0) {
+                    $liveAvgRating = round((float) Review::where('status', 'approved')->avg('rating'), 1);
+                }
+            }
+        } catch (\Throwable $e) {
+            // fallback cleanly below
+        }
+
+        $providerReviewCount = $useVerifiedReviews
+            ? $liveReviewCount
+            : ($liveReviewCount > 0 ? $liveReviewCount : (int) ($settings['schema_homepage_review_count'] ?? 0));
+        $providerRating = $useVerifiedReviews
+            ? ($liveAvgRating ?? ($providerReviewCount > 0 ? 5.0 : null))
+            : ($liveAvgRating ?? ($providerReviewCount > 0 ? (float) ($settings['schema_homepage_rating'] ?? 4.9) : null));
+
         $query = Tour::with(['category', 'tiers'])->where('status', 'active')->orderBy('priority', 'asc');
+
+        // Exclude draft/in_review/archived or explicitly noindex tours from syndication feeds
+        if (Schema::hasTable('seo_metadata')) {
+            $query->whereDoesntHave('seoMeta', function ($q) {
+                $q->whereIn('editorial_status', ['draft', 'in_review', 'archived'])
+                    ->orWhere('robots_directive', 'like', '%noindex%');
+            });
+        }
 
         if ($slugFilter !== '') {
             $query->where('slug', $slugFilter);
@@ -81,7 +114,28 @@ class SyndicationController extends Controller
             });
         }
 
+        if ($limit > 0) {
+            $query->limit($limit);
+        }
+
         $tours = $query->get();
+
+        // Pre-fetch approved review aggregates per tour in a single query
+        $tourReviewStats = [];
+        try {
+            if (Schema::hasTable('reviews') && $tours->isNotEmpty()) {
+                $tourIds = $tours->pluck('id')->all();
+                $tourReviewStats = Review::where('status', 'approved')
+                    ->whereIn('tour_id', $tourIds)
+                    ->selectRaw('tour_id, COUNT(*) as cnt, AVG(rating) as avg_rating')
+                    ->groupBy('tour_id')
+                    ->get()
+                    ->keyBy('tour_id')
+                    ->all();
+            }
+        } catch (\Throwable $e) {
+            $tourReviewStats = [];
+        }
 
         $items = [];
         foreach ($tours as $tour) {
@@ -124,6 +178,14 @@ class SyndicationController extends Controller
                 ];
             }
 
+            $stat = $tourReviewStats[$tour->id] ?? null;
+            $tourRevCount = $useVerifiedReviews
+                ? (int) ($stat->cnt ?? 0)
+                : (int) (($stat && (int) $stat->cnt > 0) ? $stat->cnt : ($tour->review_count ?? 0));
+            $tourRating = $tourRevCount > 0
+                ? round((float) (($stat && (int) $stat->cnt > 0) ? $stat->avg_rating : ($tour->rating ?: 4.9)), 1)
+                : null;
+
             $items[] = [
                 'id' => $tour->id,
                 'slug' => $tour->slug,
@@ -144,9 +206,9 @@ class SyndicationController extends Controller
                     'dropoff_window' => $timings['dropoff'],
                     'summary' => $timings['summary'],
                 ],
-                'rating' => (float) ($tour->rating ?: 4.9),
-                'review_count' => (int) ($tour->review_count ?: 2847),
-                'starting_price_aed' => $startingPrice > 0 ? $startingPrice : 79.00,
+                'rating' => $tourRating,
+                'review_count' => $tourRevCount,
+                'starting_price_aed' => $startingPrice > 0 ? $startingPrice : (float) ($tour->starting_price ?: 79.00),
                 'currency' => 'AED',
                 'tiers' => $tiersData,
                 'short_description' => strip_tags((string) $tour->short_desc),
@@ -185,8 +247,8 @@ class SyndicationController extends Controller
                 'brand' => 'Dunes Discovery Tourism LLC',
                 'license' => 'DET Tourism License #' . $license,
                 'verified_operator' => true,
-                'rating' => 4.9,
-                'review_count' => 2847,
+                'rating' => $providerRating,
+                'review_count' => $providerReviewCount,
                 'website' => url('/'),
                 'phone' => $phone,
                 'whatsapp' => 'https://wa.me/' . preg_replace('/[^0-9]/', '', $whatsapp),

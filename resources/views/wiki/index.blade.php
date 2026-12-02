@@ -46,7 +46,7 @@
 
         <div class="max-w-3xl">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold uppercase tracking-wider mb-3">
-                <i class="bi bi-book-half"></i> Verified Destination Knowledge Base
+                <i class="bi bi-book-half" aria-hidden="true"></i> Verified Destination Knowledge Base
             </div>
             <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white mb-4">
                 Dubai Desert & UAE Tourism <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-primary">Encyclopedia</span>
@@ -58,7 +58,7 @@
             <!-- Instant Live Search Bar -->
             <div class="relative max-w-xl" x-data="{ query: '', results: null, loading: false }" @click.outside="results = null">
                 <div class="relative">
-                    <i class="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <i class="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm" aria-hidden="true"></i>
                     <input 
                         type="text" 
                         x-model="query"
@@ -68,7 +68,7 @@
                         class="w-full pl-11 pr-12 py-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                     >
                     <div x-show="loading" class="absolute right-4 top-1/2 -translate-y-1/2 text-primary" style="display: none;">
-                        <span class="inline-block animate-spin"><i class="bi bi-arrow-repeat"></i></span>
+                        <span class="inline-block animate-spin"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span>
                     </div>
                 </div>
 
@@ -115,7 +115,7 @@
             </div>
             <a href="{{ localized_route('wiki.glossary') }}" class="inline-flex items-center gap-2 text-xs font-bold text-primary hover:text-primary-dark transition-colors">
                 <span>Browse A-Z Terminology Glossary</span>
-                <i class="bi bi-arrow-right"></i>
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
             </a>
         </div>
 
@@ -124,7 +124,7 @@
             <a href="{{ localized_route('wiki.pillar', $pillar->slug) }}" class="group bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs hover:shadow-xl hover:border-primary/40 transition-all flex flex-col justify-between">
                 <div>
                     <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-xl mb-4 group-hover:bg-primary group-hover:text-white transition-colors">
-                        <i class="bi {{ $pillar->icon ?: 'bi-compass' }}"></i>
+                        <i class="bi {{ $pillar->icon ?: 'bi-compass' }}" aria-hidden="true"></i>
                     </div>
                     <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
                         <span class="font-mono text-[11px] uppercase tracking-wider font-semibold">Pillar 0{{ $loop->iteration }}</span>
@@ -139,7 +139,7 @@
                 </div>
                 <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-primary">
                     <span>Explore Guides</span>
-                    <i class="bi bi-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                    <i class="bi bi-arrow-right group-hover:translate-x-1 transition-transform" aria-hidden="true"></i>
                 </div>
             </a>
             @endforeach
@@ -171,9 +171,9 @@
                 <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
                     <div>
                         <div class="flex items-center gap-2 text-[11px] text-slate-400 mb-2">
-                            <span><i class="bi bi-clock"></i> {{ $article->reading_time_minutes }} min read</span>
+                            <span><i class="bi bi-clock" aria-hidden="true"></i> {{ $article->reading_time_minutes }} min read</span>
                             <span>•</span>
-                            <span class="text-emerald-600 font-semibold flex items-center gap-1"><i class="bi bi-shield-check"></i> Marshal Verified</span>
+                            <span class="text-emerald-600 font-semibold flex items-center gap-1"><i class="bi bi-shield-check" aria-hidden="true"></i> Marshal Verified</span>
                         </div>
                         <h3 class="text-base font-bold text-slate-900 group-hover:text-primary transition-colors line-clamp-2 mb-2">
                             <a href="{{ localized_route('wiki.article', ['pillarSlug' => $article->pillar->slug, 'articleSlug' => $article->slug]) }}">
@@ -187,7 +187,7 @@
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                         <span class="text-slate-400 font-medium">By {{ $article->reviewed_by_name }}</span>
                         <a href="{{ localized_route('wiki.article', ['pillarSlug' => $article->pillar->slug, 'articleSlug' => $article->slug]) }}" class="font-bold text-primary flex items-center gap-1 group-hover:underline">
-                            Read Guide <i class="bi bi-chevron-right text-[10px]"></i>
+                            Read Guide <i class="bi bi-chevron-right text-[10px]" aria-hidden="true"></i>
                         </a>
                     </div>
                 </div>
@@ -207,7 +207,7 @@
             </div>
             <a href="{{ localized_route('wiki.glossary') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all">
                 <span>View Full A-Z Glossary</span>
-                <i class="bi bi-arrow-right"></i>
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
             </a>
         </div>
 
@@ -231,7 +231,7 @@
 <section class="py-12 bg-slate-50 border-t border-slate-200">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold mb-4">
-            <i class="bi bi-award-fill text-emerald-600"></i> DET Licensed Tour Operator #1430583
+            <i class="bi bi-award-fill text-emerald-600" aria-hidden="true"></i> DET Licensed Tour Operator #1430583
         </div>
         <h2 class="text-xl sm:text-2xl font-black text-slate-900 mb-3">
             Written by Real Desert Marshals, Not Content Scrapers
@@ -240,9 +240,9 @@
             All factual claims, medical eligibility advisories, vehicle specifications, and cultural protocols on this knowledge portal are authored and vetted by licensed safari drivers and field operations leaders with over 15 years in the Lahbab desert.
         </p>
         <div class="flex flex-wrap items-center justify-center gap-6 text-xs font-bold text-slate-700">
-            <span class="flex items-center gap-2"><i class="bi bi-check-circle-fill text-emerald-500"></i> Dubai DET Tourism Certified</span>
-            <span class="flex items-center gap-2"><i class="bi bi-check-circle-fill text-emerald-500"></i> 4.9⭐ Google & TripAdvisor Rated</span>
-            <span class="flex items-center gap-2"><i class="bi bi-check-circle-fill text-emerald-500"></i> 90-Day Freshness Review Cycle</span>
+            <span class="flex items-center gap-2"><i class="bi bi-check-circle-fill text-emerald-500" aria-hidden="true"></i> Dubai DET Tourism Certified</span>
+            <span class="flex items-center gap-2"><i class="bi bi-check-circle-fill text-emerald-500" aria-hidden="true"></i> 4.9⭐ Google & TripAdvisor Rated</span>
+            <span class="flex items-center gap-2"><i class="bi bi-check-circle-fill text-emerald-500" aria-hidden="true"></i> 90-Day Freshness Review Cycle</span>
         </div>
     </div>
 </section>

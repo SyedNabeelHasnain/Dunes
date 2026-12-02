@@ -1,7 +1,8 @@
 /**
  * Dunes Discovery Tourism - Lightweight Real-User Monitoring (RUM) Core Web Vitals Beacon
- * Captures LCP, INP, CLS, FCP, and TTFB via native browser PerformanceObserver APIs
- * and transmits strictly when user analytics consent is active (or strict gating disabled).
+ * Captures LCP, INP (p98 interactionId-grouped), CLS, FCP, and TTFB via native PerformanceObserver APIs.
+ * Fail-closed consent gating: transmits strictly when DunesConsent.has('analytics') is true.
+ * Sends a single batched JSON payload on visibilitychange / pagehide to avoid beacon fan-out.
  */
 (function () {
     'use strict';
@@ -12,53 +13,20 @@
 
     var csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     var pagePath = window.location.pathname || '/';
+    var routeName = document.querySelector('meta[name="route-name"]')?.getAttribute('content') || null;
     var locale = document.documentElement.lang || 'en';
     var deviceType = window.innerWidth < 768 ? 'mobile' : (window.innerWidth < 1024 ? 'tablet' : 'desktop');
     var conn = navigator.connection && navigator.connection.effectiveType ? navigator.connection.effectiveType : null;
     var metrics = {};
-    var sent = {};
+    var interactionDurations = {};
+    var flushed = false;
 
     function canReport() {
+        // Fail-closed: never send RUM telemetry unless DunesConsent explicitly authorizes analytics
         if (window.DunesConsent && typeof window.DunesConsent.has === 'function') {
-            return window.DunesConsent.has('analytics');
+            return !!window.DunesConsent.has('analytics');
         }
-        return true;
-    }
-
-    function sendMetric(name, value) {
-        if (!canReport() || sent[name] || typeof value !== 'number' || !isFinite(value) || value < 0) {
-            return;
-        }
-        sent[name] = true;
-
-        var navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-        var payload = JSON.stringify({
-            page_path: pagePath,
-            locale: locale,
-            device_type: deviceType,
-            metric_name: name,
-            metric_value: name === 'CLS' ? Number(value.toFixed(3)) : Math.round(value),
-            navigation_type: navEntry ? navEntry.type : 'navigate',
-            connection_type: conn
-        });
-
-        try {
-            if (navigator.sendBeacon) {
-                var blob = new Blob([payload], { type: 'application/json' });
-                if (navigator.sendBeacon('/api/v1/rum/vitals', blob)) {
-                    return;
-                }
-            }
-            fetch('/api/v1/rum/vitals', {
-                method: 'POST',
-                keepalive: true,
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken
-                },
-                body: payload
-            }).catch(function () {});
-        } catch (e) {}
+        return false;
     }
 
     // TTFB & FCP
@@ -119,23 +87,81 @@
         }).observe({ type: 'layout-shift', buffered: true });
     } catch (e) {}
 
-    // INP approximation (max interaction duration >= 16ms)
+    // INP (Web Vitals spec: group by interactionId, take max per interaction, report p98 worst)
     try {
-        var maxInp = 0;
         new PerformanceObserver(function (list) {
             list.getEntries().forEach(function (entry) {
-                if (entry.interactionId && entry.duration > maxInp) {
-                    maxInp = entry.duration;
-                    metrics.INP = maxInp;
+                var id = entry.interactionId;
+                if (!id) return;
+                if (!interactionDurations[id] || entry.duration > interactionDurations[id]) {
+                    interactionDurations[id] = entry.duration;
                 }
             });
         }).observe({ type: 'event', durationThreshold: 16, buffered: true });
     } catch (e) {}
 
+    function computeP98Inp() {
+        var vals = Object.keys(interactionDurations).map(function (k) { return interactionDurations[k]; });
+        if (!vals.length) return null;
+        vals.sort(function (a, b) { return b - a; });
+        var idx = Math.min(vals.length - 1, Math.floor(vals.length / 50));
+        return vals[idx];
+    }
+
     function flushAll() {
-        Object.keys(metrics).forEach(function (k) {
-            sendMetric(k, metrics[k]);
+        if (flushed || !canReport()) {
+            return;
+        }
+        var inpVal = computeP98Inp();
+        if (typeof inpVal === 'number' && isFinite(inpVal) && inpVal >= 0) {
+            metrics.INP = inpVal;
+        }
+
+        var batch = [];
+        Object.keys(metrics).forEach(function (name) {
+            var val = metrics[name];
+            if (typeof val === 'number' && isFinite(val) && val >= 0) {
+                batch.push({
+                    metric_name: name,
+                    metric_value: name === 'CLS' ? Number(val.toFixed(3)) : Math.round(val)
+                });
+            }
         });
+
+        if (!batch.length) {
+            return;
+        }
+        flushed = true;
+
+        var navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        var payload = JSON.stringify({
+            page_path: pagePath,
+            route_name: routeName,
+            locale: locale,
+            device_type: deviceType,
+            source: 'field',
+            navigation_type: navEntry ? navEntry.type : 'navigate',
+            connection_type: conn,
+            metrics: batch
+        });
+
+        try {
+            if (navigator.sendBeacon) {
+                var blob = new Blob([payload], { type: 'application/json' });
+                if (navigator.sendBeacon('/api/v1/rum/vitals', blob)) {
+                    return;
+                }
+            }
+            fetch('/api/v1/rum/vitals', {
+                method: 'POST',
+                keepalive: true,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: payload
+            }).catch(function () {});
+        } catch (e) {}
     }
 
     document.addEventListener('visibilitychange', function () {

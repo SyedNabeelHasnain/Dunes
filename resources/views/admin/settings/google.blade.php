@@ -140,8 +140,17 @@
                                 <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5">
                                     <i class="bi bi-geo-alt-fill text-primary"></i> {{ $settings['site_latitude'] ?? '25.2048' }}° N, {{ $settings['site_longitude'] ?? '55.2708' }}° E
                                 </div>
+                                @php
+                                    $liveRevCount = \Illuminate\Support\Facades\Schema::hasTable('reviews') ? \App\Models\Review::where('status', 'approved')->count() : 0;
+                                    $liveRevAvg = $liveRevCount > 0 ? round((float) \App\Models\Review::where('status', 'approved')->avg('rating'), 1) : null;
+                                @endphp
                                 <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5">
-                                    <i class="bi bi-star-fill text-amber-500"></i> Rating 4.9 ★ (2,840+ Reviews)
+                                    <i class="bi bi-star-fill text-amber-500"></i>
+                                    @if($liveRevCount > 0)
+                                        Verified Rating {{ $liveRevAvg }} ★ ({{ number_format($liveRevCount) }} Approved Reviews)
+                                    @else
+                                        Verified Reviews Pending Sync
+                                    @endif
                                 </div>
                             </div>
 

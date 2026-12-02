@@ -55,21 +55,21 @@
     <!-- Top Action Bar (Web Only) -->
     <div class="no-print max-w-4xl mx-auto flex justify-between items-center flex-wrap gap-3 mb-6">
         <a href="{{ url('/') }}" class="bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold rounded-full px-4 py-2.5 shadow-xs inline-flex items-center gap-1.5 transition-colors min-h-[40px]">
-            <i class="bi bi-arrow-left rtl:rotate-180 text-primary"></i> Return to Site
+            <i class="bi bi-arrow-left rtl:rotate-180 text-primary" aria-hidden="true"></i> Return to Site
         </a>
         <div class="flex items-center gap-2 flex-wrap">
             <button type="button" onclick="window.print()" class="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-full px-4 py-2.5 shadow-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[40px]">
-                <i class="bi bi-printer"></i> Print
+                <i class="bi bi-printer" aria-hidden="true"></i> Print
             </button>
             <a href="{{ route('booking.ticket.pdf', ['reference' => $booking->reference]) }}" class="btn-desert-animated text-xs sm:text-sm font-bold rounded-full px-5 py-2.5 text-white shadow-xs inline-flex items-center gap-1.5 min-h-[40px]">
-                <i class="bi bi-file-earmark-arrow-down"></i> Download PDF Ticket
+                <i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i> Download PDF Ticket
             </a>
             @php
                 $cleanPhone = preg_replace('/[^0-9]/', '', $booking->phone);
                 $waMsg = 'Hello Dunes Discovery! Regarding my booking #' . $booking->reference . ' for ' . $booking->tour_name;
             @endphp
             <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $settings['site_whatsapp'] ?? '971502456056') }}?text={{ urlencode($waMsg) }}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-full px-4 py-2.5 shadow-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer min-h-[40px]" data-action="whatsapp" data-tour-name="{{ $booking->tour_name }}">
-                <i class="bi bi-whatsapp"></i> Concierge
+                <i class="bi bi-whatsapp" aria-hidden="true"></i> Concierge
             </a>
         </div>
     </div>
@@ -124,9 +124,9 @@
                         </div>
                     </div>
                     <div class="space-y-1 text-xs text-slate-600 pt-2 border-t border-slate-200">
-                        <div><i class="bi bi-people-fill text-slate-800 me-1.5"></i><strong>Guests:</strong> {{ $booking->adults }} Adult{{ $booking->adults > 1 ? 's' : '' }}@if($booking->children > 0), {{ $booking->children }} Child{{ $booking->children > 1 ? 'ren' : '' }}@endif @if($booking->infants > 0), {{ $booking->infants }} Infant{{ $booking->infants > 1 ? 's' : '' }}@endif</div>
+                        <div><i class="bi bi-people-fill text-slate-800 me-1.5" aria-hidden="true"></i><strong>Guests:</strong> {{ $booking->adults }} Adult{{ $booking->adults > 1 ? 's' : '' }}@if($booking->children > 0), {{ $booking->children }} Child{{ $booking->children > 1 ? 'ren' : '' }}@endif @if($booking->infants > 0), {{ $booking->infants }} Infant{{ $booking->infants > 1 ? 's' : '' }}@endif</div>
                         @if($booking->addons && $booking->addons->count() > 0)
-                        <div><i class="bi bi-puzzle-fill text-slate-800 me-1.5"></i><strong>Addons:</strong> {{ $booking->addons->pluck('addon_name')->implode(', ') }}</div>
+                        <div><i class="bi bi-puzzle-fill text-slate-800 me-1.5" aria-hidden="true"></i><strong>Addons:</strong> {{ $booking->addons->pluck('addon_name')->implode(', ') }}</div>
                         @endif
                     </div>
                 </div>
@@ -136,8 +136,8 @@
                     <div>
                         <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-1">Lead Passenger</span>
                         <div class="text-base font-bold text-slate-900 mb-1.5">{{ $booking->name }}</div>
-                        <div class="text-xs text-slate-600 font-mono mb-1"><i class="bi bi-telephone-fill text-emerald-600 me-1.5"></i>{{ $booking->phone }}</div>
-                        <div class="text-xs text-slate-600 mb-2"><i class="bi bi-envelope-fill text-primary me-1.5"></i>{{ $booking->email }}</div>
+                        <div class="text-xs text-slate-600 font-mono mb-1"><i class="bi bi-telephone-fill text-emerald-600 me-1.5" aria-hidden="true"></i>{{ $booking->phone }}</div>
+                        <div class="text-xs text-slate-600 mb-2"><i class="bi bi-envelope-fill text-primary me-1.5" aria-hidden="true"></i>{{ $booking->email }}</div>
                     </div>
                     <div class="pt-2 border-t border-slate-200 text-xs text-slate-500">
                         <span class="bg-slate-200/70 text-slate-700 px-2.5 py-0.5 rounded-full text-[11px] font-medium">Booked on {{ $booking->created_at ? $booking->created_at->format('M j, Y') : 'Recent' }}</span>
@@ -157,7 +157,7 @@
             <div class="bg-gradient-to-r from-orange-50/80 via-white to-amber-50/60 rounded-2xl p-5 border border-primary/20 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div class="flex items-center gap-3.5">
                     <span class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 font-black text-sm flex items-center justify-center shrink-0 shadow-xs">
-                        <i class="bi bi-person-badge text-xl"></i>
+                        <i class="bi bi-person-badge text-xl" aria-hidden="true"></i>
                     </span>
                     <div>
                         <div class="flex items-center gap-2 flex-wrap">
@@ -166,9 +166,9 @@
                         </div>
                         <h4 class="text-base font-extrabold text-slate-900 mb-0.5">Captain {{ $driverName }}</h4>
                         <div class="text-xs text-slate-600 flex items-center gap-3 flex-wrap">
-                            <span><i class="bi bi-truck text-primary me-1"></i><strong>Vehicle:</strong> {{ $vehicleObj?->model_name ?: 'Toyota Land Cruiser 300' }} (Plate: <strong class="text-slate-900 font-mono">{{ $plateNum ?: 'Confirmed' }}</strong>)</span>
+                            <span><i class="bi bi-truck text-primary me-1" aria-hidden="true"></i><strong>Vehicle:</strong> {{ $vehicleObj?->model_name ?: 'Toyota Land Cruiser 300' }} (Plate: <strong class="text-slate-900 font-mono">{{ $plateNum ?: 'Confirmed' }}</strong>)</span>
                             @if($driverObj && $driverObj->rating > 0)
-                                <span><i class="bi bi-star-fill text-amber-500 me-0.5"></i> {{ number_format($driverObj->rating, 1) }} / 5.0</span>
+                                <span><i class="bi bi-star-fill text-amber-500 me-0.5" aria-hidden="true"></i> {{ number_format($driverObj->rating, 1) }} / 5.0</span>
                             @endif
                         </div>
                     </div>
@@ -177,10 +177,10 @@
                 @php $cleanPhone = preg_replace('/[^0-9]/', '', $driverPhone); @endphp
                 <div class="flex items-center gap-2 shrink-0">
                     <a href="tel:{{ $driverPhone }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-bold shadow-2xs hover:bg-slate-50 transition">
-                        <i class="bi bi-telephone text-primary"></i> Call Captain
+                        <i class="bi bi-telephone text-primary" aria-hidden="true"></i> Call Captain
                     </a>
                     <a href="https://wa.me/{{ $cleanPhone }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition">
-                        <i class="bi bi-whatsapp"></i> WhatsApp
+                        <i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp
                     </a>
                 </div>
                 @endif
@@ -269,7 +269,7 @@
             <!-- Guidelines -->
             <div class="bg-amber-50/80 border-s-4 border-amber-500 rounded-e-2xl p-4 text-xs text-amber-900 space-y-1.5 leading-relaxed">
                 <h6 class="font-bold uppercase tracking-wider text-amber-950 text-[11px] flex items-center gap-1.5 mb-1.5">
-                    <i class="bi bi-info-circle-fill text-amber-500"></i> Important Safari Information & Advisory
+                    <i class="bi bi-info-circle-fill text-amber-500" aria-hidden="true"></i> Important Safari Information & Advisory
                 </h6>
                 <ul class="list-disc ps-4 space-y-1 text-[11px] text-amber-900/90">
                     <li><strong>Pickup Notice:</strong> Your licensed safari captain will call or WhatsApp 30 to 45 minutes prior to pickup to confirm your exact vehicle arrival time.</li>

@@ -261,7 +261,7 @@
         <div class="ddt-widget-body">
           <div class="ddt-widget-category">${escapeHtml((tour.category && typeof tour.category === 'object') ? (tour.category.name || '') : (tour.category || ''))}</div>
           <h3 class="ddt-widget-title" itemprop="name">
-            <a href="${escapeHtml(trackingUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(tour.name)}</a>
+            <a href="${escapeHtml(trackingUrl)}" target="_blank" rel="sponsored noopener noreferrer">${escapeHtml(tour.name)}</a>
           </h3>
           <div class="ddt-widget-timings">
             <div class="ddt-widget-timing-row">
@@ -281,12 +281,12 @@
                 <small>/ person</small>
               </span>
             </div>
-            <a href="${escapeHtml(trackingUrl)}" class="ddt-widget-btn" target="_blank" rel="noopener noreferrer">
+            <a href="${escapeHtml(trackingUrl)}" class="ddt-widget-btn" target="_blank" rel="sponsored noopener noreferrer">
               Book Direct & Save
             </a>
           </div>
           <div class="ddt-widget-attribution">
-            Official Partner of <a href="${escapeHtml(tour.url)}?utm_source=${refParam}" target="_blank" rel="noopener noreferrer">Dunes Discovery Tourism</a>
+            Official Partner of <a href="${escapeHtml(tour.url)}?utm_source=${refParam}" target="_blank" rel="sponsored noopener noreferrer">Dunes Discovery Tourism</a>
           </div>
         </div>
       </div>

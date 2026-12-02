@@ -36,25 +36,58 @@ class SettingsService
 
     protected ?Collection $publicSettings = null;
 
+    public static function isSecretKey(string $key): bool
+    {
+        $lower = strtolower(trim($key));
+        if (in_array($lower, self::PUBLIC_REDACTED_EXACT_KEYS, true)) {
+            return true;
+        }
+        if (str_contains($lower, 'site_key')) {
+            return false;
+        }
+
+        foreach (['password', 'secret', 'token', 'api_key', 'auth_key', 'private_key', 'smtp_pass'] as $frag) {
+            if (str_contains($lower, $frag)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static function encryptForStorage(string $key, ?string $value): string
+    {
+        $str = $value !== null ? (string) $value : '';
+        if ($str === '' || ! self::isSecretKey($key) || str_starts_with($str, 'enc::')) {
+            return $str;
+        }
+
+        try {
+            return 'enc::'.\Illuminate\Support\Facades\Crypt::encryptString($str);
+        } catch (\Throwable) {
+            return $str;
+        }
+    }
+
+    public static function decryptFromStorage(string $key, ?string $value): string
+    {
+        $str = $value !== null ? (string) $value : '';
+        if ($str === '' || ! str_starts_with($str, 'enc::')) {
+            return $str;
+        }
+
+        try {
+            return \Illuminate\Support\Facades\Crypt::decryptString(substr($str, 5));
+        } catch (\Throwable) {
+            return '';
+        }
+    }
+
     public function publicAll(): Collection
     {
         if ($this->publicSettings === null) {
             $this->publicSettings = $this->all()->reject(function ($value, $key) {
-                $lower = strtolower((string) $key);
-                if (in_array($lower, self::PUBLIC_REDACTED_EXACT_KEYS, true)) {
-                    return true;
-                }
-                if (str_contains($lower, 'site_key')) {
-                    return false;
-                }
-
-                foreach (['password', 'secret', 'token', 'api_key', 'auth_key', 'private_key', 'smtp_pass'] as $frag) {
-                    if (str_contains($lower, $frag)) {
-                        return true;
-                    }
-                }
-
-                return false;
+                return self::isSecretKey((string) $key);
             });
         }
 
@@ -67,11 +100,21 @@ class SettingsService
             $cached = null;
             try {
                 $cached = Cache::remember('site_settings_cache', 3600, function () {
-                    return Setting::pluck('setting_value', 'setting_key')->all();
+                    $raw = Setting::pluck('setting_value', 'setting_key')->all();
+                    $out = [];
+                    foreach ($raw as $k => $v) {
+                        $out[$k] = self::decryptFromStorage((string) $k, is_string($v) ? $v : (string) $v);
+                    }
+
+                    return $out;
                 });
             } catch (\Throwable $e) {
                 try {
-                    $cached = Setting::pluck('setting_value', 'setting_key')->all();
+                    $raw = Setting::pluck('setting_value', 'setting_key')->all();
+                    $cached = [];
+                    foreach ($raw as $k => $v) {
+                        $cached[$k] = self::decryptFromStorage((string) $k, is_string($v) ? $v : (string) $v);
+                    }
                 } catch (\Throwable $e2) {
                     $cached = [];
                 }

@@ -101,9 +101,17 @@ class AdminHeatmapController extends Controller
      */
     public function updateSettings(Request $request): RedirectResponse
     {
+        $enabled = $request->boolean('heatmaps_enabled') ? '1' : '0';
         Setting::updateOrCreate(
             ['setting_key' => 'heatmaps_enabled'],
-            ['setting_value' => $request->boolean('heatmaps_enabled') ? '1' : '0']
+            ['setting_value' => $enabled]
+        );
+        app(\App\Services\Governance\ConfigAuditService::class)->log(
+            section: 'telemetry',
+            action: 'update',
+            settingKey: 'heatmaps_enabled',
+            newValue: $enabled,
+            summary: 'Updated heatmap telemetry setting'
         );
 
         \Illuminate\Support\Facades\Cache::forget('site_settings_cache');

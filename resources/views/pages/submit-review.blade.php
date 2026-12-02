@@ -1,45 +1,30 @@
 @extends('layouts.app')
 
-@section('content')
+@push('schema')
 <script type="application/ld+json">
 {
   "@@context": "https://schema.org",
-  "@graph": [
+  "@type": "BreadcrumbList",
+  "@id": {!! json_encode(($canonical ?? request()->url()) . '#breadcrumb', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+  "itemListElement": [
     {
-      "@type": "WebPage",
-      "@id": {!! json_encode(($canonical ?? request()->url()) . '#reviewform', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-      "url": {!! json_encode($canonical ?? request()->url(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "name": {!! json_encode($pageTitle ?? 'Guest Review & Feedback | Dunes Discovery Tourism', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "description": {!! json_encode($pageDesc ?? 'Verified guest review and rating submission for Dubai desert safaris and tours by Dunes Discovery Tourism.', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "inLanguage": {!! json_encode($currentLocale ?? app()->getLocale() ?? 'en', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-      "isPartOf": {
-        "@type": "WebSite",
-        "@id": {!! json_encode(route('home') . '#website', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "url": {!! json_encode(route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "name": "Dunes Discovery Tourism LLC Dubai"
-      },
-      "breadcrumb": {
-        "@type": "BreadcrumbList",
-        "@id": {!! json_encode(($canonical ?? request()->url()) . '#breadcrumb', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": {!! json_encode(__('ui.nav.home') ?? 'Home', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-            "item": {!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": {!! json_encode(__('ui.reviews_section.submit_review') ?? 'Guest Reviews', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
-            "item": {!! json_encode($canonical ?? request()->url(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-          }
-        ]
-      }
+      "@type": "ListItem",
+      "position": 1,
+      "name": {!! json_encode(__('ui.nav.home') ?? 'Home', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+      "item": {!! json_encode(localized_route('home'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": {!! json_encode(__('ui.reviews_section.submit_review') ?? 'Guest Reviews', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+      "item": {!! json_encode($canonical ?? request()->url(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
     }
   ]
 }
 </script>
+@endpush
+
+@section('content')
 <div class="page-standalone-clearance bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 min-h-[85vh] text-slate-100 flex items-center">
     <div class="max-w-2xl mx-auto px-4 sm:px-6 w-full">
 
@@ -47,7 +32,7 @@
             <!-- ── SUCCESS THANK-YOU SCREEN ───────────────────────────── -->
             <div class="bg-slate-900/90 border border-white/10 rounded-3xl p-6 sm:p-10 text-center shadow-2xl backdrop-blur-xl">
                 <div class="w-18 h-18 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-4xl mb-4 mx-auto">
-                    <i class="bi bi-check-circle-fill"></i>
+                    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
                 </div>
 
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Thank You, {{ $booking->name }}!</h1>
@@ -66,7 +51,7 @@
                         </p>
                         <div class="flex flex-wrap gap-3">
                             <a href="{{ $googleReviewUrl }}" target="_blank" rel="noopener" class="btn-desert-animated text-xs sm:text-sm font-bold rounded-full px-5 py-2.5 text-white shadow-md inline-flex items-center gap-2">
-                                <i class="bi bi-google"></i> Post on Google Reviews
+                                <i class="bi bi-google" aria-hidden="true"></i> Post on Google Reviews
                             </a>
                             <a href="{{ localized_route('home') }}" class="border border-white/20 hover:bg-white/10 text-white text-xs sm:text-sm font-bold rounded-full px-5 py-2.5 transition-colors inline-flex items-center">
                                 Back to Home
@@ -75,7 +60,7 @@
                     </div>
                 @else
                     <a href="{{ localized_route('home') }}" class="btn-desert-animated text-sm sm:text-base font-bold rounded-full px-8 py-3.5 text-white inline-flex items-center gap-2 shadow-lg">
-                        <i class="bi bi-house-door-fill"></i> Return to Homepage
+                        <i class="bi bi-house-door-fill" aria-hidden="true"></i> Return to Homepage
                     </a>
                 @endif
             </div>
@@ -87,7 +72,7 @@
                 <div class="flex items-center justify-between pb-4 mb-6 border-b border-white/10 flex-wrap gap-3">
                     <div>
                         <span class="inline-flex items-center gap-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-full px-3 py-1 text-xs font-bold mb-1.5">
-                            <i class="bi bi-patch-check-fill"></i> Verified Guest Experience
+                            <i class="bi bi-patch-check-fill" aria-hidden="true"></i> Verified Guest Experience
                         </span>
                         <h1 class="text-lg sm:text-xl font-bold text-white mb-0">{{ $booking->tour->name ?? $booking->tour_name ?? 'Dubai Desert Safari' }}</h1>
                     </div>
@@ -106,7 +91,7 @@
                         <div class="flex justify-center items-center gap-1 sm:gap-2 cursor-pointer" id="starRatingBox">
                             @for($i = 1; $i <= 5; $i++)
                                 <button type="button" class="w-11 h-11 flex items-center justify-center text-3xl sm:text-4xl text-slate-700 hover:scale-110 transition-all focus:outline-none cursor-pointer {{ $i <= $score ? 'text-amber-400' : '' }}" data-val="{{ $i }}" aria-label="{{ $i }} Stars">
-                                    <i class="bi bi-star-fill pointer-events-none"></i>
+                                    <i class="bi bi-star-fill pointer-events-none" aria-hidden="true"></i>
                                 </button>
                             @endfor
                         </div>
@@ -141,7 +126,7 @@
                     <div class="mb-8">
                         <label class="block text-white text-xs sm:text-sm font-bold mb-2">{{ __('ui.review_submit.upload_photos') }} <span class="text-slate-400 font-normal">{{ __('ui.review_submit.upload_hint') }}</span></label>
                         <div class="border-2 border-dashed border-amber-500/40 hover:border-primary rounded-2xl p-6 text-center bg-slate-950/60 hover:bg-slate-950/90 cursor-pointer transition-all" id="photoDropzone" onclick="document.getElementById('photoInput').click()">
-                            <i class="bi bi-camera-fill text-amber-400 text-3xl block mb-2"></i>
+                            <i class="bi bi-camera-fill text-amber-400 text-3xl block mb-2" aria-hidden="true"></i>
                             <span class="text-white font-bold text-xs sm:text-sm block">{{ __('ui.review_submit.dropzone_title') }}</span>
                             <small class="text-slate-400 text-[11px] block mt-0.5">{{ __('ui.review_submit.dropzone_desc') }}</small>
                             <input type="file" name="photos[]" id="photoInput" class="hidden" multiple accept="image/jpeg,image/png,image/webp,image/avif">
@@ -151,13 +136,13 @@
 
                     <!-- Submit Button -->
                     <button type="submit" class="btn-desert-animated w-full font-bold rounded-full py-4 text-white text-sm sm:text-base shadow-xl inline-flex items-center justify-center gap-2 cursor-pointer min-h-[48px]">
-                        <i class="bi bi-send-fill"></i> {{ __('ui.review_submit.submit_btn') }}
+                        <i class="bi bi-send-fill" aria-hidden="true"></i> {{ __('ui.review_submit.submit_btn') }}
                     </button>
                 </form>
 
                 <div class="mt-6 pt-4 border-t border-white/10 text-center">
                     <span class="text-slate-400 text-xs inline-flex items-center gap-1.5">
-                        <i class="bi bi-shield-lock-fill text-emerald-400"></i> Licensed by Dubai Economy & Tourism (DET License #1430583) &bull; 100% Verified Review System
+                        <i class="bi bi-shield-lock-fill text-emerald-400" aria-hidden="true"></i> Licensed by Dubai Economy & Tourism (DET License #1430583) &bull; 100% Verified Review System
                     </span>
                 </div>
             </div>

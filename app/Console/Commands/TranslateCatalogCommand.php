@@ -9,6 +9,7 @@ use App\Models\BlogPostFaq;
 use App\Models\BlogTag;
 use App\Models\Category;
 use App\Models\ContentItem;
+use App\Models\ContentTranslationDraft;
 use App\Models\EmailTemplate;
 use App\Models\Faq;
 use App\Models\Itinerary;
@@ -29,6 +30,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class TranslateCatalogCommand extends Command
 {
@@ -73,9 +75,9 @@ class TranslateCatalogCommand extends Command
         }
 
         if (! $driver) {
-            $authKey = Setting::where('setting_key', 'deepl_auth_key')->value('setting_value')
+            $authKey = Setting::getVal('deepl_auth_key', '')
                 ?: (string) config('services.deepl.auth_key', '');
-            $endpointType = Setting::where('setting_key', 'deepl_endpoint_type')->value('setting_value')
+            $endpointType = Setting::getVal('deepl_endpoint_type', 'free')
                 ?: (string) config('services.deepl.endpoint_type', 'free');
 
             if (! empty($authKey)) {
@@ -281,6 +283,7 @@ class TranslateCatalogCommand extends Command
         $totalFields = 0;
         $recordsById = $records->keyBy(fn ($r) => (string) $r->getKey());
         $requireReview = (string) (Setting::where('setting_key', 'translation_require_review')->value('setting_value') ?? '0') === '1';
+        $stageDrafts = $requireReview && Schema::hasTable('content_translation_drafts');
         $driverName = $driver->getName();
 
         foreach ($targetLocales as $locale) {
@@ -326,7 +329,26 @@ class TranslateCatalogCommand extends Command
                             [$recId, $attr] = $parts;
                             if (isset($recordsById[$recId])) {
                                 if (! $dryRun) {
-                                    $recordsById[$recId]->setTranslation($attr, $locale, $val);
+                                    if ($stageDrafts) {
+                                        ContentTranslationDraft::updateOrCreate(
+                                            [
+                                                'entity_type' => $modelClass,
+                                                'entity_id' => $recordsById[$recId]->getKey(),
+                                                'attribute' => $attr,
+                                                'locale' => $locale,
+                                            ],
+                                            [
+                                                'source_text' => $plainItems[$compoundKey] ?? null,
+                                                'translated_text' => $val,
+                                                'provider' => $driverName,
+                                                'status' => 'pending_review',
+                                                'reviewed_by' => null,
+                                                'reviewed_at' => null,
+                                            ]
+                                        );
+                                    } else {
+                                        $recordsById[$recId]->setTranslation($attr, $locale, $val);
+                                    }
                                 }
                                 $totalFields++;
                             }
@@ -365,7 +387,26 @@ class TranslateCatalogCommand extends Command
                         $transHtml = $driver->translate($enValue, $locale, 'en', true);
                         if (! empty($transHtml) && is_string($transHtml)) {
                             if (! $dryRun) {
-                                $record->setTranslation($htmlAttr, $locale, $transHtml);
+                                if ($stageDrafts) {
+                                    ContentTranslationDraft::updateOrCreate(
+                                        [
+                                            'entity_type' => $modelClass,
+                                            'entity_id' => $record->getKey(),
+                                            'attribute' => $htmlAttr,
+                                            'locale' => $locale,
+                                        ],
+                                        [
+                                            'source_text' => $enValue,
+                                            'translated_text' => $transHtml,
+                                            'provider' => $driverName,
+                                            'status' => 'pending_review',
+                                            'reviewed_by' => null,
+                                            'reviewed_at' => null,
+                                        ]
+                                    );
+                                } else {
+                                    $record->setTranslation($htmlAttr, $locale, $transHtml);
+                                }
                             }
                             $totalFields++;
                         }
@@ -379,23 +420,10 @@ class TranslateCatalogCommand extends Command
             }
 
             // 4. Persist progress immediately after each locale so paid translations are never lost on later failures
-            if (! $dryRun) {
+            if (! $dryRun && ! $stageDrafts) {
                 foreach ($records as $record) {
                     if ($record->isDirty()) {
                         $record->saveQuietly();
-                        if ($requireReview && in_array($modelClass, [Tour::class, BlogPost::class, WikiArticle::class], true)) {
-                            try {
-                                \App\Models\SeoMetadata::updateOrCreate(
-                                    ['entity_type' => $modelClass, 'entity_id' => $record->getKey()],
-                                    [
-                                        'editorial_status' => 'in_review',
-                                        'review_notes' => 'Auto-translated via '.$driverName.' on '.now()->toDateTimeString().' — awaiting human localization review.',
-                                    ]
-                                );
-                            } catch (\Throwable $metaEx) {
-                                Log::debug("TranslateCatalogCommand review metadata update skipped for {$modelName} #{$record->getKey()}: ".$metaEx->getMessage());
-                            }
-                        }
                     }
                 }
             }

@@ -527,6 +527,13 @@ class AdminCouponController extends Controller
             );
         }
 
+        app(\App\Services\Governance\ConfigAuditService::class)->log(
+            section: 'promotions',
+            action: 'update',
+            newValue: ['keys' => array_keys($data)],
+            summary: 'Updated promotional popup, banner, and social proof settings'
+        );
+
         // Synchronize Safari Match Concierge coupon status and discount rate in database
         $conciergeActive = ($data['concierge_promo_active'] ?? '0') === '1';
         $conciergeDiscount = (float) ($data['concierge_promo_discount'] ?? 5.00);

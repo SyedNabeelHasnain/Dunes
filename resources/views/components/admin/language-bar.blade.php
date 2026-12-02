@@ -105,7 +105,7 @@
         <!-- Language Switcher Tabs -->
         <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
             <span class="text-[11px] font-black uppercase tracking-wider text-slate-400 me-2 shrink-0">
-                <i class="bi bi-translate text-primary"></i> Content Locale:
+                <i class="bi bi-translate text-primary" aria-hidden="true"></i> Content Locale:
             </span>
 
             @foreach($langs as $lang)
@@ -147,14 +147,14 @@
                                 @click="autoTranslate(activeLocale)"
                                 :disabled="isTranslating"
                                 class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition shadow-xs cursor-pointer disabled:opacity-50">
-                            <i class="bi" :class="isTranslating ? 'bi-arrow-repeat animate-spin' : 'bi-magic'"></i>
+                            <i class="bi" :class="isTranslating ? 'bi-arrow-repeat animate-spin' : 'bi-magic'" aria-hidden="true"></i>
                             <span x-text="isTranslating ? 'Translating...' : 'Auto-Translate with {{ $activeProviderName }}'"></span>
                         </button>
                     @else
                         <a href="{{ route('admin.settings.translations') }}"
                            target="_blank"
                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:text-primary text-[11px] font-semibold transition">
-                            <i class="bi bi-gear-fill text-slate-400"></i>
+                            <i class="bi bi-gear-fill text-slate-400" aria-hidden="true"></i>
                             <span>Configure Translation API</span>
                         </a>
                     @endif
@@ -163,7 +163,7 @@
 
             <!-- Language Guide Tooltip -->
             <div class="text-[11px] text-slate-400 hidden xl:flex items-center gap-1.5">
-                <i class="bi bi-info-circle"></i>
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
                 <span>Editing <strong class="text-slate-700" x-text="activeLocale.toUpperCase()"></strong> version. All languages required before publish.</span>
             </div>
         </div>
@@ -176,11 +176,11 @@
          class="mt-3 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-between"
          :class="translateSuccess ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'">
         <div class="flex items-center gap-2">
-            <i class="bi" :class="translateSuccess ? 'bi-check-circle-fill text-emerald-600' : 'bi-exclamation-circle-fill text-rose-600'"></i>
+            <i class="bi" :class="translateSuccess ? 'bi-check-circle-fill text-emerald-600' : 'bi-exclamation-circle-fill text-rose-600'" aria-hidden="true"></i>
             <span x-text="translateMessage"></span>
         </div>
         <button type="button" @click="translateMessage = ''" class="opacity-70 hover:opacity-100 cursor-pointer">
-            <i class="bi bi-x-lg"></i>
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
     </div>
 </div>

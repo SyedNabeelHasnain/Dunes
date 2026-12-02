@@ -26,25 +26,38 @@ class AdminSystemHealthController extends Controller
         } catch (\Throwable) {
         }
 
-        foreach (RumVitalsController::BUDGETS as $metric => $bounds) {
-            $values = [];
+        $budgets = RumVitalsController::resolveBudgets();
+        $hasSourceCol = $hasVitalsTable && Schema::hasColumn('web_vitals_metrics', 'source');
+
+        foreach ($budgets as $metric => $bounds) {
+            $count = 0;
+            $p75 = null;
             if ($hasVitalsTable) {
                 try {
-                    $values = WebVitalsMetric::where('metric_name', $metric)
-                        ->where('recorded_at', '>=', now()->subDays(14))
-                        ->orderBy('metric_value')
-                        ->pluck('metric_value')
-                        ->all();
+                    // O(1) memory SQL OFFSET percentile calculation instead of loading all rows into PHP
+                    $baseQuery = WebVitalsMetric::where('metric_name', $metric)
+                        ->where('recorded_at', '>=', now()->subDays(14));
+                    if ($hasSourceCol) {
+                        $baseQuery->where(function ($q) {
+                            $q->where('source', 'field')->orWhereNull('source');
+                        });
+                    }
+                    $count = (int) (clone $baseQuery)->count();
+                    if ($count > 0) {
+                        $idx = (int) floor(0.75 * ($count - 1));
+                        $val = (clone $baseQuery)
+                            ->orderBy('metric_value', 'asc')
+                            ->skip($idx)
+                            ->limit(1)
+                            ->value('metric_value');
+                        if ($val !== null) {
+                            $p75 = round((float) $val, $metric === 'CLS' ? 3 : 1);
+                        }
+                    }
                 } catch (\Throwable) {
-                    $values = [];
+                    $count = 0;
+                    $p75 = null;
                 }
-            }
-
-            $count = count($values);
-            $p75 = null;
-            if ($count > 0) {
-                $idx = (int) floor(0.75 * ($count - 1));
-                $p75 = round((float) $values[$idx], $metric === 'CLS' ? 3 : 1);
             }
 
             $status = 'no_data';
@@ -153,6 +166,17 @@ class AdminSystemHealthController extends Controller
         } catch (\Throwable) {
         }
 
+        $dbLatencyMs = null;
+        try {
+            $t0 = microtime(true);
+            DB::select('SELECT 1');
+            $dbLatencyMs = round((microtime(true) - $t0) * 1000, 2);
+        } catch (\Throwable) {
+        }
+
+        $opcacheEnabled = function_exists('opcache_get_status') && is_array(@opcache_get_status(false));
+        $memoryUsageMb = round(memory_get_usage(true) / 1048576, 1);
+
         $system = [
             'php_version' => PHP_VERSION,
             'laravel_version' => app()->version(),
@@ -162,6 +186,10 @@ class AdminSystemHealthController extends Controller
             'queue_driver' => config('queue.default'),
             'session_driver' => config('session.driver'),
             'session_encrypted' => (bool) config('session.encrypt'),
+            'db_latency_ms' => $dbLatencyMs,
+            'php_memory_limit' => (string) ini_get('memory_limit'),
+            'php_memory_usage_mb' => $memoryUsageMb,
+            'opcache_enabled' => $opcacheEnabled,
             'pending_jobs' => $pendingJobs,
             'failed_jobs' => $failedJobsCount,
             'cron_active' => $cronActive,

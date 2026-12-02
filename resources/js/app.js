@@ -809,26 +809,101 @@ window.lockBodyScroll = lockBodyScroll;
 window.unlockBodyScroll = unlockBodyScroll;
 
 /**
+ * Shared WCAG 2.2 AA Modal / Drawer Focus-Trap & Restoration Helper
+ */
+const FOCUSABLE_SELECTOR = 'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [role="button"]:not([aria-disabled="true"])';
+const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const trackAnalyticsEvent = (eventName, params = {}) => {
+    try {
+        if (window.DunesConsent && typeof window.DunesConsent.has === 'function' && !window.DunesConsent.has('analytics')) {
+            return;
+        }
+        if (typeof window.gtag === 'function') {
+            window.gtag('event', eventName, params);
+        } else if (Array.isArray(window.dataLayer)) {
+            window.dataLayer.push(Object.assign({ event: eventName }, params));
+        }
+    } catch (e) {}
+};
+
+function attachDialogFocusTrap(container, onEscape) {
+    if (!container) return () => {};
+    const handleKeydown = (e) => {
+        if (e.key === 'Escape') {
+            if (e.target && e.target.id === 'globalSearchModalInput' && e.target.value && e.target.value.trim().length > 0) {
+                return;
+            }
+            e.preventDefault();
+            onEscape();
+            return;
+        }
+        if (e.key !== 'Tab') return;
+        const focusables = Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(el => {
+            const style = window.getComputedStyle(el);
+            return style.display !== 'none' && style.visibility !== 'hidden' && el.offsetParent !== null;
+        });
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !container.contains(document.activeElement))) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
+    };
+    document.addEventListener('keydown', handleKeydown);
+    setTimeout(() => {
+        if (!container.contains(document.activeElement)) {
+            const first = Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).find(el => el.offsetParent !== null);
+            if (first) first.focus();
+        }
+    }, 60);
+    return () => document.removeEventListener('keydown', handleKeydown);
+}
+
+/**
  * 1.2 Mobile Navigation Store
  */
 Alpine.store('mobileNav', {
     open: false,
+    _lastFocused: null,
+    _releaseTrap: null,
     toggle() {
         this.open = !this.open;
-        if (this.open) {
-            lockBodyScroll();
-        } else {
-            unlockBodyScroll();
-        }
         const sheet = document.getElementById('mobileSheet') || document.getElementById('mainOffcanvas');
-        if (sheet) sheet.classList.toggle('active', this.open);
+        if (this.open) {
+            this._lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            lockBodyScroll();
+            if (sheet) {
+                sheet.classList.add('active');
+                this._releaseTrap?.();
+                this._releaseTrap = attachDialogFocusTrap(sheet, () => this.close());
+            }
+        } else {
+            this._releaseTrap?.();
+            this._releaseTrap = null;
+            unlockBodyScroll();
+            if (sheet) sheet.classList.remove('active');
+            if (this._lastFocused && typeof this._lastFocused.focus === 'function') {
+                this._lastFocused.focus();
+                this._lastFocused = null;
+            }
+        }
     },
     close() {
         if (!this.open) return;
         this.open = false;
+        this._releaseTrap?.();
+        this._releaseTrap = null;
         unlockBodyScroll();
         const sheet = document.getElementById('mobileSheet') || document.getElementById('mainOffcanvas');
         if (sheet) sheet.classList.remove('active');
+        if (this._lastFocused && typeof this._lastFocused.focus === 'function') {
+            this._lastFocused.focus();
+            this._lastFocused = null;
+        }
     }
 });
 
@@ -840,6 +915,8 @@ Alpine.store('modal', {
     active: null,
     data: {},
     backdropEl: null,
+    _lastFocused: null,
+    _releaseTrap: null,
 
     ensureMounted(id) {
         if (!id) return null;
@@ -928,6 +1005,9 @@ Alpine.store('modal', {
         }
 
         const hadActiveModal = Boolean(this.active);
+        if (!hadActiveModal && document.activeElement instanceof HTMLElement) {
+            this._lastFocused = document.activeElement;
+        }
         // Close any other active modal first (keeping existing body scroll lock)
         if (this.active && this.active !== id) {
             this.close(false);
@@ -1108,6 +1188,10 @@ Alpine.store('modal', {
             }
         }
 
+        // Activate WCAG 2.2 AA dialog focus trap
+        this._releaseTrap?.();
+        this._releaseTrap = attachDialogFocusTrap(el, () => this.close());
+
         // Trigger backward-compatible event triggers
         el.dispatchEvent(new CustomEvent(isOffcanvas ? 'shown.bs.offcanvas' : 'shown.bs.modal', { bubbles: true }));
         window.dispatchEvent(new CustomEvent('modal-opened', { detail: { id, data } }));
@@ -1117,6 +1201,9 @@ Alpine.store('modal', {
         if (!this.active) return;
         const closingId = this.active;
         const el = this.getModalElement(closingId);
+
+        this._releaseTrap?.();
+        this._releaseTrap = null;
 
         if (el) {
             const isOffcanvas = el.classList.contains('offcanvas');
@@ -1146,6 +1233,11 @@ Alpine.store('modal', {
             this.active = null;
             this.data = {};
             unlockBodyScroll();
+            if (this._lastFocused && typeof this._lastFocused.focus === 'function') {
+                const restoreTarget = this._lastFocused;
+                this._lastFocused = null;
+                setTimeout(() => restoreTarget.focus(), 20);
+            }
         }
         window.dispatchEvent(new CustomEvent('modal-closed', { detail: { id: closingId } }));
     },
@@ -2225,14 +2317,21 @@ const App = {
         input.classList.remove('field-processing');
         input.classList.add('field-invalid');
         input.classList.remove('is-verified', 'field-valid');
+        input.setAttribute('aria-invalid', 'true');
+        const errRegion = input.closest('form')?.querySelector('[role="alert"]');
+        if (errRegion && errRegion.id) {
+            input.setAttribute('aria-describedby', errRegion.id);
+        }
 
         const targetEl = (input.id === 'bookingEmail' ? document.getElementById('bookingEmailContainer') : null)
             || (input.id === 'bookingPhone' ? document.getElementById('bookingPhoneContainer') : null)
             || input;
 
         void targetEl.offsetWidth;
-        targetEl.classList.add('shake-field');
-        setTimeout(() => targetEl.classList.remove('shake-field'), 500);
+        if (!prefersReducedMotion()) {
+            targetEl.classList.add('shake-field');
+            setTimeout(() => targetEl.classList.remove('shake-field'), 500);
+        }
 
         if (disableSubmit) {
             this.toggleSubmit(input.form, false);
@@ -2243,6 +2342,7 @@ const App = {
         if (!input) return;
         const cleanEmail = input.value.trim().toLowerCase();
         this.resetFieldState(input);
+        input.removeAttribute('aria-invalid');
         input.classList.add('is-verified', 'field-valid');
         input.dataset.isVerified = 'true';
         input.dataset.verifiedEmail = cleanEmail;
@@ -4452,7 +4552,7 @@ const App = {
                         else if (/(1|single|solo)/i.test(t.name || '')) guestCount = 1;
                         else guestCount = 1;
                     }
-                    h += `<div class="tier-card${t.is_popular ? ' popular' : ''}" data-tier="${escapeHtml(t.id)}" data-price="${escapeHtml(t.price)}" data-child-price="${escapeHtml(t.child_price || 0)}" data-name="${escapeHtml(t.name)}" data-price-type="${escapeHtml(pType)}" data-guest-count="${guestCount}" data-capacity="${guestCount}">
+                    h += `<div class="tier-card${t.is_popular ? ' popular' : ''}" role="button" tabindex="0" aria-pressed="false" data-tier="${escapeHtml(t.id)}" data-price="${escapeHtml(t.price)}" data-child-price="${escapeHtml(t.child_price || 0)}" data-name="${escapeHtml(t.name)}" data-price-type="${escapeHtml(pType)}" data-guest-count="${guestCount}" data-capacity="${guestCount}">
                         ${t.is_popular ? '<div class="tier-popular-badge">Popular</div>' : ''}
                         <div class="tier-card-inner">
                             <div class="tier-card-info">
@@ -4474,6 +4574,12 @@ const App = {
                 let selectedAny = false;
                 container.querySelectorAll('.tier-card').forEach(c => {
                     c.addEventListener('click', () => this.selectTier(c));
+                    c.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            this.selectTier(c);
+                        }
+                    });
                     if (this.preselectedTierId && c.dataset.tier === this.preselectedTierId) {
                         this.selectTier(c);
                         selectedAny = true;
@@ -4506,7 +4612,7 @@ const App = {
                     const priceType = (a.price_type || 'per_person').toLowerCase();
                     const priceTypeLabel = priceType === 'per_person' ? '/guest' : '/booking';
                     const parsedPrice = parseFloat(a.price) || 0;
-                    ah += `<div class="addon-card-horizontal group relative flex flex-col justify-between p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs hover:border-primary/60 hover:shadow-md transition-all cursor-pointer select-none shrink-0" data-addon="${escapeHtml(a.id)}" data-price="${parsedPrice}" data-price-type="${escapeHtml(priceType)}">
+                    ah += `<div class="addon-card-horizontal group relative flex flex-col justify-between p-3.5 sm:p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs hover:border-primary/60 hover:shadow-md transition-all cursor-pointer select-none shrink-0" role="button" tabindex="0" aria-pressed="false" data-addon="${escapeHtml(a.id)}" data-price="${parsedPrice}" data-price-type="${escapeHtml(priceType)}">
                         <input type="checkbox" name="addons[]" value="${escapeHtml(a.id)}" class="sr-only">
                         <div class="addon-check-abs hidden absolute top-3 right-3 w-5 h-5 rounded-full bg-emerald-500 text-white items-center justify-center text-[10px] font-black shadow-2xs">
                             <i class="bi bi-check-lg"></i>
@@ -4531,13 +4637,14 @@ const App = {
                 Alpine.store('currency').convertAllPrices();
 
                 addonList.querySelectorAll('.addon-card-horizontal').forEach(item => {
-                    item.addEventListener('click', e => {
-                        if (e.target.tagName !== 'INPUT') {
+                    const toggleAddonCard = (e) => {
+                        if (e && e.target && e.target.tagName !== 'INPUT') {
                             const inp = item.querySelector('input');
                             if (inp) inp.checked = !inp.checked;
                         }
                         const isChecked = item.querySelector('input')?.checked || false;
                         item.classList.toggle('selected', isChecked);
+                        item.setAttribute('aria-pressed', isChecked ? 'true' : 'false');
                         const checkBadge = item.querySelector('.addon-check-abs');
                         if (checkBadge) {
                             if (isChecked) {
@@ -4558,7 +4665,21 @@ const App = {
                                 statusLabel.className = 'addon-status-label inline-flex items-center gap-1 text-[11px] font-extrabold text-primary bg-orange-50 border border-orange-200/80 px-2.5 py-0.5 rounded-full transition-all';
                             }
                         }
+                        if (isChecked) {
+                            trackAnalyticsEvent('add_to_cart', {
+                                currency: 'AED',
+                                value: parseFloat(item.dataset.price) || 0,
+                                items: [{ item_id: item.dataset.addon, item_name: item.querySelector('h5')?.textContent?.trim() || 'Addon', item_category: 'addon' }]
+                            });
+                        }
                         this.updateAddons();
+                    };
+                    item.addEventListener('click', toggleAddonCard);
+                    item.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            toggleAddonCard(e);
+                        }
                     });
                 });
             } else {
@@ -4571,8 +4692,17 @@ const App = {
     },
 
     selectTier(card) {
-        document.querySelectorAll('.tier-card').forEach(c => c.classList.remove('selected'));
+        document.querySelectorAll('.tier-card').forEach(c => {
+            c.classList.remove('selected');
+            c.setAttribute('aria-pressed', 'false');
+        });
         card.classList.add('selected');
+        card.setAttribute('aria-pressed', 'true');
+        trackAnalyticsEvent('select_item', {
+            currency: 'AED',
+            value: parseFloat(card.dataset.price) || 0,
+            items: [{ item_id: card.dataset.tier, item_name: card.dataset.name || 'Safari Package' }]
+        });
         const tierInput = document.getElementById('selectedTier');
         if (tierInput) {
             tierInput.value = card.dataset.tier;
@@ -6475,6 +6605,8 @@ Alpine.data('globalSearchModal', (config = {}) => ({
     categoryFilter: 'all',
     catalog: Array.isArray(config.catalog) ? config.catalog : [],
     serverResults: [],
+    serverArticles: [],
+    serverLocations: [],
     serverQuery: '',
     loading: false,
     selectedIndex: -1,
@@ -6619,6 +6751,8 @@ Alpine.data('globalSearchModal', (config = {}) => ({
 
         if (q.length < 2) {
             this.serverResults = [];
+            this.serverArticles = [];
+            this.serverLocations = [];
             this.serverQuery = '';
             this.loading = false;
             this.categoryFilter = 'all';
@@ -6668,7 +6802,10 @@ Alpine.data('globalSearchModal', (config = {}) => ({
                 if (data && data.success && Array.isArray(data.results)) {
                     if (this.query.trim().toLowerCase() === q.toLowerCase()) {
                         this.serverResults = data.results;
+                        this.serverArticles = Array.isArray(data.articles) ? data.articles : [];
+                        this.serverLocations = Array.isArray(data.locations) ? data.locations : [];
                         this.serverQuery = q.toLowerCase();
+                        trackAnalyticsEvent('search', { search_term: q });
                     }
                 }
             }
@@ -6691,6 +6828,8 @@ Alpine.data('globalSearchModal', (config = {}) => ({
     clearQuery() {
         this.query = '';
         this.serverResults = [];
+        this.serverArticles = [];
+        this.serverLocations = [];
         this.serverQuery = '';
         this.categoryFilter = 'all';
         this.selectedIndex = -1;
@@ -6729,7 +6868,7 @@ Alpine.data('globalSearchModal', (config = {}) => ({
             if (!listEl) return;
             const activeEl = listEl.querySelector('[data-selected="true"]');
             if (activeEl) {
-                activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                activeEl.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
             }
         });
     },

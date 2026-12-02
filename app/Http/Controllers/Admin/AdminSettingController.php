@@ -437,9 +437,18 @@ class AdminSettingController extends Controller
             $settings['ziina_advance_percent'] = $settings['deposit_percentage'];
         }
 
-        // Handle uploaded image files & strict key validation
+        // Handle uploaded image files & strict server-side key validation
         $request->validate([
             'indexnow_key' => ['nullable', 'string', 'min:8', 'max:64', 'regex:/^(?!robots$|sitemap$|llms$|llms-full$|security$|index$)[a-zA-Z0-9_\-]+$/i'],
+            'site_email' => ['nullable', 'email', 'max:190'],
+            'admin_email' => ['nullable', 'email', 'max:190'],
+            'site_latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'site_longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'deposit_percentage' => ['nullable', 'numeric', 'between:1,100'],
+            'ziina_advance_percent' => ['nullable', 'numeric', 'between:1,100'],
+            'gtm_server_url' => ['nullable', 'url', 'max:255'],
+            'google_gtm_id' => ['nullable', 'string', 'max:32', 'regex:/^GTM-[A-Z0-9]+$/i'],
+            'google_ga4_id' => ['nullable', 'string', 'max:32', 'regex:/^G-[A-Z0-9]+$/i'],
             'site_hero_poster_file' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif|max:8192',
             'site_default_image_file' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif|max:8192',
             'seo_default_og_image_file' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif|max:8192',
@@ -595,11 +604,28 @@ class AdminSettingController extends Controller
             return str_starts_with($key, 'seo_default_')
                 || str_starts_with($key, 'robots_')
                 || str_starts_with($key, 'security_')
-                || str_starts_with($key, 'privacy_');
+                || str_starts_with($key, 'privacy_')
+                || str_starts_with($key, 'schema_')
+                || str_starts_with($key, 'ziina_')
+                || str_starts_with($key, 'antispam_')
+                || str_starts_with($key, 'recaptcha_')
+                || str_starts_with($key, 'turnstile_')
+                || in_array($key, [
+                    'google_gtm_id',
+                    'google_ga4_id',
+                    'google_ads_id',
+                    'gtm_server_url',
+                    'meta_pixel_id',
+                    'meta_access_token',
+                    'meta_capi_token',
+                    'clarity_id',
+                    'seo_index_tracking_params',
+                ], true);
         }));
 
         if ($sensitiveApprovalKeys !== [] && $actor && method_exists($actor, 'hasPermission') && ! $actor->hasAnyPermission(['governance.approve', '*'])) {
-            $section = $hasSecurityKeys ? 'security' : ($hasPrivacyKeys ? 'privacy' : 'seo_global');
+            $hasTrackingKeys = collect($sensitiveApprovalKeys)->contains(fn ($k) => str_starts_with($k, 'google_') || str_starts_with($k, 'meta_') || str_starts_with($k, 'clarity_') || $k === 'gtm_server_url');
+            $section = $hasSecurityKeys ? 'security' : ($hasPrivacyKeys ? 'privacy' : ($hasTrackingKeys ? 'tracking' : 'seo_global'));
             $proposedPayload = array_intersect_key($settings, array_flip($sensitiveApprovalKeys));
             $previousPayload = array_intersect_key($existingValues, array_flip($sensitiveApprovalKeys));
 
@@ -626,41 +652,43 @@ class AdminSettingController extends Controller
             'turnstile_secret_key', 'gsc_oauth_access_token', 'bing_webmaster_api_key',
             'meta_access_token', 'meta_capi_token', 'notification_webhook_secret',
         ];
-        foreach ($settings as $key => $value) {
-            $normalizedNew = $value !== null ? trim((string) $value) : '';
-            $oldVal = $existingValues[$key] ?? null;
+        \Illuminate\Support\Facades\DB::transaction(function () use ($settings, $existingValues, $secretKeys, $request, $audit, $actor): void {
+            foreach ($settings as $key => $value) {
+                $normalizedNew = $value !== null ? trim((string) $value) : '';
+                $oldVal = $existingValues[$key] ?? null;
 
-            // Preserve stored secrets when password inputs are intentionally submitted blank
-            if ($normalizedNew === '' && in_array($key, $secretKeys, true) && ! empty($oldVal) && ! $request->boolean('clear_'.$key)) {
-                continue;
-            }
+                // Preserve stored secrets when password inputs are intentionally submitted blank
+                if ($normalizedNew === '' && in_array($key, $secretKeys, true) && ! empty($oldVal) && ! $request->boolean('clear_'.$key)) {
+                    continue;
+                }
 
-            Setting::updateOrCreate(
-                ['setting_key' => $key],
-                ['setting_value' => $normalizedNew]
-            );
-
-            if ((string) $oldVal !== $normalizedNew) {
-                $auditSection = match (true) {
-                    str_starts_with($key, 'security_') => 'security',
-                    str_starts_with($key, 'privacy_') => 'privacy',
-                    str_starts_with($key, 'seo_'), str_starts_with($key, 'indexnow_'), str_starts_with($key, 'robots_') => 'seo',
-                    str_starts_with($key, 'google_'), str_starts_with($key, 'meta_'), str_starts_with($key, 'clarity_') => 'tracking',
-                    default => 'general',
-                };
-                $audit->log(
-                    section: $auditSection,
-                    action: 'updated',
-                    settingKey: $key,
-                    oldValue: $oldVal,
-                    newValue: $normalizedNew,
-                    entityType: Setting::class,
-                    entityId: null,
-                    summary: "Updated setting {$key}",
-                    actor: $actor,
+                Setting::updateOrCreate(
+                    ['setting_key' => $key],
+                    ['setting_value' => $normalizedNew]
                 );
+
+                if ((string) $oldVal !== $normalizedNew) {
+                    $auditSection = match (true) {
+                        str_starts_with($key, 'security_') => 'security',
+                        str_starts_with($key, 'privacy_') => 'privacy',
+                        str_starts_with($key, 'seo_'), str_starts_with($key, 'indexnow_'), str_starts_with($key, 'robots_') => 'seo',
+                        str_starts_with($key, 'google_'), str_starts_with($key, 'meta_'), str_starts_with($key, 'clarity_'), $key === 'gtm_server_url' => 'tracking',
+                        default => 'general',
+                    };
+                    $audit->log(
+                        section: $auditSection,
+                        action: 'updated',
+                        settingKey: $key,
+                        oldValue: $oldVal,
+                        newValue: $normalizedNew,
+                        entityType: Setting::class,
+                        entityId: null,
+                        summary: "Updated setting {$key}",
+                        actor: $actor,
+                    );
+                }
             }
-        }
+        });
 
         Cache::forget('site_settings_cache');
         Cache::forget('site_home_cache');

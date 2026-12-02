@@ -6,17 +6,24 @@
         'tour' => 'tour',
         'blog_post' => 'blog_post',
         'wiki_article' => 'wiki_article',
+        'wiki_pillar' => 'wiki_pillar',
+        'legal_page' => 'legal_page',
         default => 'page',
     };
 
-    $entity->loadMissing('seoMeta', 'revisions');
+    $entity->loadMissing('seoMeta');
+    if (method_exists($entity, 'revisions')) {
+        $entity->loadMissing('revisions');
+    }
     $resolvedSeo = $seoResolver->resolve($contentType, $entity);
     $seoMeta = $entity->seoMeta;
 
     $rawBody = match ($entityType ?? '') {
         'tour' => (string) ($entity->getTranslation('full_desc', 'en', true) ?: $entity->getTranslation('short_desc', 'en', true)),
         'blog_post', 'wiki_article' => (string) $entity->getTranslation('content', 'en', true),
-        default => (string) $entity->getTranslation('subtitle', 'en', true),
+        'wiki_pillar' => (string) ($entity->getTranslation('description', 'en', true) ?? ''),
+        'legal_page' => (string) ($entity->getTranslation('description', 'en', true) ?? ''),
+        default => (string) ($entity->getTranslation('subtitle', 'en', true) ?? ''),
     };
     $scorecard = $keywordSvc->analyzeOnPage(
         $resolvedSeo['title'],
@@ -29,24 +36,51 @@
     $publicTargetUrl = match ($entityType ?? '') {
         'blog_post' => url('/blog/'.$entity->slug),
         'wiki_article' => url('/wiki/'.($entity->pillar?->slug ?? 'guide').'/'.$entity->slug),
+        'wiki_pillar' => url('/wiki/'.$entity->slug),
+        'legal_page' => url('/'.$entity->slug),
         default => ($entityType === 'page' && $entity->slug === 'home') ? url('/') : url('/'.ltrim((string) $entity->slug, '/')),
     };
+
+    $effectiveSchemaPreview = json_encode([
+        '@context' => 'https://schema.org',
+        '@type' => $resolvedSeo['schemaPageType'] ?? ($seoMeta?->schema_type_override ?: 'WebPage'),
+        'name' => $resolvedSeo['title'],
+        'description' => $resolvedSeo['description'],
+        'url' => $resolvedSeo['canonical_url'],
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    $revisionsList = method_exists($entity, 'revisions') ? $entity->revisions : collect();
 @endphp
 
 <div class="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden mt-8" x-data="{
     panelTab: 'seo',
+    serpDevice: 'desktop',
     serpTitle: @js($resolvedSeo['title']),
     serpDesc: @js($resolvedSeo['description']),
     serpUrl: @js($resolvedSeo['canonical_url']),
-    ogTitle: @js($seoMeta?->og_title ?: $resolvedSeo['og_title']),
-    ogDesc: @js($seoMeta?->og_description ?: $resolvedSeo['og_description']),
+    ogTitleOverride: @js($seoMeta?->og_title ?? ''),
+    ogDescOverride: @js($seoMeta?->og_description ?? ''),
+    ogImageOverride: @js($seoMeta?->og_image ?? ''),
+    fallbackOgTitle: @js($resolvedSeo['og_title']),
+    fallbackOgDesc: @js($resolvedSeo['og_description']),
+    fallbackOgImage: @js($resolvedSeo['og_image']),
+    twitterCard: @js($seoMeta?->twitter_card ?? ''),
     schemaJson: @js($seoMeta?->schema_json_override ?? ''),
     schemaStatus: null,
     pageAuditLoading: false,
     pageAuditResult: null,
+    get effectiveOgTitle() { return this.ogTitleOverride.trim() || this.fallbackOgTitle; },
+    get effectiveOgDesc() { return this.ogDescOverride.trim() || this.fallbackOgDesc; },
+    get effectiveOgImage() { return this.ogImageOverride.trim() || this.fallbackOgImage; },
     validateJsonLd() {
         if (!this.schemaJson.trim()) { this.schemaStatus = 'Empty (using automatic Graph)'; return; }
-        try { JSON.parse(this.schemaJson); this.schemaStatus = 'Valid JSON-LD syntax'; }
+        try {
+            const parsed = JSON.parse(this.schemaJson);
+            if (!parsed['@@context'] || !parsed['@@type']) {
+                this.schemaStatus = 'Warning: JSON-LD should include both @@context and @@type';
+            } else {
+                this.schemaStatus = 'Valid JSON-LD syntax (' + parsed['@@type'] + ')';
+            }
+        }
         catch(e) { this.schemaStatus = 'Syntax error: ' + e.message; }
     },
     async runPageAudit() {
@@ -68,16 +102,18 @@
     <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
         <div>
             <h5 class="text-sm font-extrabold text-slate-900">SEO Inheritance, Schema Preview, E-E-A-T Workflow &amp; Revision History</h5>
-            <div class="flex flex-wrap gap-2 mt-1 text-[11px]">
-                <span class="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 font-bold text-slate-700">Title Origin: {{ $resolvedSeo['origins']['title'] ?? 'auto' }}</span>
-                <span class="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 font-bold text-slate-700">Robots Origin: {{ $resolvedSeo['origins']['robots'] ?? 'auto' }}</span>
-                <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 font-bold text-emerald-800">On-Page Score: {{ $scorecard['score'] }}/100 ({{ $scorecard['word_count'] }} words)</span>
+            <div class="flex flex-wrap gap-1.5 mt-1.5 text-[11px]">
+                <span class="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 font-bold text-slate-700">Title: <span class="text-primary">{{ $resolvedSeo['origins']['title'] ?? 'auto' }}</span></span>
+                <span class="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 font-bold text-slate-700">Desc: <span class="text-primary">{{ $resolvedSeo['origins']['description'] ?? 'auto' }}</span></span>
+                <span class="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 font-bold text-slate-700">Robots: <span class="text-primary">{{ $resolvedSeo['origins']['robots'] ?? 'auto' }}</span></span>
+                <span class="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 font-bold text-slate-700">Canonical: <span class="text-primary">{{ $resolvedSeo['origins']['canonical'] ?? 'auto' }}</span></span>
+                <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 font-bold text-emerald-800">On-Page Score: {{ $scorecard['score'] }}/100 ({{ $scorecard['word_count'] }} words{{ isset($scorecard['flesch_score']) ? ' · Flesch ' . $scorecard['flesch_score'] : '' }})</span>
             </div>
         </div>
         <div class="flex flex-wrap gap-1.5">
             <button type="button" @click="panelTab = 'seo'" :class="panelTab === 'seo' ? 'bg-primary text-white' : 'bg-white text-slate-700 border border-slate-200'" class="px-3 py-1.5 rounded-xl text-xs font-bold">SEO &amp; Editorial</button>
-            <button type="button" @click="panelTab = 'preview'" :class="panelTab === 'preview' ? 'bg-primary text-white' : 'bg-white text-slate-700 border border-slate-200'" class="px-3 py-1.5 rounded-xl text-xs font-bold">SERP &amp; Social Preview</button>
-            <button type="button" @click="panelTab = 'revisions'" :class="panelTab === 'revisions' ? 'bg-primary text-white' : 'bg-white text-slate-700 border border-slate-200'" class="px-3 py-1.5 rounded-xl text-xs font-bold">Revisions ({{ $entity->revisions->count() }})</button>
+            <button type="button" @click="panelTab = 'preview'" :class="panelTab === 'preview' ? 'bg-primary text-white' : 'bg-white text-slate-700 border border-slate-200'" class="px-3 py-1.5 rounded-xl text-xs font-bold">SERP, Social &amp; Schema</button>
+            <button type="button" @click="panelTab = 'revisions'" :class="panelTab === 'revisions' ? 'bg-primary text-white' : 'bg-white text-slate-700 border border-slate-200'" class="px-3 py-1.5 rounded-xl text-xs font-bold">Revisions ({{ $revisionsList->count() }})</button>
             <button type="button" @click="panelTab = 'audit'; if(!pageAuditResult) runPageAudit()" :class="panelTab === 'audit' ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 border border-slate-200'" class="px-3 py-1.5 rounded-xl text-xs font-bold">Live Page Audit</button>
         </div>
     </div>
@@ -126,24 +162,64 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">OpenGraph Title Override</label>
-                        <input type="text" name="og_title" x-model="ogTitle" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">OpenGraph Title Override <span class="font-normal text-slate-400">(blank = inherit)</span></label>
+                        <input type="text" name="og_title" x-model="ogTitleOverride" placeholder="{{ $resolvedSeo['og_title'] }}" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Editorial Review State &amp; E-E-A-T</label>
-                        <select name="editorial_status" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold">
-                            @foreach(['published' => 'Published', 'approved' => 'Approved (Ready)', 'in_review' => 'In Editorial Review', 'needs_revision' => 'Needs Revision', 'draft' => 'Draft'] as $stKey => $stLabel)
-                                <option value="{{ $stKey }}" @selected(($seoMeta?->editorial_status ?? 'published') === $stKey)>{{ $stLabel }}</option>
-                            @endforeach
+                        <label class="block text-xs font-bold text-slate-700 mb-1">OpenGraph Image URL Override</label>
+                        <input type="text" name="og_image" x-model="ogImageOverride" placeholder="{{ $resolvedSeo['og_image'] }}" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Twitter / X Card Type</label>
+                        <select name="twitter_card" x-model="twitterCard" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                            <option value="">Inherit ({{ $resolvedSeo['twitterCard'] ?? 'summary_large_image' }})</option>
+                            <option value="summary_large_image">summary_large_image</option>
+                            <option value="summary">summary</option>
                         </select>
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">OpenGraph Description Override</label>
-                    <textarea name="og_description" rows="2" x-model="ogDesc" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"></textarea>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Schema Type Override</label>
+                        <select name="schema_type_override" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                            <option value="">Inherit ({{ $resolvedSeo['schemaPageType'] ?? 'WebPage' }})</option>
+                            @foreach(['WebPage', 'AboutPage', 'ContactPage', 'FAQPage', 'CollectionPage', 'ItemPage', 'Article', 'BlogPosting', 'TechArticle', 'TouristTrip'] as $sType)
+                                <option value="{{ $sType }}" @selected(($seoMeta?->schema_type_override ?? '') === $sType)>{{ $sType }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Breadcrumb Label Override</label>
+                        <input type="text" name="breadcrumb_label" value="{{ old('breadcrumb_label', $seoMeta?->breadcrumb_label ?? '') }}" placeholder="Blank = entity title" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Freshness SLA (Stale After Days)</label>
+                        <input type="number" min="30" max="730" name="stale_after_days" value="{{ old('stale_after_days', $seoMeta?->stale_after_days ?? 180) }}" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">OpenGraph Description Override <span class="font-normal text-slate-400">(blank = inherit)</span></label>
+                        <textarea name="og_description" rows="2" x-model="ogDescOverride" placeholder="{{ $resolvedSeo['og_description'] }}" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"></textarea>
+                    </div>
+                    <div class="space-y-2">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Editorial Review State &amp; E-E-A-T</label>
+                            <select name="editorial_status" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold">
+                                @foreach(['published' => 'Published', 'approved' => 'Approved (Ready)', 'in_review' => 'In Editorial Review', 'needs_revision' => 'Needs Revision', 'draft' => 'Draft', 'archived' => 'Archived'] as $stKey => $stLabel)
+                                    <option value="{{ $stKey }}" @selected(($seoMeta?->editorial_status ?? 'published') === $stKey)>{{ $stLabel }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Editorial / Fact-Check Review Notes</label>
+                            <input type="text" name="review_notes" value="{{ old('review_notes', $seoMeta?->review_notes ?? '') }}" placeholder="e.g. Verified Lahbab pickup times and pricing with Ops" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                        </div>
+                    </div>
                 </div>
 
                 <div>
@@ -173,7 +249,7 @@
 
             <!-- Live On-Page Scorecard -->
             <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-3">
-                <div class="text-xs font-extrabold text-slate-800">Readability, Accessibility &amp; On-Page Checks ({{ $scorecard['title_chars'] }} title chars / ~{{ $scorecard['title_pixels'] }}px · {{ $scorecard['description_chars'] }} desc chars · {{ $scorecard['read_minutes'] }} min read)</div>
+                <div class="text-xs font-extrabold text-slate-800">Readability, Accessibility &amp; On-Page Checks ({{ $scorecard['title_chars'] }} title chars / ~{{ $scorecard['title_pixels'] }}px · {{ $scorecard['description_chars'] }} desc chars · {{ $scorecard['read_minutes'] }} min read{{ isset($scorecard['readability_label']) ? ' · ' . $scorecard['readability_label'] : '' }})</div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                     @foreach($scorecard['checks'] as $chk)
                         <div class="flex items-center gap-2 {{ $chk['status'] === 'pass' ? 'text-emerald-700' : ($chk['status'] === 'warn' ? 'text-amber-700' : 'text-slate-600') }}">
@@ -203,43 +279,79 @@
             </div>
         </div>
 
-        <!-- Tab 2: SERP & Social Card Previews -->
-        <div x-show="panelTab === 'preview'" x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="rounded-2xl border border-slate-200 p-5 space-y-1.5 bg-white">
-                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Google Desktop SERP Preview</div>
-                <div class="text-xs text-emerald-700 font-mono truncate" x-text="serpUrl"></div>
-                <div class="text-base font-semibold text-blue-700 hover:underline leading-snug" x-text="serpTitle"></div>
-                <div class="text-xs text-slate-600 leading-relaxed" x-text="serpDesc"></div>
+        <!-- Tab 2: Desktop/Mobile SERP, Social Cards & Effective Schema Preview -->
+        <div x-show="panelTab === 'preview'" x-cloak class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="rounded-2xl border border-slate-200 p-5 space-y-2 bg-white">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Google SERP Preview</div>
+                        <div class="inline-flex rounded-lg border border-slate-200 p-0.5 text-[11px]">
+                            <button type="button" @click="serpDevice = 'desktop'" :class="serpDevice === 'desktop' ? 'bg-slate-900 text-white' : 'text-slate-600'" class="px-2 py-0.5 rounded-md font-bold">Desktop</button>
+                            <button type="button" @click="serpDevice = 'mobile'" :class="serpDevice === 'mobile' ? 'bg-slate-900 text-white' : 'text-slate-600'" class="px-2 py-0.5 rounded-md font-bold">Mobile</button>
+                        </div>
+                    </div>
+                    <div :class="serpDevice === 'mobile' ? 'max-w-[360px] border border-slate-200 rounded-xl p-3 bg-slate-50/50' : ''">
+                        <div class="text-xs text-emerald-700 font-mono truncate" x-text="serpUrl"></div>
+                        <div class="font-semibold text-blue-700 hover:underline leading-snug mt-0.5" :class="serpDevice === 'mobile' ? 'text-sm' : 'text-base'" x-text="serpTitle"></div>
+                        <div class="text-xs text-slate-600 leading-relaxed mt-1" x-text="serpDesc"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-4">
+                    <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-4 py-2 bg-white border-b border-slate-200">OpenGraph / Facebook / LinkedIn Card</div>
+                        <img :src="effectiveOgImage" alt="OG Preview" class="w-full h-32 object-cover bg-slate-200">
+                        <div class="p-3.5 space-y-1">
+                            <div class="text-[10px] uppercase text-slate-400 font-bold">{{ parse_url($resolvedSeo['canonical_url'], PHP_URL_HOST) ?? 'dunesdiscoverytourism.com' }}</div>
+                            <div class="text-sm font-bold text-slate-900" x-text="effectiveOgTitle"></div>
+                            <div class="text-xs text-slate-600 line-clamp-2" x-text="effectiveOgDesc"></div>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-slate-200 overflow-hidden bg-white p-3.5 flex items-center gap-3">
+                        <img :src="effectiveOgImage" alt="X Card Preview" class="w-20 h-20 rounded-xl object-cover shrink-0 bg-slate-200">
+                        <div class="min-w-0">
+                            <div class="text-[10px] uppercase text-slate-400 font-bold">X / Twitter Card (<span x-text="twitterCard || @js($resolvedSeo['twitterCard'] ?? 'summary_large_image')"></span>)</div>
+                            <div class="text-xs font-bold text-slate-900 truncate" x-text="effectiveOgTitle"></div>
+                            <div class="text-[11px] text-slate-600 line-clamp-2 mt-0.5" x-text="effectiveOgDesc"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
-                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-4 py-2 bg-white border-b border-slate-200">OpenGraph / Social Share Card</div>
-                <img src="{{ $resolvedSeo['og_image'] }}" alt="OG Preview" class="w-full h-36 object-cover bg-slate-200">
-                <div class="p-4 space-y-1">
-                    <div class="text-[10px] uppercase text-slate-400 font-bold">{{ parse_url($resolvedSeo['canonical_url'], PHP_URL_HOST) ?? 'dunesdiscoverytourism.com' }}</div>
-                    <div class="text-sm font-bold text-slate-900" x-text="ogTitle"></div>
-                    <div class="text-xs text-slate-600 line-clamp-2" x-text="ogDesc"></div>
-                </div>
+            <div class="rounded-2xl border border-slate-200 bg-slate-950 text-slate-200 p-4">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-2">Effective JSON-LD Preview</div>
+                <pre class="text-[11px] font-mono overflow-x-auto whitespace-pre-wrap">{{ $seoMeta?->schema_json_override ?: $effectiveSchemaPreview }}</pre>
             </div>
         </div>
 
-        <!-- Tab 3: Revision History & Rollback -->
+        <!-- Tab 3: Revision History, Field Diffs & Rollback -->
         <div x-show="panelTab === 'revisions'" x-cloak class="space-y-3">
-            @forelse($entity->revisions as $rev)
-                <div class="rounded-xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-                    <div>
-                        <span class="rounded bg-slate-900 text-white px-2 py-0.5 font-mono font-bold mr-2">v{{ $rev->version_number }}</span>
-                        <span class="font-bold text-slate-800">{{ $rev->change_summary ?: 'Snapshot recorded' }}</span>
-                        <div class="text-[11px] text-slate-500 mt-0.5">
-                            By {{ $rev->created_by_name ?? 'System' }} · Status: {{ $rev->editorial_status ?? 'published' }} · {{ optional($rev->created_at)->diffForHumans() }}
+            @forelse($revisionsList as $rev)
+                <div class="rounded-xl border border-slate-200 p-3.5 space-y-2 text-xs" x-data="{ showDiff: false }">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <span class="rounded bg-slate-900 text-white px-2 py-0.5 font-mono font-bold mr-2">v{{ $rev->version_number }}</span>
+                            <span class="font-bold text-slate-800">{{ $rev->change_summary ?: 'Snapshot recorded' }}</span>
+                            <div class="text-[11px] text-slate-500 mt-0.5">
+                                By {{ $rev->created_by_name ?? 'System' }} · Status: {{ $rev->editorial_status ?? 'published' }} · {{ optional($rev->created_at)->diffForHumans() }}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" @click="showDiff = !showDiff" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">
+                                <span x-text="showDiff ? 'Hide Snapshot' : 'Inspect Snapshot'"></span>
+                            </button>
+                            <form method="POST" action="{{ route('admin.editorial.revisions.restore', $rev->id) }}" onsubmit="return confirm('Restore content and SEO metadata to v{{ $rev->version_number }}?');">
+                                @csrf
+                                <button type="submit" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Rollback to v{{ $rev->version_number }}
+                                </button>
+                            </form>
                         </div>
                     </div>
-                    <form method="POST" action="{{ route('admin.editorial.revisions.restore', $rev->id) }}" onsubmit="return confirm('Restore content and SEO metadata to v{{ $rev->version_number }}?');">
-                        @csrf
-                        <button type="submit" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">
-                            <i class="bi bi-arrow-counterclockwise"></i> Rollback to v{{ $rev->version_number }}
-                        </button>
-                    </form>
+                    <div x-show="showDiff" x-cloak class="rounded-lg bg-slate-50 border border-slate-200 p-3 text-[11px] font-mono overflow-x-auto max-h-56 overflow-y-auto">
+                        <pre>{{ json_encode(['seo_snapshot' => $rev->seo_snapshot, 'content_keys' => is_array($rev->content_snapshot) ? array_keys($rev->content_snapshot) : []], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}</pre>
+                    </div>
                 </div>
             @empty
                 <div class="text-xs text-slate-500 py-4">No revisions recorded yet. Save SEO Metadata above to start tracking version history.</div>

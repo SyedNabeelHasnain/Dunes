@@ -62,6 +62,13 @@ class AdminAuditController extends Controller
         if ($verType = $request->input('verification_type')) {
             $query->where('verification_type', $verType);
         }
+        if ($assigneeId = $request->input('assigned_to')) {
+            if ($assigneeId === 'unassigned') {
+                $query->whereNull('assigned_to');
+            } elseif (is_numeric($assigneeId)) {
+                $query->where('assigned_to', (int) $assigneeId);
+            }
+        }
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
@@ -80,7 +87,14 @@ class AdminAuditController extends Controller
         $compareId = $request->integer('compare_with') ?: $latestRun->parent_run_id;
         $baselineRun = $compareId
             ? AuditRun::find($compareId)
-            : AuditRun::where('status', 'completed')->where('id', '<', $latestRun->id)->latest('id')->first();
+            : AuditRun::where('status', 'completed')
+                ->where('scan_type', $latestRun->scan_type)
+                ->where('id', '<', $latestRun->id)
+                ->latest('id')
+                ->first();
+        if (! $baselineRun) {
+            $baselineRun = AuditRun::where('status', 'completed')->where('id', '<', $latestRun->id)->latest('id')->first();
+        }
         $comparison = $this->auditService->compareRuns($latestRun, $baselineRun);
 
         $verificationCounts = AuditIssue::where('audit_run_id', $latestRun->id)
@@ -106,6 +120,28 @@ class AdminAuditController extends Controller
             ? (string) $request->input('scan_type')
             : 'full';
         $targetUrl = trim((string) $request->input('target_url', ''));
+        $runAsync = $request->boolean('async');
+
+        if ($runAsync) {
+            $queuedRun = AuditRun::create([
+                'scan_type' => $scanType,
+                'status' => 'queued',
+                'health_score' => 0,
+                'total_issues_count' => 0,
+                'triggered_by' => auth()->id(),
+                'target_url' => $targetUrl !== '' ? $targetUrl : null,
+            ]);
+
+            \App\Jobs\RunWebsiteAuditJob::dispatch(
+                $scanType,
+                auth()->id(),
+                $targetUrl !== '' ? ['target_url' => $targetUrl] : [],
+                $queuedRun->id
+            );
+
+            return redirect()->route('admin.audit.index')
+                ->with('success', "Audit Run #{$queuedRun->id} ({$scanType}) queued for background execution.");
+        }
 
         $run = $this->auditService->runAudit(
             $scanType,
@@ -167,6 +203,21 @@ class AdminAuditController extends Controller
             'resolved_at' => $status === 'resolved' ? ($issue->resolved_at ?? now()) : null,
         ]);
 
+        if (\Illuminate\Support\Facades\Schema::hasTable('audit_issue_events')) {
+            \App\Models\AuditIssueEvent::create([
+                'audit_issue_id' => $issue->id,
+                'audit_run_id' => $issue->audit_run_id,
+                'issue_fingerprint' => $issue->issue_fingerprint ?: AuditIssue::makeFingerprint((string) $issue->check_key, $issue->affected_url, $issue->title),
+                'event_type' => ($old['status'] ?? '') !== $status ? 'status_changed' : 'updated',
+                'old_status' => $old['status'] ?? null,
+                'new_status' => $status,
+                'actor_id' => auth()->id(),
+                'actor_name' => auth()->user()?->name ?? 'Staff',
+                'notes' => $validated['remediation_notes'] ?? null,
+                'metadata' => ['assigned_to' => $issue->assigned_to],
+            ]);
+        }
+
         $this->auditLog->log(
             section: 'audit',
             action: 'updated',
@@ -186,6 +237,31 @@ class AdminAuditController extends Controller
         }
 
         return back()->with('success', "Issue #{$issue->id} updated ({$status}).");
+    }
+
+    /**
+     * Re-verify a single audit issue live against its affected URL/checker.
+     */
+    public function verifyIssue(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $issue = AuditIssue::findOrFail($id);
+        $result = $this->auditService->verifyIssue($issue, auth()->id());
+
+        $this->auditLog->log(
+            section: 'audit',
+            action: 'verified',
+            settingKey: "audit_issue:{$issue->id}",
+            newValue: $result,
+            entityType: AuditIssue::class,
+            entityId: $issue->id,
+            summary: $result['message'] ?? "Verified issue #{$issue->id}",
+        );
+
+        if ($request->expectsJson()) {
+            return response()->json(array_merge(['success' => true], $result));
+        }
+
+        return back()->with('success', $result['message'] ?? "Issue #{$issue->id} verified.");
     }
 
     public function export(int $id, string $format = 'csv'): Response|StreamedResponse|JsonResponse

@@ -121,10 +121,17 @@ class BlogController extends Controller
         $slug = (string) end($params);
         $post = BlogPost::where('slug', $slug)
             ->where('status', 'published')
-            ->with(['category', 'tags', 'faqs'])
+            ->where(function ($q) {
+                $q->whereNull('published_at')->orWhere('published_at', '<=', now());
+            })
+            ->with(['category', 'tags', 'faqs', 'seoMeta'])
             ->first();
 
         if (! $post) {
+            abort(404);
+        }
+
+        if ($post->seoMeta && in_array($post->seoMeta->editorial_status, ['draft', 'needs_revision', 'archived'], true)) {
             abort(404);
         }
 
@@ -193,8 +200,9 @@ class BlogController extends Controller
             ->limit(2)
             ->get();
 
-        // Inject the interactive tour card directly into post HTML content
-        $processedContent = $this->injectTourCardIntoContent($post->content ?? '', $matchedTour, $post);
+        // Sanitize raw CMS HTML before injecting trusted server-side in-article tour card
+        $safeHtml = \App\Services\Security\HtmlSanitizerService::sanitize($post->content ?? '');
+        $processedContent = $this->injectTourCardIntoContent($safeHtml, $matchedTour, $post);
 
         if (! empty($processedContent)) {
             $processedContent = str_replace(

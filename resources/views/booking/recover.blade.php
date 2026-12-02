@@ -50,20 +50,20 @@ window.dataLayer.push({
         <div class="flex items-center justify-between flex-wrap gap-3 mb-6 pb-4 border-b border-slate-200/80">
             <div class="flex items-center gap-2 text-xs font-bold text-slate-500">
                 <a href="{{ localized_route('home') }}" class="hover:text-primary transition-colors flex items-center gap-1">
-                    <i class="bi bi-house-door-fill"></i> Home
+                    <i class="bi bi-house-door-fill" aria-hidden="true"></i> Home
                 </a>
-                <i class="bi bi-chevron-right text-[10px] text-slate-300 rtl:rotate-180"></i>
+                <i class="bi bi-chevron-right text-[10px] text-slate-300 rtl:rotate-180" aria-hidden="true"></i>
                 <span class="text-slate-800">Checkout Recovery</span>
-                <i class="bi bi-chevron-right text-[10px] text-slate-300 rtl:rotate-180"></i>
+                <i class="bi bi-chevron-right text-[10px] text-slate-300 rtl:rotate-180" aria-hidden="true"></i>
                 <span class="font-mono text-primary font-extrabold">#{{ $booking->reference }}</span>
             </div>
 
             <div class="flex items-center gap-3 text-xs font-bold text-slate-600 flex-wrap">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    <i class="bi bi-shield-check text-emerald-600"></i> DET License #1430583
+                    <i class="bi bi-shield-check text-emerald-600" aria-hidden="true"></i> DET License #1430583
                 </span>
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-slate-700 border border-slate-200 shadow-2xs">
-                    <i class="bi bi-lock-fill text-primary"></i> 256-Bit SSL Encrypted
+                    <i class="bi bi-lock-fill text-primary" aria-hidden="true"></i> 256-Bit SSL Encrypted
                 </span>
             </div>
         </div>
@@ -72,7 +72,7 @@ window.dataLayer.push({
         <div class="mb-8 rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border-2 border-orange-200/80 p-4 sm:p-5 shadow-xs flex items-center justify-between flex-wrap gap-4">
             <div class="flex items-center gap-3.5">
                 <div class="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 shadow-xs text-lg">
-                    <i class="bi bi-clock-history"></i>
+                    <i class="bi bi-clock-history" aria-hidden="true"></i>
                 </div>
                 <div>
                     <div class="text-sm sm:text-base font-black text-slate-900 leading-tight">
@@ -84,7 +84,7 @@ window.dataLayer.push({
                 </div>
             </div>
             <div class="flex items-center gap-2 bg-white/90 px-3.5 py-1.5 rounded-full border border-orange-200 text-xs font-black text-primary font-mono shadow-2xs shrink-0">
-                <i class="bi bi-hourglass-split animate-pulse"></i>
+                <i class="bi bi-hourglass-split animate-pulse" aria-hidden="true"></i>
                 <span>Hold Active: <span id="countdownTimer">14:59</span></span>
             </div>
         </div>
@@ -139,7 +139,7 @@ window.dataLayer.push({
                                     {{ __('ui.booking.email') }} <span class="text-rose-500">*</span>
                                 </label>
                                 <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                    <i class="bi bi-patch-check-fill"></i> Verified Guest Email
+                                    <i class="bi bi-patch-check-fill" aria-hidden="true"></i> Verified Guest Email
                                 </span>
                             </div>
                             <div class="relative rounded-2xl bg-slate-50 border border-slate-200 focus-within:border-primary focus-within:bg-white focus-within:ring-2 focus-within:ring-primary/20 transition-all">
@@ -161,7 +161,7 @@ window.dataLayer.push({
                                     {{ __('ui.booking.phone') }} <span class="text-rose-500">*</span>
                                 </label>
                                 <span class="text-[10px] font-bold text-emerald-600 inline-flex items-center gap-1">
-                                    <i class="bi bi-whatsapp"></i> Captain Contact Channel
+                                    <i class="bi bi-whatsapp" aria-hidden="true"></i> Captain Contact Channel
                                 </span>
                             </div>
                             <div class="relative rounded-2xl bg-slate-50 border border-slate-200 focus-within:border-primary focus-within:bg-white focus-within:ring-2 focus-within:ring-primary/20 transition-all">
@@ -185,11 +185,11 @@ window.dataLayer.push({
                                 <button type="button" 
                                         id="gpsDetectorBtn" 
                                         class="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:text-primary-dark transition-colors cursor-pointer">
-                                    <i class="bi bi-crosshair"></i> Auto-Detect My Location
+                                    <i class="bi bi-crosshair" aria-hidden="true"></i> Auto-Detect My Location
                                 </button>
                             </div>
                             <div class="relative rounded-2xl bg-slate-50 border border-slate-200 focus-within:border-primary focus-within:bg-white focus-within:ring-2 focus-within:ring-primary/20 transition-all flex items-center">
-                                <span class="ps-4 pe-2 text-primary shrink-0"><i class="bi bi-geo-alt-fill text-base"></i></span>
+                                <span class="ps-4 pe-2 text-primary shrink-0"><i class="bi bi-geo-alt-fill text-base" aria-hidden="true"></i></span>
                                 <input type="text" 
                                        name="location" 
                                        id="guestLocation" 
@@ -230,7 +230,7 @@ window.dataLayer.push({
                                     <div>
                                         <div class="flex items-center justify-between mb-2">
                                             <span class="w-8 h-8 rounded-xl bg-orange-100 text-primary flex items-center justify-center font-bold text-base">
-                                                <i class="bi bi-cash-stack"></i>
+                                                <i class="bi bi-cash-stack" aria-hidden="true"></i>
                                             </span>
                                             <span class="radio-dot w-4 h-4 rounded-full flex items-center justify-center {{ $initialMethod === 'cash' ? 'border border-primary bg-primary' : 'border border-slate-300 bg-white' }}">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-white {{ $initialMethod === 'cash' ? '' : 'hidden' }}"></span>
@@ -254,7 +254,7 @@ window.dataLayer.push({
                                     <div>
                                         <div class="flex items-center justify-between mb-2">
                                             <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center font-bold text-base">
-                                                <i class="bi bi-pie-chart-fill"></i>
+                                                <i class="bi bi-pie-chart-fill" aria-hidden="true"></i>
                                             </span>
                                             <span class="radio-dot w-4 h-4 rounded-full flex items-center justify-center {{ $initialMethod === 'advance' ? 'border border-primary bg-primary' : 'border border-slate-300 bg-white' }}">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-white {{ $initialMethod === 'advance' ? '' : 'hidden' }}"></span>
@@ -277,7 +277,7 @@ window.dataLayer.push({
                                     <div>
                                         <div class="flex items-center justify-between mb-2">
                                             <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-base">
-                                                <i class="bi bi-credit-card-2-front-fill"></i>
+                                                <i class="bi bi-credit-card-2-front-fill" aria-hidden="true"></i>
                                             </span>
                                             <span class="radio-dot w-4 h-4 rounded-full flex items-center justify-center {{ $initialMethod === 'full' ? 'border border-primary bg-primary' : 'border border-slate-300 bg-white' }}">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-white {{ $initialMethod === 'full' ? '' : 'hidden' }}"></span>
@@ -306,7 +306,7 @@ window.dataLayer.push({
 
                         <!-- Error Message Banner -->
                         <div id="checkoutErrorBox" class="hidden p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold items-center gap-2">
-                            <i class="bi bi-exclamation-triangle-fill text-base shrink-0"></i>
+                            <i class="bi bi-exclamation-triangle-fill text-base shrink-0" aria-hidden="true"></i>
                             <span id="checkoutErrorMessage">Unable to process booking. Please check the fields and try again.</span>
                         </div>
 
@@ -327,7 +327,7 @@ window.dataLayer.push({
                                 </span>
                             </button>
                             <p class="text-[11px] text-center text-slate-400 mt-2 flex items-center justify-center gap-1.5">
-                                <i class="bi bi-shield-lock-fill text-emerald-500"></i> No booking fees &bull; Instant WhatsApp & Email Confirmation
+                                <i class="bi bi-shield-lock-fill text-emerald-500" aria-hidden="true"></i> No booking fees &bull; Instant WhatsApp & Email Confirmation
                             </p>
                         </div>
                     </form>
@@ -358,14 +358,14 @@ window.dataLayer.push({
                             <div>
                                 <span class="text-slate-400 uppercase font-bold text-[10px] block">Safari Date</span>
                                 <span class="font-black text-slate-800 text-sm flex items-center gap-1.5 mt-0.5">
-                                    <i class="bi bi-calendar-event text-primary"></i>
+                                    <i class="bi bi-calendar-event text-primary" aria-hidden="true"></i>
                                     {{ \Carbon\Carbon::parse($booking->tour_date)->format('M d, Y') }}
                                 </span>
                             </div>
                             <div>
                                 <span class="text-slate-400 uppercase font-bold text-[10px] block">Guest Count</span>
                                 <span class="font-black text-slate-800 text-sm flex items-center gap-1.5 mt-0.5">
-                                    <i class="bi bi-people text-primary"></i>
+                                    <i class="bi bi-people text-primary" aria-hidden="true"></i>
                                     {{ $booking->adults }} Adult(s)@if($booking->children > 0), {{ $booking->children }} Child(ren)@endif
                                 </span>
                             </div>
@@ -406,7 +406,7 @@ window.dataLayer.push({
                             @if($discount > 0)
                             <div class="flex items-center justify-between text-emerald-600 font-bold">
                                 <span class="flex items-center gap-1">
-                                    <i class="bi bi-tag-fill"></i> Promo ({{ $booking->coupon_code }}):
+                                    <i class="bi bi-tag-fill" aria-hidden="true"></i> Promo ({{ $booking->coupon_code }}):
                                 </span>
                                 <span class="font-mono">- AED {{ number_format($discount, 2) }}</span>
                             </div>
@@ -432,15 +432,15 @@ window.dataLayer.push({
                         <!-- Guarantees & Features -->
                         <div class="space-y-2 pt-2 text-[11px] text-slate-600">
                             <div class="flex items-center gap-2">
-                                <i class="bi bi-check-circle-fill text-emerald-500 text-sm"></i>
+                                <i class="bi bi-check-circle-fill text-emerald-500 text-sm" aria-hidden="true"></i>
                                 <span>Free cancellation up to 24h before tour start</span>
                             </div>
                             <div class="flex items-center gap-2">
-                                <i class="bi bi-check-circle-fill text-emerald-500 text-sm"></i>
+                                <i class="bi bi-check-circle-fill text-emerald-500 text-sm" aria-hidden="true"></i>
                                 <span>Doorstep pickup & drop-off across Dubai hotels</span>
                             </div>
                             <div class="flex items-center gap-2">
-                                <i class="bi bi-check-circle-fill text-emerald-500 text-sm"></i>
+                                <i class="bi bi-check-circle-fill text-emerald-500 text-sm" aria-hidden="true"></i>
                                 <span>All-inclusive: 4x4 Dune Bashing, BBQ Dinner & Shows</span>
                             </div>
                         </div>
@@ -457,7 +457,7 @@ window.dataLayer.push({
                        target="_blank" 
                        rel="noopener noreferrer"
                        class="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs inline-flex items-center gap-1.5 shadow-sm transition-colors">
-                        <i class="bi bi-whatsapp"></i> Chat Now
+                        <i class="bi bi-whatsapp" aria-hidden="true"></i> Chat Now
                     </a>
                 </div>
             </div>
@@ -581,12 +581,12 @@ document.addEventListener('DOMContentLoaded', function() {
                         })
                         .finally(() => {
                             gpsBtn.disabled = false;
-                            gpsBtn.innerHTML = '<i class="bi bi-crosshair"></i> Auto-Detect My Location';
+                            gpsBtn.innerHTML = '<i class="bi bi-crosshair" aria-hidden="true"></i> Auto-Detect My Location';
                         });
                 },
                 function(err) {
                     gpsBtn.disabled = false;
-                    gpsBtn.innerHTML = '<i class="bi bi-crosshair"></i> Auto-Detect My Location';
+                    gpsBtn.innerHTML = '<i class="bi bi-crosshair" aria-hidden="true"></i> Auto-Detect My Location';
                     gpsStatus.textContent = 'Unable to fetch GPS. Please type your hotel or pickup address.';
                     gpsStatus.classList.remove('hidden', 'text-emerald-600');
                     gpsStatus.classList.add('text-rose-600');

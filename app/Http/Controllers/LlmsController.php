@@ -25,7 +25,7 @@ class LlmsController extends Controller
         if ($meta && $meta->include_in_sitemap === false) {
             return true;
         }
-        if ($meta && in_array($meta->editorial_status, ['draft', 'needs_revision'], true)) {
+        if ($meta && in_array($meta->editorial_status, ['draft', 'in_review', 'needs_revision', 'archived'], true)) {
             return true;
         }
         $robots = strtolower((string) ($meta?->robots_directive ?: ($entity->robots ?? '')));
@@ -319,9 +319,22 @@ class LlmsController extends Controller
             foreach ($tours as $idx => $tour) {
                 $num = $idx + 1;
                 $catName = $tour->category ? $tour->category->name : 'Desert Safari';
+                $slugLower = strtolower((string) $tour->slug);
+                $nameLower = strtolower((string) $tour->name);
+                $isNonDesert = str_contains($slugLower, 'city-tour') || str_contains($nameLower, 'city tour')
+                    || str_contains($slugLower, 'abu-dhabi') || str_contains($nameLower, 'abu dhabi')
+                    || str_contains($slugLower, 'dhow') || str_contains($nameLower, 'cruise');
+
+                $primaryLocation = match (true) {
+                    str_contains($slugLower, 'abu-dhabi') || str_contains($nameLower, 'abu dhabi') => 'Abu Dhabi (Sheikh Zayed Grand Mosque, Corniche & Landmarks), UAE',
+                    str_contains($slugLower, 'dhow') || str_contains($nameLower, 'cruise') => 'Dubai Marina & Dubai Creek Waterfront, Dubai, UAE',
+                    str_contains($slugLower, 'city-tour') || str_contains($nameLower, 'city tour') => 'Dubai City Landmarks (Burj Al Arab, Palm Jumeirah, Al Fahidi, Burj Khalifa), UAE',
+                    default => 'Lahbab High Red Dunes Desert Reserve, Dubai, UAE',
+                };
+
                 $md .= "### {$num}. {$tour->name} (`/".$tour->slug."`)\n";
                 $md .= "- **Category**: {$catName}\n";
-                $md .= "- **Primary Location**: Lahbab High Red Dunes Desert Reserve, Dubai, UAE\n";
+                $md .= "- **Primary Location**: {$primaryLocation}\n";
                 $md .= '- **Duration**: '.($tour->duration ?: '6 - 7 Hours')."\n";
                 if ($tour->pickup_time) {
                     $md .= "- **Pickup Schedule**: {$tour->pickup_time}\n";
@@ -360,7 +373,10 @@ class LlmsController extends Controller
                     }
                 }
 
-                $md .= "- **Standard Inclusions**: 4x4 air-conditioned hotel pickup & drop-off, dune bashing, sandboarding, camel riding, Arabic coffee & dates, 100% Halal BBQ dinner (Veg, Non-Veg, Jain options), live entertainment shows (Tanoura, Fire show, Belly dance).\n";
+                $stdInclusions = $isNonDesert
+                    ? 'Air-conditioned hotel pickup & drop-off in Dubai, licensed professional tour guide, scheduled sightseeing/dining program per selected package tier.'
+                    : '4x4 air-conditioned hotel pickup & drop-off, Lahbab red dunes experience, sandboarding, camel riding, Arabic coffee & dates, and BBQ dinner/live shows where included in package tier.';
+                $md .= "- **Standard Inclusions**: {$stdInclusions}\n";
                 $md .= "- **Cancellation Policy**: 100% Full Refund if cancelled up to 24 hours before tour departure.\n";
                 $md .= "- **Direct Booking URLs Across All 5 Supported Languages**:\n";
                 $md .= '  - English: '.url('/'.$tour->slug)."\n";
@@ -494,13 +510,19 @@ class LlmsController extends Controller
         $md .= '- **A-Z Encyclopedia Glossary**: '.url('/wiki/glossary')."\n\n";
 
         try {
-            $allPillars = WikiPillar::where('status', 'active')->with(['articles' => fn ($q) => $q->where('status', 'published')])->get();
+            $allPillars = WikiPillar::where('status', 'active')
+                ->with(['seoMeta', 'articles' => fn ($q) => $q->where('status', 'published')->with('seoMeta')])
+                ->get();
             foreach ($allPillars as $pillar) {
+                if ($this->isExcludedFromAiDiscovery($pillar)) {
+                    continue;
+                }
+                $publicArticles = $pillar->articles->reject(fn ($art) => $this->isExcludedFromAiDiscovery($art));
                 $md .= "### Pillar: {$pillar->name} (`/wiki/{$pillar->slug}`)\n";
                 $md .= "- **Core Focus**: {$pillar->description}\n";
-                if ($pillar->articles->count() > 0) {
+                if ($publicArticles->count() > 0) {
                     $md .= "- **Cornerstone Briefings & Field Guides**:\n";
-                    foreach ($pillar->articles as $art) {
+                    foreach ($publicArticles as $art) {
                         $md .= "  - **{$art->title}** (`/wiki/{$pillar->slug}/{$art->slug}`): {$art->excerpt}\n";
                     }
                 }

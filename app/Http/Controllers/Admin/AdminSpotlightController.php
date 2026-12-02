@@ -8,11 +8,13 @@ use App\Models\Booking;
 use App\Models\Contact;
 use App\Models\Coupon;
 use App\Models\LegalPage;
+use App\Models\MediaAsset;
 use App\Models\Page;
 use App\Models\Review;
 use App\Models\Subscriber;
 use App\Models\Tour;
 use App\Models\WhatsappInquiry;
+use App\Models\WikiArticle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -20,12 +22,23 @@ use Illuminate\Support\Str;
 class AdminSpotlightController extends Controller
 {
     /**
-     * Perform real-time, dynamic database search across all business entities.
+     * Perform real-time, RBAC-scoped database search across authorized business entities.
      */
     public function search(Request $request): JsonResponse
     {
         $q = trim((string) $request->input('q', ''));
         $categoryFilter = trim((string) $request->input('category', 'all'));
+        $user = $request->user();
+        $can = static function (array $perms) use ($user): bool {
+            if (! $user) {
+                return false;
+            }
+            if (! method_exists($user, 'hasAnyPermission')) {
+                return true;
+            }
+
+            return $user->hasAnyPermission($perms);
+        };
 
         if (mb_strlen($q) < 2) {
             return response()->json([
@@ -35,18 +48,19 @@ class AdminSpotlightController extends Controller
             ]);
         }
 
+        $like = '%'.addcslashes($q, '!%_').'%';
         $categories = [];
         $totalResults = 0;
 
-        // 1. Bookings & Reservations
-        if (in_array($categoryFilter, ['all', 'bookings'])) {
+        // 1. Bookings & Reservations (strictly gated by bookings.view/manage)
+        if ($can(['bookings.view', 'bookings.manage']) && in_array($categoryFilter, ['all', 'bookings'])) {
             try {
-                $bookings = Booking::where(function ($query) use ($q) {
-                    $query->where('reference', 'like', "%{$q}%")
-                        ->orWhere('name', 'like', "%{$q}%")
-                        ->orWhere('email', 'like', "%{$q}%")
-                        ->orWhere('phone', 'like', "%{$q}%")
-                        ->orWhere('tour_name', 'like', "%{$q}%");
+                $bookings = Booking::where(function ($query) use ($like) {
+                    $query->whereRaw("reference LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("name LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("email LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("phone LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("tour_name LIKE ? ESCAPE '!'", [$like]);
                 })
                 ->orderBy('created_at', 'desc')
                 ->take(6)
@@ -90,12 +104,12 @@ class AdminSpotlightController extends Controller
         }
 
         // 2. Tours & Inventory
-        if (in_array($categoryFilter, ['all', 'tours'])) {
+        if ($can(['content.edit', 'seo.view', 'commerce.manage']) && in_array($categoryFilter, ['all', 'tours'])) {
             try {
                 $tours = Tour::with('category')
-                    ->where(function ($query) use ($q) {
-                        $query->where('name', 'like', "%{$q}%")
-                            ->orWhere('slug', 'like', "%{$q}%");
+                    ->where(function ($query) use ($like) {
+                        $query->whereRaw("name LIKE ? ESCAPE '!'", [$like])
+                            ->orWhereRaw("slug LIKE ? ESCAPE '!'", [$like]);
                     })
                     ->orderBy('priority', 'asc')
                     ->take(6)
@@ -133,15 +147,15 @@ class AdminSpotlightController extends Controller
             }
         }
 
-        // 3. Customer Inquiries
-        if (in_array($categoryFilter, ['all', 'inquiries'])) {
+        // 3. Customer Inquiries (strictly gated by crm.view/manage)
+        if ($can(['crm.view', 'crm.manage']) && in_array($categoryFilter, ['all', 'inquiries'])) {
             try {
-                $inquiries = Contact::clean()->where(function ($query) use ($q) {
-                    $query->where('name', 'like', "%{$q}%")
-                        ->orWhere('email', 'like', "%{$q}%")
-                        ->orWhere('phone', 'like', "%{$q}%")
-                        ->orWhere('subject', 'like', "%{$q}%")
-                        ->orWhere('message', 'like', "%{$q}%");
+                $inquiries = Contact::clean()->where(function ($query) use ($like) {
+                    $query->whereRaw("name LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("email LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("phone LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("subject LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("message LIKE ? ESCAPE '!'", [$like]);
                 })
                 ->orderBy('created_at', 'desc')
                 ->take(5)
@@ -176,14 +190,14 @@ class AdminSpotlightController extends Controller
             }
         }
 
-        // 4. WhatsApp Leads
-        if (in_array($categoryFilter, ['all', 'leads', 'inquiries'])) {
+        // 4. WhatsApp Leads (strictly gated by crm.view/manage)
+        if ($can(['crm.view', 'crm.manage']) && in_array($categoryFilter, ['all', 'leads', 'inquiries'])) {
             try {
-                $leads = WhatsappInquiry::where(function ($query) use ($q) {
-                    $query->where('phone', 'like', "%{$q}%")
-                        ->orWhere('name', 'like', "%{$q}%")
-                        ->orWhere('tour_name', 'like', "%{$q}%")
-                        ->orWhere('message_text', 'like', "%{$q}%");
+                $leads = WhatsappInquiry::where(function ($query) use ($like) {
+                    $query->whereRaw("phone LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("name LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("tour_name LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("message_text LIKE ? ESCAPE '!'", [$like]);
                 })
                 ->orderBy('id', 'desc')
                 ->take(5)
@@ -216,13 +230,13 @@ class AdminSpotlightController extends Controller
             }
         }
 
-        // 5. Coupons & Promo Codes
-        if (in_array($categoryFilter, ['all', 'coupons', 'marketing'])) {
+        // 5. Coupons & Promo Codes (strictly gated by commerce.manage)
+        if ($can(['commerce.manage']) && in_array($categoryFilter, ['all', 'coupons', 'marketing'])) {
             try {
-                $coupons = Coupon::where(function ($query) use ($q) {
-                    $query->where('code', 'like', "%{$q}%")
-                        ->orWhere('name', 'like', "%{$q}%")
-                        ->orWhere('description', 'like', "%{$q}%");
+                $coupons = Coupon::where(function ($query) use ($like) {
+                    $query->whereRaw("code LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("name LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("description LIKE ? ESCAPE '!'", [$like]);
                 })
                 ->orderBy('created_at', 'desc')
                 ->take(5)
@@ -261,11 +275,11 @@ class AdminSpotlightController extends Controller
         }
 
         // 6. Blog Articles
-        if (in_array($categoryFilter, ['all', 'content', 'blogs'])) {
+        if ($can(['content.edit', 'seo.view']) && in_array($categoryFilter, ['all', 'content', 'blogs'])) {
             try {
-                $posts = BlogPost::where(function ($query) use ($q) {
-                    $query->where('title', 'like', "%{$q}%")
-                        ->orWhere('slug', 'like', "%{$q}%");
+                $posts = BlogPost::where(function ($query) use ($like) {
+                    $query->whereRaw("title LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("slug LIKE ? ESCAPE '!'", [$like]);
                 })
                 ->orderBy('created_at', 'desc')
                 ->take(5)
@@ -303,12 +317,12 @@ class AdminSpotlightController extends Controller
         }
 
         // 7. Customer Reviews
-        if (in_array($categoryFilter, ['all', 'reviews', 'content'])) {
+        if ($can(['content.edit', 'seo.view', 'analytics.view']) && in_array($categoryFilter, ['all', 'reviews', 'content'])) {
             try {
-                $reviews = Review::where(function ($query) use ($q) {
-                    $query->where('reviewer_name', 'like', "%{$q}%")
-                        ->orWhere('review_text', 'like', "%{$q}%")
-                        ->orWhere('review_title', 'like', "%{$q}%");
+                $reviews = Review::where(function ($query) use ($like) {
+                    $query->whereRaw("reviewer_name LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("review_text LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("review_title LIKE ? ESCAPE '!'", [$like]);
                 })
                 ->orderBy('created_at', 'desc')
                 ->take(5)
@@ -345,13 +359,13 @@ class AdminSpotlightController extends Controller
             }
         }
 
-        // 8. Newsletter Subscribers
-        if (in_array($categoryFilter, ['all', 'subscribers', 'marketing'])) {
+        // 8. Newsletter Subscribers (strictly gated by crm.view/manage)
+        if ($can(['crm.view', 'crm.manage']) && in_array($categoryFilter, ['all', 'subscribers', 'marketing'])) {
             try {
-                $subscribers = Subscriber::where(function ($query) use ($q) {
-                    $query->where('email', 'like', "%{$q}%")
-                        ->orWhere('first_name', 'like', "%{$q}%")
-                        ->orWhere('last_name', 'like', "%{$q}%");
+                $subscribers = Subscriber::where(function ($query) use ($like) {
+                    $query->whereRaw("email LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("first_name LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("last_name LIKE ? ESCAPE '!'", [$like]);
                 })
                 ->orderBy('created_at', 'desc')
                 ->take(5)
@@ -388,17 +402,19 @@ class AdminSpotlightController extends Controller
         }
 
         // 9. Pages & Legal Policies
-        if (in_array($categoryFilter, ['all', 'content', 'pages'])) {
+        if ($can(['content.edit', 'seo.view', 'privacy.manage']) && in_array($categoryFilter, ['all', 'content', 'pages'])) {
             try {
-                $legal = LegalPage::where(function ($query) use ($q) {
-                    $query->where('title', 'like', "%{$q}%")
-                        ->orWhere('slug', 'like', "%{$q}%");
-                })->take(4)->get();
+                $legal = $can(['privacy.manage', 'security.manage', 'content.publish'])
+                    ? LegalPage::where(function ($query) use ($like) {
+                        $query->whereRaw("title LIKE ? ESCAPE '!'", [$like])
+                            ->orWhereRaw("slug LIKE ? ESCAPE '!'", [$like]);
+                    })->take(4)->get()
+                    : collect();
 
-                $pages = Page::where(function ($query) use ($q) {
-                    $query->where('title', 'like', "%{$q}%")
-                        ->orWhere('name', 'like', "%{$q}%")
-                        ->orWhere('slug', 'like', "%{$q}%");
+                $pages = Page::where(function ($query) use ($like) {
+                    $query->whereRaw("title LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("name LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("slug LIKE ? ESCAPE '!'", [$like]);
                 })->take(4)->get();
 
                 $cmsItems = collect();
@@ -442,6 +458,76 @@ class AdminSpotlightController extends Controller
                 }
             } catch (\Throwable $e) {
                 // Ignore gracefully
+            }
+        }
+
+        // 10. Wiki Knowledge Articles
+        if ($can(['content.edit', 'seo.view']) && in_array($categoryFilter, ['all', 'content', 'wiki'])) {
+            try {
+                $wikiArticles = WikiArticle::with('pillar')
+                    ->where(function ($query) use ($like) {
+                        $query->whereRaw("title LIKE ? ESCAPE '!'", [$like])
+                            ->orWhereRaw("slug LIKE ? ESCAPE '!'", [$like]);
+                    })
+                    ->orderBy('updated_at', 'desc')
+                    ->take(5)
+                    ->get();
+
+                if ($wikiArticles->isNotEmpty()) {
+                    $items = $wikiArticles->map(fn ($w) => [
+                        'id' => 'wiki_'.$w->id,
+                        'title' => $w->title,
+                        'subtitle' => '/wiki/'.($w->pillar?->slug ? $w->pillar->slug.'/' : '').$w->slug,
+                        'url' => route('admin.wiki.edit', $w->id),
+                        'badge' => ucfirst((string) ($w->status ?: 'published')),
+                        'badge_color' => $w->status === 'published' ? 'emerald' : 'slate',
+                        'icon' => 'bi bi-book-half text-sky-500',
+                        'category' => 'Wiki Articles',
+                    ]);
+                    $categories[] = [
+                        'key' => 'wiki',
+                        'label' => 'Wiki Knowledge Articles',
+                        'icon' => 'bi bi-book-half text-sky-500',
+                        'items' => $items->values()->all(),
+                    ];
+                    $totalResults += $wikiArticles->count();
+                }
+            } catch (\Throwable) {
+            }
+        }
+
+        // 11. Media Assets (DAM)
+        if ($can(['media.manage', 'content.edit']) && in_array($categoryFilter, ['all', 'media'])) {
+            try {
+                $assets = MediaAsset::where(function ($query) use ($like) {
+                    $query->whereRaw("filename LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("title LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("alt_text LIKE ? ESCAPE '!'", [$like]);
+                })
+                    ->orderBy('updated_at', 'desc')
+                    ->take(5)
+                    ->get();
+
+                if ($assets->isNotEmpty()) {
+                    $items = $assets->map(fn ($m) => [
+                        'id' => 'media_'.$m->id,
+                        'title' => $m->title ?: $m->filename,
+                        'subtitle' => $m->relative_path.' • '.strtoupper((string) $m->extension),
+                        'url' => route('admin.media.index', ['search' => $m->filename]),
+                        'badge' => strtoupper((string) ($m->media_type ?: 'image')),
+                        'badge_color' => 'indigo',
+                        'icon' => 'bi bi-images text-indigo-500',
+                        'category' => 'Media Library',
+                    ]);
+                    $categories[] = [
+                        'key' => 'media',
+                        'label' => 'Media Library',
+                        'icon' => 'bi bi-images text-indigo-500',
+                        'items' => $items->values()->all(),
+                    ];
+                    $totalResults += $assets->count();
+                }
+            } catch (\Throwable) {
             }
         }
 

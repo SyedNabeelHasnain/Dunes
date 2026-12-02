@@ -141,11 +141,13 @@ class HomeController extends Controller
         }
 
         try {
-            $faqs = Faq::where('status', 'active')
-                ->whereIn('id', FaqAssignment::where('entity_type', 'general')->select('faq_id'))
-                ->orderBy('priority', 'asc')
-                ->limit(6)
-                ->get();
+            $faqs = Cache::remember('site_home_general_faqs_'.$currentLocale, 3600, function () {
+                return Faq::where('status', 'active')
+                    ->whereIn('id', FaqAssignment::where('entity_type', 'general')->select('faq_id'))
+                    ->orderBy('priority', 'asc')
+                    ->limit(6)
+                    ->get();
+            });
         } catch (\Throwable $e) {
             $faqs = collect();
         }

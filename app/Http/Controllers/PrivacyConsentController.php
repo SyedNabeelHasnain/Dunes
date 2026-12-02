@@ -59,6 +59,7 @@ class PrivacyConsentController extends Controller
 
         $cookiePayload = [
             'id' => $consentId,
+            'version' => $consentVersion,
             'v' => $consentVersion,
             'necessary' => true,
             'analytics' => $analytics,

@@ -266,7 +266,7 @@ if (!function_exists('renderReviewCardMarkup')) {
             @include('partials.sunset-weather-widget')
         </div>
         <div class="inline-flex items-center gap-2 rounded-full bg-slate-900/85 border border-white/20 text-white backdrop-blur-md px-4 py-1.5 mb-5 text-xs sm:text-sm shadow-lg">
-            <i class="bi bi-star-fill text-amber-400"></i>
+            <i class="bi bi-star-fill text-amber-400" aria-hidden="true"></i>
             <span class="font-semibold text-white">{{ __('ui.home_hero.rating_pill') }}</span>
         </div>
         <h1 class="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold mb-4 text-white tracking-tight leading-tight">
@@ -278,11 +278,11 @@ if (!function_exists('renderReviewCardMarkup')) {
 
         <div class="flex flex-col sm:flex-row flex-wrap justify-center items-center gap-3 mb-10">
             <button type="button" class="btn-desert-animated text-sm sm:text-base md:text-lg font-bold rounded-full px-6 sm:px-8 py-3.5 shadow-xl text-white inline-flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto" @click="$store.modal.open('booking')">
-                <i class="bi bi-calendar-check text-lg"></i>
+                <i class="bi bi-calendar-check text-lg" aria-hidden="true"></i>
                 <span>{{ __('ui.common.book_online_now') }}</span>
             </button>
             <button type="button" class="inline-flex items-center justify-center gap-2 text-sm sm:text-base font-bold rounded-full px-5 sm:px-6 py-3.5 border border-primary/60 text-primary bg-slate-900/60 backdrop-blur-md hover:bg-slate-900/80 transition-all cursor-pointer w-full sm:w-auto" @click="$store.modal.open('safari-matcher')">
-                <i class="bi bi-compass text-amber-400 text-lg"></i>
+                <i class="bi bi-compass text-amber-400 text-lg" aria-hidden="true"></i>
                 <span>{{ __('ui.home_concierge.quiz_btn') }}</span>
                 <span class="bg-amber-400 text-slate-950 font-bold rounded-full px-2 py-0.5 text-[10px]">5% OFF</span>
             </button>
@@ -320,28 +320,28 @@ if (!function_exists('renderReviewCardMarkup')) {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-patch-check-fill text-primary text-xl shrink-0"></i>
+                <i class="bi bi-patch-check-fill text-primary text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">{{ __('ui.trust_strip.dtcm_licensed') }}</div>
                     <div class="text-slate-500 text-[11px]">{{ __('ui.trust_strip.dtcm_desc') }}</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-arrow-repeat text-emerald-600 text-xl shrink-0"></i>
+                <i class="bi bi-arrow-repeat text-emerald-600 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">{{ __('ui.trust_strip.free_cancel') }}</div>
                     <div class="text-slate-500 text-[11px]">{{ __('ui.trust_strip.free_cancel_desc') }}</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-award-fill text-amber-500 text-xl shrink-0"></i>
+                <i class="bi bi-award-fill text-amber-500 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">{{ __('ui.trust_strip.halal_food') }}</div>
                     <div class="text-slate-500 text-[11px]">{{ __('ui.trust_strip.halal_food_desc') }}</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-shield-lock-fill text-cyan-600 text-xl shrink-0"></i>
+                <i class="bi bi-shield-lock-fill text-cyan-600 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">{{ __('ui.trust_strip.secure_checkout') }}</div>
                     <div class="text-slate-500 text-[11px]">{{ __('ui.trust_strip.secure_checkout_desc') }}</div>
@@ -356,32 +356,32 @@ if (!function_exists('renderReviewCardMarkup')) {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 text-center">
             <div class="p-2">
-                <i class="bi bi-trophy text-primary text-2xl mb-1.5 block"></i>
+                <i class="bi bi-trophy text-primary text-2xl mb-1.5 block" aria-hidden="true"></i>
                 <div class="text-xl font-bold text-white mb-0.5">#1</div>
                 <div class="text-slate-300 text-xs">{{ __('ui.trust_strip.no_1_safari') }}</div>
             </div>
             <div class="p-2">
-                <i class="bi bi-shield-check text-primary text-2xl mb-1.5 block"></i>
+                <i class="bi bi-shield-check text-primary text-2xl mb-1.5 block" aria-hidden="true"></i>
                 <div class="text-xl font-bold text-white mb-0.5">100%</div>
                 <div class="text-slate-300 text-xs">{{ __('ui.trust_strip.secure_pay') }}</div>
             </div>
             <div class="p-2">
-                <i class="bi bi-clock-history text-primary text-2xl mb-1.5 block"></i>
+                <i class="bi bi-clock-history text-primary text-2xl mb-1.5 block" aria-hidden="true"></i>
                 <div class="text-xl font-bold text-white mb-0.5">Fast</div>
                 <div class="text-slate-300 text-xs">{{ __('ui.trust_strip.fast_booking') }}</div>
             </div>
             <div class="p-2">
-                <i class="bi bi-truck text-primary text-2xl mb-1.5 block"></i>
+                <i class="bi bi-truck text-primary text-2xl mb-1.5 block" aria-hidden="true"></i>
                 <div class="text-xl font-bold text-white mb-0.5">25+</div>
                 <div class="text-slate-300 text-xs">{{ __('ui.trust_strip.vehicles_fleet') }}</div>
             </div>
             <div class="p-2">
-                <i class="bi bi-geo-alt text-primary text-2xl mb-1.5 block"></i>
+                <i class="bi bi-geo-alt text-primary text-2xl mb-1.5 block" aria-hidden="true"></i>
                 <div class="text-xl font-bold text-white mb-0.5">Local</div>
                 <div class="text-slate-300 text-xs">{{ __('ui.why_choose_us.expert_team') }}</div>
             </div>
             <div class="p-2">
-                <i class="bi bi-star text-primary text-2xl mb-1.5 block"></i>
+                <i class="bi bi-star text-primary text-2xl mb-1.5 block" aria-hidden="true"></i>
                 <div class="text-xl font-bold text-white mb-0.5">Best</div>
                 <div class="text-slate-300 text-xs">{{ __('ui.why_choose_us.best_price') }}</div>
             </div>
@@ -406,49 +406,49 @@ if (!function_exists('renderReviewCardMarkup')) {
         <div class="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 overflow-x-auto sm:overflow-x-visible -mx-4 px-4 sm:mx-0 sm:px-0 snap-x snap-mandatory scrollbar-none pb-2 sm:pb-0">
             <div class="snap-start shrink-0 w-[270px] sm:w-auto group bg-slate-50 hover:bg-white rounded-2xl p-6 border border-slate-200 hover:border-primary/50 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col h-full hover:-translate-y-1">
                 <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4 text-2xl group-hover:scale-110 transition-transform">
-                    <i class="bi bi-sunset-fill"></i>
+                    <i class="bi bi-sunset-fill" aria-hidden="true"></i>
                 </div>
                 <h3 class="text-lg font-bold text-slate-900 mb-2">{{ __('ui.home_categories.evening_title') }}</h3>
                 <p class="text-slate-600 text-sm mb-4 flex-grow leading-relaxed">{{ __('ui.home_categories.evening_desc') }}</p>
                 <a href="{{ localized_route('tours.show', 'evening-desert-safari-dubai') }}" class="inline-flex items-center gap-1.5 text-sm font-bold text-[#b9540c] hover:text-primary-dark transition-colors mt-auto">
                     <span>{{ __('ui.home_categories.evening_btn') }}</span>
-                    <i class="bi bi-arrow-right rtl:rotate-180 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform"></i>
+                    <i class="bi bi-arrow-right rtl:rotate-180 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform" aria-hidden="true"></i>
                 </a>
             </div>
 
             <div class="snap-start shrink-0 w-[270px] sm:w-auto group bg-slate-50 hover:bg-white rounded-2xl p-6 border border-slate-200 hover:border-primary/50 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col h-full hover:-translate-y-1">
                 <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4 text-2xl group-hover:scale-110 transition-transform">
-                    <i class="bi bi-speedometer2"></i>
+                    <i class="bi bi-speedometer2" aria-hidden="true"></i>
                 </div>
                 <h3 class="text-lg font-bold text-slate-900 mb-2">{{ __('ui.home_categories.buggy_title') }}</h3>
                 <p class="text-slate-600 text-sm mb-4 flex-grow leading-relaxed">{{ __('ui.home_categories.buggy_desc') }}</p>
                 <a href="{{ localized_route('tours.buggy') }}" class="inline-flex items-center gap-1.5 text-sm font-bold text-[#b9540c] hover:text-primary-dark transition-colors mt-auto">
                     <span>{{ __('ui.home_categories.buggy_btn') }}</span>
-                    <i class="bi bi-arrow-right rtl:rotate-180 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform"></i>
+                    <i class="bi bi-arrow-right rtl:rotate-180 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform" aria-hidden="true"></i>
                 </a>
             </div>
 
             <div class="snap-start shrink-0 w-[270px] sm:w-auto group bg-slate-50 hover:bg-white rounded-2xl p-6 border border-slate-200 hover:border-primary/50 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col h-full hover:-translate-y-1">
                 <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4 text-2xl group-hover:scale-110 transition-transform">
-                    <i class="bi bi-water"></i>
+                    <i class="bi bi-water" aria-hidden="true"></i>
                 </div>
                 <h3 class="text-lg font-bold text-slate-900 mb-2">{{ __('ui.home_categories.cruise_title') }}</h3>
                 <p class="text-slate-600 text-sm mb-4 flex-grow leading-relaxed">{{ __('ui.home_categories.cruise_desc') }}</p>
                 <a href="{{ localized_route('tours.show', 'dhow-cruise-catamaran-cruise-dinner-dubai') }}" class="inline-flex items-center gap-1.5 text-sm font-bold text-[#b9540c] hover:text-primary-dark transition-colors mt-auto">
                     <span>{{ __('ui.home_categories.cruise_btn') }}</span>
-                    <i class="bi bi-arrow-right rtl:rotate-180 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform"></i>
+                    <i class="bi bi-arrow-right rtl:rotate-180 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform" aria-hidden="true"></i>
                 </a>
             </div>
 
             <div class="snap-start shrink-0 w-[270px] sm:w-auto group bg-slate-50 hover:bg-white rounded-2xl p-6 border border-slate-200 hover:border-primary/50 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col h-full hover:-translate-y-1">
                 <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4 text-2xl group-hover:scale-110 transition-transform">
-                    <i class="bi bi-building"></i>
+                    <i class="bi bi-building" aria-hidden="true"></i>
                 </div>
                 <h3 class="text-lg font-bold text-slate-900 mb-2">{{ __('ui.home_categories.city_title') }}</h3>
                 <p class="text-slate-600 text-sm mb-4 flex-grow leading-relaxed">{{ __('ui.home_categories.city_desc') }}</p>
                 <a href="{{ localized_route('tours.show', 'abu-dhabi-city-tour-from-dubai') }}" class="inline-flex items-center gap-1.5 text-sm font-bold text-[#b9540c] hover:text-primary-dark transition-colors mt-auto">
                     <span>{{ __('ui.home_categories.city_btn') }}</span>
-                    <i class="bi bi-arrow-right rtl:rotate-180 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform"></i>
+                    <i class="bi bi-arrow-right rtl:rotate-180 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform" aria-hidden="true"></i>
                 </a>
             </div>
         </div>
@@ -459,7 +459,7 @@ if (!function_exists('renderReviewCardMarkup')) {
                 <div class="text-center lg:text-start">
                     <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2 mb-2">
                         <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold bg-primary/20 text-primary border border-primary/40">
-                            <i class="bi bi-compass"></i> {{ $cmsSvc->getSectionBody('home', 'concierge') ?: __('ui.home_concierge.badge') }}
+                            <i class="bi bi-compass" aria-hidden="true"></i> {{ $cmsSvc->getSectionBody('home', 'concierge') ?: __('ui.home_concierge.badge') }}
                         </span>
                         <span class="bg-amber-400 text-slate-950 rounded-full px-2.5 py-0.5 text-xs font-bold">
                             {{ __('ui.home_concierge.discount_badge') }}
@@ -470,10 +470,10 @@ if (!function_exists('renderReviewCardMarkup')) {
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3 shrink-0 w-full sm:w-auto">
                     <button type="button" class="btn-desert-animated text-sm font-bold rounded-full px-5 py-3 text-white inline-flex items-center justify-center gap-2 cursor-pointer shadow-md" @click="$store.modal.open('safari-matcher')">
-                        <i class="bi bi-compass"></i> {{ __('ui.home_concierge.quiz_btn') }}
+                        <i class="bi bi-compass" aria-hidden="true"></i> {{ __('ui.home_concierge.quiz_btn') }}
                     </button>
                     <a href="{{ localized_route('tours.customizer') }}" class="border border-white/40 hover:border-white text-white text-sm font-bold rounded-full px-5 py-3 inline-flex items-center justify-center gap-2 transition-colors">
-                        <i class="bi bi-sliders"></i> {{ __('ui.home_concierge.custom_btn') }}
+                        <i class="bi bi-sliders" aria-hidden="true"></i> {{ __('ui.home_concierge.custom_btn') }}
                     </a>
                 </div>
             </div>
@@ -508,16 +508,16 @@ if (!function_exists('renderReviewCardMarkup')) {
                         <div class="p-5 flex flex-col flex-grow">
                             <div class="flex justify-between items-center text-xs mb-2">
                                 <div class="text-slate-500 inline-flex items-center gap-1">
-                                    <i class="bi bi-clock"></i>{{ $t->duration }}
+                                    <i class="bi bi-clock" aria-hidden="true"></i>{{ $t->duration }}
                                 </div>
                                 <div class="text-amber-700 font-bold inline-flex items-center gap-1">
-                                    <i class="bi bi-star-fill text-amber-500"></i>{{ $t->rating }}
+                                    <i class="bi bi-star-fill text-amber-500" aria-hidden="true"></i>{{ $t->rating }}
                                 </div>
                             </div>
                             <h3 class="text-base font-bold text-slate-900 mb-2 line-clamp-2 group-hover:text-primary transition-colors leading-snug">{{ $t->name }}</h3>
                             @php $homeBookings = (int)(($t->id * 3 + (int)date('j')) % 5 + 3); @endphp
                             <div class="inline-flex items-center gap-1.5 text-red-600 text-xs font-bold mb-3">
-                                <i class="bi bi-fire text-red-500"></i>
+                                <i class="bi bi-fire text-red-500" aria-hidden="true"></i>
                                 <span>{{ __('ui.home_popular.booked_recent', ['count' => $homeBookings]) }}</span>
                             </div>
                             <div class="flex justify-between items-end mt-auto pt-3 border-t border-slate-200">
@@ -527,13 +527,13 @@ if (!function_exists('renderReviewCardMarkup')) {
                                 </div>
                                 <div class="flex items-center gap-2 shrink-0">
                                     <button type="button" class="border border-slate-300 hover:border-primary text-slate-700 bg-white hover:text-primary text-xs font-semibold rounded-full px-3 py-2 transition-colors btn-toggle-compare inline-flex items-center justify-center gap-1 cursor-pointer min-h-[44px] min-w-[44px]" data-tour-id="{{ $t->id }}" aria-label="{{ __('ui.home_popular.compare') }} {{ $t->name }}" onclick="event.preventDefault(); event.stopPropagation(); window.DunesCompare && window.DunesCompare.toggle(this);">
-                                        <i class="bi bi-shuffle"></i> <span class="compare-btn-text hidden sm:inline">{{ __('ui.home_popular.compare') }}</span>
+                                        <i class="bi bi-shuffle" aria-hidden="true"></i> <span class="compare-btn-text hidden sm:inline">{{ __('ui.home_popular.compare') }}</span>
                                     </button>
                                     <span role="button" tabindex="0" class="btn-circle-whatsapp fab-whatsapp w-11 h-11 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center cursor-pointer shadow-xs transition-transform hover:scale-105 shrink-0" data-tour-name="{{ $t->name }}" aria-label="Book {{ $t->name }} via WhatsApp" onclick="event.preventDefault(); event.stopPropagation(); if(window.App && typeof window.App.openWhatsApp === 'function'){ window.App.openWhatsApp(this.dataset.tourName); }" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();if(window.App&&typeof window.App.openWhatsApp==='function'){window.App.openWhatsApp(this.dataset.tourName);}}">
-                                        <i class="bi bi-whatsapp text-base"></i>
+                                        <i class="bi bi-whatsapp text-base" aria-hidden="true"></i>
                                     </span>
                                     <div class="w-11 h-11 rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-colors shrink-0">
-                                        <i class="bi bi-arrow-right rtl:rotate-180 text-base"></i>
+                                        <i class="bi bi-arrow-right rtl:rotate-180 text-base" aria-hidden="true"></i>
                                     </div>
                                 </div>
                             </div>
@@ -546,7 +546,7 @@ if (!function_exists('renderReviewCardMarkup')) {
         <div class="text-center">
             <a href="{{ localized_route('tours.index') }}" class="btn-desert-animated-dark text-base font-bold rounded-full px-8 py-3.5 inline-flex items-center gap-2 shadow-md">
                 <span>{{ __('ui.home_popular.view_all') }}</span>
-                <i class="bi bi-arrow-right rtl:rotate-180"></i>
+                <i class="bi bi-arrow-right rtl:rotate-180" aria-hidden="true"></i>
             </a>
         </div>
     </div>
@@ -561,7 +561,7 @@ if (!function_exists('renderReviewCardMarkup')) {
 <section class="reviews-section bg-gradient-to-b from-[#FFFDF9] via-[#FAF6F2] to-[#F5EFE8] pt-14 pb-20 sm:pt-20 sm:pb-28 overflow-hidden relative" id="reviews">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12 text-center">
         <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-900 text-xs font-bold mb-3 shadow-2xs">
-            <span class="flex text-amber-500 gap-0.5 text-xs"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></span>
+            <span class="flex text-amber-500 gap-0.5 text-xs"><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i></span>
             <span>{{ $cmsSvc->getSectionBody('home', 'reviews') ?: '4.9 / 5 Rating Across 2,840+ Verified Reviews' }}</span>
         </div>
         <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 mb-3 tracking-tight">
@@ -773,10 +773,10 @@ if (!function_exists('renderReviewCardMarkup')) {
             </div>
             <div class="flex items-center gap-2">
                 <button type="button" @click="scrollReviews(-360)" class="w-11 h-11 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 shadow-2xs flex items-center justify-center transition-colors cursor-pointer" aria-label="Scroll reviews left">
-                    <i class="bi bi-chevron-left text-sm rtl:rotate-180"></i>
+                    <i class="bi bi-chevron-left text-sm rtl:rotate-180" aria-hidden="true"></i>
                 </button>
                 <button type="button" @click="scrollReviews(360)" class="w-11 h-11 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 shadow-2xs flex items-center justify-center transition-colors cursor-pointer" aria-label="Scroll reviews right">
-                    <i class="bi bi-chevron-right text-sm rtl:rotate-180"></i>
+                    <i class="bi bi-chevron-right text-sm rtl:rotate-180" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -869,18 +869,18 @@ if (!function_exists('renderReviewCardMarkup')) {
                         @click="scrollReels(-320)" 
                         class="w-11 h-11 rounded-full border border-slate-200/90 bg-white hover:bg-slate-100 text-slate-700 shadow-2xs flex items-center justify-center transition-all cursor-pointer"
                         aria-label="Scroll left">
-                    <i class="bi bi-chevron-left text-sm font-bold rtl:rotate-180"></i>
+                    <i class="bi bi-chevron-left text-sm font-bold rtl:rotate-180" aria-hidden="true"></i>
                 </button>
                 <button type="button" 
                         @click="scrollReels(320)" 
                         class="w-11 h-11 rounded-full border border-slate-200/90 bg-white hover:bg-slate-100 text-slate-700 shadow-2xs flex items-center justify-center transition-all cursor-pointer"
                         aria-label="Scroll right">
-                    <i class="bi bi-chevron-right text-sm font-bold rtl:rotate-180"></i>
+                    <i class="bi bi-chevron-right text-sm font-bold rtl:rotate-180" aria-hidden="true"></i>
                 </button>
                 <a href="{{ localized_route('gallery.index', ['category' => 'videos']) }}" 
                    class="btn-desert-animated px-4 py-2.5 min-h-[44px] rounded-full text-xs font-bold text-white shadow-xs inline-flex items-center gap-1.5">
                     <span>View All {{ $totalVideoReviewsCount ?? count($slimVideoReviews) }} Videos</span>
-                    <i class="bi bi-arrow-right rtl:rotate-180"></i>
+                    <i class="bi bi-arrow-right rtl:rotate-180" aria-hidden="true"></i>
                 </a>
             </div>
         </div>
@@ -900,11 +900,11 @@ if (!function_exists('renderReviewCardMarkup')) {
                              loading="lazy">
                         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-slate-950/40"></div>
                         <div class="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
-                            <span class="bg-slate-900/80 text-white border border-white/10 rounded-full px-2.5 py-1 text-xs font-bold flex items-center gap-1"><i class="bi bi-geo-alt-fill text-amber-400"></i> {{ $v['reviewer_country'] }}</span>
+                            <span class="bg-slate-900/80 text-white border border-white/10 rounded-full px-2.5 py-1 text-xs font-bold flex items-center gap-1"><i class="bi bi-geo-alt-fill text-amber-400" aria-hidden="true"></i> {{ $v['reviewer_country'] }}</span>
                             <span class="bg-slate-950/85 text-white text-xs font-mono font-bold px-2 py-0.5 rounded-md">{{ sprintf('%02d:%02d', floor($v['duration'] / 60), $v['duration'] % 60) }}</span>
                         </div>
                         <div class="absolute inset-0 flex items-center justify-center">
-                            <span class="w-14 h-14 rounded-full bg-primary/95 text-white flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform ring-4 ring-white/20"><i class="bi bi-play-fill text-2xl ml-0.5"></i></span>
+                            <span class="w-14 h-14 rounded-full bg-primary/95 text-white flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform ring-4 ring-white/20"><i class="bi bi-play-fill text-2xl ml-0.5" aria-hidden="true"></i></span>
                         </div>
                         <div class="absolute bottom-0 inset-x-0 p-4 text-white">
                             <h3 class="font-bold text-sm text-white line-clamp-2 leading-snug">{{ $v['title'] }}</h3>
@@ -921,11 +921,11 @@ if (!function_exists('renderReviewCardMarkup')) {
                         <img :src="v.poster_url" :alt="v.title" width="270" height="480" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
                         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-slate-950/40"></div>
                         <div class="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
-                            <span class="bg-slate-900/80 text-white border border-white/10 rounded-full px-2.5 py-1 text-xs font-bold flex items-center gap-1"><i class="bi bi-geo-alt-fill text-amber-400"></i> <span x-text="v.reviewer_country"></span></span>
+                            <span class="bg-slate-900/80 text-white border border-white/10 rounded-full px-2.5 py-1 text-xs font-bold flex items-center gap-1"><i class="bi bi-geo-alt-fill text-amber-400" aria-hidden="true"></i> <span x-text="v.reviewer_country"></span></span>
                             <span class="bg-slate-950/85 text-white text-xs font-mono font-bold px-2 py-0.5 rounded-md" x-text="formatDuration(v.duration)"></span>
                         </div>
                         <div class="absolute inset-0 flex items-center justify-center">
-                            <span class="w-14 h-14 rounded-full bg-primary/95 text-white flex items-center justify-center shadow-xl ring-4 ring-white/20"><i class="bi bi-play-fill text-2xl ml-0.5"></i></span>
+                            <span class="w-14 h-14 rounded-full bg-primary/95 text-white flex items-center justify-center shadow-xl ring-4 ring-white/20"><i class="bi bi-play-fill text-2xl ml-0.5" aria-hidden="true"></i></span>
                         </div>
                         <div class="absolute bottom-0 inset-x-0 p-4 text-white">
                             <p class="font-bold text-sm text-white line-clamp-2 leading-snug" x-text="v.title"></p>
@@ -940,7 +940,7 @@ if (!function_exists('renderReviewCardMarkup')) {
         @if(count($slimVideoReviews) > 4)
         <div class="mt-4 text-center" x-show="visibleCount < videos.length">
             <button type="button" @click="visibleCount = Math.min(videos.length, visibleCount + 8)" class="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-full border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition-colors cursor-pointer">
-                <i class="bi bi-play-circle-fill text-primary"></i>
+                <i class="bi bi-play-circle-fill text-primary" aria-hidden="true"></i>
                 <span x-text="'Load More Video Stories (' + (videos.length - visibleCount) + ' more)'">Load More Video Stories</span>
             </button>
         </div>
@@ -966,35 +966,35 @@ if (!function_exists('renderReviewCardMarkup')) {
                         <div>
                             <span class="text-xs font-bold text-amber-400" x-text="activeVideo ? activeVideo.reviewer_name : ''"></span>
                             <div class="text-xs text-white/70 flex items-center gap-1 mt-0.5">
-                                <i class="bi bi-geo-alt-fill text-amber-400"></i>
+                                <i class="bi bi-geo-alt-fill text-amber-400" aria-hidden="true"></i>
                                 <span x-text="activeVideo ? activeVideo.reviewer_country : 'UAE'"></span>
                                 <span class="text-white/40">&bull;</span>
                                 <span class="text-emerald-400 font-semibold">Verified Review</span>
                             </div>
                         </div>
                         <button type="button" @click="closeModal()" aria-label="{{ __('ui.common.close') ?? 'Close video preview' }}" class="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer">
-                            <i class="bi bi-x-lg text-sm"></i>
+                            <i class="bi bi-x-lg text-sm" aria-hidden="true"></i>
                         </button>
                     </div>
                     <p class="font-bold text-base text-white mb-2 leading-snug" x-text="activeVideo ? activeVideo.title : ''"></p>
                     <div class="flex items-center gap-1 text-amber-400 text-xs mb-3">
-                        <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                        <i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i>
                         <span class="text-white/80 font-bold ml-1 text-xs">5.0 Star Rating</span>
                     </div>
                     <div class="p-3 bg-slate-800/90 rounded-2xl border border-white/10 text-xs mb-4">
-                        <div class="font-bold text-amber-400 mb-1 flex items-center gap-1.5"><i class="bi bi-chat-quote-fill"></i> Spoken Customer Review:</div>
+                        <div class="font-bold text-amber-400 mb-1 flex items-center gap-1.5"><i class="bi bi-chat-quote-fill" aria-hidden="true"></i> Spoken Customer Review:</div>
                         <p class="text-slate-200 italic leading-relaxed" x-text="activeVideo ? ('&ldquo;' + (activeVideo.transcript || activeVideo.caption) + '&rdquo;') : ''"></p>
                     </div>
                 </div>
                 <div class="pt-4 border-t border-white/10 space-y-2.5">
                     <template x-if="activeVideo && activeVideo.tour_slug">
                         <a :href="'/' + activeVideo.tour_slug" class="btn-desert-animated w-full py-3 min-h-[44px] px-4 rounded-xl font-bold text-xs text-white shadow-md flex items-center justify-center gap-2 cursor-pointer text-center">
-                            <i class="bi bi-calendar-check-fill"></i>
+                            <i class="bi bi-calendar-check-fill" aria-hidden="true"></i>
                             <span x-text="'Book ' + (activeVideo.tour_name || 'This Tour')"></span>
                         </a>
                     </template>
                     <button type="button" @click="closeModal(); $store.modal.open('booking');" class="btn-desert-animated w-full py-3 min-h-[44px] px-4 rounded-xl font-bold text-xs text-white shadow-md flex items-center justify-center gap-2 cursor-pointer">
-                        <i class="bi bi-calendar-check-fill"></i>
+                        <i class="bi bi-calendar-check-fill" aria-hidden="true"></i>
                         <span>Book Desert Safari Now</span>
                     </button>
                 </div>
@@ -1090,7 +1090,7 @@ if (!function_exists('renderReviewCardMarkup')) {
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 pb-6 border-b border-white/10">
             <div>
                 <div class="inline-flex items-center gap-2 rounded-full bg-primary/20 border border-primary/40 text-primary px-3.5 py-1 text-xs font-bold mb-3 shadow-xs">
-                    <i class="bi bi-camera-fill"></i>
+                    <i class="bi bi-camera-fill" aria-hidden="true"></i>
                     <span>{{ $cmsSvc->getSectionBody('home', 'moments') ?: (__('ui.gallery_section.eyebrow') ?? 'Verified Guest Moments') }}</span>
                 </div>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-2">
@@ -1103,7 +1103,7 @@ if (!function_exists('renderReviewCardMarkup')) {
             <div class="flex items-center gap-3">
                 <a href="{{ localized_route('gallery.index') }}" class="btn-desert-animated text-xs sm:text-sm font-bold rounded-full px-5 py-2.5 text-white shadow-md inline-flex items-center gap-2 cursor-pointer whitespace-nowrap">
                     <span>{{ __('ui.gallery_section.view_all') ?? 'Explore Full Gallery' }}</span>
-                    <i class="bi bi-arrow-right rtl:rotate-180"></i>
+                    <i class="bi bi-arrow-right rtl:rotate-180" aria-hidden="true"></i>
                 </a>
             </div>
         </div>
@@ -1113,31 +1113,31 @@ if (!function_exists('renderReviewCardMarkup')) {
             <button type="button" @click="category = 'all'" 
                 :class="category === 'all' ? 'bg-primary-accessible text-white shadow-sm' : 'bg-white/10 hover:bg-white/20 text-white/80'"
                 class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 min-h-[42px] shrink-0 snap-start">
-                <i class="bi bi-grid-fill"></i>
+                <i class="bi bi-grid-fill" aria-hidden="true"></i>
                 <span>{{ __('ui.gallery_section.filter_all') ?? 'All Moments' }}</span>
             </button>
             <button type="button" @click="category = 'red_dunes'" 
                 :class="category === 'red_dunes' ? 'bg-primary-accessible text-white shadow-sm' : 'bg-white/10 hover:bg-white/20 text-white/80'"
                 class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 min-h-[42px] shrink-0 snap-start">
-                <i class="bi bi-compass-fill"></i>
+                <i class="bi bi-compass-fill" aria-hidden="true"></i>
                 <span>{{ __('ui.gallery_section.filter_red_dunes') ?? 'Red Dunes' }}</span>
             </button>
             <button type="button" @click="category = 'buggy_quad'" 
                 :class="category === 'buggy_quad' ? 'bg-primary-accessible text-white shadow-sm' : 'bg-white/10 hover:bg-white/20 text-white/80'"
                 class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 min-h-[42px] shrink-0 snap-start">
-                <i class="bi bi-lightning-charge-fill"></i>
+                <i class="bi bi-lightning-charge-fill" aria-hidden="true"></i>
                 <span>{{ __('ui.gallery_section.filter_buggy_quad') ?? 'Buggies & Quads' }}</span>
             </button>
             <button type="button" @click="category = 'camp_bbq'" 
                 :class="category === 'camp_bbq' ? 'bg-primary-accessible text-white shadow-sm' : 'bg-white/10 hover:bg-white/20 text-white/80'"
                 class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 min-h-[42px] shrink-0 snap-start">
-                <i class="bi bi-fire"></i>
+                <i class="bi bi-fire" aria-hidden="true"></i>
                 <span>{{ __('ui.gallery_section.filter_camp_bbq') ?? 'Camp & BBQ' }}</span>
             </button>
             <button type="button" @click="category = 'sunset_camels'" 
                 :class="category === 'sunset_camels' ? 'bg-primary-accessible text-white shadow-sm' : 'bg-white/10 hover:bg-white/20 text-white/80'"
                 class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 min-h-[42px] shrink-0 snap-start">
-                <i class="bi bi-sunset-fill"></i>
+                <i class="bi bi-sunset-fill" aria-hidden="true"></i>
                 <span>{{ __('ui.gallery_section.filter_sunset_camels') ?? 'Sunset & Camels' }}</span>
             </button>
         </div>
@@ -1161,7 +1161,7 @@ if (!function_exists('renderReviewCardMarkup')) {
                                      x-on:error="reportBrokenLink(item.url, $el.closest('.gallery-home-card'))">
                                 <div class="absolute inset-0 bg-slate-950/40 flex items-center justify-center group-hover:bg-slate-950/20 transition-colors">
                                     <span class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center shadow-lg">
-                                        <i class="bi bi-play-fill text-xl ml-0.5"></i>
+                                        <i class="bi bi-play-fill text-xl ml-0.5" aria-hidden="true"></i>
                                     </span>
                                 </div>
                             </div>
@@ -1188,7 +1188,7 @@ if (!function_exists('renderReviewCardMarkup')) {
                             </template>
                             <template x-if="item.source === 'tripadvisor'">
                                 <span class="bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shadow-2xs">
-                                    <i class="bi bi-star-fill text-[9px] text-amber-300"></i> TripAdvisor
+                                    <i class="bi bi-star-fill text-[9px] text-amber-300" aria-hidden="true"></i> TripAdvisor
                                 </span>
                             </template>
                         </div>
@@ -1198,7 +1198,7 @@ if (!function_exists('renderReviewCardMarkup')) {
                             <div class="flex items-center justify-between gap-1 mb-1">
                                 <span class="text-white text-xs font-bold truncate" x-text="item.reviewer_name"></span>
                                 <div class="text-amber-400 text-[10px] flex gap-0.5">
-                                    <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                                    <i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i>
                                 </div>
                             </div>
                             <p class="text-white/80 text-[11px] line-clamp-1" x-text="item.review_text"></p>
@@ -1212,7 +1212,7 @@ if (!function_exists('renderReviewCardMarkup')) {
         <div class="mt-8 text-center md:hidden">
             <a href="{{ localized_route('gallery.index') }}" class="btn-desert-animated text-xs font-bold rounded-full px-6 py-3 text-white shadow-md inline-flex items-center gap-2">
                 <span>{{ __('ui.gallery_section.view_all') ?? 'Explore Full Gallery' }} ({{ count($galleryItems) }}+ Photos)</span>
-                <i class="bi bi-arrow-right rtl:rotate-180"></i>
+                <i class="bi bi-arrow-right rtl:rotate-180" aria-hidden="true"></i>
             </a>
         </div>
     </div>
@@ -1233,7 +1233,7 @@ if (!function_exists('renderReviewCardMarkup')) {
         <button type="button" 
                 @click.stop="closeLightbox()" 
                 class="absolute top-4 end-4 sm:top-6 sm:end-6 z-50 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all cursor-pointer border border-white/20 shadow-lg hover:scale-105 active:scale-95">
-            <i class="bi bi-x-lg text-lg"></i>
+            <i class="bi bi-x-lg text-lg" aria-hidden="true"></i>
             <span class="sr-only">Close</span>
         </button>
 
@@ -1241,7 +1241,7 @@ if (!function_exists('renderReviewCardMarkup')) {
         <button type="button" 
                 @click.stop="prevItem()" 
                 class="absolute start-2 sm:start-6 top-1/2 -translate-y-1/2 z-50 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all cursor-pointer border border-white/20 shadow-lg hover:scale-105 active:scale-95">
-            <i class="bi bi-chevron-left text-xl"></i>
+            <i class="bi bi-chevron-left text-xl" aria-hidden="true"></i>
             <span class="sr-only">Previous</span>
         </button>
 
@@ -1249,7 +1249,7 @@ if (!function_exists('renderReviewCardMarkup')) {
         <button type="button" 
                 @click.stop="nextItem()" 
                 class="absolute end-2 sm:end-6 top-1/2 -translate-y-1/2 z-50 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all cursor-pointer border border-white/20 shadow-lg hover:scale-105 active:scale-95">
-            <i class="bi bi-chevron-right text-xl"></i>
+            <i class="bi bi-chevron-right text-xl" aria-hidden="true"></i>
             <span class="sr-only">Next</span>
         </button>
 
@@ -1292,7 +1292,7 @@ if (!function_exists('renderReviewCardMarkup')) {
                                     </template>
                                     <template x-if="activeItem && activeItem.source === 'tripadvisor'">
                                         <span class="text-emerald-400 font-bold text-xs inline-flex items-center gap-1">
-                                            <i class="bi bi-star-fill text-xs text-amber-400"></i> TripAdvisor
+                                            <i class="bi bi-star-fill text-xs text-amber-400" aria-hidden="true"></i> TripAdvisor
                                         </span>
                                     </template>
                                     <span class="text-white/40 text-xs">•</span>
@@ -1301,13 +1301,13 @@ if (!function_exists('renderReviewCardMarkup')) {
                             </div>
                         </div>
                         <div class="text-amber-400 text-sm flex gap-0.5">
-                            <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                            <i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i>
                         </div>
                     </div>
 
                     <div class="mb-3">
                         <span class="bg-primary/20 text-primary border border-primary/30 rounded-full px-3 py-1 text-xs font-semibold inline-flex items-center gap-1.5">
-                            <i class="bi bi-tag-fill"></i>
+                            <i class="bi bi-tag-fill" aria-hidden="true"></i>
                             <span x-text="activeItem ? activeItem.category_label : 'Desert Safari'"></span>
                         </span>
                     </div>
@@ -1322,7 +1322,7 @@ if (!function_exists('renderReviewCardMarkup')) {
                     <button type="button" 
                             class="btn-desert-animated w-full py-3 px-4 rounded-xl font-bold text-sm text-white shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                             @click="closeLightbox(); $store.modal.open('booking');">
-                        <i class="bi bi-calendar-check-fill text-base"></i>
+                        <i class="bi bi-calendar-check-fill text-base" aria-hidden="true"></i>
                         <span>{{ __('ui.gallery_section.book_this') ?? 'Book This Safari Adventure' }}</span>
                     </button>
                     <a href="{{ localized_route('gallery.index') }}" class="w-full py-2.5 px-4 rounded-xl font-bold text-xs text-center text-white/80 hover:text-white bg-white/10 hover:bg-white/20 transition-colors block">
@@ -1352,21 +1352,21 @@ if (!function_exists('renderReviewCardMarkup')) {
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div class="bg-slate-50 hover:bg-white rounded-2xl p-6 sm:p-8 text-center border border-slate-200 hover:border-primary/40 shadow-xs hover:shadow-lg transition-all duration-300">
                 <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-primary/10 text-primary flex items-center justify-center text-2xl">
-                    <i class="bi bi-shield-check"></i>
+                    <i class="bi bi-shield-check" aria-hidden="true"></i>
                 </div>
                 <h3 class="text-lg sm:text-xl font-bold text-slate-900 mb-2">{{ __('ui.why_choose_us.best_price') }}</h3>
                 <p class="text-slate-600 text-sm leading-relaxed">{{ __('ui.why_choose_us.best_price_desc') }}</p>
             </div>
             <div class="bg-slate-50 hover:bg-white rounded-2xl p-6 sm:p-8 text-center border border-slate-200 hover:border-primary/40 shadow-xs hover:shadow-lg transition-all duration-300">
                 <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-primary/10 text-primary flex items-center justify-center text-2xl">
-                    <i class="bi bi-lightning-charge"></i>
+                    <i class="bi bi-lightning-charge" aria-hidden="true"></i>
                 </div>
                 <h3 class="text-lg sm:text-xl font-bold text-slate-900 mb-2">{{ __('ui.why_choose_us.instant_confirm') }}</h3>
                 <p class="text-slate-600 text-sm leading-relaxed">{{ __('ui.why_choose_us.instant_confirm_desc') }}</p>
             </div>
             <div class="bg-slate-50 hover:bg-white rounded-2xl p-6 sm:p-8 text-center border border-slate-200 hover:border-primary/40 shadow-xs hover:shadow-lg transition-all duration-300">
                 <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-primary/10 text-primary flex items-center justify-center text-2xl">
-                    <i class="bi bi-calendar-x"></i>
+                    <i class="bi bi-calendar-x" aria-hidden="true"></i>
                 </div>
                 <h3 class="text-lg sm:text-xl font-bold text-slate-900 mb-2">{{ __('ui.why_choose_us.free_cancel') }}</h3>
                 <p class="text-slate-600 text-sm leading-relaxed">{{ __('ui.why_choose_us.free_cancel_desc') }}</p>
@@ -1392,7 +1392,7 @@ if (!function_exists('renderReviewCardMarkup')) {
             <div class="bg-white p-6 rounded-2xl shadow-xs border-s-4 border-primary hover:shadow-md transition-shadow">
                 <div class="flex items-center gap-3 mb-3">
                     <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg shrink-0">
-                        <i class="bi bi-geo-alt-fill"></i>
+                        <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
                     </div>
                     <h3 class="text-base font-bold text-slate-900">{{ __('ui.guide_section.loc_title') }}</h3>
                 </div>
@@ -1402,7 +1402,7 @@ if (!function_exists('renderReviewCardMarkup')) {
             <div class="bg-white p-6 rounded-2xl shadow-xs border-s-4 border-primary hover:shadow-md transition-shadow">
                 <div class="flex items-center gap-3 mb-3">
                     <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg shrink-0">
-                        <i class="bi bi-truck"></i>
+                        <i class="bi bi-truck" aria-hidden="true"></i>
                     </div>
                     <h3 class="text-base font-bold text-slate-900">{{ __('ui.guide_section.fleet_title') }}</h3>
                 </div>
@@ -1412,7 +1412,7 @@ if (!function_exists('renderReviewCardMarkup')) {
             <div class="bg-white p-6 rounded-2xl shadow-xs border-s-4 border-primary hover:shadow-md transition-shadow">
                 <div class="flex items-center gap-3 mb-3">
                     <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg shrink-0">
-                        <i class="bi bi-cup-hot-fill"></i>
+                        <i class="bi bi-cup-hot-fill" aria-hidden="true"></i>
                     </div>
                     <h3 class="text-base font-bold text-slate-900">{{ __('ui.guide_section.dining_title') }}</h3>
                 </div>
@@ -1422,7 +1422,7 @@ if (!function_exists('renderReviewCardMarkup')) {
             <div class="bg-white p-6 rounded-2xl shadow-xs border-s-4 border-primary hover:shadow-md transition-shadow">
                 <div class="flex items-center gap-3 mb-3">
                     <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg shrink-0">
-                        <i class="bi bi-clock-history"></i>
+                        <i class="bi bi-clock-history" aria-hidden="true"></i>
                     </div>
                     <h3 class="text-base font-bold text-slate-900">{{ __('ui.guide_section.timing_title') }}</h3>
                 </div>
@@ -1432,7 +1432,7 @@ if (!function_exists('renderReviewCardMarkup')) {
             <div class="bg-white p-6 rounded-2xl shadow-xs border-s-4 border-primary hover:shadow-md transition-shadow">
                 <div class="flex items-center gap-3 mb-3">
                     <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg shrink-0">
-                        <i class="bi bi-people-fill"></i>
+                        <i class="bi bi-people-fill" aria-hidden="true"></i>
                     </div>
                     <h3 class="text-base font-bold text-slate-900">{{ __('ui.guide_section.family_title') }}</h3>
                 </div>
@@ -1442,7 +1442,7 @@ if (!function_exists('renderReviewCardMarkup')) {
             <div class="bg-white p-6 rounded-2xl shadow-xs border-s-4 border-primary hover:shadow-md transition-shadow">
                 <div class="flex items-center gap-3 mb-3">
                     <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-lg shrink-0">
-                        <i class="bi bi-patch-check-fill"></i>
+                        <i class="bi bi-patch-check-fill" aria-hidden="true"></i>
                     </div>
                     <h3 class="text-base font-bold text-slate-900">{{ __('ui.guide_section.booking_title') }}</h3>
                 </div>
@@ -1493,7 +1493,7 @@ if (!function_exists('renderReviewCardMarkup')) {
         <div class="text-center mt-10">
             <a href="{{ localized_route('faq') }}" class="btn-desert-animated text-sm sm:text-base font-bold rounded-full px-8 py-3.5 inline-flex items-center gap-2 shadow-md">
                 <span>{{ __('ui.faq_section.view_all') }}</span>
-                <i class="bi bi-arrow-right rtl:rotate-180"></i>
+                <i class="bi bi-arrow-right rtl:rotate-180" aria-hidden="true"></i>
             </a>
         </div>
     </div>
@@ -1509,7 +1509,7 @@ if (!function_exists('renderReviewCardMarkup')) {
 
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
         <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-900/90 border border-amber-400/30 text-amber-300 text-xs font-bold uppercase tracking-wider mb-5 shadow-lg">
-            <i class="bi bi-patch-check-fill text-amber-400"></i> {{ $cmsSvc->getSectionBody('home', 'desert_cta') ?: __('ui.home_cta.license_badge') }}
+            <i class="bi bi-patch-check-fill text-amber-400" aria-hidden="true"></i> {{ $cmsSvc->getSectionBody('home', 'desert_cta') ?: __('ui.home_cta.license_badge') }}
         </div>
         <h2 class="text-3xl sm:text-5xl font-black mb-4 text-white tracking-tight leading-tight">
             {{ $cmsSvc->getSectionTitle('home', 'desert_cta') ?: (__('ui.home_cta.title_prefix') . ' ' . __('ui.home_cta.title_highlight')) }}
@@ -1519,20 +1519,20 @@ if (!function_exists('renderReviewCardMarkup')) {
         </p>
         <div class="flex flex-col sm:flex-row justify-center items-center gap-3 sm:gap-4 max-w-md sm:max-w-none mx-auto">
             <button type="button" class="btn-desert-animated text-base sm:text-lg font-bold rounded-full px-8 py-3.5 shadow-xl inline-flex items-center justify-center gap-2 cursor-pointer text-white w-full sm:w-auto" @click="$store.modal.open('booking')">
-                <i class="bi bi-calendar-check text-lg"></i>
+                <i class="bi bi-calendar-check text-lg" aria-hidden="true"></i>
                 <span>{{ __('ui.home_cta.book_btn') }}</span>
             </button>
             @php $waNumClean = preg_replace('/[^0-9]/', '', $settings['site_whatsapp'] ?? '971502456056'); @endphp
             <a href="https://wa.me/{{ $waNumClean }}?text={{ urlencode('Hi Dunes Discovery Tourism! I would like to inquire about booking a desert safari.') }}" target="_blank" rel="noopener" class="btn-whatsapp-animated border border-slate-700 hover:border-white bg-slate-900/80 hover:bg-slate-900 text-white text-base font-bold rounded-full px-6 py-3.5 inline-flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer w-full sm:w-auto" data-action="whatsapp">
-                <i class="bi bi-whatsapp text-emerald-400 text-lg"></i>
+                <i class="bi bi-whatsapp text-emerald-400 text-lg" aria-hidden="true"></i>
                 <span>{{ __('ui.home_cta.whatsapp_btn') }}</span>
             </a>
         </div>
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap justify-center items-center gap-3 sm:gap-8 mt-8 sm:mt-10 text-slate-300 text-xs sm:text-sm font-medium text-start sm:text-center">
-            <div class="inline-flex items-center gap-1.5"><i class="bi bi-check-circle-fill text-amber-400"></i> {{ __('ui.home_cta.badge_cancel') }}</div>
-            <div class="inline-flex items-center gap-1.5"><i class="bi bi-check-circle-fill text-amber-400"></i> {{ __('ui.home_cta.badge_transfers') }}</div>
-            <div class="inline-flex items-center gap-1.5"><i class="bi bi-check-circle-fill text-amber-400"></i> {{ __('ui.home_cta.badge_payment') }}</div>
-            <div class="inline-flex items-center gap-1.5"><i class="bi bi-check-circle-fill text-amber-400"></i> {{ __('ui.home_cta.badge_voucher') }}</div>
+            <div class="inline-flex items-center gap-1.5"><i class="bi bi-check-circle-fill text-amber-400" aria-hidden="true"></i> {{ __('ui.home_cta.badge_cancel') }}</div>
+            <div class="inline-flex items-center gap-1.5"><i class="bi bi-check-circle-fill text-amber-400" aria-hidden="true"></i> {{ __('ui.home_cta.badge_transfers') }}</div>
+            <div class="inline-flex items-center gap-1.5"><i class="bi bi-check-circle-fill text-amber-400" aria-hidden="true"></i> {{ __('ui.home_cta.badge_payment') }}</div>
+            <div class="inline-flex items-center gap-1.5"><i class="bi bi-check-circle-fill text-amber-400" aria-hidden="true"></i> {{ __('ui.home_cta.badge_voucher') }}</div>
         </div>
     </div>
 </section>

@@ -270,15 +270,15 @@ class AjaxGatewayController extends Controller
                             $initial = isset($nameParts[1]) && ! empty($nameParts[1]) ? strtoupper(substr($nameParts[1], 0, 1)).'.' : '';
                             $displayName = $initial ? "{$firstName} {$initial}" : $firstName;
 
-                            $diffMins = max(6, $b->created_at ? $b->created_at->diffInMinutes() : 18);
+                            $diffMins = max(1, (int) ($b->created_at ? $b->created_at->diffInMinutes(now()) : 1));
                             if ($diffMins < 60) {
-                                $timeAgo = "{$diffMins} minutes ago";
+                                $timeAgo = "{$diffMins} ".($diffMins === 1 ? 'minute' : 'minutes').' ago';
                             } elseif ($diffMins < 1440) {
-                                $hrs = floor($diffMins / 60);
-                                $timeAgo = "{$hrs} ".($hrs == 1 ? 'hour' : 'hours').' ago';
+                                $hrs = (int) floor($diffMins / 60);
+                                $timeAgo = "{$hrs} ".($hrs === 1 ? 'hour' : 'hours').' ago';
                             } else {
-                                $days = min(3, floor($diffMins / 1440));
-                                $timeAgo = "{$days} ".($days == 1 ? 'day' : 'days').' ago';
+                                $days = (int) floor($diffMins / 1440);
+                                $timeAgo = "{$days} ".($days === 1 ? 'day' : 'days').' ago';
                             }
 
                             $list[] = [
@@ -295,28 +295,7 @@ class AjaxGatewayController extends Controller
                     }
                 }
 
-                if (($source === 'all' && empty($list)) || $source === 'custom_only') {
-                    $fallbacks = [
-                        ['name' => 'Michael R.', 'tour' => 'Premium Evening Desert Safari Dubai', 'slug' => 'evening-desert-safari-dubai', 'img' => 'evening-desert-safari-dubai-hero.avif', 'time' => '12 minutes ago'],
-                        ['name' => 'Elena S.', 'tour' => 'Self-Drive Dune Buggy Safari Dubai', 'slug' => 'dune-buggy-rental-dubai', 'img' => 'dubai-desert-safari-buggy-dune-discovery-tourism.avif', 'time' => '28 minutes ago'],
-                        ['name' => 'David L.', 'tour' => 'Dubai Marina Luxury Dhow Cruise Dinner', 'slug' => 'dhow-cruise-catamaran-cruise-dinner-dubai', 'img' => 'dhow-cruise-dubai-marina-dune-discovery-tourism.avif', 'time' => '45 minutes ago'],
-                        ['name' => 'Sophie M.', 'tour' => 'Sunrise Morning Desert Safari Dubai', 'slug' => 'morning-desert-safari-dubai', 'img' => 'morning-desert-safari-dubai-hero.avif', 'time' => '1 hour ago'],
-                        ['name' => 'Ahmed K.', 'tour' => 'Overnight Bedouin Camp Safari Dubai', 'slug' => 'overnight-desert-safari-dubai', 'img' => 'overnight-desert-safari-dubai-hero.avif', 'time' => '2 hours ago'],
-                        ['name' => 'Emma W.', 'tour' => 'VIP Quad Bike Adventure Safari', 'slug' => 'desert-safari-quad-biking-dubai', 'img' => 'desert-safari-quad-biking-hero.avif', 'time' => '3 hours ago'],
-                    ];
-
-                    foreach ($fallbacks as $f) {
-                        $list[] = [
-                            'name' => $f['name'],
-                            'tour' => $f['tour'],
-                            'url' => localized_route('tours.show', ['slug' => $f['slug']]),
-                            'image' => resolve_tour_image($f['img']),
-                            'time_ago' => $f['time'],
-                            'location' => 'Dubai',
-                        ];
-                    }
-                }
-
+                // Never fabricate synthetic customer bookings; return only verified real bookings.
                 return $list;
             });
 
@@ -327,16 +306,7 @@ class AjaxGatewayController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'success' => true,
-                'items' => [
-                    [
-                        'name' => 'Michael R.',
-                        'tour' => 'Premium Evening Desert Safari Dubai',
-                        'url' => localized_route('tours.index'),
-                        'image' => resolve_tour_image('evening-desert-safari-dubai-hero.avif'),
-                        'time_ago' => '14 minutes ago',
-                        'location' => 'Dubai',
-                    ],
-                ],
+                'items' => [],
             ]);
         }
     }

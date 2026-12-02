@@ -387,6 +387,12 @@ class AdminAutoBlogController extends Controller
         ]);
 
         $this->settings->update($payload);
+        app(\App\Services\Governance\ConfigAuditService::class)->log(
+            section: 'blog_automation',
+            action: 'update',
+            newValue: ['keys' => array_keys($payload)],
+            summary: 'Updated Autonomous Blog Studio settings'
+        );
 
         return redirect()->route('admin.blog-automation.index', ['tab' => 'settings'])
             ->with('success', 'Autonomous Blog Studio settings saved securely.');

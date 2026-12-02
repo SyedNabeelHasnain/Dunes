@@ -84,7 +84,7 @@
          class="fixed bottom-4 start-4 end-4 sm:start-6 sm:end-auto sm:max-w-lg bg-slate-950/95 backdrop-blur-md text-white rounded-2xl border border-slate-800 shadow-2xl p-5 z-50">
         <div class="flex items-start gap-3">
             <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
-                <i class="bi bi-shield-lock-fill"></i>
+                <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
             </div>
             <div class="space-y-2 flex-1">
                 <p class="text-sm font-extrabold text-white">{{ $bannerHeadline }}</p>
@@ -119,7 +119,7 @@
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <p id="cookiePrefsTitle" class="text-base font-extrabold text-slate-900 mb-0">Cookie &amp; Privacy Preferences</p>
                 <button type="button" @click="showPrefs = false" aria-label="Close Cookie Preferences" class="w-11 h-11 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-                    <i class="bi bi-x-lg"></i>
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
 

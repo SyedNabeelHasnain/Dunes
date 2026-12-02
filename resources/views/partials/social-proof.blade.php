@@ -21,7 +21,7 @@
         <div class="relative shrink-0 w-12 h-12 rounded-xl overflow-hidden bg-slate-100 shadow-2xs">
             <img id="spTourImage" src="{{ asset('images/evening-desert-safari-dubai-hero.avif') }}" alt="Tour" class="w-full h-full object-cover" width="48" height="48" loading="lazy">
             <span class="absolute -bottom-1 -end-1 bg-white rounded-full p-0.5 shadow-2xs text-emerald-500 text-xs flex items-center justify-center" title="{{ __('ui.trust.instant_confirmation') }}">
-                <i class="bi bi-patch-check-fill"></i>
+                <i class="bi bi-patch-check-fill" aria-hidden="true"></i>
             </span>
         </div>
 
@@ -34,9 +34,9 @@
                 Premium Evening Desert Safari
             </a>
             <div class="flex items-center gap-1.5 text-slate-600 text-xs mt-0.5">
-                <span id="spTimeAgo" class="flex items-center gap-1"><i class="bi bi-clock"></i>12m ago</span>
+                <span id="spTimeAgo" class="flex items-center gap-1"><i class="bi bi-clock" aria-hidden="true"></i>12m ago</span>
                 <span>&bull;</span>
-                <span class="text-emerald-600 font-semibold flex items-center gap-0.5"><i class="bi bi-shield-check"></i> Verified</span>
+                <span class="text-emerald-600 font-semibold flex items-center gap-0.5"><i class="bi bi-shield-check" aria-hidden="true"></i> Verified</span>
             </div>
         </div>
     </div>

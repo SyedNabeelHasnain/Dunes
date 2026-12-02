@@ -45,7 +45,7 @@
                 <div class="w-16 h-16 rounded-lg bg-slate-200 overflow-hidden relative shrink-0 border border-slate-300 flex items-center justify-center">
                     <template x-if="mediaType === 'video'">
                         <div class="w-full h-full bg-slate-900 flex items-center justify-center text-amber-400">
-                            <i class="bi bi-play-circle-fill text-2xl"></i>
+                            <i class="bi bi-play-circle-fill text-2xl" aria-hidden="true"></i>
                         </div>
                     </template>
                     <template x-if="mediaType !== 'video'">
@@ -61,7 +61,7 @@
                     <div class="text-[11px] text-slate-400 font-mono truncate" x-text="currentValue"></div>
                     <div class="flex items-center gap-2 mt-1">
                         <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
-                            <i class="bi bi-link-45deg"></i> Linked from Media Library
+                            <i class="bi bi-link-45deg" aria-hidden="true"></i> Linked from Media Library
                         </span>
                     </div>
                 </div>
@@ -69,13 +69,13 @@
                     <button type="button" 
                             @click="openPicker()" 
                             class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
-                        <i class="bi bi-arrow-repeat text-primary"></i> Change
+                        <i class="bi bi-arrow-repeat text-primary" aria-hidden="true"></i> Change
                     </button>
                     <button type="button" 
                             @click="clear()" 
                             class="p-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs shadow-2xs transition cursor-pointer" 
                             title="Remove Selection">
-                        <i class="bi bi-trash"></i>
+                        <i class="bi bi-trash" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
@@ -85,7 +85,7 @@
                  class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 hover:bg-slate-50 hover:border-primary/50 transition">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 text-xl shadow-2xs">
-                        <i class="bi {{ $type === 'video' ? 'bi-camera-video' : 'bi-image' }}"></i>
+                        <i class="bi {{ $type === 'video' ? 'bi-camera-video' : 'bi-image' }}" aria-hidden="true"></i>
                     </div>
                     <div>
                         <div class="text-xs font-bold text-slate-700">No {{ $type === 'video' ? 'video' : 'media' }} selected</div>
@@ -96,7 +96,7 @@
                     <button type="button" 
                             @click="openPicker()" 
                             class="px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-xs hover:bg-primary-dark transition flex items-center gap-1.5 cursor-pointer">
-                        <i class="bi bi-images"></i> Choose from Library
+                        <i class="bi bi-images" aria-hidden="true"></i> Choose from Library
                     </button>
                 </div>
             </div>
@@ -136,7 +136,7 @@
                                     @click="moveItem(index, -1)" 
                                     class="p-1.5 rounded-lg bg-white/90 hover:bg-white text-slate-800 text-xs shadow-xs transition" 
                                     title="Move Earlier">
-                                <i class="bi bi-arrow-left"></i>
+                                <i class="bi bi-arrow-left" aria-hidden="true"></i>
                             </button>
                             <!-- Move Right -->
                             <button type="button" 
@@ -144,14 +144,14 @@
                                     @click="moveItem(index, 1)" 
                                     class="p-1.5 rounded-lg bg-white/90 hover:bg-white text-slate-800 text-xs shadow-xs transition" 
                                     title="Move Later">
-                                <i class="bi bi-arrow-right"></i>
+                                <i class="bi bi-arrow-right" aria-hidden="true"></i>
                             </button>
                             <!-- Remove Item -->
                             <button type="button" 
                                     @click="removeItem(index)" 
                                     class="p-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs shadow-xs transition" 
                                     title="Remove from Gallery">
-                                <i class="bi bi-trash"></i>
+                                <i class="bi bi-trash" aria-hidden="true"></i>
                             </button>
                         </div>
 
@@ -180,7 +180,7 @@
                     <button type="button" 
                             @click="openPicker()" 
                             class="px-3.5 py-1.5 rounded-xl bg-primary text-white text-xs font-bold shadow-xs hover:bg-primary-dark transition flex items-center gap-1.5 cursor-pointer">
-                        <i class="bi bi-plus-circle-fill"></i> Add from Media Library
+                        <i class="bi bi-plus-circle-fill" aria-hidden="true"></i> Add from Media Library
                     </button>
                 </div>
             </div>

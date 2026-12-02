@@ -245,6 +245,7 @@ class AdminSessionRecordingController extends Controller
             'session_recordings_enabled' => 'nullable|boolean',
         ]);
 
+        $enabled = $request->boolean('session_recordings_enabled') ? '1' : '0';
         Setting::updateOrCreate(
             ['setting_key' => 'session_recordings_retention_days'],
             ['setting_value' => (string) $request->session_recordings_retention_days]
@@ -252,7 +253,13 @@ class AdminSessionRecordingController extends Controller
 
         Setting::updateOrCreate(
             ['setting_key' => 'session_recordings_enabled'],
-            ['setting_value' => $request->boolean('session_recordings_enabled') ? '1' : '0']
+            ['setting_value' => $enabled]
+        );
+        app(\App\Services\Governance\ConfigAuditService::class)->log(
+            section: 'telemetry',
+            action: 'update',
+            newValue: ['session_recordings_enabled' => $enabled, 'retention_days' => (int) $request->session_recordings_retention_days],
+            summary: 'Updated session recording settings'
         );
 
         app(\App\Services\SettingsService::class)->clearCache();

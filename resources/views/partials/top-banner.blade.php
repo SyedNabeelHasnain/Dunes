@@ -43,15 +43,15 @@
     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-black uppercase bg-amber-400 text-slate-950 tracking-wider shrink-0">{{ $topBannerBadge }}</span>
     @endif
     <span class="font-bold flex items-center gap-1.5 min-w-0">
-        <i class="bi bi-tag-fill text-amber-400 shrink-0"></i>
+        <i class="bi bi-tag-fill text-amber-400 shrink-0" aria-hidden="true"></i>
         <span class="line-clamp-2 sm:line-clamp-none max-w-[260px] sm:max-w-none text-start sm:text-center">{{ $topBannerText }}</span>
     </span>
     <button type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-full text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-sm transition-all top-banner-copy-btn cursor-pointer shrink-0" data-code="{{ $topBannerCode }}">
         <span>CODE: <strong class="font-mono font-black">{{ $topBannerCode }}</strong></span>
-        <i class="bi bi-clipboard"></i>
+        <i class="bi bi-clipboard" aria-hidden="true"></i>
     </button>
     <button type="button" class="text-white/70 hover:text-white transition-colors absolute end-1.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-sm cursor-pointer" aria-label="{{ __('ui.common.close') }}" onclick="document.getElementById('dunesTopPromoBanner').style.display='none'; if(window.syncHeaderHeight) window.syncHeaderHeight();">
-        <i class="bi bi-x-lg"></i>
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
     </button>
 </div>
 <script>
@@ -68,7 +68,7 @@ document.addEventListener('click', function(e) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(code).then(function() {
             var orig = btn.innerHTML;
-            btn.innerHTML = '<span class="text-emerald-950 font-bold">COPIED!</span> <i class="bi bi-check-lg text-emerald-950"></i>';
+            btn.innerHTML = '<span class="text-emerald-950 font-bold">COPIED!</span> <i class="bi bi-check-lg text-emerald-950" aria-hidden="true"></i>';
             setTimeout(function() { btn.innerHTML = orig; }, 2000);
             openBooking();
         }).catch(openBooking);
