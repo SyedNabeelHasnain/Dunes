@@ -571,12 +571,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // 1. Bulk Select & Actions
     const selectAll = document.querySelector('.drafts-select-all');
-    const rowCheckboxes = document.querySelectorAll('.draft-row-select');
     const bulkBar = document.getElementById('draftsBulkBar');
     const selectedCountSpan = document.getElementById('draftsSelectedCount');
     const cancelBulkBtn = document.getElementById('cancelDraftsBulk');
-
-    function updateBulkBar() {
     const getRowCheckboxes = () => Array.from(document.querySelectorAll('.draft-row-select'));
 
     function updateBulkBar() {

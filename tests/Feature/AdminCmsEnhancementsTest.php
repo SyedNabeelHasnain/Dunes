@@ -60,6 +60,14 @@ class AdminCmsEnhancementsTest extends TestCase
         $response->assertSee('Sara Al Mansoori');
         $response->assertSee('DFT-TEST-001');
         $response->assertSee('Convert to Active Booking');
+
+        // Regression guard: ensure no duplicate unclosed updateBulkBar() syntax error
+        $html = $response->getContent();
+        $this->assertSame(1, substr_count($html, 'function updateBulkBar()'), 'updateBulkBar() must be declared strictly once.');
+        $this->assertSame(1, preg_match('/<script>\s*document\.addEventListener\(\'DOMContentLoaded\',\s*function\(\)\s*\{[\s\S]*?function updateBulkBar\(\)[\s\S]*?<\/script>/', $html, $m), 'Drafts inline script block must render.');
+        $scriptBody = $m[0];
+        $this->assertSame(substr_count($scriptBody, '{'), substr_count($scriptBody, '}'), 'Drafts inline script must have balanced curly braces.');
+        $this->assertSame(substr_count($scriptBody, '('), substr_count($scriptBody, ')'), 'Drafts inline script must have balanced parentheses.');
     }
 
     /**
