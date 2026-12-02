@@ -481,4 +481,20 @@ class EnterprisePlatformComplianceTest extends TestCase
         $this->assertNotNull($carried->fresh()->verified_at);
         $this->assertTrue(AuditIssueEvent::where('audit_issue_id', $carried->id)->where('event_type', 'verified')->exists());
     }
+
+    public function test_csp_header_permits_admin_jquery_datatables_and_client_geo_origins(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'is_active' => true]);
+
+        $resp = $this->actingAs($admin)->get('/admin/whatsapp-leads');
+        $resp->assertOk();
+
+        $csp = (string) $resp->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString('https://code.jquery.com', $csp);
+        $this->assertStringContainsString('https://cdn.datatables.net', $csp);
+        $this->assertStringContainsString('https://cdn.jsdelivr.net', $csp);
+        $this->assertStringContainsString('https://cdnjs.cloudflare.com', $csp);
+        $this->assertStringContainsString('https://fonts.bunny.net', $csp);
+        $this->assertStringContainsString('https://nominatim.openstreetmap.org', $csp);
+    }
 }

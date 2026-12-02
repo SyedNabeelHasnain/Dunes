@@ -17,25 +17,53 @@ class SecurityHeaders
     {
         $response = $next($request);
 
-        $cspPolicy = implode('; ', [
-            "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://googleads.g.doubleclick.net https://connect.facebook.net https://www.clarity.ms https://scripts.clarity.ms https://challenges.cloudflare.com https://www.google.com https://www.gstatic.com https://maps.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
-            "img-src 'self' data: blob: https:",
-            "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
-            "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://www.googletagmanager.com https://graph.facebook.com https://www.facebook.com https://www.clarity.ms https://*.clarity.ms https://photon.komoot.io https://api-v2.ziina.com https://pay.ziina.com https://maps.googleapis.com",
-            "frame-src 'self' https://www.google.com https://maps.google.com https://challenges.cloudflare.com https://www.googletagmanager.com https://pay.ziina.com https://www.youtube.com https://www.youtube-nocookie.com",
-            "media-src 'self' blob: https:",
-            "worker-src 'self' blob:",
-            "object-src 'none'",
-            "base-uri 'self'",
-            "frame-ancestors 'self'",
-            "form-action 'self' https://pay.ziina.com https://api-v2.ziina.com https://wa.me https://api.whatsapp.com",
-            'upgrade-insecure-requests',
-        ]).';';
+        $scriptSrc = [
+            "'self'",
+            "'unsafe-inline'",
+            "'unsafe-eval'",
+            'https://code.jquery.com',
+            'https://cdn.datatables.net',
+            'https://cdn.jsdelivr.net',
+            'https://cdnjs.cloudflare.com',
+            'https://www.googletagmanager.com',
+            'https://www.google-analytics.com',
+            'https://googleads.g.doubleclick.net',
+            'https://www.googleadservices.com',
+            'https://connect.facebook.net',
+            'https://www.clarity.ms',
+            'https://scripts.clarity.ms',
+            'https://challenges.cloudflare.com',
+            'https://www.google.com',
+            'https://www.gstatic.com',
+            'https://maps.googleapis.com',
+        ];
+        $connectSrc = [
+            "'self'",
+            'https://www.google-analytics.com',
+            'https://*.google-analytics.com',
+            'https://analytics.google.com',
+            'https://*.analytics.google.com',
+            'https://stats.g.doubleclick.net',
+            'https://*.g.doubleclick.net',
+            'https://www.googleadservices.com',
+            'https://www.googletagmanager.com',
+            'https://graph.facebook.com',
+            'https://www.facebook.com',
+            'https://www.clarity.ms',
+            'https://*.clarity.ms',
+            'https://photon.komoot.io',
+            'https://nominatim.openstreetmap.org',
+            'https://api64.ipify.org',
+            'https://freeipapi.com',
+            'https://ipwho.is',
+            'https://api-v2.ziina.com',
+            'https://pay.ziina.com',
+            'https://maps.googleapis.com',
+        ];
         $referrerPolicy = 'strict-origin-when-cross-origin';
         $permissionsPolicy = 'camera=(), microphone=(), geolocation=(self)';
         $hstsEnabled = true;
+        $cspExtra = '';
 
         try {
             if (class_exists(\App\Services\SettingsService::class)) {
@@ -50,15 +78,41 @@ class SecurityHeaders
                 if (array_key_exists('security_hsts_enabled', $settings) && $settings['security_hsts_enabled'] !== '') {
                     $hstsEnabled = (string) $settings['security_hsts_enabled'] !== '0';
                 }
-                if (! empty($settings['security_csp_extra'])) {
-                    $extra = preg_replace('/[\r\n]+/', ' ', trim((string) $settings['security_csp_extra']));
-                    if ($extra !== '') {
-                        $cspPolicy .= ' '.$extra;
+                if (! empty($settings['gtm_server_url'])) {
+                    $sgtmOrigin = trim((string) $settings['gtm_server_url']);
+                    $parsed = parse_url($sgtmOrigin);
+                    if (! empty($parsed['scheme']) && ! empty($parsed['host']) && strtolower($parsed['scheme']) === 'https') {
+                        $origin = 'https://'.$parsed['host'].(! empty($parsed['port']) ? ':'.$parsed['port'] : '');
+                        $scriptSrc[] = $origin;
+                        $connectSrc[] = $origin;
                     }
+                }
+                if (! empty($settings['security_csp_extra'])) {
+                    $cspExtra = preg_replace('/[\r\n]+/', ' ', trim((string) $settings['security_csp_extra']));
                 }
             }
         } catch (\Throwable) {
             // Keep fail-safe baseline headers when DB is unavailable during early bootstrap or isolated unit tests.
+        }
+
+        $cspPolicy = implode('; ', [
+            "default-src 'self'",
+            'script-src '.implode(' ', array_unique($scriptSrc)),
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.datatables.net",
+            "img-src 'self' data: blob: https:",
+            "font-src 'self' data: https://fonts.gstatic.com https://fonts.bunny.net https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
+            'connect-src '.implode(' ', array_unique($connectSrc)),
+            "frame-src 'self' https://www.google.com https://maps.google.com https://challenges.cloudflare.com https://www.googletagmanager.com https://pay.ziina.com https://www.youtube.com https://www.youtube-nocookie.com",
+            "media-src 'self' blob: https:",
+            "worker-src 'self' blob:",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "frame-ancestors 'self'",
+            "form-action 'self' https://pay.ziina.com https://api-v2.ziina.com https://wa.me https://api.whatsapp.com",
+            'upgrade-insecure-requests',
+        ]).';';
+        if ($cspExtra !== '') {
+            $cspPolicy .= ' '.$cspExtra;
         }
 
         if ($response && isset($response->headers)) {
