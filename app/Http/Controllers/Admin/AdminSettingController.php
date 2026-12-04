@@ -694,6 +694,7 @@ class AdminSettingController extends Controller
         Cache::forget('site_home_cache');
         Cache::forget('site_tours_header_cache');
         Cache::forget('site_home_reviews_feed');
+        Cache::forget('site_home_reviews_feed_v2');
         Cache::forget('site_promo_coupon_status_v1');
         app(SettingsService::class)->clearCache();
         SeoResolverService::flushCache();
@@ -732,6 +733,7 @@ class AdminSettingController extends Controller
         Cache::forget('site_tours_header_cache');
         Cache::forget('site_home_cache');
         Cache::forget('site_home_reviews_feed');
+        Cache::forget('site_home_reviews_feed_v2');
         Cache::forget('admin_dashboard_kpis');
         Cache::forget('admin_dashboard_top_tours');
         SeoResolverService::flushCache();

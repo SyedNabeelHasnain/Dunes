@@ -22,7 +22,6 @@ class DatabaseSeeder extends Seeder
             FaqSeeder::class,
             ReviewSeeder::class,
             LegalPageSeeder::class,
-            BookingSeeder::class,
             BlogSeeder::class,
             UserSeeder::class,
             WikiKnowledgeSeeder::class,

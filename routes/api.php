@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\ApiController;
 use App\Http\Controllers\Api\CouponController;
 use App\Http\Controllers\Api\CronWebhookController;

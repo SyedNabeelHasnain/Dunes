@@ -61,7 +61,6 @@ use App\Http\Controllers\TourController;
 use App\Http\Controllers\VoucherController;
 use App\Http\Controllers\WikiController;
 use App\Http\Middleware\AdminNoCacheMiddleware;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // ── Front-Facing Pages ────────────────────────────────────────────────────────

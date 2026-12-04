@@ -27,4 +27,5 @@ Homestead.yaml
 Thumbs.db
 scratch*
 /storage/framework/views/*
+!/storage/framework/views/.gitignore
 /Dunes Discovery Tourism Videos/

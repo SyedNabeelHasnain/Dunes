@@ -221,9 +221,9 @@ class GoogleReviewSyncTest extends TestCase
         // Verify it was rendered on the home page
         $response->assertSee('Unfeatured Google Reviewer');
 
-        // Verify cached in site_home_reviews_feed
-        $cached = Cache::get('site_home_reviews_feed');
-        $this->assertNotNull($cached);
-        $this->assertTrue($cached->contains('reviewer_name', 'Unfeatured Google Reviewer'));
+        // Verify cached as plain array in site_home_reviews_feed_v2 (Laravel 13 serializable_classes=false safe)
+        $cached = Cache::get('site_home_reviews_feed_v2');
+        $this->assertIsArray($cached);
+        $this->assertTrue(collect($cached)->contains('reviewer_name', 'Unfeatured Google Reviewer'));
     }
 }

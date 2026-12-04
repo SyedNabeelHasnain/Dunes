@@ -409,6 +409,7 @@ if (! function_exists('flush_review_and_social_proof_caches')) {
     {
         $keys = [
             'site_home_reviews_feed',
+            'site_home_reviews_feed_v2',
             'site_social_proof_feed',
             'site_social_proof_feed_all',
             'site_social_proof_feed_bookings_only',
