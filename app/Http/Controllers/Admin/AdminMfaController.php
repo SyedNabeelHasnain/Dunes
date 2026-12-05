@@ -48,6 +48,10 @@ class AdminMfaController extends Controller
         ]);
 
         $user = $request->user();
+        if ($user->hasTwoFactorEnabled()) {
+            return redirect()->route('admin.security.mfa.show');
+        }
+
         $secret = (string) $request->session()->get('mfa_pending_secret', '');
 
         if ($secret === '' || ! $this->totp->verifyCode($secret, (string) $request->input('code'))) {
@@ -59,6 +63,8 @@ class AdminMfaController extends Controller
             'two_factor_secret' => Crypt::encryptString($secret),
             'two_factor_recovery_codes' => Crypt::encryptString(json_encode($codes['hashed'])),
             'two_factor_confirmed_at' => now(),
+            'two_factor_last_used_step' => null,
+            'remember_token' => null,
         ])->save();
 
         $request->session()->forget('mfa_pending_secret');
@@ -91,6 +97,7 @@ class AdminMfaController extends Controller
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
+            'two_factor_last_used_step' => null,
         ])->save();
 
         $this->audit->log(

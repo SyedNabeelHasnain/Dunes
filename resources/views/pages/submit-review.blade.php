@@ -28,41 +28,23 @@
 <div class="page-standalone-clearance bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 min-h-[85vh] text-slate-100 flex items-center">
     <div class="max-w-2xl mx-auto px-4 sm:px-6 w-full">
 
-        @if(session('review_submitted'))
+        @if(session('review_submitted') || session('private_feedback_submitted'))
             <!-- ── SUCCESS THANK-YOU SCREEN ───────────────────────────── -->
             <div class="bg-slate-900/90 border border-white/10 rounded-3xl p-6 sm:p-10 text-center shadow-2xl backdrop-blur-xl">
                 <div class="w-18 h-18 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-4xl mb-4 mx-auto">
                     <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
                 </div>
 
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">Thank You, {{ $booking->name }}!</h1>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">{{ __('ui.review_submit.thank_you') }}</h1>
                 <p class="text-slate-400 text-sm sm:text-base leading-relaxed mb-6">
-                    Your verified review and safari photos have been received. We are thrilled you chose Dunes Discovery Tourism for your Dubai desert adventure!
+                    {{ session('private_feedback_submitted') ? __('ui.review_submit.private_feedback_received') : __('ui.review_submit.review_received') }}
                 </p>
 
-                @if(session('submitted_rating') >= 4 && !empty($googleReviewUrl))
-                    <div class="bg-gradient-to-br from-blue-500/10 to-emerald-500/10 border border-blue-500/30 rounded-2xl p-6 text-start mb-6">
-                        <div class="flex items-center gap-2.5 mb-2">
-                            <img src="{{ asset('images/Google-G.avif') }}" alt="Google" class="w-6 h-6 object-contain">
-                            <h2 class="font-bold text-white text-base mb-0">Help Fellow Travelers on Google!</h2>
-                        </div>
-                        <p class="text-slate-400 text-xs sm:text-sm leading-relaxed mb-4">
-                            Your 5-star review helps tourists from around the world choose safe, DTCM-licensed desert operators. Would you take 10 seconds to share your feedback on Google Maps?
-                        </p>
-                        <div class="flex flex-wrap gap-3">
-                            <a href="{{ $googleReviewUrl }}" target="_blank" rel="noopener" class="btn-desert-animated text-xs sm:text-sm font-bold rounded-full px-5 py-2.5 text-white shadow-md inline-flex items-center gap-2">
-                                <i class="bi bi-google" aria-hidden="true"></i> Post on Google Reviews
-                            </a>
-                            <a href="{{ localized_route('home') }}" class="border border-white/20 hover:bg-white/10 text-white text-xs sm:text-sm font-bold rounded-full px-5 py-2.5 transition-colors inline-flex items-center">
-                                Back to Home
-                            </a>
-                        </div>
-                    </div>
-                @else
-                    <a href="{{ localized_route('home') }}" class="btn-desert-animated text-sm sm:text-base font-bold rounded-full px-8 py-3.5 text-white inline-flex items-center gap-2 shadow-lg">
-                        <i class="bi bi-house-door-fill" aria-hidden="true"></i> Return to Homepage
-                    </a>
-                @endif
+                @include('partials.review-options')
+
+                <a href="{{ localized_route('home') }}" class="text-white text-sm font-bold inline-flex items-center gap-2 mt-6">
+                    <i class="bi bi-house-door-fill" aria-hidden="true"></i> {{ __('ui.nav.home') }}
+                </a>
             </div>
         @else
             <!-- ── SUBMISSION FORM ────────────────────────────────────── -->
@@ -82,23 +64,26 @@
                     </div>
                 </div>
 
+                @include('partials.review-options')
+
                 <form action="{{ localized_route('review.submit', ['ref' => $booking->reference]) }}" method="POST" enctype="multipart/form-data" id="reviewSubmitForm">
                     @csrf
 
                     <!-- Rating Picker -->
                     <div class="text-center mb-6">
-                        <p id="starRatingHeading" class="block text-slate-400 text-xs font-bold uppercase tracking-wider mb-2.5">How was your overall experience?</p>
+                        <p id="starRatingHeading" class="block text-slate-400 text-xs font-bold uppercase tracking-wider mb-2.5">{{ __('ui.review_submit.rating_prompt') }}</p>
                         <div class="flex justify-center items-center gap-1 sm:gap-2 cursor-pointer" id="starRatingBox" role="group" aria-labelledby="starRatingHeading">
                             @for($i = 1; $i <= 5; $i++)
-                                <button type="button" class="w-11 h-11 flex items-center justify-center text-3xl sm:text-4xl text-slate-700 hover:scale-110 transition-all focus:outline-none cursor-pointer {{ $i <= $score ? 'text-amber-400' : '' }}" data-val="{{ $i }}" aria-label="{{ $i }} Stars">
+                                <button type="button" class="w-11 h-11 flex items-center justify-center text-3xl sm:text-4xl hover:scale-110 transition-all focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer {{ $i <= $score ? 'text-amber-400' : 'text-slate-700' }}" data-val="{{ $i }}" aria-label="{{ $i }}/5" aria-pressed="{{ $i === $score ? 'true' : 'false' }}">
                                     <i class="bi bi-star-fill pointer-events-none" aria-hidden="true"></i>
                                 </button>
                             @endfor
                         </div>
-                        <input type="hidden" name="rating" id="ratingInput" value="{{ $score }}">
-                        <div class="text-amber-400 text-xs sm:text-sm font-bold mt-2.5" id="ratingLabel">
-                            {{ $score == 5 ? __('ui.review_submit.rating_5') : ($score == 4 ? __('ui.review_submit.rating_4') : __('ui.review_submit.rating_improve')) }}
-                        </div>
+                        <input type="hidden" name="rating" id="ratingInput" value="{{ $score ?: '' }}">
+                        <div class="text-amber-400 text-xs sm:text-sm font-bold mt-2.5" id="ratingLabel" aria-live="polite">{{ $score ? $score.'/5' : '' }}</div>
+                        @error('rating')
+                            <p class="text-rose-400 text-xs mt-2" role="alert">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     @if(!$booking->id)
@@ -159,14 +144,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const ratingInput = document.getElementById('ratingInput');
     const ratingLabel = document.getElementById('ratingLabel');
 
-    const labels = {
-        1: '1 Star - Disappointing, please tell us how to improve',
-        2: '2 Stars - Below expectations',
-        3: '3 Stars - Average safari experience',
-        4: '4 Stars - Very good adventure & service',
-        5: '5 Stars - Outstanding! Highly recommended'
-    };
-
     if (starBox && ratingInput) {
         const stars = starBox.querySelectorAll('[data-val]');
 
@@ -174,6 +151,7 @@ document.addEventListener('DOMContentLoaded', function () {
             ratingInput.value = val;
             stars.forEach((s) => {
                 const itemVal = parseInt(s.dataset.val);
+                s.setAttribute('aria-pressed', String(itemVal === val));
                 if (itemVal <= val) {
                     s.classList.add('text-amber-400');
                     s.classList.remove('text-slate-700');
@@ -183,7 +161,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             });
             if (ratingLabel) {
-                ratingLabel.textContent = labels[val] || (val + ' Stars');
+                ratingLabel.textContent = val + '/5';
             }
         }
 
@@ -209,7 +187,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         starBox.addEventListener('mouseleave', function () {
-            const current = parseInt(ratingInput.value) || 5;
+            const current = parseInt(ratingInput.value) || 0;
             stars.forEach((star) => {
                 const itemVal = parseInt(star.dataset.val);
                 if (itemVal <= current) {

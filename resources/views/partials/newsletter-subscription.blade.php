@@ -56,7 +56,7 @@
 
                 <!-- Consent & Privacy Disclaimer -->
                 <div class="flex items-center gap-2 pt-2 min-h-[44px]">
-                    <input class="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer" type="checkbox" name="consent" id="newsletterConsent" required checked>
+                    <input class="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer" type="checkbox" name="consent" id="newsletterConsent" value="1" required>
                     <label class="text-xs text-slate-300 cursor-pointer" for="newsletterConsent">
                         {{ __('ui.newsletter.consent_text') }}
                     </label>
@@ -98,7 +98,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const email = emailInput.value.trim();
         const name = nameInput ? nameInput.value.trim() : '';
-        const consent = consentInput ? consentInput.checked : true;
+        const consent = consentInput?.checked === true;
         const honeypot = form.querySelector('input[name="website_url"]')?.value || '';
 
         if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -109,6 +109,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (!consent) {
             showAlert('Please check the consent box to receive newsletters.', 'warning');
+            consentInput?.focus();
             return;
         }
 
@@ -138,7 +139,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     email: email,
                     name: name,
                     website_url: honeypot,
-                    consent: consent ? 1 : 0
+                    consent: consent
                 })
             });
 

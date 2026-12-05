@@ -1,301 +1,181 @@
-name: Deploy Laravel Application to Hostinger
+name: Verify and deploy Laravel
 
 on:
+  pull_request:
   push:
-    branches: [ main ]
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  deploy:
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-
+    env:
+      APP_ENV: testing
     steps:
-    - name: Checkout Code
-      uses: actions/checkout@v4
-      with:
-        fetch-depth: 2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: curl, gd, mbstring, pdo_sqlite, sqlite3, zip
+          coverage: none
+      - name: Verify dependencies and build assets
+        run: |
+          composer validate --strict
+          composer install --no-interaction --prefer-dist --no-progress
+          composer audit --locked
+          npm ci
+          npm audit --audit-level=moderate
+          npm run build
+      - name: Run application tests
+        env:
+          HTTP_PROXY: http://127.0.0.1:1
+          HTTPS_PROXY: http://127.0.0.1:1
+          ALL_PROXY: http://127.0.0.1:1
+          NO_PROXY: localhost,127.0.0.1
+        run: |
+          APP_KEY=$(php -r 'echo "base64:".base64_encode(random_bytes(32));')
+          export APP_KEY
+          php -d memory_limit=512M vendor/bin/phpunit --no-progress
 
-    - name: Parse FTP Server Host
-      id: ftp_server
-      run: |
-        SERVER_HOST="${{ vars.FTP_SERVER }}"
-        SERVER_HOST="${SERVER_HOST#ftp://}"
-        SERVER_HOST="${SERVER_HOST#ftps://}"
-        echo "host=$SERVER_HOST" >> $GITHUB_OUTPUT
+  deploy:
+    if: github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: hostinger-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: curl, gd, mbstring, pdo_mysql, zip
+          coverage: none
+      - name: Build production dependencies and assets
+        run: |
+          npm ci
+          npm run build
+          composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
+      - name: Configure verified SSH transport
+        env:
+          FTP_SERVER: ${{ vars.FTP_SERVER }}
+          SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+          SSHPASS: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          test -n "$SSHPASS"
+          test -n "$SSH_KNOWN_HOSTS"
+          host=${FTP_SERVER#ftp://}
+          host=${host#ftps://}
+          [[ "$host" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          install -m 700 -d "$HOME/.ssh"
+          install -m 600 /dev/null "$HOME/.ssh/known_hosts"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          ssh-keygen -F "[$host]:65002" -f "$HOME/.ssh/known_hosts" >/dev/null
+          {
+            echo "DDT_HOST=$host"
+            echo "DDT_STAGE=/home/u410503041/domains/dunesdiscoverytourism.com/.deploy/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          } >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y sshpass
+      - name: Prepare and upload staged release
+        env:
+          SSHPASS: ${{ secrets.FTP_PASSWORD }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          ssh_options=(-4 -o StrictHostKeyChecking=yes -o ConnectTimeout=30)
+          target="u410503041@$DDT_HOST"
+          domain="/home/u410503041/domains/dunesdiscoverytourism.com"
+          previous=$(sshpass -e ssh "${ssh_options[@]}" -p 65002 "$target" "if test -f '$domain/.deploy/revision'; then cat '$domain/.deploy/revision'; fi")
+          previous=${previous:-$PUSH_BEFORE}
 
-    - name: Set up Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: 20
-        cache: 'npm'
-
-    - name: Install NPM dependencies & Build Assets
-      run: |
-        npm ci
-        npm run build
-
-    - name: Set up PHP
-      uses: shivammathur/setup-php@v2
-      with:
-        php-version: '8.4'
-        extensions: mbstring, xml, ctype, iconv, mysql, openssl, gd
-        coverage: none
-
-    - name: Install Composer dependencies
-      run: |
-        composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
-
-    - name: Create Deploy Directories
-      run: |
-        mkdir -p deploy/public_deploy
-        mkdir -p deploy/core_deploy
-
-    - name: Prepare Public Assets Staging
-      run: |
-        # Copy public files to staging (including hidden files like .htaccess)
-        cp -r public/. deploy/public_deploy/
-        cp public/.htaccess deploy/public_deploy/.htaccess
-        
-        # Preserve essential UI SVGs and branding icons before trimming large photo directories
-        mkdir -p deploy/public_deploy/images_essential
-        cp public/images/*.svg public/images/*.png deploy/public_deploy/images_essential/ 2>/dev/null || true
-        rm -rf deploy/public_deploy/images
-        mkdir -p deploy/public_deploy/images
-        cp -r deploy/public_deploy/images_essential/* deploy/public_deploy/images/ 2>/dev/null || true
-        rm -rf deploy/public_deploy/images_essential
-        rm -rf deploy/public_deploy/videos
-        
-        # Adjust paths in entry points to point to dunes-laravel directory
-        for f in index.php ajax.php; do
-          if [ -f "deploy/public_deploy/$f" ]; then
-            sed -i "s|__DIR__.'/../storage/framework/maintenance.php'|__DIR__.'/../dunes-laravel/storage/framework/maintenance.php'|g" "deploy/public_deploy/$f"
-            sed -i "s|__DIR__.'/../vendor/autoload.php'|__DIR__.'/../dunes-laravel/vendor/autoload.php'|g" "deploy/public_deploy/$f"
-            sed -i "s|__DIR__.'/../bootstrap/app.php'|__DIR__.'/../dunes-laravel/bootstrap/app.php'|g" "deploy/public_deploy/$f"
-          fi
-        done
-
-        # Zip public assets ensuring .htaccess is included
-        cd deploy/public_deploy && zip -r ../public.zip . .htaccess
-        cd ../..
-
-        # Clean staging and place only public.zip
-        rm -rf deploy/public_deploy/*
-        mv deploy/public.zip deploy/public_deploy/public.zip
-
-    - name: Prepare Core Code Staging
-      env:
-        DB_PASS: ${{ secrets.DB_PASSWORD || vars.DB_PASSWORD || 'P@kistanZindaBad123!@#' }}
-        MAIL_PASS: ${{ secrets.MAIL_PASSWORD || vars.MAIL_PASSWORD || 'Zubairkhan@2025' }}
-      run: |
-        # Generate the .env file in the runner from .env.example
-        cp .env.example .env
-
-        # Set persistent APP_KEY so session encryption and tokens remain valid across deployments
-        APP_KEY_VAL="${{ secrets.APP_KEY || 'base64:ngOeg2+e92G5HDAl8P23nWUQQI1mYRjssKdf0L5PsTI=' }}"
-        sed -i '/^APP_KEY=/d' .env
-        printf 'APP_KEY="%s"\n' "$APP_KEY_VAL" >> .env
-
-        # Populate database credentials dynamically from secrets/vars
-        sed -i "s|DB_HOST=127.0.0.1|DB_HOST=${{ vars.DB_HOST || secrets.DB_HOST || 'localhost' }}|g" .env
-        sed -i "s|DB_DATABASE=u410503041_ddtlaravel|DB_DATABASE=${{ vars.DB_NAME || secrets.DB_NAME || 'u410503041_ddtlaravel' }}|g" .env
-        sed -i "s|DB_USERNAME=u410503041_ddtlaravel|DB_USERNAME=${{ vars.DB_USER || secrets.DB_USER || 'u410503041_ddtlaravel' }}|g" .env
-        # Quote the password to protect # from dotenv comment parsing
-        sed -i '/^DB_PASSWORD=/d' .env
-        printf 'DB_PASSWORD="%s"\n' "$DB_PASS" >> .env
-
-        # Populate MAIL credentials
-        sed -i '/^MAIL_PASSWORD=/d' .env
-        printf 'MAIL_PASSWORD="%s"\n' "$MAIL_PASS" >> .env
-
-        # Set production APP_* and security values
-        sed -i "s|APP_ENV=local|APP_ENV=production|g" .env
-        sed -i "s|APP_DEBUG=true|APP_DEBUG=false|g" .env
-        sed -i "s|APP_URL=http://localhost|APP_URL=https://dunesdiscoverytourism.com|g" .env
-        sed -i "s|SESSION_ENCRYPT=.*|SESSION_ENCRYPT=true|g" .env
-        sed -i "s|SESSION_SECURE_COOKIE=.*|SESSION_SECURE_COOKIE=true|g" .env
-        sed -i "s|LOG_STACK=.*|LOG_STACK=daily|g" .env
-        sed -i "s|LOG_LEVEL=.*|LOG_LEVEL=warning|g" .env
-
-        # Copy core Laravel directories and files, excluding public assets, node_modules, compiled views, tests, and heavy non-production data
-        rsync -arv --exclude="public" --exclude="node_modules" --exclude=".git" --exclude=".github" --exclude="deploy" --exclude="tests" --exclude="database/seeders/data/request_logs.json" --exclude="database/database.sqlite" --exclude="storage/framework/views/*" --exclude="storage/framework/cache/*" --exclude="storage/logs/*" ./ deploy/core_deploy/
-
-        # Package core files into a zip
-        cd deploy/core_deploy
-        zip -q -r ../core.zip .
-        cd ../..
-
-        # Clean staging and place only core.zip
-        rm -rf deploy/core_deploy/*
-        mv deploy/core.zip deploy/core_deploy/core.zip
-
-    - name: Install SSHPass
-      run: sudo apt-get update && sudo apt-get install -y sshpass
-
-    - name: Prepare Remote Directories (Clean Slate)
-      continue-on-error: true
-      env:
-        SSHPASS: ${{ secrets.FTP_PASSWORD || vars.FTP_PASSWORD }}
-      run: |
-        SUCCESS=0
-        for i in 1 2 3; do
-          if sshpass -e ssh -4 -p 65002 -o StrictHostKeyChecking=no -o ConnectTimeout=30 u410503041@${{ steps.ftp_server.outputs.host }} "pkill -u u410503041 -f 'images.zip' 2>/dev/null || true; pkill -u u410503041 -f 'videos.zip' 2>/dev/null || true; mkdir -p /home/u410503041/domains/dunesdiscoverytourism.com/public_html /home/u410503041/domains/dunesdiscoverytourism.com/dunes-laravel /home/u410503041/public_html && find /home/u410503041/domains/dunesdiscoverytourism.com/public_html /home/u410503041/domains/dunesdiscoverytourism.com/dunes-laravel /home/u410503041/public_html ! -path '*/vendor/*' -type d -exec chmod 755 {} + && find /home/u410503041/domains/dunesdiscoverytourism.com/public_html /home/u410503041/domains/dunesdiscoverytourism.com/dunes-laravel /home/u410503041/public_html ! -path '*/vendor/*' -type f -exec chmod 644 {} +" && \
-             sshpass -e ssh -4 -p 65002 -o StrictHostKeyChecking=no -o ConnectTimeout=30 u410503041@${{ steps.ftp_server.outputs.host }} "find /home/u410503041/domains/dunesdiscoverytourism.com/public_html /home/u410503041/public_html -mindepth 1 -maxdepth 1 ! -name 'images' ! -name 'videos' -exec rm -rf {} +" && \
-             sshpass -e ssh -4 -p 65002 -o StrictHostKeyChecking=no -o ConnectTimeout=30 u410503041@${{ steps.ftp_server.outputs.host }} "find /home/u410503041/domains/dunesdiscoverytourism.com/dunes-laravel -mindepth 1 -maxdepth 1 ! -name 'storage' ! -name '.env' -exec rm -rf {} +"; then
-            SUCCESS=1
-            break
-          fi
-          echo "Clean slate attempt $i failed, retrying in 10s..."
-          sleep 10
-        done
-
-    - name: Upload Public Assets (SCP)
-      env:
-        SSHPASS: ${{ secrets.FTP_PASSWORD || vars.FTP_PASSWORD }}
-      run: |
-        SUCCESS=0
-        for i in 1 2 3 4 5; do
-          if sshpass -e scp -4 -O -P 65002 -o StrictHostKeyChecking=no -o ConnectTimeout=30 public/.htaccess deploy/public_deploy/public.zip u410503041@${{ steps.ftp_server.outputs.host }}:/home/u410503041/domains/dunesdiscoverytourism.com/public_html/ && \
-             sshpass -e scp -4 -O -P 65002 -o StrictHostKeyChecking=no -o ConnectTimeout=30 public/.htaccess deploy/public_deploy/public.zip u410503041@${{ steps.ftp_server.outputs.host }}:/home/u410503041/public_html/; then
-            SUCCESS=1
-            break
-          fi
-          echo "Public assets upload attempt $i failed, retrying in 10s..."
-          sleep 10
-        done
-        if [ $SUCCESS -ne 1 ]; then
-          echo "Failed to upload public assets."
-          exit 1
-        fi
-
-    - name: Package & Upload Images (Only On Changes)
-      continue-on-error: true
-      env:
-        SSHPASS: ${{ secrets.FTP_PASSWORD || vars.FTP_PASSWORD }}
-      run: |
-        if git rev-parse --verify HEAD~1 >/dev/null 2>&1 && git diff --name-only HEAD~1 HEAD | grep -q '^public/images/'; then
-          echo "Image modifications detected. Packaging and syncing images..."
-          cd public
-          zip -q -r ../images.zip images
-          cd ..
-          
-          SUCCESS=0
-          for i in 1 2 3 4 5; do
-            if sshpass -e scp -4 -C -O -P 65002 -o StrictHostKeyChecking=no -o ConnectTimeout=30 images.zip u410503041@${{ steps.ftp_server.outputs.host }}:/home/u410503041/domains/dunesdiscoverytourism.com/public_html/ && \
-               sshpass -e ssh -4 -p 65002 -o StrictHostKeyChecking=no -o ConnectTimeout=30 u410503041@${{ steps.ftp_server.outputs.host }} "unzip -q -o /home/u410503041/domains/dunesdiscoverytourism.com/public_html/images.zip -d /home/u410503041/domains/dunesdiscoverytourism.com/public_html/ && unzip -q -o /home/u410503041/domains/dunesdiscoverytourism.com/public_html/images.zip -d /home/u410503041/public_html/ && rm -f /home/u410503041/domains/dunesdiscoverytourism.com/public_html/images.zip"; then
-              SUCCESS=1
-              break
+          mkdir -p deploy/public deploy/core
+          rsync -a --exclude='/images/' --exclude='/videos/' public/ deploy/public/
+          mkdir -p deploy/public/images
+          find public/images -maxdepth 1 -type f \( -name '*.svg' -o -name '*.png' \) -exec cp -t deploy/public/images -- {} +
+          for directory in images videos; do
+            if [[ ! "$previous" =~ ^[a-f0-9]{40}$ ]] ||
+               ! git cat-file -e "$previous^{commit}" ||
+               ! git diff --quiet "$previous" "$GITHUB_SHA" -- "public/$directory"; then
+              rsync -a "public/$directory/" "deploy/public/$directory/"
             fi
-            echo "Images sync attempt $i failed, retrying in 10s..."
-            sleep 10
           done
-        else
-          echo "No image changes detected in public/images/. Skipping images sync."
-        fi
 
-    - name: Package & Upload Videos (Only On Changes)
-      continue-on-error: true
-      env:
-        SSHPASS: ${{ secrets.FTP_PASSWORD || vars.FTP_PASSWORD }}
-      run: |
-        if git rev-parse --verify HEAD~1 >/dev/null 2>&1 && git diff --name-only HEAD~1 HEAD | grep -q '^public/videos/'; then
-          echo "Video modifications detected. Packaging and syncing videos..."
-          cd public
-          zip -q -r ../videos.zip videos
-          cd ..
-          
-          SUCCESS=0
-          for i in 1 2 3 4 5; do
-            if sshpass -e scp -4 -C -O -P 65002 -o StrictHostKeyChecking=no -o ConnectTimeout=60 videos.zip u410503041@${{ steps.ftp_server.outputs.host }}:/home/u410503041/domains/dunesdiscoverytourism.com/public_html/ && \
-               sshpass -e ssh -4 -p 65002 -o StrictHostKeyChecking=no -o ConnectTimeout=60 u410503041@${{ steps.ftp_server.outputs.host }} "unzip -q -o /home/u410503041/domains/dunesdiscoverytourism.com/public_html/videos.zip -d /home/u410503041/domains/dunesdiscoverytourism.com/public_html/ && unzip -q -o /home/u410503041/domains/dunesdiscoverytourism.com/public_html/videos.zip -d /home/u410503041/public_html/ && rm -f /home/u410503041/domains/dunesdiscoverytourism.com/public_html/videos.zip"; then
-              SUCCESS=1
-              break
-            fi
-            echo "Videos sync attempt $i failed, retrying in 10s..."
-            sleep 10
+          for entry in index.php ajax.php; do
+            sed -i -e "s|__DIR__.'/../storage/framework/maintenance.php'|__DIR__.'/../dunes-laravel/storage/framework/maintenance.php'|g" \
+                   -e "s|__DIR__.'/../vendor/autoload.php'|__DIR__.'/../dunes-laravel/vendor/autoload.php'|g" \
+                   -e "s|__DIR__.'/../bootstrap/app.php'|__DIR__.'/../dunes-laravel/bootstrap/app.php'|g" \
+                   "deploy/public/$entry"
           done
-        else
-          echo "No video changes detected in public/videos/. Skipping videos sync."
-        fi
+          printf '%s\n' "$GITHUB_SHA" > deploy/public/build/revision.txt
+          rsync -a app bootstrap config database lang resources routes vendor artisan composer.json composer.lock deploy/core/
+          tar -C deploy/public -czf deploy/public.tar.gz .
+          tar -C deploy/core -czf deploy/core.tar.gz .
+          sshpass -e ssh "${ssh_options[@]}" -p 65002 "$target" "umask 077; mkdir -p '$DDT_STAGE'"
+          sshpass -e scp "${ssh_options[@]}" -P 65002 deploy/{public,core}.tar.gz .github/scripts/deploy-hostinger.sh "$target:$DDT_STAGE/"
+      - name: Activate release on Hostinger
+        env:
+          SSHPASS: ${{ secrets.FTP_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          test "$current" = "$GITHUB_SHA"
+          sshpass -e ssh -4 -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -p 65002 "u410503041@$DDT_HOST" \
+            "bash '$DDT_STAGE/deploy-hostinger.sh' '$DDT_STAGE' '$GITHUB_SHA'"
+      - name: Verify live release and public routes
+        run: |
+          base=https://dunesdiscoverytourism.com
+          revision=$(curl --fail --silent --show-error --max-time 20 --retry 4 "$base/build/revision.txt?ref=$GITHUB_SHA")
+          test "$revision" = "$GITHUB_SHA"
 
-    - name: Upload Core Laravel Code (SCP)
-      env:
-        SSHPASS: ${{ secrets.FTP_PASSWORD || vars.FTP_PASSWORD }}
-      run: |
-        SUCCESS=0
-        for i in 1 2 3 4 5; do
-          if sshpass -e scp -4 -O -P 65002 -o StrictHostKeyChecking=no -o ConnectTimeout=30 deploy/core_deploy/core.zip u410503041@${{ steps.ftp_server.outputs.host }}:/home/u410503041/domains/dunesdiscoverytourism.com/dunes-laravel/; then
-            SUCCESS=1
-            break
-          fi
-          echo "Core upload attempt $i failed, retrying in 10s..."
-          sleep 10
-        done
-        if [ $SUCCESS -ne 1 ]; then
-          echo "Failed to upload core zip."
-          exit 1
-        fi
-
-    - name: Extract Code Zips & Rebuild Laravel Cache (Direct SSH)
-      env:
-        SSHPASS: ${{ secrets.FTP_PASSWORD || vars.FTP_PASSWORD }}
-      run: |
-        SUCCESS=0
-        for i in 1 2 3 4 5; do
-          if sshpass -e ssh -4 -p 65002 -o StrictHostKeyChecking=no -o ConnectTimeout=30 u410503041@${{ steps.ftp_server.outputs.host }} "cd /home/u410503041/domains/dunesdiscoverytourism.com/public_html && unzip -q -o public.zip && rm -f public.zip && cd /home/u410503041/public_html && unzip -q -o public.zip && rm -f public.zip && cd /home/u410503041/domains/dunesdiscoverytourism.com/dunes-laravel && unzip -q -o core.zip && rm -f core.zip && rm -rf storage/framework/views && mkdir -p storage/framework/views && find /home/u410503041/domains/dunesdiscoverytourism.com/public_html /home/u410503041/domains/dunesdiscoverytourism.com/dunes-laravel /home/u410503041/public_html ! -path '*/vendor/*' -type d -exec chmod 755 {} + && find /home/u410503041/domains/dunesdiscoverytourism.com/public_html /home/u410503041/domains/dunesdiscoverytourism.com/dunes-laravel /home/u410503041/public_html ! -path '*/vendor/*' -type f -exec chmod 644 {} + && chmod -R 775 /home/u410503041/domains/dunesdiscoverytourism.com/dunes-laravel/storage /home/u410503041/domains/dunesdiscoverytourism.com/dunes-laravel/bootstrap/cache && PHP_BIN=\$(which php8.5 2>/dev/null || which php8.4 2>/dev/null || which php84 2>/dev/null || which ea-php84 2>/dev/null || which /usr/bin/php8.5 2>/dev/null || which /usr/bin/php8.4 2>/dev/null || which /opt/alt/php84/usr/bin/php 2>/dev/null || which php); echo \"Using PHP binary: \$PHP_BIN\"; \$PHP_BIN -v; \$PHP_BIN artisan migrate --force || exit 1; \$PHP_BIN artisan media:scan-assets; \$PHP_BIN artisan db:seed --class=ReviewSeeder --force; \$PHP_BIN artisan db:seed --class=WikiKnowledgeSeeder --force; \$PHP_BIN artisan db:seed --class=FleetAndDriverSeeder --force; \$PHP_BIN artisan bookings:purge-test-bookings --force; \$PHP_BIN artisan tinker --execute=\"echo 'Fleet Verification - Drivers: ' . \\App\\Models\\Driver::count() . ', Vehicles: ' . \\App\\Models\\Vehicle::count() . PHP_EOL;\"; \$PHP_BIN artisan reviews:sync-google --force; \$PHP_BIN artisan reviews:sync-tripadvisor --force; \$PHP_BIN artisan app:translate-catalog; \$PHP_BIN artisan config:clear; \$PHP_BIN artisan cache:clear; \$PHP_BIN artisan route:clear; \$PHP_BIN artisan view:clear; \$PHP_BIN artisan event:clear; \$PHP_BIN artisan config:cache && \$PHP_BIN artisan route:cache && \$PHP_BIN artisan view:cache && \$PHP_BIN artisan event:cache; touch /home/u410503041/domains/dunesdiscoverytourism.com/public_html/.htaccess /home/u410503041/public_html/.htaccess"; then
-            SUCCESS=1
-            break
-          fi
-          echo "Extraction & cache clear attempt $i failed, retrying in 10s..."
-          sleep 10
-        done
-        if [ $SUCCESS -ne 1 ]; then
-          echo "Failed to extract code and rebuild cache."
-          exit 1
-        fi
-
-    - name: Trigger Web-Based Health Check
-      run: |
-        echo "Testing homepage..."
-        curl -i -s "https://dunesdiscoverytourism.com/" | head -n 25
-        echo "Testing geo-landing page..."
-        curl -i -s "https://dunesdiscoverytourism.com/desert-safari-from-dubai-marina" | head -n 15
-        echo "Testing about page..."
-        curl -i -s "https://dunesdiscoverytourism.com/about" | head -n 15
-        echo "Testing tours page..."
-        curl -i -s "https://dunesdiscoverytourism.com/tours" | head -n 15
-        echo "Testing gallery page..."
-        curl -i -s "https://dunesdiscoverytourism.com/gallery" | head -n 15
-        echo "Testing knowledge portal..."
-        curl -i -s "https://dunesdiscoverytourism.com/wiki" | head -n 15
-        echo "Testing sitemap..."
-        curl -i -s "https://dunesdiscoverytourism.com/sitemap-pages.xml" | head -n 15
-
-        # Strict HTTP status verification with graceful retry for LiteSpeed worker recycling
-        for url in "https://dunesdiscoverytourism.com/" "https://dunesdiscoverytourism.com/about" "https://dunesdiscoverytourism.com/tours" "https://dunesdiscoverytourism.com/gallery" "https://dunesdiscoverytourism.com/desert-safari-from-dubai-marina" "https://dunesdiscoverytourism.com/wiki" "https://dunesdiscoverytourism.com/sitemap-pages.xml" "https://dunesdiscoverytourism.com/sitemap-wiki.xml" "https://dunesdiscoverytourism.com/feed.xml" "https://dunesdiscoverytourism.com/blog/feed.xml"; do
-          SUCCESS=0
+          check_route() {
+            local path=$1 expected=$2 status
+            for attempt in 1 2 3 4 5; do
+              status=$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' "$base$path") || status=000
+              if [[ "$status" == "$expected" ]]; then
+                echo "$path $status"
+                return
+              fi
+              sleep 4
+            done
+            echo "::error::$path returned $status, expected $expected"
+            return 1
+          }
+          for path in / /up /about /tours /gallery /wiki /desert-safari-from-dubai-marina /robots.txt /llms.txt /sitemap-pages.xml /sitemap-wiki.xml /feed.xml /blog/feed.xml /login /api/v1/cron/status; do
+            check_route "$path" 200
+          done
+          check_route /admin 302
+          admin_redirect=$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{redirect_url}' "$base/admin")
+          test "$admin_redirect" = "$base/login"
           for attempt in 1 2 3 4 5; do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$url")
-            echo "Attempt $attempt for $url: status $STATUS"
-            if [ "$STATUS" = "200" ]; then
-              SUCCESS=1
-              break
+            heartbeat=$(curl --fail --silent --show-error --max-time 20 "$base/api/v1/cron/status")
+            if jq -e '.cron_active == true' <<< "$heartbeat" >/dev/null; then
+              exit 0
             fi
-            sleep 4
+            sleep 15
           done
-          if [ $SUCCESS -ne 1 ]; then
-            echo "Health check failed for $url with status $STATUS"
-            exit 1
-          fi
-        done
-
-        echo "Verifying administrative and logistics routes return non-500..."
-        for url in "https://dunesdiscoverytourism.com/admin/operations" "https://dunesdiscoverytourism.com/admin/vehicles" "https://dunesdiscoverytourism.com/admin/drivers" "https://dunesdiscoverytourism.com/admin/operations/reports" "https://dunesdiscoverytourism.com/admin/media" "https://dunesdiscoverytourism.com/admin/governance" "https://dunesdiscoverytourism.com/admin/health" "https://dunesdiscoverytourism.com/admin/ai-visibility" "https://dunesdiscoverytourism.com/admin/audit" "https://dunesdiscoverytourism.com/admin/settings/privacy" "https://dunesdiscoverytourism.com/admin/settings/robots" "https://dunesdiscoverytourism.com/admin/settings/seo-templates" "https://dunesdiscoverytourism.com/admin/settings/keywords" "https://dunesdiscoverytourism.com/admin/settings/redirects" "https://dunesdiscoverytourism.com/robots.txt" "https://dunesdiscoverytourism.com/llms.txt" "https://dunesdiscoverytourism.com/api/v1/cron/status"; do
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$url")
-          echo "Route $url: status $STATUS"
-          if [ "$STATUS" = "500" ]; then
-            echo "CRITICAL: Route $url returned 500 Server Error!"
-            exit 1
-          fi
-        done
-        echo "All live health checks passed with 200 OK!"
+          echo '::error::No recent scheduler heartbeat after deployment.'
+          exit 1
+      - name: Record successful release
+        env:
+          SSHPASS: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          sshpass -e ssh -4 -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -p 65002 "u410503041@$DDT_HOST" \
+            "printf '%s\\n' '$GITHUB_SHA' > '$DDT_STAGE/../revision.next' && mv '$DDT_STAGE/../revision.next' '$DDT_STAGE/../revision' && find '$DDT_STAGE' -depth -delete"
 

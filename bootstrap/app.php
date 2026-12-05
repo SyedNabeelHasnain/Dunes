@@ -71,7 +71,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 }
             }
 
-            $isAuthOrAdminPath = $request->is('admin*', 'login', 'profile*', 'password*', 'confirm-password', 'forgot-password', 'reset-password*');
+            $isAuthOrAdminPath = $request->is('admin*', 'login', 'login/*', 'profile*', 'password*', 'confirm-password', 'forgot-password', 'reset-password*');
 
             if ($e->getStatusCode() === 419) {
                 if ($request->is('api/*') || $request->is('ajax.php') || $request->ajax() || $request->expectsJson()) {
@@ -84,7 +84,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 if ($isAuthOrAdminPath) {
                     return redirect()->route('login')
                         ->with('status', 'Your session expired for security reasons. Please enter your credentials to sign in.')
-                        ->withInput($request->except('password', '_token'));
+                        ->withInput($request->except('password', 'current_password', 'password_confirmation', 'code', '_token'));
                 }
 
                 return redirect()->back()
@@ -103,7 +103,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 if ($isAuthOrAdminPath) {
                     return redirect()->route('login')
                         ->with('status', 'Too many requests were detected from your network. Please wait a moment and try again.')
-                        ->withInput($request->except('password', '_token'));
+                        ->withInput($request->except('password', 'current_password', 'password_confirmation', 'code', '_token'));
                 }
 
                 return redirect()->back()

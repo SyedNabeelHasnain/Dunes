@@ -55,7 +55,9 @@
         return;
     }
 
-    if (sessionStorage.getItem('dunes_sp_dismissed') === '1') {
+    let dismissed = false;
+    try { dismissed = sessionStorage.getItem('dunes_sp_dismissed') === '1'; } catch (e) {}
+    if (dismissed) {
         return;
     }
 
@@ -77,8 +79,9 @@
     closeBtn?.addEventListener('click', function(e) {
         e.preventDefault();
         e.stopPropagation();
+        dismissed = true;
         hideToast();
-        sessionStorage.setItem('dunes_sp_dismissed', '1');
+        try { sessionStorage.setItem('dunes_sp_dismissed', '1'); } catch (e) {}
         clearTimeout(nextTimeout);
         clearTimeout(hideTimeout);
     });
@@ -99,7 +102,8 @@
         if (!MOBILE_ENABLED && window.innerWidth < 640) {
             return;
         }
-        if (sessionStorage.getItem('dunes_sp_dismissed') === '1' || document.hidden) {
+        if (dismissed) return;
+        if (document.hidden) {
             nextTimeout = setTimeout(showToast, INTERVAL_MS);
             return;
         }
@@ -154,7 +158,7 @@
         if (document.hidden) {
             clearTimeout(hideTimeout);
             clearTimeout(nextTimeout);
-        } else if (sessionStorage.getItem('dunes_sp_dismissed') !== '1') {
+        } else if (!dismissed) {
             nextTimeout = setTimeout(showToast, INITIAL_DELAY_MS);
         }
     });

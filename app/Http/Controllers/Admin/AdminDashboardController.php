@@ -153,16 +153,16 @@ class AdminDashboardController extends Controller
     /**
      * Display the Admin CMS Dashboard with real-time fresh figures.
      */
-    public function index()
+    public function index(Request $request)
     {
+        $canViewBookings = $request->user()->hasAnyPermission(['bookings.view', 'bookings.manage']);
+
         try {
             $stats = $this->computeRealtimeKpis();
 
-            // Recent bookings (latest 10 real bookings) - always real-time fresh
-            $recentBookings = Booking::where('status', '!=', 'draft')
-                ->orderBy('created_at', 'desc')
-                ->limit(10)
-                ->get();
+            $recentBookings = $canViewBookings
+                ? Booking::where('status', '!=', 'draft')->latest()->limit(10)->get()
+                : collect();
 
             // Top Tours (by booking counts & collected revenue) - real-time fresh without cache
             $topTours = Booking::whereIn('status', ['confirmed', 'completed'])
@@ -176,7 +176,7 @@ class AdminDashboardController extends Controller
                 ->limit(5)
                 ->get();
 
-            return view('admin.dashboard', compact('stats', 'recentBookings', 'topTours'));
+            return view('admin.dashboard', compact('stats', 'recentBookings', 'topTours', 'canViewBookings'));
         } catch (\Throwable $e) {
             Log::error('Admin dashboard error: '.$e->getMessage());
             $stats = [
@@ -193,7 +193,7 @@ class AdminDashboardController extends Controller
             $recentBookings = collect();
             $topTours = collect();
 
-            return view('admin.dashboard', compact('stats', 'recentBookings', 'topTours'));
+            return view('admin.dashboard', compact('stats', 'recentBookings', 'topTours', 'canViewBookings'));
         }
     }
 
@@ -610,11 +610,6 @@ class AdminDashboardController extends Controller
     public function viewInquiry(int $id)
     {
         $inquiry = Contact::findOrFail($id);
-
-        // Mark as read/viewed if pending
-        if ($inquiry->status === 'new') {
-            $inquiry->update(['status' => 'read']);
-        }
 
         // Fetch associated request logs
         $log = null;

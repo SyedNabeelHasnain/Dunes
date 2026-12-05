@@ -136,7 +136,7 @@ class AjaxGatewayController extends Controller
     public function getTiers(Request $request)
     {
         $tourId = (int) $request->input('tour_id');
-        $tour = Tour::find($tourId);
+        $tour = Tour::where('status', 'active')->find($tourId);
         if (! $tour) {
             return response()->json(['error' => 'Invalid tour'], 400);
         }

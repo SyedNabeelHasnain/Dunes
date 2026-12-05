@@ -44,6 +44,11 @@ class EnforceAdminRbac
         $path = trim($request->path(), '/');
         $isMutation = ! $request->isMethodSafe();
 
+        // Active staff can manage their own second factor regardless of CMS editing permissions.
+        if ($request->routeIs('admin.security.mfa.show', 'admin.security.mfa.enable', 'admin.security.mfa.disable')) {
+            return $next($request);
+        }
+
         // Viewer role: strict read-only and blocked from sensitive config/RBAC/firewall modules.
         if ($user->normalizedRole() === 'viewer' && $isMutation) {
             return $this->deny($request, 'Read-only Viewer accounts cannot modify CMS data or settings.');
@@ -52,11 +57,6 @@ class EnforceAdminRbac
         // POST /admin/audit/run triggers sitewide scan (audit.run); GET /admin/audit/run/{id} inspects a report (audit.view).
         if ($request->is('admin/audit/run*') && $isMutation && ! $user->hasAnyPermission(['audit.run'])) {
             return $this->deny($request, 'Your role does not grant permission to launch sitewide audits.');
-        }
-
-        // Any active authenticated staff user may manage their own TOTP MFA setup
-        if ($request->is('admin/security/mfa*')) {
-            return $next($request);
         }
 
         $rules = [
@@ -93,6 +93,7 @@ class EnforceAdminRbac
             'admin/api/visitor-journey*' => ['analytics.view', 'security.manage'],
             'admin/api/translate*' => ['content.edit', 'seo.manage'],
             'admin/api/kpis*' => ['analytics.view', 'bookings.view'],
+            'admin/api/bookings-stats' => ['bookings.view', 'bookings.manage'],
             'admin/quick-payment*' => ['commerce.manage', 'security.manage'],
             'admin/bookings/*/payment-link*' => ['commerce.manage', 'bookings.manage'],
             'admin/bookings*' => $isMutation ? ['bookings.manage'] : ['bookings.view', 'bookings.manage'],
@@ -101,6 +102,8 @@ class EnforceAdminRbac
             'admin/vehicles*' => $isMutation ? ['bookings.manage'] : ['bookings.view', 'bookings.manage'],
             'admin/inquiries*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
             'admin/whatsapp-leads*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
+            'admin/whatsapp' => ['crm.view', 'crm.manage'],
+            'admin/whatsapp/leads' => ['crm.view', 'crm.manage'],
             'admin/subscribers*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
             'admin/subscriber-groups*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
             'admin/email-templates*' => ['crm.manage', 'security.manage'],
@@ -113,7 +116,12 @@ class EnforceAdminRbac
             'admin/reports*' => ['analytics.view', 'bookings.view'],
             'admin/cro*' => $isMutation ? ['cro.manage', 'seo.manage'] : ['cro.manage', 'analytics.view', 'seo.view'],
             'admin/tours*' => $isMutation ? ['content.edit', 'content.publish'] : ['content.edit', 'seo.view'],
+            'admin/itinerary/*' => ['content.edit', 'content.publish'],
+            'admin/content-items/*' => ['content.edit', 'content.publish'],
+            'admin/categories/*' => ['content.edit', 'content.publish'],
             'admin/blogs*' => $isMutation ? ['content.edit', 'content.publish'] : ['content.edit', 'seo.view'],
+            'admin/blog-categories*' => $isMutation ? ['content.edit', 'content.publish'] : ['content.edit', 'seo.view'],
+            'admin/blog-tags*' => ['content.edit', 'content.publish'],
             'admin/wiki*' => $isMutation ? ['content.edit', 'content.publish'] : ['content.edit', 'seo.view'],
             'admin/pages*' => $isMutation ? ['content.edit', 'content.publish'] : ['content.edit', 'seo.view'],
             'admin/menus*' => ['content.edit', 'seo.manage'],

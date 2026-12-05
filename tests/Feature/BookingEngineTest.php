@@ -912,7 +912,7 @@ class BookingEngineTest extends TestCase
      */
     public function test_collected_revenue_matches_between_dashboard_and_bookings_hub(): void
     {
-        $admin = User::create([
+        $admin = User::factory()->create([
             'name' => 'Admin Revenue',
             'email' => 'admin_rev@dunesdiscovery.com',
             'password' => bcrypt('password123'),

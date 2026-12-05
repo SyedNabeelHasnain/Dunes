@@ -16,7 +16,7 @@
         "postcss": "^8.4.31",
         "puppeteer-core": "^25.16.0",
         "tailwindcss": "^4.3.3",
-        "terser": "^5.51.2",
+        "terser": "^5.51.4",
         "vite": "^8.0.0"
     },
     "dependencies": {

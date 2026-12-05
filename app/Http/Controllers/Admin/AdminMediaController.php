@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AdminMediaController extends Controller
@@ -516,9 +517,13 @@ class AdminMediaController extends Controller
     {
         $asset = MediaAsset::findOrFail($id);
 
-        $allowedMimes = $asset->media_type === 'video'
-            ? 'mp4,webm,mov,m4v'
-            : 'jpeg,png,jpg,webp,avif,gif,svg';
+        $extension = strtolower(pathinfo($asset->file_path, PATHINFO_EXTENSION));
+        $allowedMimes = match ($extension) {
+            'jpg', 'jpeg' => 'jpg,jpeg',
+            'mp4', 'm4v' => 'mp4,m4v',
+            'png', 'webp', 'avif', 'gif', 'svg', 'bmp', 'mov', 'webm', 'ogg' => $extension,
+            default => throw ValidationException::withMessages(['file' => 'This asset format cannot be replaced.']),
+        };
 
         $request->validate([
             'file' => "required|file|mimes:{$allowedMimes}|max:51200",

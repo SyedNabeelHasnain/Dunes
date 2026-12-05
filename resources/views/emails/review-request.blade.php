@@ -11,23 +11,10 @@
 </div>
 
 <div style="background-color: #fef8f3; border: 1px solid #fbd9be; border-radius: 12px; padding: 25px; text-align: center; margin-bottom: 25px;">
-    <p style="color: #1f2937; font-weight: bold; font-size: 16px; margin-bottom: 15px;">Please tap a rating to share your feedback:</p>
-    
-    <!-- Interactive Rating Stars & Buttons -->
-    <div style="margin-bottom: 20px;">
-        <a href="{{ route('review.rate', ['ref' => $booking->reference, 'score' => 5]) }}" style="display: inline-block; background-color: #F58F43; color: #ffffff; text-decoration: none; padding: 12px 18px; border-radius: 25px; font-weight: bold; font-size: 15px; margin: 4px; box-shadow: 0 2px 4px rgba(245, 143, 67, 0.3);">
-            ⭐⭐⭐⭐⭐ Outstanding (5/5)
-        </a>
-    </div>
+    <p style="color: #1f2937; font-size: 16px; margin-bottom: 15px;">You can leave a public review or send private feedback to our team.</p>
     <div>
-        <a href="{{ route('review.rate', ['ref' => $booking->reference, 'score' => 4]) }}" style="display: inline-block; background-color: #ffffff; color: #374151; border: 1px solid #d1d5db; text-decoration: none; padding: 8px 14px; border-radius: 20px; font-size: 13px; margin: 3px;">
-            ⭐⭐⭐⭐ Great (4/5)
-        </a>
-        <a href="{{ route('review.rate', ['ref' => $booking->reference, 'score' => 3]) }}" style="display: inline-block; background-color: #ffffff; color: #374151; border: 1px solid #d1d5db; text-decoration: none; padding: 8px 14px; border-radius: 20px; font-size: 13px; margin: 3px;">
-            ⭐⭐⭐ Average (3/5)
-        </a>
-        <a href="{{ route('review.rate', ['ref' => $booking->reference, 'score' => 2]) }}" style="display: inline-block; background-color: #ffffff; color: #374151; border: 1px solid #d1d5db; text-decoration: none; padding: 8px 14px; border-radius: 20px; font-size: 13px; margin: 3px;">
-            ⭐⭐ Needs Improvement
+        <a href="{{ route('review.rate', ['ref' => $booking->reference]) }}" style="display: inline-block; background-color: #F58F43; color: #ffffff; text-decoration: none; padding: 12px 18px; border-radius: 25px; font-weight: bold; font-size: 15px; margin: 4px; box-shadow: 0 2px 4px rgba(245, 143, 67, 0.3);">
+            Share Your Experience
         </a>
     </div>
 </div>

@@ -11,6 +11,23 @@ Alpine.plugin(collapse);
 
 window.Alpine = Alpine;
 
+function readLocalStorage(key) {
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+function readStoredArray(key) {
+    try {
+        const items = JSON.parse(readLocalStorage(key));
+        return Array.isArray(items) ? items : [];
+    } catch {
+        return [];
+    }
+}
+
 // =============================================================================
 // FIRST-PARTY PROSPECT IDENTITY RESOLUTION (Cross-Form & Session Graph)
 // =============================================================================
@@ -574,7 +591,7 @@ window.addEventListener('dunes:consent-updated', (e) => {
  * 1.1 Currency Store: Multi-currency conversion (AED, USD, EUR, GBP, SAR, INR)
  */
 Alpine.store('currency', {
-    code: localStorage.getItem('dunes_currency') || 'AED',
+    code: 'AED',
     rates: {
         'AED': 1.0,
         'USD': 0.2723,
@@ -611,8 +628,8 @@ Alpine.store('currency', {
                 this.rates[c] = r;
             }
         });
-        const saved = localStorage.getItem('dunes_currency') || 'AED';
-        this.code = this.rates[saved] ? saved : 'AED';
+        const saved = readLocalStorage('dunes_currency');
+        this.code = Object.hasOwn(this.rates, saved) ? saved : 'AED';
         // Skip redundant full-DOM price rewrite on initial load when already in default SSR AED
         if (this.code !== 'AED') {
             this.setCurrency(this.code, false);
@@ -628,9 +645,11 @@ Alpine.store('currency', {
     },
 
     setCurrency(code, showToast = false) {
-        if (!this.rates[code]) return;
+        if (!Object.hasOwn(this.rates, code)) return;
         this.code = code;
-        localStorage.setItem('dunes_currency', code);
+        try {
+            localStorage.setItem('dunes_currency', code);
+        } catch (e) {}
         try {
             document.cookie = `dunes_currency=${encodeURIComponent(code)};path=/;max-age=31536000;SameSite=Lax`;
         } catch (e) {}
@@ -862,6 +881,8 @@ function attachDialogFocusTrap(container, onEscape) {
     }, 60);
     return () => document.removeEventListener('keydown', handleKeydown);
 }
+
+Alpine.magic('trapDialogFocus', () => attachDialogFocusTrap);
 
 /**
  * 1.2 Mobile Navigation Store
@@ -1272,17 +1293,12 @@ Alpine.store('modal', {
  * 1.4 Comparison Store: Side-by-side tour analysis
  */
 Alpine.store('compare', {
-    items: JSON.parse(localStorage.getItem('dunes_compare') || '[]'),
+    items: [],
     
     init() {
-        // Synchronize with legacy dunes_compare_ids if present
-        const idsStored = localStorage.getItem('dunes_compare_ids');
-        if (idsStored && (!this.items || this.items.length === 0)) {
-            try {
-                const ids = JSON.parse(idsStored);
-                this.items = ids;
-            } catch(e) {}
-        }
+        const savedItems = readStoredArray('dunes_compare');
+        const items = savedItems.length ? savedItems : readStoredArray('dunes_compare_ids');
+        this.items = items.filter(item => this.getId(item));
         this.syncUI();
     },
 
@@ -1300,8 +1316,8 @@ Alpine.store('compare', {
     },
 
     getId(item) {
-        if (!item) return '';
-        return String(typeof item === 'object' ? item.id : item);
+        const id = item && typeof item === 'object' ? item.id : item;
+        return typeof id === 'string' || typeof id === 'number' ? String(id) : '';
     },
 
     add(tour) {
@@ -3834,13 +3850,13 @@ const App = {
         if (nameInp && !nameInp.value) {
             const guestName = document.getElementById('bookingName')?.value
                 || document.getElementById('welcomeName')?.value
-                || localStorage.getItem('dunes_guest_name') || '';
+                || readLocalStorage('dunes_guest_name') || '';
             if (guestName) nameInp.value = guestName;
         }
         if (phoneInp && !phoneInp.value) {
             const guestPhone = document.getElementById('bookingPhone')?.value
                 || document.getElementById('welcomePhone')?.value
-                || localStorage.getItem('dunes_guest_phone') || '';
+                || readLocalStorage('dunes_guest_phone') || '';
             if (guestPhone) phoneInp.value = guestPhone;
         }
 
@@ -3865,12 +3881,18 @@ const App = {
 
     initUTM() {
         const p = new URLSearchParams(location.search);
-        ['utm_source','utm_medium','utm_campaign','utm_term','utm_content'].forEach(k => {
-            const v = p.get(k) || sessionStorage.getItem(k) || '';
-            if (p.get(k)) sessionStorage.setItem(k, p.get(k));
-            const fieldId = k.replace('utm_', 'utm').replace(/_([a-z])/g, (_, l) => l.toUpperCase());
-            const el = document.getElementById(fieldId);
-            if (el) el.value = v;
+        ['utm_source','utm_medium','utm_campaign','utm_term','utm_content'].forEach(key => {
+            let value = p.get(key) || '';
+            try {
+                if (value) {
+                    sessionStorage.setItem(key, value);
+                } else {
+                    value = sessionStorage.getItem(key) || '';
+                }
+            } catch (e) {}
+            const fieldId = key.replace('utm_', 'utm').replace(/_([a-z])/g, (_, l) => l.toUpperCase());
+            const field = document.getElementById(fieldId);
+            if (field) field.value = value;
         });
     },
 

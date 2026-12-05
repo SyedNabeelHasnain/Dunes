@@ -161,9 +161,10 @@ class RegionalSearchEngineVisibilityTest extends TestCase
 
     public function test_frontend_renders_microsoft_clarity_script_dynamically(): void
     {
+        $clarityId = 'regionalclaritytest42';
         Setting::updateOrCreate(
             ['setting_key' => 'clarity_id'],
-            ['setting_value' => 'z79y89wha9']
+            ['setting_value' => $clarityId]
         );
         Setting::updateOrCreate(
             ['setting_key' => 'clarity_active'],
@@ -173,8 +174,8 @@ class RegionalSearchEngineVisibilityTest extends TestCase
 
         $response = $this->get('/');
         $response->assertOk();
-        $response->assertSee('https://www.clarity.ms/tag/"+i+"?ref=bwt', false);
-        $response->assertSee('"clarity", "script", "z79y89wha9"', false);
+        $response->assertSee('https://www.clarity.ms/tag/'.$clarityId.'?ref=bwt', false);
+        $response->assertSee("window.clarity('consentv2'", false);
     }
 
     public function test_frontend_omits_microsoft_clarity_script_when_disabled(): void
@@ -191,7 +192,8 @@ class RegionalSearchEngineVisibilityTest extends TestCase
 
         $response = $this->get('/');
         $response->assertOk();
-        $response->assertDontSee('https://www.clarity.ms/tag/"+i+"?ref=bwt', false);
+        $response->assertDontSee('https://www.clarity.ms/tag/', false);
+        $response->assertDontSee("window.clarity('consentv2'", false);
     }
 
     public function test_indexnow_command_defaults_to_streaming_delta_mode(): void

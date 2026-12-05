@@ -56,6 +56,17 @@ return [
         'endpoint_type' => env('DEEPL_ENDPOINT_TYPE', 'free'),
     ],
 
+    'auto_blog' => [
+        'llm' => [
+            'anthropic' => env('ANTHROPIC_API_KEY', ''),
+            'gemini' => env('GEMINI_API_KEY', ''),
+            'openai' => env('OPENAI_API_KEY', ''),
+            'openrouter' => env('OPENROUTER_API_KEY', ''),
+        ],
+        'pexels' => env('PEXELS_API_KEY', ''),
+        'pixabay' => env('PIXABAY_API_KEY', ''),
+    ],
+
     'yandex' => [
         'site_verification' => env('YANDEX_SITE_VERIFICATION', ''),
     ],
@@ -78,7 +89,7 @@ return [
     ],
 
     'cron' => [
-        'secret_token' => env('CRON_SECRET_TOKEN', 'dunes_cron_2026'),
+        'secret_token' => env('CRON_SECRET_TOKEN', ''),
     ],
 
     'meta' => [

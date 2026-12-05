@@ -26,7 +26,7 @@
     {
         "id": 5,
         "setting_key": "ziina_access_token",
-        "setting_value": "9aSpdWoZfZofhiwZEr1An18/wv1H6JDMemRIVIejH/yQpSzYQcx3FEStNeS4k8e2",
+        "setting_value": "",
         "updated_at": "2026-01-31 12:36:32"
     },
     {
@@ -74,19 +74,19 @@
     {
         "id": 13,
         "setting_key": "google_maps_api_key",
-        "setting_value": "AIzaSyCgJ0nFnpujy165Am-kuiBOr3jbtf4SkxQ",
+        "setting_value": "",
         "updated_at": "2026-02-07 17:01:31"
     },
     {
         "id": 14,
         "setting_key": "recaptcha_site_key",
-        "setting_value": "6LdOpWEsAAAAAOhnKd4WFFtJMrShRtMV33HdZBP6",
+        "setting_value": "",
         "updated_at": "2026-02-07 17:01:31"
     },
     {
         "id": 15,
         "setting_key": "recaptcha_secret_key",
-        "setting_value": "6LdOpWEsAAAAAJ0htYI8Urv0gSHny-fVioD2o73G",
+        "setting_value": "",
         "updated_at": "2026-02-07 17:01:31"
     },
     {
@@ -134,7 +134,7 @@
     {
         "id": 23,
         "setting_key": "meta_access_token",
-        "setting_value": "81ce85e50fe278bb66472bb79ba331f6",
+        "setting_value": "",
         "updated_at": "2026-03-14 03:11:45"
     },
     {
@@ -308,7 +308,7 @@
     {
         "id": 52,
         "setting_key": "smtp_pass",
-        "setting_value": "Zubairkhan@2025",
+        "setting_value": "",
         "updated_at": "2026-02-27 12:29:32"
     },
     {
@@ -344,7 +344,7 @@
     {
         "id": 58,
         "setting_key": "meta_capi_token",
-        "setting_value": "81ce85e50fe278bb66472bb79ba331f6",
+        "setting_value": "",
         "updated_at": "2026-03-14 03:12:06"
     },
     {

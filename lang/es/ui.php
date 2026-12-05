@@ -617,6 +617,11 @@ return [
   ],
   'review_submit' => 
   [
+    'google_review' => 'Deja una reseña en Google',
+    'rating_prompt' => '¿Cómo fue tu experiencia en general?',
+    'thank_you' => 'Gracias',
+    'review_received' => 'Hemos recibido tu reseña y las fotos que compartiste.',
+    'private_feedback_received' => 'Hemos recibido tus comentarios privados. Nuestro equipo los revisará.',
     'title' => 'Envía tu Opinión del Safari',
     'subtitle' => 'Comparte tu experiencia real con miles de viajeros que visitan Dubái.',
     'rating_5' => '5 Estrellas - ¡Safari por el Desierto Excepcional!',

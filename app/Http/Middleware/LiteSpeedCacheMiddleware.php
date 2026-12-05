@@ -17,6 +17,7 @@ class LiteSpeedCacheMiddleware
     private const EXCLUDED_PATTERNS = [
         'admin*',
         'login',
+        'login/*',
         'register',
         'logout',
         'profile*',

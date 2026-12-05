@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Driver;
 use App\Models\Vehicle;
+use App\Services\FleetDefaultAssignment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class AdminVehicleController extends Controller
@@ -61,11 +63,11 @@ class AdminVehicleController extends Controller
     /**
      * Store a newly created vehicle.
      */
-    public function store(Request $request)
+    public function store(Request $request, FleetDefaultAssignment $defaults)
     {
         $data = $request->validate([
             'model_name' => 'required|string|max:255',
-            'plate_number' => ['required', 'string', 'max:50', Rule::unique('vehicles', 'plate_number')->whereNull('deleted_at')],
+            'plate_number' => ['required', 'string', 'max:50', Rule::unique('vehicles', 'plate_number')],
             'plate_code' => 'required|string|max:20',
             'plate_city' => 'nullable|string|max:50',
             'year' => 'nullable|integer|min:2015|max:' . (date('Y') + 1),
@@ -75,7 +77,7 @@ class AdminVehicleController extends Controller
             'insurance_expiry_date' => 'nullable|date',
             'mulkiya_expiry_date' => 'nullable|date',
             'dtcm_permit_number' => 'nullable|string|max:100',
-            'default_driver_id' => 'nullable|exists:drivers,id',
+            'default_driver_id' => ['nullable', Rule::exists('drivers', 'id')->whereNull('deleted_at')],
             'features' => 'nullable|array',
             'notes' => 'nullable|string|max:1000',
         ]);
@@ -85,11 +87,16 @@ class AdminVehicleController extends Controller
         $data['color'] = $data['color'] ?? 'White';
         $data['passenger_capacity'] = $data['passenger_capacity'] ?? 6;
 
-        $vehicle = Vehicle::create($data);
+        $defaultDriverId = isset($data['default_driver_id']) ? (int) $data['default_driver_id'] : null;
+        unset($data['default_driver_id']);
+        $vehicle = DB::transaction(function () use ($data, $defaultDriverId, $defaults): Vehicle {
+            $vehicle = Vehicle::create($data);
+            if ($defaultDriverId !== null) {
+                $defaults->synchronize($defaultDriverId, $vehicle->id);
+            }
 
-        if (!empty($data['default_driver_id'])) {
-            Driver::where('id', $data['default_driver_id'])->update(['default_vehicle_id' => $vehicle->id]);
-        }
+            return $vehicle;
+        }, 3);
 
         return redirect()->route('admin.vehicles.index')->with('success', "Vehicle {$vehicle->display_name} added to fleet successfully.");
     }
@@ -137,13 +144,13 @@ class AdminVehicleController extends Controller
     /**
      * Update the specified vehicle.
      */
-    public function update(Request $request, $id)
+    public function update(Request $request, $id, FleetDefaultAssignment $defaults)
     {
         $vehicle = Vehicle::findOrFail($id);
 
         $data = $request->validate([
             'model_name' => 'required|string|max:255',
-            'plate_number' => ['required', 'string', 'max:50', Rule::unique('vehicles', 'plate_number')->ignore($id)->whereNull('deleted_at')],
+            'plate_number' => ['required', 'string', 'max:50', Rule::unique('vehicles', 'plate_number')->ignore($vehicle)],
             'plate_code' => 'required|string|max:20',
             'plate_city' => 'nullable|string|max:50',
             'year' => 'nullable|integer|min:2015|max:' . (date('Y') + 1),
@@ -153,7 +160,7 @@ class AdminVehicleController extends Controller
             'insurance_expiry_date' => 'nullable|date',
             'mulkiya_expiry_date' => 'nullable|date',
             'dtcm_permit_number' => 'nullable|string|max:100',
-            'default_driver_id' => 'nullable|exists:drivers,id',
+            'default_driver_id' => ['nullable', Rule::exists('drivers', 'id')->whereNull('deleted_at')],
             'features' => 'nullable|array',
             'notes' => 'nullable|string|max:1000',
         ]);
@@ -162,16 +169,18 @@ class AdminVehicleController extends Controller
             $data['features'] = [];
         }
 
-        $oldDriverId = $vehicle->default_driver_id;
-        $vehicle->update($data);
+        $hasDefault = array_key_exists('default_driver_id', $data);
+        $defaultDriverId = isset($data['default_driver_id']) ? (int) $data['default_driver_id'] : null;
+        unset($data['default_driver_id']);
+        $vehicle = DB::transaction(function () use ($id, $data, $hasDefault, $defaultDriverId, $defaults): Vehicle {
+            $vehicle = Vehicle::query()->lockForUpdate()->findOrFail($id);
+            $vehicle->update($data);
+            if ($hasDefault) {
+                $defaults->synchronize($defaultDriverId, $vehicle->id);
+            }
 
-        $newDriverId = $data['default_driver_id'] ?? null;
-        if ($oldDriverId && (string) $oldDriverId !== (string) $newDriverId) {
-            Driver::where('id', $oldDriverId)->where('default_vehicle_id', $vehicle->id)->update(['default_vehicle_id' => null]);
-        }
-        if (! empty($newDriverId)) {
-            Driver::where('id', $newDriverId)->update(['default_vehicle_id' => $vehicle->id]);
-        }
+            return $vehicle;
+        }, 3);
 
         return redirect()->route('admin.vehicles.index')->with('success', "Vehicle {$vehicle->display_name} updated successfully.");
     }

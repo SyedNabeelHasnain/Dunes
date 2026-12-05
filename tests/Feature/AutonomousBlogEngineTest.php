@@ -100,6 +100,23 @@ class AutonomousBlogEngineTest extends TestCase
         }
     }
 
+    public function test_automation_uses_configured_provider_keys_when_cms_keys_are_blank(): void
+    {
+        config([
+            'services.auto_blog.llm.openai' => 'test-openai-key',
+            'services.auto_blog.pexels' => 'test-pexels-key',
+            'services.auto_blog.pixabay' => 'test-pixabay-key',
+        ]);
+        $settings = app(AutoBlogSettingsService::class);
+        $settings->update(['auto_blog_llm_provider' => 'openai']);
+
+        $config = $settings->all();
+
+        $this->assertSame('test-openai-key', $config['auto_blog_llm_api_key']);
+        $this->assertSame('test-pexels-key', $config['auto_blog_pexels_api_key']);
+        $this->assertSame('test-pixabay-key', $config['auto_blog_pixabay_api_key']);
+    }
+
     public function test_dubai_trends_rss_parsing_brand_safety_filtering_and_bridgeability_selection(): void
     {
         $rssXml = <<<'XML'

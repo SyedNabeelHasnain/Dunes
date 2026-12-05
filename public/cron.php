@@ -6,7 +6,7 @@
  * Supports execution via:
  * 1. Hostinger "PHP" mode: domains/dunesdiscoverytourism.com/public_html/cron.php
  * 2. Hostinger "Custom" mode: php /home/u410503041/domains/dunesdiscoverytourism.com/public_html/cron.php
- * 3. HTTP / Webhook: https://dunesdiscoverytourism.com/cron.php?token=dunes_cron_2026
+ * 3. HTTP / Webhook: /cron.php with the configured bearer token
  */
 
 $isCli = (php_sapi_name() === 'cli');
@@ -42,10 +42,15 @@ if (!$isCli) {
     $bearerToken = (stripos($authHeader, 'Bearer ') === 0) ? trim(substr($authHeader, 7)) : '';
     $token = $bearerToken ?: ($_POST['token'] ?? $_GET['token'] ?? '');
 
-    $configuredToken = (string) config('services.cron.secret_token', env('CRON_SECRET_TOKEN', ''));
-    $validToken = $configuredToken !== '' ? $configuredToken : 'dunes_cron_2026';
+    $validToken = (string) config('services.cron.secret_token', '');
+    if ($validToken === '' || $validToken === 'dunes_cron_2026') {
+        http_response_code(503);
+        header('Content-Type: application/json');
+        echo json_encode(['status' => 'error', 'message' => 'Cron secret token must be configured.']);
+        exit(1);
+    }
 
-    if (empty($token) || !hash_equals($validToken, (string) $token)) {
+    if (! is_string($token) || $token === '' || ! hash_equals($validToken, $token)) {
         http_response_code(403);
         header('Content-Type: application/json');
         echo json_encode(['status' => 'error', 'message' => 'Unauthorized cron token.']);
@@ -57,24 +62,31 @@ if (!$isCli) {
 $status = $kernel->call('schedule:run');
 $output = trim($kernel->output());
 
-// Record heartbeat in cache
-\Illuminate\Support\Facades\Cache::put('scheduler_last_heartbeat', now()->toIso8601String(), 86400);
+$heartbeat = now()->toIso8601String();
+if ($status === 0) {
+    \Illuminate\Support\Facades\Cache::put('scheduler_last_heartbeat', $heartbeat, 86400);
+}
 
 if ($isCli) {
-    echo "Scheduler executed successfully at " . now()->toIso8601String() . ".\n";
-    if (!empty($output)) {
+    echo ($status === 0 ? 'Scheduler executed successfully at ' : 'Scheduler returned an error at ') . $heartbeat . ".\n";
+    if ($output !== '') {
         echo $output . "\n";
     }
     exit($status);
-} else {
-    header('Content-Type: application/json');
-    echo json_encode([
-        'status' => 'success',
-        'cron_active' => true,
-        'server_time' => now()->toIso8601String(),
-        'heartbeat' => now()->toIso8601String(),
-        'output' => $output ?: 'No scheduled tasks needed to run right now.',
-        'message' => 'Scheduler executed successfully.',
-    ]);
-    exit(0);
 }
+
+header('Content-Type: application/json');
+if ($status !== 0) {
+    http_response_code(500);
+    echo json_encode(['status' => 'error', 'message' => 'Scheduler returned an error.']);
+    exit($status);
+}
+
+echo json_encode([
+    'status' => 'success',
+    'cron_active' => true,
+    'server_time' => $heartbeat,
+    'heartbeat' => $heartbeat,
+    'output' => $output ?: 'No scheduled tasks needed to run right now.',
+    'message' => 'Scheduler executed successfully.',
+]);

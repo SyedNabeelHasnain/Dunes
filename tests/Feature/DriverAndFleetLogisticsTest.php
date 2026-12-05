@@ -144,6 +144,58 @@ class DriverAndFleetLogisticsTest extends TestCase
         $this->assertDatabaseHas('vehicles', ['model_name' => 'Nissan Patrol 5.6L Platinum V8']);
     }
 
+    public function test_assigning_default_fleet_pairs_removes_previous_links_on_both_sides(): void
+    {
+        $this->actingAs($this->adminUser);
+        $firstVehicle = Vehicle::create(['model_name' => 'First Test Vehicle', 'plate_number' => '40001']);
+        $secondVehicle = Vehicle::create(['model_name' => 'Second Test Vehicle', 'plate_number' => '40002']);
+        $firstDriver = Driver::create(['name' => 'First Test Driver', 'phone' => '+1 202 555 0101', 'default_vehicle_id' => $firstVehicle->id]);
+        $secondDriver = Driver::create(['name' => 'Second Test Driver', 'phone' => '+1 202 555 0102', 'default_vehicle_id' => $secondVehicle->id]);
+        $firstVehicle->update(['default_driver_id' => $firstDriver->id]);
+        $secondVehicle->update(['default_driver_id' => $secondDriver->id]);
+
+        $driverData = ['name' => $secondDriver->name, 'phone' => $secondDriver->phone, 'status' => 'active'];
+        $this->put(route('admin.drivers.update', $secondDriver->id), $driverData + ['default_vehicle_id' => $firstVehicle->id])
+            ->assertRedirect(route('admin.drivers.index'));
+
+        $this->assertNull($firstDriver->fresh()->default_vehicle_id);
+        $this->assertNull($secondVehicle->fresh()->default_driver_id);
+        $this->assertSame($firstVehicle->id, $secondDriver->fresh()->default_vehicle_id);
+        $this->assertSame($secondDriver->id, $firstVehicle->fresh()->default_driver_id);
+
+        $vehicleData = ['model_name' => $secondVehicle->model_name, 'plate_number' => $secondVehicle->plate_number, 'plate_code' => 'D', 'status' => 'active'];
+        $this->put(route('admin.vehicles.update', $secondVehicle->id), $vehicleData + ['default_driver_id' => $secondDriver->id])
+            ->assertRedirect(route('admin.vehicles.index'));
+        $this->assertNull($firstVehicle->fresh()->default_driver_id);
+        $this->assertSame($secondVehicle->id, $secondDriver->fresh()->default_vehicle_id);
+        $this->assertSame($secondDriver->id, $secondVehicle->fresh()->default_driver_id);
+
+        $this->put(route('admin.vehicles.update', $secondVehicle->id), $vehicleData)->assertRedirect(route('admin.vehicles.index'));
+        $this->assertSame($secondVehicle->id, $secondDriver->fresh()->default_vehicle_id);
+        $this->assertSame($secondDriver->id, $secondVehicle->fresh()->default_driver_id);
+
+        $this->put(route('admin.vehicles.update', $secondVehicle->id), $vehicleData + ['default_driver_id' => null])
+            ->assertRedirect(route('admin.vehicles.index'));
+        $this->assertNull($secondDriver->fresh()->default_vehicle_id);
+        $this->assertNull($secondVehicle->fresh()->default_driver_id);
+    }
+
+    public function test_archived_plate_conflict_is_returned_as_validation(): void
+    {
+        $archived = Vehicle::create(['model_name' => 'Archived Test Vehicle', 'plate_number' => '40003']);
+        $archived->delete();
+
+        $this->actingAs($this->adminUser)->postJson(route('admin.vehicles.store'), [
+            'model_name' => 'New Test Vehicle',
+            'plate_number' => $archived->plate_number,
+            'plate_code' => 'D',
+            'status' => 'active',
+        ])->assertUnprocessable()->assertJsonValidationErrors('plate_number');
+
+        $this->assertSoftDeleted($archived);
+        $this->assertSame(1, Vehicle::withTrashed()->where('plate_number', $archived->plate_number)->count());
+    }
+
     public function test_assign_driver_and_batch_assign_in_operations_hub(): void
     {
         $this->actingAs($this->adminUser);

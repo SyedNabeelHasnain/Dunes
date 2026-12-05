@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Driver;
 use App\Models\Vehicle;
+use App\Services\FleetDefaultAssignment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -62,7 +64,7 @@ class AdminDriverController extends Controller
     /**
      * Store a newly created driver.
      */
-    public function store(Request $request)
+    public function store(Request $request, FleetDefaultAssignment $defaults)
     {
         $data = $request->validate([
             'name' => 'required|string|max:255',
@@ -72,7 +74,7 @@ class AdminDriverController extends Controller
             'photo' => $request->hasFile('photo') ? 'image|mimes:jpeg,png,jpg,webp,avif|max:3072' : 'nullable|string|max:500',
             'languages' => 'nullable|array',
             'status' => 'required|in:active,on_leave,inactive',
-            'default_vehicle_id' => 'nullable|exists:vehicles,id',
+            'default_vehicle_id' => ['nullable', Rule::exists('vehicles', 'id')->whereNull('deleted_at')],
             'emergency_contact_name' => 'nullable|string|max:255',
             'emergency_contact_phone' => 'nullable|string|max:50',
             'license_expiry_date' => 'nullable|date',
@@ -101,12 +103,16 @@ class AdminDriverController extends Controller
         $data['access_token'] = Str::random(32);
         $data['rating'] = $data['rating'] ?? 5.00;
 
-        $driver = Driver::create($data);
+        $defaultVehicleId = isset($data['default_vehicle_id']) ? (int) $data['default_vehicle_id'] : null;
+        unset($data['default_vehicle_id']);
+        $driver = DB::transaction(function () use ($data, $defaultVehicleId, $defaults): Driver {
+            $driver = Driver::create($data);
+            if ($defaultVehicleId !== null) {
+                $defaults->synchronize($driver->id, $defaultVehicleId);
+            }
 
-        // If a default vehicle was assigned, link reciprocal relationship
-        if (!empty($data['default_vehicle_id'])) {
-            Vehicle::where('id', $data['default_vehicle_id'])->update(['default_driver_id' => $driver->id]);
-        }
+            return $driver;
+        }, 3);
 
         return redirect()->route('admin.drivers.index')->with('success', "Safari Captain {$driver->name} registered successfully.");
     }
@@ -157,19 +163,19 @@ class AdminDriverController extends Controller
     /**
      * Update the specified driver.
      */
-    public function update(Request $request, $id)
+    public function update(Request $request, $id, FleetDefaultAssignment $defaults)
     {
         $driver = Driver::findOrFail($id);
 
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'license_number' => 'nullable|string|max:100',
-            'phone' => ['required', 'string', 'max:50', Rule::unique('drivers', 'phone')->ignore($id)->whereNull('deleted_at')],
+            'phone' => ['required', 'string', 'max:50', Rule::unique('drivers', 'phone')->ignore($driver)->whereNull('deleted_at')],
             'email' => 'nullable|email|max:255',
             'photo' => $request->hasFile('photo') ? 'image|mimes:jpeg,png,jpg,webp,avif|max:3072' : 'nullable|string|max:500',
             'languages' => 'nullable|array',
             'status' => 'required|in:active,on_leave,inactive',
-            'default_vehicle_id' => 'nullable|exists:vehicles,id',
+            'default_vehicle_id' => ['nullable', Rule::exists('vehicles', 'id')->whereNull('deleted_at')],
             'emergency_contact_name' => 'nullable|string|max:255',
             'emergency_contact_phone' => 'nullable|string|max:50',
             'license_expiry_date' => 'nullable|date',
@@ -199,16 +205,18 @@ class AdminDriverController extends Controller
             $data['photo'] = ltrim(trim($request->input('photo')), '/');
         }
 
-        $oldVehicleId = $driver->default_vehicle_id;
-        $driver->update($data);
+        $hasDefault = array_key_exists('default_vehicle_id', $data);
+        $defaultVehicleId = isset($data['default_vehicle_id']) ? (int) $data['default_vehicle_id'] : null;
+        unset($data['default_vehicle_id']);
+        $driver = DB::transaction(function () use ($id, $data, $hasDefault, $defaultVehicleId, $defaults): Driver {
+            $driver = Driver::query()->lockForUpdate()->findOrFail($id);
+            $driver->update($data);
+            if ($hasDefault) {
+                $defaults->synchronize($driver->id, $defaultVehicleId);
+            }
 
-        $newVehicleId = $data['default_vehicle_id'] ?? null;
-        if ($oldVehicleId && (string) $oldVehicleId !== (string) $newVehicleId) {
-            Vehicle::where('id', $oldVehicleId)->where('default_driver_id', $driver->id)->update(['default_driver_id' => null]);
-        }
-        if (! empty($newVehicleId)) {
-            Vehicle::where('id', $newVehicleId)->update(['default_driver_id' => $driver->id]);
-        }
+            return $driver;
+        }, 3);
 
         return redirect()->route('admin.drivers.index')->with('success', "Driver {$driver->name} updated successfully.");
     }

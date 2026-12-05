@@ -88,7 +88,7 @@ class PrivacyChecker implements AuditCheckerInterface
                     'verification_type' => 'automated',
                     'affected_url' => url($path),
                     'evidence' => 'Matched unconsented facebook.com/tr noscript beacon in HTML response.',
-                    'recommended_action' => 'Ensure Meta Pixel noscript beacon only renders after explicit marketing consent cookie verification.',
+                    'recommended_action' => 'Load Meta Pixel through the browser consent manager and omit tracking beacons from shared guest HTML.',
                 ];
             }
         }

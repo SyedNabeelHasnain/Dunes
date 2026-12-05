@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AiCitationObservation;
 use App\Models\PrivacyConsent;
 use App\Models\Setting;
+use App\Models\Subscriber;
 use App\Models\User;
 use App\Models\WebVitalsMetric;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -71,6 +72,63 @@ class PrivacyRumAndAccessibilityTest extends TestCase
         $this->assertTrue($record->analytics);
         $this->assertFalse($record->marketing);
         $this->assertSame(64, strlen((string) $record->ip_hash));
+    }
+
+    public function test_guest_html_has_no_noscript_tracking_beacons_even_with_stored_consent(): void
+    {
+        Setting::setVal('google_active', '1');
+        Setting::setVal('google_gtm_id', 'GTM-CONSENT');
+        Setting::setVal('meta_active', '1');
+        Setting::setVal('meta_pixel_id', '1234567890');
+        Setting::setVal('privacy_strict_consent_gating', '1');
+        Setting::setVal('privacy_consent_version', '1.0');
+
+        $this->withUnencryptedCookie('ddt_consent_v1', json_encode([
+            'version' => '1.0',
+            'analytics' => true,
+            'marketing' => true,
+            'functional' => true,
+        ], JSON_THROW_ON_ERROR))->get('/about')
+            ->assertOk()
+            ->assertHeader('X-LiteSpeed-Cache-Control', 'public, max-age=300')
+            ->assertDontSee('googletagmanager.com/ns.html?id=', false)
+            ->assertDontSee('facebook.com/tr?id=', false)
+            ->assertSee('googletagmanager.com/gtm.js?id=GTM-CONSENT', false)
+            ->assertSee('connect.facebook.net/en_US/fbevents.js', false);
+    }
+
+    public function test_newsletter_opt_in_is_required_by_public_signup_endpoints(): void
+    {
+        $email = 'alice.moran@example.com';
+
+        $this->postJson('/api/v1/subscribers/subscribe', ['email' => $email])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('consent');
+
+        $this->postJson('/ajax.php', ['action' => 'subscribe_newsletter', 'email' => $email, 'consent' => false])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('consent');
+
+        $this->assertDatabaseMissing('subscribers', ['email' => $email]);
+
+        $this->postJson('/api/v1/subscribers/subscribe', ['email' => $email, 'consent' => true])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $subscriber = Subscriber::where('email', $email)->firstOrFail();
+        $this->assertSame('subscribed', $subscriber->status);
+        $subscriber->update(['status' => 'unsubscribed', 'unsubscribed_at' => now()]);
+
+        $this->postJson('/api/v1/subscribers/subscribe', ['email' => $email, 'consent' => 0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('consent');
+        $this->assertSame('unsubscribed', $subscriber->fresh()->status);
+
+        $this->postJson('/ajax.php', ['action' => 'subscribe', 'email' => $email, 'consent' => '1'])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertSame('subscribed', $subscriber->fresh()->status);
     }
 
     public function test_rum_vitals_endpoint_and_admin_health_and_ai_dashboards(): void

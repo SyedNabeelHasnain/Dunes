@@ -3,11 +3,9 @@
 namespace App\Services\Seo;
 
 use App\Models\Setting;
-use Illuminate\Support\Facades\App;
 
 /**
- * Manages robots.txt directives, AI crawler category controls, validation,
- * and public file synchronization.
+ * Manages robots.txt directives, AI crawler category controls, and validation.
  */
 class RobotsTxtService
 {
@@ -18,11 +16,15 @@ class RobotsTxtService
         ],
         'ai_search' => [
             'label' => 'AI Search & Citation Crawlers',
-            'bots' => ['GPTBot', 'ChatGPT-User', 'OAI-SearchBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended'],
+            'bots' => ['OAI-SearchBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended'],
+        ],
+        'user_requested' => [
+            'label' => 'User-Requested Page Access',
+            'bots' => ['ChatGPT-User'],
         ],
         'ai_scrapers' => [
             'label' => 'AI Training & Bulk Scrapers',
-            'bots' => ['CCBot', 'anthropic-ai', 'Bytespider', 'Amazonbot', 'Diffbot'],
+            'bots' => ['GPTBot', 'CCBot', 'anthropic-ai', 'Bytespider', 'Amazonbot', 'Diffbot'],
         ],
     ];
 
@@ -165,8 +167,7 @@ class RobotsTxtService
             $baseUrl = 'https://dunesdiscoverytourism.com';
         }
 
-        $lines = [
-            'User-agent: *',
+        $siteRules = [
             'Allow: /',
             'Disallow: /admin/',
             'Disallow: /booking/draft',
@@ -176,20 +177,18 @@ class RobotsTxtService
         foreach (preg_split('/\R/', $customDisallows) ?: [] as $line) {
             $trimmed = trim($line);
             if ($trimmed !== '' && ! in_array(strtolower($trimmed), ['disallow: /search', 'disallow: /thankyou', 'disallow: /payment-cancel', 'disallow: /unsubscribe/'], true)) {
-                $lines[] = str_starts_with(strtolower($trimmed), 'disallow:') || str_starts_with(strtolower($trimmed), 'allow:')
+                $siteRules[] = str_starts_with(strtolower($trimmed), 'disallow:') || str_starts_with(strtolower($trimmed), 'allow:')
                     ? $trimmed
                     : 'Disallow: /'.ltrim($trimmed, '/');
             }
         }
 
-        $lines[] = '';
+        $lines = ['User-agent: *', ...$siteRules, ''];
 
         foreach (self::BOT_GROUPS as $group) {
             foreach ($group['bots'] as $bot) {
-                $mode = ($botPolicies[$bot] ?? 'allow') === 'disallow' ? 'Disallow: /' : 'Allow: /';
-                $lines[] = "User-agent: {$bot}";
-                $lines[] = $mode;
-                $lines[] = '';
+                $rules = ($botPolicies[$bot] ?? 'allow') === 'disallow' ? ['Disallow: /'] : $siteRules;
+                $lines = [...$lines, "User-agent: {$bot}", ...$rules, ''];
             }
         }
 
@@ -259,15 +258,6 @@ class RobotsTxtService
     public function persistContent(string $content): void
     {
         Setting::setVal('robots_txt_content', $content);
-
-        // Sync static public/robots.txt (and Hostinger ../public_html mirror if present) for web servers serving static files directly
-        if (! App::runningUnitTests()) {
-            @file_put_contents(public_path('robots.txt'), $content);
-            $hostingerPublic = base_path('../public_html');
-            if (is_dir($hostingerPublic) && is_writable($hostingerPublic)) {
-                @file_put_contents($hostingerPublic.DIRECTORY_SEPARATOR.'robots.txt', $content);
-            }
-        }
     }
 
     private function defaultContent(): string

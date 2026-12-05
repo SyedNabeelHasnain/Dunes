@@ -6,9 +6,9 @@
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
-        "php": "^8.3 || ^8.4 || ^8.5",
+        "php": "^8.4.1",
         "barryvdh/laravel-dompdf": "^3.1",
-        "laravel/framework": "^13.8",
+        "laravel/framework": "^13.45",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
         "simplesoftwareio/simple-qrcode": "^4.2"

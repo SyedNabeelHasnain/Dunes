@@ -460,7 +460,7 @@
                                     </span>
                                 </label>
                                 <label for="bookingNewsletter" class="flex items-start gap-2.5 text-xs text-slate-500 cursor-pointer">
-                                    <input class="mt-0.5 rounded border-slate-300 text-primary focus:ring-primary/20" type="checkbox" id="bookingNewsletter" name="subscribe_newsletter" value="1" checked>
+                                    <input class="mt-0.5 rounded border-slate-300 text-primary focus:ring-primary/20" type="checkbox" id="bookingNewsletter" name="subscribe_newsletter" value="1">
                                     <span>{{ __('ui.booking.keep_updated') }}</span>
                                 </label>
                             </div>

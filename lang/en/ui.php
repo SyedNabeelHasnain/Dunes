@@ -636,6 +636,11 @@ return [
     'feedback_title' => 'We value your honesty',
     'feedback_placeholder' => 'Tell our operations team what we can improve (driver, food, camp, timing)...',
     'submit_feedback' => 'Submit Private Feedback',
+    'google_review' => 'Leave a Review on Google',
+    'rating_prompt' => 'How was your overall experience?',
+    'thank_you' => 'Thank You',
+    'review_received' => 'We have received your review and any photos you shared.',
+    'private_feedback_received' => 'We have received your private feedback. Our team will review it.',
   ],
   'whatsapp_modal' => 
   [

@@ -338,6 +338,7 @@
 </div>
 
 <!-- Recent Bookings Table -->
+@if ($canViewBookings)
 <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-5 mb-6">
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
         <div>
@@ -414,6 +415,7 @@
         </table>
     </div>
 </div>
+@endif
 
 @push('scripts')
 <script>

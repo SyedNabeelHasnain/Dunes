@@ -46,8 +46,11 @@ class SubscriberController extends Controller
             'first_name' => 'nullable|string|max:100',
             'last_name' => 'nullable|string|max:100',
             'phone' => 'nullable|string|max:50',
-            'consent' => 'nullable',
+            'consent' => 'required|accepted',
             'source' => 'nullable|string|max:50',
+        ], [
+            'consent.required' => 'Please check the consent box to receive newsletters.',
+            'consent.accepted' => 'Please check the consent box to receive newsletters.',
         ]);
 
         $email = strtolower(trim($validated['email']));

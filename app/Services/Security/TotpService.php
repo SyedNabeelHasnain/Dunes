@@ -56,20 +56,25 @@ class TotpService
 
     public function verifyCode(string $base32Secret, string $code, int $window = 1, ?int $timestamp = null): bool
     {
+        return $this->matchingTimeStep($base32Secret, $code, $window, $timestamp) !== null;
+    }
+
+    public function matchingTimeStep(string $base32Secret, string $code, int $window = 1, ?int $timestamp = null): ?int
+    {
         $clean = preg_replace('/\D+/', '', $code) ?? '';
-        if (strlen($clean) !== 6) {
-            return false;
+        if (strlen($clean) !== 6 || $this->base32Decode($base32Secret) === '') {
+            return null;
         }
 
         $now = $timestamp ?? time();
         for ($i = -$window; $i <= $window; $i++) {
             $expected = $this->generateCode($base32Secret, $now + ($i * 30));
             if (hash_equals($expected, $clean)) {
-                return true;
+                return intdiv($now, 30) + $i;
             }
         }
 
-        return false;
+        return null;
     }
 
     /**

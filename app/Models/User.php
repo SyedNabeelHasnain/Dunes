@@ -33,12 +33,21 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
+            'two_factor_last_used_step' => 'integer',
         ];
     }
 
     public function hasTwoFactorEnabled(): bool
     {
         return ! empty($this->two_factor_secret) && $this->two_factor_confirmed_at !== null;
+    }
+
+    public function restoreAdminPassword(#[\SensitiveParameter] string $password): void
+    {
+        $this->forceFill([
+            'password' => $password,
+            'email_verified_at' => $this->email_verified_at ?? now(),
+        ])->saveQuietly();
     }
 
     /**

@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
@@ -14,7 +13,7 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
-        $envPassword = (string) env('ADMIN_PASSWORD', '');
+        $envPassword = (string) config('services.admin.recovery_password', '');
         if (strlen($envPassword) >= 12) {
             $defaultPassword = $envPassword;
         } elseif (app()->environment(['local', 'testing'])) {
@@ -29,25 +28,18 @@ class UserSeeder extends Seeder
             $users = json_decode(File::get($path), true);
             if (is_array($users)) {
                 foreach ($users as $u) {
-                    $pass = $u['password'] ?? $defaultPassword;
-                    if (str_starts_with($pass, '$2a$')) {
-                        $pass = '$2y$'.substr($pass, 4);
+                    if (User::whereKey($u['id'])->orWhere('email', $u['email'])->exists()) {
+                        continue;
                     }
 
-                    // Guard against invalid hashes or configuration mismatches across PHP/environment versions
-                    if (! Hash::isHashed($pass) || ! Hash::verifyConfiguration($pass)) {
-                        $pass = $defaultPassword;
-                    }
-
-                    $user = User::firstOrNew(['id' => $u['id']]);
-                    $user->forceFill([
+                    (new User)->forceFill([
                         'id' => $u['id'],
                         'name' => ucfirst($u['username']),
                         'email' => $u['email'],
-                        'password' => $pass,
-                        'email_verified_at' => $user->email_verified_at ?? now(),
-                        'role' => $user->role ?: 'super_admin',
-                        'is_active' => $user->is_active ?? true,
+                        'password' => $defaultPassword,
+                        'email_verified_at' => now(),
+                        'role' => 'super_admin',
+                        'is_active' => true,
                     ])->save();
                 }
             }

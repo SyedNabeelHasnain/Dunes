@@ -21,16 +21,18 @@
         return;
     }
 
-    // 2. Resolve / Persist Session Token across tabs' multi-page journeys
     let sessionId = null;
-    try {
-        sessionId = sessionStorage.getItem('dunes_telemetry_sid');
-        if (!sessionId) {
-            sessionId = 'dunes_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
+    function startTelemetrySession() {
+        if (sessionId || !hasAnalyticsConsent()) return;
+
+        const newSessionId = 'dunes_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
+        try {
+            sessionId = sessionStorage.getItem('dunes_telemetry_sid') || newSessionId;
             sessionStorage.setItem('dunes_telemetry_sid', sessionId);
+        } catch (e) {
+            sessionId = newSessionId;
         }
-    } catch (e) {
-        sessionId = 'dunes_' + Date.now();
+        trackVisitedPage();
     }
 
     // 3. State Management
@@ -217,7 +219,7 @@
         };
     }
 
-    trackVisitedPage();
+    startTelemetrySession();
 
     function getDeviceType() {
         const w = window.innerWidth;
@@ -367,6 +369,8 @@
                 }));
             }
 
+            if (sessionId !== baseMeta.session_id || !hasAnalyticsConsent()) return;
+
             const res = await fetch(ENDPOINT_RECORDING, {
                 method: 'POST',
                 headers: {
@@ -381,7 +385,7 @@
             }
         } catch (err) {
             // Re-queue failed events concisely so momentary blips don't erase initial FullSnapshot
-            if (eventBuffer.length + eventsToSend.length <= MAX_RETRY_BUFFER) {
+            if (sessionId === baseMeta.session_id && hasAnalyticsConsent() && eventBuffer.length + eventsToSend.length <= MAX_RETRY_BUFFER) {
                 eventBuffer = eventsToSend.concat(eventBuffer);
             }
         }
@@ -389,6 +393,7 @@
 
     // Heatmap: Track Click (Zero forced layout reflow on click; deferred serialization for optimal INP)
     function handleHeatmapClick(e) {
+        if (!sessionId || !hasAnalyticsConsent()) return;
         const now = Date.now();
         if (now - lastClickTime < 300) return;
         lastClickTime = now;
@@ -399,8 +404,10 @@
         const target = e.target;
         const targetTag = target ? (target.tagName || '').toUpperCase() : '';
         const targetText = target ? (target.textContent || target.value || target.getAttribute('aria-label') || '').replace(/\s+/g, ' ').slice(0, 60).trim() : '';
+        const clickSessionId = sessionId;
 
         setTimeout(function () {
+            if (sessionId !== clickSessionId) return;
             const docW = cachedDocW || window.innerWidth;
             const docH = cachedDocH || window.innerHeight;
             const xRatio = docW > 0 ? Number((pageX / docW).toFixed(4)) : 0;
@@ -424,6 +431,7 @@
 
     // Heatmap: Track Scroll (rAF-throttled using cached docHeight)
     function updateMaxScroll() {
+        if (!sessionId || !hasAnalyticsConsent()) return;
         const docH = cachedDocH || window.innerHeight;
         const currentScrollBottom = window.scrollY + window.innerHeight;
         const currentPercent = docH > 0 ? Math.min(100, Math.round((currentScrollBottom / docH) * 100)) : 100;
@@ -433,7 +441,7 @@
     }
 
     function scheduleScrollUpdate() {
-        if (scrollRafPending) return;
+        if (scrollRafPending || !sessionId || !hasAnalyticsConsent()) return;
         scrollRafPending = true;
         requestAnimationFrame(function () {
             scrollRafPending = false;
@@ -457,20 +465,24 @@
 
     // 4. Initialize rrweb recorder once vendor script loads
     function startRrwebRecording() {
-        if (isRecordingActive) return;
+        if (!sessionId || isRecordingActive || !isRecordingEnabled() || !hasAnalyticsConsent()) return;
 
         const recordFn = window.rrwebRecord || (window.rrweb && window.rrweb.record);
         if (typeof recordFn !== 'function') return;
 
+        const recordingSessionId = sessionId;
         try {
             stopRecordingFn = recordFn({
                 emit: function (event) {
+                    if (sessionId !== recordingSessionId || !hasAnalyticsConsent()) return;
                     eventBuffer.push(event);
 
                     // Flush initial FullSnapshot + Meta during idle after paint so first interaction INP stays fast
                     if (event.type === 2 && !initialSnapshotFlushed) {
                         initialSnapshotFlushed = true;
-                        const scheduleInitialFlush = function () { flushBuffer(false); };
+                        const scheduleInitialFlush = function () {
+                            if (sessionId === recordingSessionId) flushBuffer(false);
+                        };
                         if ('requestIdleCallback' in window) {
                             window.requestIdleCallback(scheduleInitialFlush, { timeout: 2000 });
                         } else {
@@ -579,27 +591,32 @@
         }
     }
 
-    window.addEventListener('dunes:consent-updated', function (e) {
-        if (e && e.detail && e.detail.analytics) {
+    window.addEventListener('dunes:consent-updated', function () {
+        if (hasAnalyticsConsent()) {
+            startTelemetrySession();
             sendPageviewBeaconOnce();
             onFirstHumanInteraction();
-        } else {
-            // Immediately halt active rrweb recording, timers & client telemetry storage on consent withdrawal
-            try {
-                if (typeof stopRecordingFn === 'function') {
-                    stopRecordingFn();
-                    stopRecordingFn = null;
-                }
-                if (flushTimer) {
-                    clearInterval(flushTimer);
-                    flushTimer = null;
-                }
-                eventBuffer = [];
-                recordingStarted = false;
-                sessionStorage.removeItem('dunes_telemetry_attr');
-                sessionStorage.removeItem('dunes_telemetry_pages');
-            } catch (err) {}
+            return;
         }
+
+        sessionId = null;
+        try { stopRecordingFn?.(); } catch (err) {}
+        stopRecordingFn = null;
+        clearInterval(flushTimer);
+        flushTimer = null;
+        eventBuffer = [];
+        isRecordingActive = false;
+        initialSnapshotFlushed = false;
+        maxScrollPercent = 0;
+        lastFlushedScrollPercent = 0;
+        lastClickTime = 0;
+
+        try {
+            sessionStorage.removeItem('dunes_telemetry_sid');
+            sessionStorage.removeItem('dunes_telemetry_attr');
+            sessionStorage.removeItem('dunes_telemetry_pages');
+            sessionStorage.removeItem('dunes_telemetry_clicks');
+        } catch (err) {}
     });
 
     ['pointerdown', 'mousemove', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) {

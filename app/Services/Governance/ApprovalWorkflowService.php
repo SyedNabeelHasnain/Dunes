@@ -64,17 +64,17 @@ class ApprovalWorkflowService
             throw new InvalidArgumentException('Reviewer lacks approval permission.');
         }
 
-        if ($approval->status !== 'pending_review') {
-            throw new InvalidArgumentException("Approval #{$approval->id} is not pending review.");
-        }
+        return DB::transaction(function () use ($approval, $reviewer, $notes) {
+            $approval = ChangeApproval::query()->lockForUpdate()->findOrFail($approval->getKey());
+            if ($approval->status !== 'pending_review') {
+                throw new InvalidArgumentException("Approval #{$approval->id} is not pending review.");
+            }
 
-        if ($approval->requested_by !== null && (int) $approval->requested_by === (int) $reviewer->id) {
-            throw new InvalidArgumentException('Requesters cannot approve their own change proposal.');
-        }
+            if ($approval->requested_by !== null && (int) $approval->requested_by === (int) $reviewer->id) {
+                throw new InvalidArgumentException('Requesters cannot approve their own change proposal.');
+            }
 
-        $payload = is_array($approval->payload) ? $approval->payload : [];
-
-        return DB::transaction(function () use ($approval, $reviewer, $notes, $payload) {
+            $payload = is_array($approval->payload) ? $approval->payload : [];
             match ($approval->section) {
                 'robots_txt' => $this->applyRobotsTxt($payload),
                 'seo_global', 'privacy', 'security', 'tracking' => $this->applySettingsBatch($payload),
@@ -113,30 +113,33 @@ class ApprovalWorkflowService
             throw new InvalidArgumentException('Reviewer lacks approval permission.');
         }
 
-        if ($approval->status !== 'pending_review') {
-            throw new InvalidArgumentException("Approval #{$approval->id} is not pending review.");
-        }
+        return DB::transaction(function () use ($approval, $reviewer, $notes) {
+            $approval = ChangeApproval::query()->lockForUpdate()->findOrFail($approval->getKey());
+            if ($approval->status !== 'pending_review') {
+                throw new InvalidArgumentException("Approval #{$approval->id} is not pending review.");
+            }
 
-        $approval->update([
-            'status' => 'rejected',
-            'reviewed_by' => $reviewer->id,
-            'review_notes' => $notes,
-            'reviewed_at' => now(),
-        ]);
+            $approval->update([
+                'status' => 'rejected',
+                'reviewed_by' => $reviewer->id,
+                'review_notes' => $notes,
+                'reviewed_at' => now(),
+            ]);
 
-        $this->audit->log(
-            section: $approval->section,
-            action: 'rejected',
-            settingKey: $approval->target_key,
-            oldValue: $approval->previous_payload,
-            newValue: $approval->payload,
-            entityType: ChangeApproval::class,
-            entityId: $approval->id,
-            summary: "Rejected change (#{$approval->id}): {$approval->summary}".($notes ? " — {$notes}" : ''),
-            actor: $reviewer,
-        );
+            $this->audit->log(
+                section: $approval->section,
+                action: 'rejected',
+                settingKey: $approval->target_key,
+                oldValue: $approval->previous_payload,
+                newValue: $approval->payload,
+                entityType: ChangeApproval::class,
+                entityId: $approval->id,
+                summary: "Rejected change (#{$approval->id}): {$approval->summary}".($notes ? " — {$notes}" : ''),
+                actor: $reviewer,
+            );
 
-        return $approval->fresh();
+            return $approval->fresh();
+        });
     }
 
     /**
@@ -171,20 +174,21 @@ class ApprovalWorkflowService
             throw new InvalidArgumentException('Reviewer lacks approval permission to roll back changes.');
         }
 
-        if ($approval->status !== 'applied') {
-            throw new InvalidArgumentException("Only applied approvals can be rolled back (status is '{$approval->status}').");
-        }
+        return DB::transaction(function () use ($approval, $reviewer, $notes) {
+            $approval = ChangeApproval::query()->lockForUpdate()->findOrFail($approval->getKey());
+            if ($approval->status !== 'applied') {
+                throw new InvalidArgumentException("Only applied approvals can be rolled back (status is '{$approval->status}').");
+            }
 
-        $previous = is_array($approval->previous_payload) ? $approval->previous_payload : [];
-        $isNewRedirectRollback = $approval->section === 'redirect_rule'
-            && $previous === []
-            && ! empty($approval->payload['source_path']);
+            $previous = is_array($approval->previous_payload) ? $approval->previous_payload : [];
+            $isNewRedirectRollback = $approval->section === 'redirect_rule'
+                && $previous === []
+                && ! empty($approval->payload['source_path']);
 
-        if ($previous === [] && ! $isNewRedirectRollback) {
-            throw new InvalidArgumentException("Approval #{$approval->id} has no captured previous snapshot to restore.");
-        }
+            if ($previous === [] && ! $isNewRedirectRollback) {
+                throw new InvalidArgumentException("Approval #{$approval->id} has no captured previous snapshot to restore.");
+            }
 
-        return DB::transaction(function () use ($approval, $reviewer, $notes, $previous, $isNewRedirectRollback) {
             if ($isNewRedirectRollback) {
                 $source = RedirectRule::normalizePath((string) $approval->payload['source_path']);
                 RedirectRule::where('source_path', $source)->delete();

@@ -119,8 +119,11 @@ class SecurityHardeningTest extends TestCase
 
     public function test_cron_run_supports_bearer_header_and_sets_no_store_headers(): void
     {
+        config(['services.cron.secret_token' => 'configured-test-token']);
+        \Illuminate\Support\Facades\Artisan::shouldReceive('call')->once()->with('schedule:run')->andReturn(0);
+
         $response = $this->withHeaders([
-            'Authorization' => 'Bearer dunes_cron_2026',
+            'Authorization' => 'Bearer configured-test-token',
         ])->postJson('/api/v1/cron/run');
 
         $response->assertStatus(200)

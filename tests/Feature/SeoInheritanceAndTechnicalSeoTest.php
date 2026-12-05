@@ -161,6 +161,7 @@ class SeoInheritanceAndTechnicalSeoTest extends TestCase
         // Builder update publishes clean directives
         $this->actingAs($admin)->post(route('admin.settings.robots.update'), [
             'mode' => 'builder',
+            'custom_disallows' => '/private-preview',
             'bots' => [
                 'Googlebot' => 'allow',
                 'GPTBot' => 'allow',
@@ -171,7 +172,8 @@ class SeoInheritanceAndTechnicalSeoTest extends TestCase
         $robotsResponse = $this->get('/robots.txt');
         $robotsResponse->assertStatus(200);
         $this->assertStringContainsString("User-agent: GPTBot\nAllow: /", $robotsResponse->getContent());
-        $this->assertStringContainsString("User-agent: CCBot\nDisallow: /", $robotsResponse->getContent());
+        $this->assertStringContainsString("User-agent: Googlebot\nAllow: /\nDisallow: /admin/\nDisallow: /booking/draft\nDisallow: /ajax.php\nDisallow: /private-preview\n", $robotsResponse->getContent());
+        $this->assertStringContainsString("User-agent: CCBot\nDisallow: /\n\n", $robotsResponse->getContent());
 
         // Cannibalization detection finds two posts sharing exact focus keyword
         $cat = BlogCategory::create(['name' => 'Tips', 'slug' => 'tips']);

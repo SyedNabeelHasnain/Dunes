@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\Log;
 
 class ZiinaPaymentService
 {
+    public const MINIMUM_AED_AMOUNT = 2;
+
+    public const MINIMUM_AED_AMOUNT_MESSAGE = 'Minimum online payment amount is AED 2.00.';
+
     /**
      * Check if Ziina is active.
      */
@@ -49,6 +53,10 @@ class ZiinaPaymentService
      */
     public function createPaymentIntent(float $amount, string $currency, string $successUrl, string $cancelUrl, string $message = ''): array
     {
+        if (strtoupper($currency) === 'AED' && $amount < self::MINIMUM_AED_AMOUNT) {
+            return ['error' => self::MINIMUM_AED_AMOUNT_MESSAGE];
+        }
+
         $token = $this->getToken();
         if (empty($token)) {
             return ['error' => 'Ziina access token missing'];

@@ -77,6 +77,37 @@ class CommercialCatalogueAndDepositTest extends TestCase
         $this->assertEquals(99, (int) $tourTier->old_price);
     }
 
+    public function test_checkout_rejects_inactive_catalogue_items_and_invalid_coupon_types(): void
+    {
+        $tour = Tour::findOrFail(1);
+        $tier = $tour->tiers()->firstOrFail();
+        $checkout = [
+            'tour_id' => $tour->id,
+            'tier_id' => $tier->id,
+            'date' => now()->addDays(2)->toDateString(),
+            'adults' => 1,
+            'location' => 'Dubai Hotel',
+            'name' => 'Test Guest',
+            'email' => 'guest@example.com',
+            'phone' => '+971500000000',
+            'payment_method' => 'cash',
+        ];
+
+        $tour->update(['status' => 'inactive']);
+        $this->getJson('/ajax.php?action=getTiers&tour_id='.$tour->id)->assertStatus(400);
+        $this->postJson('/api/v1/booking/checkout', $checkout)->assertStatus(400);
+
+        $tour->update(['status' => 'active']);
+        $tier->update(['status' => 'inactive']);
+        $this->postJson('/api/v1/booking/checkout', $checkout)->assertStatus(400);
+
+        $tier->update(['status' => 'active']);
+        $this->postJson('/api/v1/booking/checkout', $checkout + ['coupon_code' => ['invalid']])
+            ->assertUnprocessable()->assertJsonValidationErrors('coupon_code');
+
+        $this->assertDatabaseCount('bookings', 0);
+    }
+
     public function test_overnight_safari_rejects_solo_or_odd_guest_count(): void
     {
         $tour = Tour::find(3);

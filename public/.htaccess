@@ -23,6 +23,9 @@ RewriteCond %{REQUEST_URI} (.+)/$
 RewriteRule ^ %1 [L,R=301]
 
 # Send Requests To Front Controller...
+# Give the crawler policy stored in the CMS priority over the packaged default file.
+RewriteRule ^robots\.txt$ index.php [L]
+
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^ index.php [L]

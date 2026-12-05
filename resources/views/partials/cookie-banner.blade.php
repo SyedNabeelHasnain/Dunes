@@ -13,6 +13,8 @@
         marketing: false,
         functional: false,
         saving: false,
+        preferencesTrigger: null,
+        releaseFocusTrap: null,
         init() {
             const current = window.DunesConsent ? window.DunesConsent.get() : null;
             const currentVersion = window.DunesConsent ? String(window.DunesConsent.version || '') : '';
@@ -24,14 +26,46 @@
                 this.marketing = !!current.marketing;
                 this.functional = !!current.functional;
             }
-            window.addEventListener('open-cookie-preferences', () => {
+            window.addEventListener('open-cookie-preferences', (event) => {
                 const latest = window.DunesConsent ? window.DunesConsent.get() : null;
                 if (latest) {
                     this.analytics = !!latest.analytics;
                     this.marketing = !!latest.marketing;
                     this.functional = !!latest.functional;
                 }
-                this.showPrefs = true;
+                this.openPreferences(event.detail || document.activeElement);
+            });
+        },
+        openPreferences(trigger) {
+            if (this.showPrefs) return;
+            this.preferencesTrigger = trigger;
+            this.showPrefs = true;
+            this.$nextTick(() => {
+                const dialog = this.$refs.preferencesDialog;
+                if (!this.showPrefs || !dialog) return;
+                dialog.showModal();
+                window.lockBodyScroll();
+                this.releaseFocusTrap = this.$trapDialogFocus(dialog, () => this.closePreferences());
+            });
+        },
+        closePreferences() {
+            if (!this.showPrefs) return;
+            const dialog = this.$refs.preferencesDialog;
+            if (dialog?.open) {
+                this.releaseFocusTrap?.();
+                this.releaseFocusTrap = null;
+                dialog.close();
+                window.unlockBodyScroll();
+            }
+            this.showPrefs = false;
+            const trigger = this.preferencesTrigger;
+            this.preferencesTrigger = null;
+            this.$nextTick(() => {
+                if (trigger?.getClientRects().length) {
+                    trigger.focus();
+                } else {
+                    document.getElementById('cookiePreferencesTrigger')?.focus();
+                }
             });
         },
         async submitConsent(action) {
@@ -72,7 +106,7 @@
 
             this.saving = false;
             this.showBanner = false;
-            this.showPrefs = false;
+            this.closePreferences();
         }
     }"
     class="relative z-50">
@@ -100,7 +134,7 @@
                     <button type="button" @click="submitConsent('reject_all')" :disabled="saving" class="px-3.5 py-2.5 min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold transition cursor-pointer">
                         Essential Only
                     </button>
-                    <button type="button" @click="showPrefs = true" class="px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-700 text-slate-200 hover:text-white text-xs font-semibold transition cursor-pointer">
+                    <button type="button" @click="openPreferences($event.currentTarget)" class="px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-700 text-slate-200 hover:text-white text-xs font-semibold transition cursor-pointer">
                         Manage Preferences
                     </button>
                 </div>
@@ -110,15 +144,16 @@
 
     <!-- Granular Cookie Preference Modal (WCAG 2.2 Dialog Semantics, Lazy-mounted on open) -->
     <template x-if="showPrefs">
-    <div @keydown.escape.window="showPrefs = false"
-         role="dialog"
-         aria-modal="true"
+    <dialog x-ref="preferencesDialog"
+         @keydown.escape.stop.prevent="closePreferences()"
+         @cancel.prevent="closePreferences()"
+         @click.self="closePreferences()"
          aria-labelledby="cookiePrefsTitle"
-         class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
-        <div @click.outside="showPrefs = false" class="bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
+         class="fixed inset-0 m-0 h-dvh w-full max-h-none max-w-none items-center justify-center bg-transparent p-4 open:flex backdrop:bg-slate-950/70 backdrop:backdrop-blur-xs">
+        <div class="bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full max-h-full overflow-y-auto p-6 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <p id="cookiePrefsTitle" class="text-base font-extrabold text-slate-900 mb-0">Cookie &amp; Privacy Preferences</p>
-                <button type="button" @click="showPrefs = false" aria-label="Close Cookie Preferences" class="w-11 h-11 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                <button type="button" @click="closePreferences()" autofocus aria-label="Close Cookie Preferences" class="w-11 h-11 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
                     <i class="bi bi-x-lg" aria-hidden="true"></i>
                 </button>
             </div>
@@ -174,7 +209,7 @@
                 Data protection inquiries: <a href="mailto:{{ $privacyEmail }}" class="font-semibold text-primary hover:underline">{{ $privacyEmail }}</a>
             </p>
         </div>
-    </div>
+    </dialog>
     </template>
 </div>
 @endif

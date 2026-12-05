@@ -18,6 +18,7 @@ use App\Models\VerifiedEmail;
 use App\Services\MetaCapiService;
 use App\Services\SettingsService;
 use App\Services\VisitorTrackerService;
+use App\Services\ZiinaPaymentReconciliationService;
 use App\Services\ZiinaPaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -65,6 +66,7 @@ class BookingController extends Controller
                 'payment_method' => 'required|string|in:cash,advance,full',
                 'addons' => 'nullable|array',
                 'addons.*' => 'integer',
+                'coupon_code' => 'nullable|string|max:50',
             ]);
         } catch (ValidationException $ve) {
             $firstError = collect($ve->errors())->flatten()->first();
@@ -83,20 +85,20 @@ class BookingController extends Controller
         $children = (int) $request->input('children', 0);
         $infants = max(0, (int) $request->input('infants', 0));
         $location = trim($request->input('location'));
-        $requests = trim($request->input('requests', ''));
+        $requests = trim((string) $request->input('requests', ''));
         $name = trim($request->input('name'));
         $email = trim(strtolower($request->input('email')));
         $phone = trim($request->input('phone'));
         $paymentMethod = $request->input('payment_method');
 
-        $tour = Tour::find($tourId);
+        $tour = Tour::where('status', 'active')->find($tourId);
         $tier = $tierId > 0 ? Tier::find($tierId) : null;
         if (! $tier && $isCustomBuilder && $tour) {
-            $tier = $tour->tiers()->first() ?: Tier::first();
+            $tier = $tour->tiers()->where('tiers.status', 'active')->first() ?: Tier::where('status', 'active')->first();
             $tierId = $tier ? (int) $tier->id : 0;
         }
 
-        if (! $tour || ! $tier) {
+        if (! $tour || ! $tier || $tier->status !== 'active') {
             return response()->json(['success' => false, 'message' => 'Invalid tour or package selection'], 400);
         }
 
@@ -290,7 +292,7 @@ class BookingController extends Controller
         $appliedCoupon = null;
 
         // Process promo code if provided
-        $couponCodeInput = strtoupper(trim($request->input('coupon_code', '')));
+        $couponCodeInput = strtoupper(trim((string) $request->input('coupon_code', '')));
         if (! empty($couponCodeInput)) {
             $coupon = Coupon::findByCode($couponCodeInput);
             if ($coupon) {
@@ -346,10 +348,8 @@ class BookingController extends Controller
             ], 422);
         }
 
-        if ($paymentMethod !== 'cash') {
-            if ($payNow < 0.50) {
-                return response()->json(['success' => false, 'message' => 'Minimum online payment amount is AED 0.50'], 400);
-            }
+        if ($paymentMethod !== 'cash' && $payNow < ZiinaPaymentService::MINIMUM_AED_AMOUNT) {
+            return response()->json(['success' => false, 'message' => ZiinaPaymentService::MINIMUM_AED_AMOUNT_MESSAGE], 400);
         }
 
         // Generate Unique Booking Reference DDT + ymd + 5 random chars
@@ -783,178 +783,54 @@ class BookingController extends Controller
                 ->where('payment_intent_id', $pi)
                 ->first();
         }
-        if ($booking && ! $paymentRecord) {
-            $paymentRecord = BookingPayment::where('booking_id', $booking->id)
-                ->latest()
-                ->first();
+        $intentId = $pi ?: $booking?->ziina_payment_intent_id;
+        if ($intentId && ($booking || $paymentRecord)) {
+            $intent = $this->ziina->fetchPaymentIntent($intentId);
+            if (! isset($intent['error']) && app(ZiinaPaymentReconciliationService::class)->record($intentId, $intent, $booking, $paymentRecord)) {
+                $booking?->refresh();
+                $paymentRecord?->refresh();
+            }
         }
 
-        // 3. Process & verify payment with Ziina if payment intent exists
-        $intentId = ! empty($pi) ? $pi : ($booking?->ziina_payment_intent_id);
-
-        if (! empty($intentId)) {
-            $intent = $this->ziina->fetchPaymentIntent($intentId);
-            $intentStatus = $intent['status'] ?? '';
-
-            if ($intentStatus === 'completed') {
-                $intentCurrency = strtoupper((string) ($intent['currency_code'] ?? $intent['currency'] ?? 'AED'));
-                $intentTestMismatch = isset($intent['test']) && ((bool) $intent['test'] !== $this->ziina->isTestMode());
-                $shouldNotify = false;
-                $newStatus = 'paid';
-
-                if ($intentCurrency !== 'AED' || $intentTestMismatch) {
-                    Log::warning('Ziina ThankYou verification rejected due to currency or mode mismatch', [
-                        'intent_id' => $intentId,
-                        'currency' => $intentCurrency,
-                        'test_flag' => $intent['test'] ?? null,
-                    ]);
-                } elseif ($booking) {
-                    $method = $booking->payment_method;
-
-                    DB::transaction(function () use (
-                        $booking, $paymentRecord, $intent, $intentStatus, $method, &$shouldNotify, &$newStatus, $intentId
-                    ) {
-                        $lockedBooking = Booking::where('id', $booking->id)->lockForUpdate()->first();
-                        $lockedPayment = $paymentRecord
-                            ? BookingPayment::where('id', $paymentRecord->id)->lockForUpdate()->first()
-                            : BookingPayment::where('booking_id', $lockedBooking->id)->where('payment_intent_id', $intentId)->lockForUpdate()->first();
-
-                        $wasCompleted = ($lockedPayment && $lockedPayment->status === 'completed')
-                            || (! $lockedPayment && $lockedBooking && $lockedBooking->status === 'confirmed' && in_array($lockedBooking->payment_status, ['paid', 'partial'], true));
-
-                        if ($lockedPayment && $lockedPayment->status !== 'completed') {
-                            $lockedPayment->update(['status' => 'completed']);
-                        }
-
-                        $totalPaid = (float) BookingPayment::where('booking_id', $lockedBooking->id)
-                            ->where('status', 'completed')
-                            ->sum('amount');
-
-                        if ($totalPaid <= 0 && isset($intent['amount']) && is_numeric($intent['amount'])) {
-                            $totalPaid = round((float) $intent['amount'] / 100, 2);
-                        } elseif (isset($intent['amount']) && is_numeric($intent['amount']) && $lockedPayment) {
-                            $intentPaidAed = round((float) $intent['amount'] / 100, 2);
-                            if ($intentPaidAed > 0 && $intentPaidAed + 0.01 < (float) $lockedPayment->amount) {
-                                $totalPaid = min($totalPaid, $intentPaidAed);
-                            }
-                        }
-
-                        $remBalance = max(0, round((float) $lockedBooking->total - $totalPaid, 2));
-                        $newStatus = ($remBalance <= 0.01) ? 'paid' : (($method === 'advance' || $totalPaid > 0) ? 'partial' : 'paid');
-                        $bookingStatus = ($method === 'full' && $remBalance > 0.01) ? 'pending' : 'confirmed';
-
-                        if ($lockedBooking->payment_status !== $newStatus || abs((float) $lockedBooking->balance_due - $remBalance) >= 0.01 || $lockedBooking->status !== $bookingStatus) {
-                            $lockedBooking->update([
-                                'payment_status' => $newStatus,
-                                'ziina_status' => $intentStatus,
-                                'status' => $bookingStatus,
-                                'balance_due' => $remBalance,
-                                'payment_amount' => $totalPaid,
-                            ]);
-                        }
-
-                        // Send booking confirmation email and record coupon on first completion only
-                        if (! $wasCompleted && $bookingStatus === 'confirmed') {
-                            $this->recordCouponUsage($lockedBooking);
-                            $this->recordBacklinkAttribution($lockedBooking);
-                            $shouldNotify = true;
-                        }
-                    });
-
-                    // Reload booking model with fresh attributes after transaction
-                    $booking->refresh();
-
-                    if ($shouldNotify) {
-                        if ($newStatus === 'partial') {
-                            $this->sendEmailNotification('booking_advance', $booking);
-                        } else {
-                            $this->sendEmailNotification('booking_full', $booking);
-                        }
-
-                        // Dispatch Purchase Event to Meta Conversions API
-                        $custom = [
-                            'value' => (float) $booking->total,
-                            'currency' => 'AED',
-                            'content_ids' => ['TOUR-'.$booking->tour_id],
-                            'content_type' => 'product',
-                            'contents' => [['id' => 'TOUR-'.$booking->tour_id, 'quantity' => 1]],
-                        ];
-                        $this->metaCapi->dispatchEvent('Purchase', [
-                            'event_id' => 'BOOK-'.$booking->reference,
-                            'email' => $booking->email,
-                            'phone' => $booking->phone,
-                            'custom_data' => $custom,
-                        ]);
-                    }
-
-                    $paymentStatus = 'completed';
-                } elseif ($paymentRecord) {
-                    $paymentRecord->update(['status' => 'completed']);
-                    $paymentStatus = 'completed';
-                    $booking = (object) [
-                        'id' => null,
-                        'reference' => ! empty($ref) ? $ref : ('PAY-'.strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $intentId), -8))),
-                        'tour_id' => 0,
-                        'tour_name' => 'Direct / Quick Payment',
-                        'tier_name' => 'Confirmed Payment',
-                        'name' => $paymentRecord->customer_name ?? 'Valued Guest',
-                        'email' => $paymentRecord->customer_email ?? null,
-                        'phone' => $paymentRecord->customer_phone ?? null,
-                        'status' => 'confirmed',
-                        'adults' => 1,
-                        'children' => 0,
-                        'infants' => 0,
-                        'tour_date' => null,
-                        'total' => (float) $paymentRecord->amount,
-                        'payment_amount' => (float) $paymentRecord->amount,
-                        'balance_due' => 0.00,
-                        'subtotal' => (float) $paymentRecord->amount,
-                        'addons_total' => 0.00,
-                        'coupon_code' => null,
-                        'discount_amount' => 0.00,
-                        'original_total' => (float) $paymentRecord->amount,
-                        'payment_method' => 'card',
-                        'payment_status' => 'completed',
-                    ];
-                    $method = 'card';
-                }
-            } elseif ($intentStatus === 'failed') {
-                $alreadyCompleted = ($paymentRecord && $paymentRecord->status === 'completed') ||
-                                    ($booking && in_array($booking->payment_status, ['paid', 'partial']) && $booking->status === 'confirmed');
-                if (! $alreadyCompleted && $booking) {
-                    $booking->update([
-                        'payment_status' => 'failed',
-                        'ziina_status' => $intentStatus,
-                    ]);
-
-                    if ($paymentRecord) {
-                        $paymentRecord->update(['status' => $intentStatus]);
-                    }
-                }
-                $paymentStatus = $alreadyCompleted ? 'completed' : 'failed';
-            } else {
-                $alreadyCompleted = ($paymentRecord && $paymentRecord->status === 'completed') ||
-                                    ($booking && in_array($booking->payment_status, ['paid', 'partial']) && $booking->status === 'confirmed');
-                if ($alreadyCompleted) {
-                    $paymentStatus = 'completed';
-                } else {
-                    if (! empty($intentStatus) && $booking) {
-                        $booking->update([
-                            'ziina_status' => $intentStatus,
-                        ]);
-
-                        if ($paymentRecord) {
-                            $paymentRecord->update(['status' => $intentStatus]);
-                        }
-                    }
-                    $paymentStatus = 'pending';
-                }
-            }
-        } elseif ($booking) {
+        if ($booking) {
             $method = $booking->payment_method ?: 'cash';
-            if ($method === 'cash' || in_array($booking->payment_status, ['paid', 'partial'])) {
+            $acceptedCashBooking = $method === 'cash' && in_array($booking->status, ['pending', 'confirmed', 'completed'], true);
+            $confirmedPaidBooking = in_array($booking->status, ['confirmed', 'completed'], true)
+                && in_array($booking->payment_status, ['paid', 'partial'], true);
+
+            if ($acceptedCashBooking || $confirmedPaidBooking) {
                 $paymentStatus = 'completed';
+            } elseif (in_array($booking->payment_status, ['failed', 'cancelled'], true)) {
+                $paymentStatus = 'failed';
             }
+        } elseif ($paymentRecord?->status === 'completed') {
+            $paymentStatus = 'completed';
+            $method = 'card';
+            $booking = (object) [
+                'id' => null,
+                'reference' => $ref ?: ('PAY-'.strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $intentId), -8))),
+                'tour_id' => 0,
+                'tour_name' => 'Direct / Quick Payment',
+                'tier_name' => 'Confirmed Payment',
+                'name' => $paymentRecord->customer_name ?? 'Valued Guest',
+                'email' => $paymentRecord->customer_email,
+                'phone' => $paymentRecord->customer_phone,
+                'status' => 'confirmed',
+                'adults' => 1,
+                'children' => 0,
+                'infants' => 0,
+                'tour_date' => null,
+                'total' => $paymentRecord->amount,
+                'payment_amount' => $paymentRecord->amount,
+                'balance_due' => 0.00,
+                'subtotal' => $paymentRecord->amount,
+                'addons_total' => 0.00,
+                'coupon_code' => null,
+                'discount_amount' => 0.00,
+                'original_total' => $paymentRecord->amount,
+                'payment_method' => 'card',
+                'payment_status' => 'completed',
+            ];
         }
 
         // Clean redirect if landing on placeholder URL or missing reference in query string
@@ -1009,7 +885,7 @@ class BookingController extends Controller
                 $ziinaData = $this->ziina->fetchPaymentIntent($intentId);
                 $gatewayStatus = $ziinaData['status'] ?? null;
 
-                if (in_array($gatewayStatus, ['cancelled', 'failed', 'expired'], true)) {
+                if (in_array($gatewayStatus, ['canceled', 'cancelled', 'failed', 'expired'], true)) {
                     $allowCancel = true;
                 } elseif ($gatewayStatus !== 'completed' && ($isSessionOwner || ! empty($pi))) {
                     $allowCancel = true;
@@ -1608,12 +1484,12 @@ class BookingController extends Controller
         $advancePercent = $this->ziina->getAdvancePercent();
         $payNow = ($paymentMethod === 'advance') ? round(($total * $advancePercent) / 100, 2) : round($total, 2);
 
-        if ($payNow < 0.50) {
+        if ($payNow < ZiinaPaymentService::MINIMUM_AED_AMOUNT) {
             if ($request->ajax() || $request->wantsJson()) {
-                return response()->json(['success' => false, 'message' => 'Minimum online payment amount is AED 0.50'], 400);
+                return response()->json(['success' => false, 'message' => ZiinaPaymentService::MINIMUM_AED_AMOUNT_MESSAGE], 400);
             }
 
-            return redirect()->back()->with('error', 'Minimum online payment amount is AED 0.50');
+            return redirect()->back()->with('error', ZiinaPaymentService::MINIMUM_AED_AMOUNT_MESSAGE);
         }
 
         $successUrl = localized_route('booking.thankyou', ['ref' => $booking->reference]);

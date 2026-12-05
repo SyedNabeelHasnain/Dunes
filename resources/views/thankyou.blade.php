@@ -13,10 +13,7 @@
     $conversionSendTo = (!empty($adsIdSetting) && !empty($conversionLabel)) ? "{$adsIdSetting}/{$conversionLabel}" : 'AW-17859624049/eR3SCLimtvobEPH4kMRC';
     $whatsappVal = $settings['site_whatsapp'] ?? '971502456056';
 
-    // Strict booking verification: must be a verified booking that is confirmed, completed, or cash-on-arrival
-    $isBookingConfirmed = $booking &&
-        in_array($booking->status ?? 'confirmed', ['confirmed', 'completed', 'pending']) &&
-        ($paymentStatus === 'completed' || $method === 'cash' || in_array($booking->payment_status ?? '', ['paid', 'partial']));
+    $isBookingConfirmed = $booking && $paymentStatus === 'completed';
 @endphp
 
 @if($isBookingConfirmed)
@@ -119,7 +116,7 @@
                 @php
                     $title = 'Booking Received';
                     $subtitle = 'We have received your booking request.';
-                    if($paymentStatus === 'completed'){
+                    if($paymentStatus === 'completed' && $method !== 'cash'){
                         if ($method === 'advance') {
                             $title = 'Advance Payment Received';
                             $subtitle = 'Your booking slot is held and confirmed for your selected date.';
@@ -128,8 +125,13 @@
                             $subtitle = 'Your booking is confirmed.';
                         }
                     } elseif($method !== 'cash' && $paymentStatus === 'pending'){
-                        $title = 'Payment Processing';
-                        $subtitle = 'We are verifying your payment status.';
+                        if ($booking->payment_status === 'partial') {
+                            $title = 'Partial Payment Received';
+                            $subtitle = 'Your booking is awaiting the remaining balance.';
+                        } else {
+                            $title = 'Payment Processing';
+                            $subtitle = 'We are verifying your payment status.';
+                        }
                     } elseif($method !== 'cash' && $paymentStatus === 'failed'){
                         $title = 'Payment Failed';
                         $subtitle = 'Your payment could not be completed.';
@@ -140,12 +142,14 @@
                 @endphp
                 <h2 class="text-2xl font-extrabold text-slate-900 mb-1">{{ $title }}</h2>
                 <p class="text-slate-500 text-sm mb-3">{{ $subtitle }}</p>
+                @if($isBookingConfirmed && $booking->id)
                 <div class="p-3.5 bg-amber-500/10 border border-amber-500/20 rounded-xl mb-6">
                     <p class="font-semibold text-primary text-sm flex items-center gap-2 mb-0">
                         <i class="bi bi-info-circle-fill shrink-0" aria-hidden="true"></i>
                         <span>Dunes Discovery will contact you shortly to confirm the exact pickup time.</span>
                     </p>
                 </div>
+                @endif
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Left: Tour Details -->
@@ -190,7 +194,7 @@
                                 <span class="font-extrabold text-primary text-lg">AED {{ number_format((float) ($booking->total ?? 0), 2) }}</span>
                             </div>
                             <div class="flex justify-between items-center text-xs text-slate-600 mt-1">
-                                <span>Paid Online:</span>
+                                <span>Amount Paid:</span>
                                 <span class="font-semibold text-emerald-600">AED {{ number_format((float) ($booking->payment_amount ?? 0), 2) }}</span>
                             </div>
                             <div class="flex justify-between items-center text-xs text-slate-600 mt-1">
@@ -215,7 +219,7 @@
             @endif
         </div>
 
-        @if($booking)
+        @if($isBookingConfirmed && $booking->id)
         <!-- Official E-Ticket Voucher Card -->
         <div class="bg-white rounded-3xl shadow-xs border border-slate-200 border-t-4 border-t-primary p-6 sm:p-10 mb-6 text-center relative overflow-hidden">
             <div class="inline-flex items-center justify-center rounded-full bg-amber-500/15 text-primary w-16 h-16 mb-4 mx-auto text-2xl">

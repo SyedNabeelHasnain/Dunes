@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Setting;
+use App\Services\SettingsService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
 
@@ -20,7 +21,11 @@ class SettingSeeder extends Seeder
 
         $settings = json_decode(File::get($path), true);
         foreach ($settings as $s) {
-            Setting::updateOrCreate(
+            if (SettingsService::isSecretKey($s['setting_key'])) {
+                continue;
+            }
+
+            Setting::firstOrCreate(
                 ['setting_key' => $s['setting_key']],
                 ['setting_value' => $s['setting_value']]
             );

@@ -144,9 +144,7 @@ document.addEventListener('DOMContentLoaded', function() {
     let exitIntentFired = false;
     const STORAGE_KEY = 'dunes_exit_intent_dismissed_v1';
 
-    if (sessionStorage.getItem(STORAGE_KEY)) {
-        exitIntentFired = true;
-    }
+    try { exitIntentFired = Boolean(sessionStorage.getItem(STORAGE_KEY)); } catch (e) { return; }
 
     function triggerExitIntent() {
         if (exitIntentFired) return;
@@ -154,12 +152,14 @@ document.addEventListener('DOMContentLoaded', function() {
         if (window.Alpine && Alpine.store('modal') && Alpine.store('modal').active) {
             return;
         }
-        if (sessionStorage.getItem('dunes_welcome_shown_session')) {
+        try {
+            if (sessionStorage.getItem('dunes_welcome_shown_session')) return;
+            sessionStorage.setItem(STORAGE_KEY, '1');
+        } catch (e) {
             return;
         }
 
         exitIntentFired = true;
-        sessionStorage.setItem(STORAGE_KEY, '1');
 
         if (window.Alpine && Alpine.store('modal')) {
             Alpine.store('modal').open('exit-intent');

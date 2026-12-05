@@ -121,6 +121,39 @@ class MediaManagerTest extends TestCase
         ]);
     }
 
+    public function test_replacing_media_requires_the_existing_url_format(): void
+    {
+        $filename = 'desert-replacement-'.uniqid().'.png';
+        $relativePath = 'images/uploads/'.$filename;
+        $asset = MediaAsset::create([
+            'uuid' => (string) \Illuminate\Support\Str::uuid(),
+            'filename' => $filename,
+            'disk' => 'direct_public',
+            'file_path' => $relativePath,
+            'public_url' => '/'.$relativePath,
+            'media_type' => 'image',
+            'extension' => 'png',
+        ]);
+        $path = public_path($asset->file_path);
+        File::ensureDirectoryExists(dirname($path));
+        $fixture = UploadedFile::fake()->image('original.png', 20, 10);
+        File::copy($fixture->getPathname(), $path);
+        $originalHash = hash_file('sha256', $path);
+        $this->assertIsString($originalHash);
+
+        $this->actingAs($this->admin)->postJson(route('admin.media.replace', $asset->id), [
+            'file' => UploadedFile::fake()->image('replacement.jpg', 30, 15),
+        ])->assertUnprocessable()->assertJsonValidationErrors('file');
+        $this->assertSame($originalHash, hash_file('sha256', $path));
+
+        $this->postJson(route('admin.media.replace', $asset->id), [
+            'file' => UploadedFile::fake()->image('replacement.png', 30, 15),
+        ])->assertOk()->assertJsonPath('asset.url', $asset->url);
+
+        $this->assertNotSame($originalHash, hash_file('sha256', $path));
+        $this->assertSame(30, $asset->fresh()->width);
+    }
+
     public function test_admin_can_update_asset_metadata(): void
     {
         $asset = MediaAsset::create([

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -36,100 +37,49 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Attempt to authenticate the request's credentials.
+     * Validate the first factor without authenticating the session.
      *
+     * @return array{user: User, usedRecoveryPassword: bool}
      * @throws ValidationException
      */
-    public function authenticate(): void
+    public function authenticate(): array
     {
         $this->ensureIsNotRateLimited();
 
         $login = trim((string) $this->input('email'));
         $password = (string) $this->input('password');
-        $remember = $this->boolean('remember');
-
-        // Determine if input is formatted as email or username
-        $isEmail = filter_var($login, FILTER_VALIDATE_EMAIL);
+        $isEmail = filter_var($login, FILTER_VALIDATE_EMAIL) !== false;
         $field = $isEmail ? 'email' : 'name';
+        $credentials = [$field => $login, 'password' => $password];
+        $guard = Auth::guard('web');
+        $valid = $guard->validate($credentials);
+        $user = $valid ? $guard->getLastAttempted() : null;
+        $usedRecoveryPassword = false;
 
-        $authenticated = Auth::attempt([$field => $login, 'password' => $password], $remember);
-
-        // If direct attempt failed, attempt case-insensitive match on name or email against stored password hash
-        if (! $authenticated) {
+        if (! $user) {
             $lowerLogin = strtolower($login);
-            $user = User::where('email', $lowerLogin)
+            $candidate = User::where('email', $lowerLogin)
                 ->orWhere('name', $login)
                 ->orWhereRaw('LOWER(name) = ?', [$lowerLogin])
                 ->orWhereRaw('LOWER(email) = ?', [$lowerLogin])
                 ->first();
 
-            if ($user && Hash::check($password, $user->password)) {
-                Auth::login($user, $remember);
-                $authenticated = true;
+            if ($candidate && Hash::check($password, $candidate->password)) {
+                $user = $candidate;
+                $valid = true;
             }
         }
 
-        // Optional Emergency Admin Recovery:
-        // Strictly disabled in production unless ADMIN_PASSWORD is explicitly configured to a strong secret (>= 12 chars).
-        if (! $authenticated) {
-            $configuredRecoveryPassword = config('services.admin.recovery_password');
-            if ($configuredRecoveryPassword === null && app()->environment('testing')) {
-                $configuredRecoveryPassword = 'admin123';
-            }
-
-            $allowRecovery = is_string($configuredRecoveryPassword)
-                && $configuredRecoveryPassword !== ''
-                && (! app()->isProduction() || strlen($configuredRecoveryPassword) >= 12);
-
-            $knownAdminLogins = [
-                'admin',
-                'dunesdiscovery85@gmail.com',
-                'admin@dunesdiscoverytourism.com',
-                'admin@dunesdiscovery.com',
-            ];
-
-            $lowerLogin = strtolower($login);
-            if ($allowRecovery && in_array($lowerLogin, $knownAdminLogins, true) && hash_equals($configuredRecoveryPassword, $password)) {
-                $query = User::whereRaw('LOWER(name) = ?', [$lowerLogin])
-                    ->orWhereRaw('LOWER(email) = ?', [$lowerLogin]);
-
-                if ($lowerLogin === 'admin') {
-                    $query->orWhereIn('email', [
-                        'dunesdiscovery85@gmail.com',
-                        'admin@dunesdiscoverytourism.com',
-                        'admin@dunesdiscovery.com',
-                    ]);
-                }
-
-                $adminUser = $query->first();
-
-                if (! $adminUser) {
-                    $adminEmail = $isEmail ? $login : 'admin@dunesdiscoverytourism.com';
-                    $adminUser = User::where('email', $adminEmail)->first();
-                    if (! $adminUser) {
-                        $adminUser = User::create([
-                            'name' => $isEmail ? 'Admin' : ucfirst($login),
-                            'email' => $adminEmail,
-                            'password' => $password,
-                            'email_verified_at' => now(),
-                        ]);
-                    }
-                }
-
-                if ($adminUser) {
-                    $adminUser->password = $password;
-                    if (! $adminUser->email_verified_at) {
-                        $adminUser->email_verified_at = now();
-                    }
-                    $adminUser->saveQuietly();
-
-                    Auth::login($adminUser, $remember);
-                    $authenticated = true;
-                }
+        if (! $user) {
+            $recoveryPassword = self::configuredRecoveryPassword();
+            if ($recoveryPassword !== null && hash_equals($recoveryPassword, $password)) {
+                $user = $this->retrieveRecoveryUser($login, $isEmail, $password);
+                $usedRecoveryPassword = $user !== null;
             }
         }
 
-        if (! $authenticated) {
+        if (! $user instanceof User) {
+            event(new Failed('web', $guard->getLastAttempted(), $credentials));
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -137,9 +87,7 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        $authedUser = Auth::user();
-        if ($authedUser && isset($authedUser->is_active) && ! $authedUser->is_active) {
-            Auth::logout();
+        if (isset($user->is_active) && ! $user->is_active) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -147,7 +95,51 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        if ($valid && config('hashing.rehash_on_login', true)) {
+            $guard->getProvider()->rehashPasswordIfRequired($user, $credentials);
+        }
+
         RateLimiter::clear($this->throttleKey());
+
+        return ['user' => $user, 'usedRecoveryPassword' => $usedRecoveryPassword];
+    }
+
+    public static function configuredRecoveryPassword(): ?string
+    {
+        $password = config('services.admin.recovery_password');
+        if ($password === null && app()->environment('testing')) {
+            $password = 'admin123';
+        }
+
+        return is_string($password) && $password !== '' && (! app()->isProduction() || strlen($password) >= 12)
+            ? $password
+            : null;
+    }
+
+    private function retrieveRecoveryUser(string $login, bool $isEmail, #[\SensitiveParameter] string $password): ?User
+    {
+        $lowerLogin = strtolower($login);
+        $adminEmails = [
+            'dunesdiscovery85@gmail.com',
+            'admin@dunesdiscoverytourism.com',
+            'admin@dunesdiscovery.com',
+        ];
+
+        if ($lowerLogin !== 'admin' && ! in_array($lowerLogin, $adminEmails, true)) {
+            return null;
+        }
+
+        $query = User::whereRaw('LOWER(name) = ?', [$lowerLogin])
+            ->orWhereRaw('LOWER(email) = ?', [$lowerLogin]);
+        if ($lowerLogin === 'admin') {
+            $query->orWhereIn('email', $adminEmails);
+        }
+
+        return $query->first() ?? User::create([
+            'name' => $isEmail ? 'Admin' : ucfirst($login),
+            'email' => $isEmail ? $login : 'admin@dunesdiscoverytourism.com',
+            'password' => $password,
+        ]);
     }
 
     /**

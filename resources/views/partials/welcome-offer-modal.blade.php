@@ -271,11 +271,23 @@
         // Urgency Timer
         let durationSeconds = popupTimerMins * 60;
         let timerInterval = null;
+        let endTime = 0;
+        let claimedCode = null;
+        let dismissedUntil = 0;
+        let shownInSession = false;
+
+        try {
+            claimedCode = localStorage.getItem('dunes_welcome_claimed');
+            dismissedUntil = parseInt(localStorage.getItem('dunes_welcome_dismissed_until'), 10) || 0;
+        } catch (e) {}
+        try {
+            endTime = parseInt(sessionStorage.getItem('dunes_welcome_offer_end'), 10) || 0;
+            shownInSession = Boolean(sessionStorage.getItem('dunes_welcome_shown_session'));
+        } catch (e) {}
 
         function startTimer() {
-            const savedEndTime = sessionStorage.getItem('dunes_welcome_offer_end');
-            let endTime = savedEndTime ? parseInt(savedEndTime, 10) : (Date.now() + (durationSeconds * 1000));
-            sessionStorage.setItem('dunes_welcome_offer_end', endTime);
+            endTime ||= Date.now() + durationSeconds * 1000;
+            try { sessionStorage.setItem('dunes_welcome_offer_end', endTime); } catch (e) {}
 
             if (timerInterval) clearInterval(timerInterval);
 
@@ -297,25 +309,20 @@
         }
 
         function shouldShowWelcomePopup() {
-            const claimed = localStorage.getItem('dunes_welcome_claimed');
-            if (claimed) {
-                showFloatingPill(claimed);
+            if (claimedCode) {
+                showFloatingPill(claimedCode);
                 return false;
             }
 
-            const dismissedUntil = localStorage.getItem('dunes_welcome_dismissed_until');
-            if (dismissedUntil && Date.now() < parseInt(dismissedUntil, 10)) {
-                return false;
-            }
-
-            return true;
+            return Date.now() >= dismissedUntil;
         }
 
         function triggerModal() {
             if (!modalEl || !shouldShowWelcomePopup()) return;
-            if (sessionStorage.getItem('dunes_welcome_shown_session')) return;
+            if (shownInSession) return;
 
-            sessionStorage.setItem('dunes_welcome_shown_session', 'true');
+            shownInSession = true;
+            try { sessionStorage.setItem('dunes_welcome_shown_session', 'true'); } catch (e) {}
             startTimer();
             showOfferModal();
         }
@@ -400,8 +407,11 @@
 
                     if (status === 200 && body.success && body.coupon) {
                         const code = body.coupon.code;
-                        localStorage.setItem('dunes_welcome_claimed', code);
-                        localStorage.removeItem('dunes_welcome_dismissed_until');
+                        claimedCode = code;
+                        try {
+                            localStorage.setItem('dunes_welcome_claimed', code);
+                            localStorage.removeItem('dunes_welcome_dismissed_until');
+                        } catch (e) {}
 
                         if (typeof gtag === 'function') {
                             gtag('event', 'generate_lead', {
@@ -514,9 +524,8 @@
             };
         }
 
-        const savedClaimedCode = localStorage.getItem('dunes_welcome_claimed');
-        if (popupActive && savedClaimedCode) {
-            showFloatingPill(savedClaimedCode);
+        if (popupActive && claimedCode) {
+            showFloatingPill(claimedCode);
         }
     }
 

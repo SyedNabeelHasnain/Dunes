@@ -582,29 +582,32 @@ class PageController extends Controller
             $booking->reference = strtoupper($ref);
             $booking->name = 'Valued Guest';
         }
-        $score = (int) $request->input('score', 5);
+        $score = (int) $request->old('rating', $request->input('score', 0));
         if ($score < 1 || $score > 5) {
-            $score = 5;
+            $score = 0;
         }
 
         $currentLocale = app()->getLocale();
         $canonical = localized_route('review.rate', ['ref' => $ref]);
 
-        if ($score <= 3) {
+        $settings = app(SettingsService::class);
+        $googleReviewUrl = $settings->get('google_review_url', 'https://search.google.com/local/writereview?placeid=ChIJbWsIEIVEdEER4uHEhb2dbcQ');
+
+        if ($request->has('google_direct') && ! empty($googleReviewUrl)) {
+            return redirect()->away($googleReviewUrl);
+        }
+
+        if ($request->boolean('private_feedback') && $booking->exists) {
             $pageTitle = 'Guest Feedback | Dunes Discovery Tourism';
             $pageDesc = 'Share your private feedback to help us improve your desert safari adventure.';
             $pageRobots = 'noindex, nofollow';
 
-            return view('review-feedback', compact('booking', 'score', 'pageTitle', 'pageDesc', 'pageRobots', 'canonical'));
+            return view('review-feedback', compact('booking', 'score', 'googleReviewUrl', 'pageTitle', 'pageDesc', 'pageRobots', 'canonical'));
         }
 
-        $settings = app(SettingsService::class);
-        $googleReviewUrl = $settings->get('google_review_url', 'https://search.google.com/local/writereview?placeid=ChIJbWsIEIVEdEER4uHEhb2dbcQ');
-
-        // Optional direct redirect if explicitly requested
-        if ($request->has('google_direct') && $score >= 4) {
-            return redirect()->away($googleReviewUrl);
-        }
+        $privateFeedbackUrl = $booking->exists
+            ? localized_route('review.rate', ['ref' => $ref, 'private_feedback' => 1, 'score' => $score ?: null])
+            : localized_route('contact');
 
         $localizedReviewMeta = [
             'ar' => [
@@ -629,7 +632,7 @@ class PageController extends Controller
         $pageDesc = $localizedReviewMeta[$currentLocale]['desc'] ?? 'Share your verified guest review, rate your desert safari captain, and upload your tour photos.';
         $pageRobots = ($ref === 'guest' && empty($request->query())) ? 'index, follow' : 'noindex, nofollow';
 
-        return view('pages.submit-review', compact('booking', 'score', 'googleReviewUrl', 'pageTitle', 'pageDesc', 'pageRobots', 'canonical'));
+        return view('pages.submit-review', compact('booking', 'score', 'googleReviewUrl', 'privateFeedbackUrl', 'pageTitle', 'pageDesc', 'pageRobots', 'canonical'));
     }
 
     /**
@@ -737,7 +740,7 @@ class PageController extends Controller
                 'success' => true,
                 'message' => 'Thank you! Your review and photos have been received.',
                 'rating' => $rating,
-                'google_review_url' => ($rating >= 4) ? $googleReviewUrl : null,
+                'google_review_url' => $googleReviewUrl,
             ]);
         }
 
@@ -752,8 +755,9 @@ class PageController extends Controller
      */
     public function submitFeedback(Request $request, ...$params)
     {
-        $request->validate([
+        $validated = $request->validate([
             'feedback' => 'required|string|max:2000',
+            'rating' => 'nullable|numeric|min:1|max:5',
         ]);
 
         $ref = trim((string) end($params));
@@ -769,10 +773,9 @@ class PageController extends Controller
             }
 
             try {
-                $feedbackRating = max(1.0, min(5.0, (float) $request->input('rating', 1.0)));
                 $feedbackReview = new Review([
                     'reviewer_name' => $booking->name ?: 'Valued Guest',
-                    'rating' => $feedbackRating,
+                    'rating' => $validated['rating'] ?? null,
                     'review_title' => 'Guest Service Recovery Feedback (Ref: #'.$booking->reference.')',
                     'review_text' => $feedback,
                     'status' => 'pending',
@@ -781,6 +784,9 @@ class PageController extends Controller
             } catch (\Throwable $e) {
                 Log::error('Failed to send guest feedback notification: '.$e->getMessage());
             }
+
+            return redirect()->to(localized_route('review.rate', ['ref' => $ref]))
+                ->with('private_feedback_submitted', true);
         }
 
         return redirect()->to(localized_route('home'))->with('success', 'Thank you for your valuable feedback. Our management team will review your comments.');

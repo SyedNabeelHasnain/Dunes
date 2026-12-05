@@ -198,18 +198,16 @@ class AutoBlogSettingsService
 
         // Optional .env fallbacks when CMS key is blank
         if ($merged['auto_blog_llm_api_key'] === '') {
-            $merged['auto_blog_llm_api_key'] = (string) match ($merged['auto_blog_llm_provider']) {
-                'openai' => env('OPENAI_API_KEY', ''),
-                'anthropic' => env('ANTHROPIC_API_KEY', ''),
-                'openrouter' => env('OPENROUTER_API_KEY', ''),
-                default => env('GEMINI_API_KEY', ''),
-            };
+            $merged['auto_blog_llm_api_key'] = (string) config(
+                'services.auto_blog.llm.'.$merged['auto_blog_llm_provider'],
+                config('services.auto_blog.llm.gemini', '')
+            );
         }
         if ($merged['auto_blog_pexels_api_key'] === '') {
-            $merged['auto_blog_pexels_api_key'] = (string) env('PEXELS_API_KEY', '');
+            $merged['auto_blog_pexels_api_key'] = (string) config('services.auto_blog.pexels', '');
         }
         if ($merged['auto_blog_pixabay_api_key'] === '') {
-            $merged['auto_blog_pixabay_api_key'] = (string) env('PIXABAY_API_KEY', '');
+            $merged['auto_blog_pixabay_api_key'] = (string) config('services.auto_blog.pixabay', '');
         }
 
         return $merged;

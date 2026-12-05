@@ -170,12 +170,6 @@
     @php
         $privacyStrictGating = ($settings['privacy_strict_consent_gating'] ?? '1') !== '0';
         $privacyConsentVersion = trim((string) ($settings['privacy_consent_version'] ?? '1.0'));
-        $cookieConsentRaw = request()->cookie('ddt_consent_v1');
-        $cookieConsentDecoded = is_string($cookieConsentRaw) ? json_decode($cookieConsentRaw, true) : null;
-        $cookieVersionMatches = is_array($cookieConsentDecoded)
-            && ((string) ($cookieConsentDecoded['version'] ?? $privacyConsentVersion) === $privacyConsentVersion);
-        $serverAnalyticsConsented = $cookieVersionMatches && !empty($cookieConsentDecoded['analytics']);
-        $serverMarketingConsented = $cookieVersionMatches && !empty($cookieConsentDecoded['marketing']);
         $resolvedTwitterHandle = \App\Services\SocialProfileService::getTwitterHandle($settings);
     @endphp
     <script>
@@ -242,9 +236,11 @@
                 },
                 update: function(next) {
                     state = Object.assign({ necessary: true, decided: true, version: policyVersion }, next || {}, { version: policyVersion });
+                    var serialized = JSON.stringify(state);
                     try {
-                        var serialized = JSON.stringify(state);
                         localStorage.setItem('ddt_consent_v1', serialized);
+                    } catch (e) {}
+                    try {
                         var secureFlag = window.location && window.location.protocol === 'https:' ? '; Secure' : '';
                         document.cookie = 'ddt_consent_v1=' + encodeURIComponent(serialized) + '; path=/; max-age=15552000; SameSite=Lax' + secureFlag;
                     } catch (e) {}
@@ -310,35 +306,94 @@
         @endif
 
         @if($metaActive && !empty($metaPixelId))
-        !function(f,b,e,v,n,t,s){
-            if(f.fbq)return;
-            n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;
-            n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];
-            f._loadMetaPixel=function(){
-                if(f._metaPixelLoaded)return;
-                if(window.DunesConsent && !window.DunesConsent.has('marketing'))return;
-                f._metaPixelLoaded=!0;
-                fbq('init', '{{ $metaPixelId }}');
-                fbq('track', 'PageView');
-                t=b.createElement(e);t.async=!0;t.src=v;
-                s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);
+        (function() {
+            if (window.fbq) return;
+            function isTrackingCommand(command) {
+                return ['track', 'trackCustom', 'trackSingle', 'trackSingleCustom'].includes(command);
+            }
+            var pixel = window.fbq = function() {
+                if (isTrackingCommand(arguments[0]) && !window.DunesConsent.has('marketing')) return;
+                if (pixel.callMethod) {
+                    pixel.callMethod.apply(pixel, arguments);
+                } else {
+                    pixel.queue.push(arguments);
+                }
             };
-        }(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+            window._fbq = window._fbq || pixel;
+            pixel.push = pixel;
+            pixel.loaded = true;
+            pixel.version = '2.0';
+            pixel.queue = [];
+
+            var marketingGranted = false;
+            var pageViewSent = false;
+            pixel('consent', 'revoke');
+            pixel('init', @json((string) $metaPixelId));
+
+            function trackPageView() {
+                if (pageViewSent || !pixel.callMethod || !window.DunesConsent.has('marketing')) return;
+                pageViewSent = true;
+                pixel('track', 'PageView');
+            }
+
+            window._syncMetaPixelConsent = function() {
+                var granted = window.DunesConsent.has('marketing');
+                if (marketingGranted !== granted) {
+                    marketingGranted = granted;
+                    if (!granted && !pixel.callMethod) {
+                        // Discard events that were waiting for the vendor script before withdrawal.
+                        pixel.queue = pixel.queue.filter(function(args) {
+                            return !isTrackingCommand(args[0]) && !(args[0] === 'consent' && args[1] === 'grant');
+                        });
+                    }
+                    pixel('consent', granted ? 'grant' : 'revoke');
+                }
+                trackPageView();
+            };
+            window._syncMetaPixelConsent();
+
+            window._loadMetaPixel = function() {
+                if (window._metaPixelLoaded || !window.DunesConsent.has('marketing')) return;
+                window._metaPixelLoaded = true;
+                var script = document.createElement('script');
+                script.async = true;
+                script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+                script.onload = trackPageView;
+                script.onerror = function() { window._metaPixelLoaded = false; };
+                document.head.appendChild(script);
+            };
+        })();
         @else
         window.fbq = window.fbq || function() {};
         @endif
 
         @if($clarityActive && !empty($clarityId))
+        var lastClarityConsent = '';
+        window._syncClarityConsent = function() {
+            if (!window._clarityLoaded || typeof window.clarity !== 'function') return;
+            var analytics = window.DunesConsent.has('analytics') ? 'granted' : 'denied';
+            var marketing = window.DunesConsent.has('marketing') ? 'granted' : 'denied';
+            var consent = analytics + ':' + marketing;
+            if (consent === lastClarityConsent) return;
+            lastClarityConsent = consent;
+            window.clarity('consentv2', {
+                analytics_Storage: analytics,
+                ad_Storage: marketing
+            });
+        };
         window._loadClarity = function() {
             if (window._clarityLoaded) return;
-            if (window.DunesConsent && !window.DunesConsent.has('analytics')) return;
+            if (!window.DunesConsent.has('analytics')) return;
             window._clarityLoaded = true;
-            (function(c,l,a,r,i,t,y){
-                c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-                t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";
-                y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-            })(window, document, "clarity", "script", "{{ $clarityId }}");
+            window.clarity = window.clarity || function() {
+                (window.clarity.q = window.clarity.q || []).push(arguments);
+            };
+            window._syncClarityConsent();
+            var script = document.createElement('script');
+            script.async = true;
+            script.src = @json('https://www.clarity.ms/tag/' . $clarityId . '?ref=bwt', JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
+            script.onerror = function() { window._clarityLoaded = false; };
+            document.head.appendChild(script);
         };
         @endif
 
@@ -375,7 +430,11 @@
                     if (typeof window._loadClarity === 'function') window._loadClarity();
                 }
             }
-            window.addEventListener('dunes:consent-updated', initConsentedTags);
+            window.addEventListener('dunes:consent-updated', function() {
+                if (typeof window._syncMetaPixelConsent === 'function') window._syncMetaPixelConsent();
+                if (typeof window._syncClarityConsent === 'function') window._syncClarityConsent();
+                initConsentedTags();
+            });
             if ('requestIdleCallback' in window) {
                 window.requestIdleCallback(function() { setTimeout(initConsentedTags, 1200); });
             } else {
@@ -701,13 +760,6 @@
 
     <!-- WCAG 2.2 SC 2.4.1 Skip to Main Content Link -->
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:start-4 focus:z-50 focus:px-4 focus:py-2.5 focus:bg-primary focus:text-white focus:rounded-xl focus:shadow-lg focus:font-bold">{{ __('ui.common.skip_to_content') !== 'ui.common.skip_to_content' ? __('ui.common.skip_to_content') : 'Skip to main content' }}</a>
-
-    @if($googleActive && !empty($gtmId) && str_starts_with($gtmId, 'GTM-') && (!$privacyStrictGating || $serverAnalyticsConsented || $serverMarketingConsented))
-    <noscript><iframe src="{{ $gtmServerBase }}/ns.html?id={{ $gtmId }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-    @endif
-    @if($metaActive && !empty($metaPixelId) && (!$privacyStrictGating || $serverMarketingConsented))
-    <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id={{ $metaPixelId }}&ev=PageView&noscript=1"/></noscript>
-    @endif
 
     <!-- Header Navigation -->
     <header id="header" class="fixed top-0 inset-x-0 transition-all z-40">
@@ -1190,7 +1242,7 @@
                             <li><a href="{{ localized_route('cancellation') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.refund') }}</a></li>
                             <li><a href="{{ localized_route('payment.security') }}" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors">{{ __('ui.footer.payment_security') }}</a></li>
                         @endif
-                            <li><button type="button" onclick="window.dispatchEvent(new CustomEvent('open-cookie-preferences'))" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors cursor-pointer text-start">Cookie Preferences</button></li>
+                            <li><button type="button" id="cookiePreferencesTrigger" onclick="window.dispatchEvent(new CustomEvent('open-cookie-preferences', { detail: this }))" class="inline-flex items-center py-2 sm:py-1 text-slate-300 hover:text-white transition-colors cursor-pointer text-start">Cookie Preferences</button></li>
                     </ul>
                 </div>
 

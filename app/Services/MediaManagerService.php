@@ -835,6 +835,20 @@ class MediaManagerService
      */
     public function replace(MediaAsset $asset, UploadedFile $newFile): MediaAsset
     {
+        $extension = strtolower(pathinfo($asset->file_path, PATHINFO_EXTENSION));
+        $uploadPath = $newFile->getPathname();
+        if ($extension === 'svg') {
+            \App\Services\Security\SvgSanitizer::sanitizeFile($uploadPath);
+        } else {
+            \App\Services\Security\SvgSanitizer::assertNoScriptPolyglot($uploadPath, $extension);
+        }
+
+        return Cache::lock('media-replace-'.$asset->getKey(), 120)
+            ->block(5, fn () => $this->installReplacement($asset, $newFile));
+    }
+
+    private function installReplacement(MediaAsset $asset, UploadedFile $newFile): MediaAsset
+    {
         $targetFullPath = public_path($asset->file_path);
         $targetDir = dirname($targetFullPath);
 
@@ -842,22 +856,27 @@ class MediaManagerService
             File::makeDirectory($targetDir, 0755, true);
         }
 
-        // Backup existing file temporarily
-        $backupPath = $targetFullPath . '.bak';
-        if (File::exists($targetFullPath)) {
-            File::copy($targetFullPath, $backupPath);
-        }
-
+        $backupPath = null;
+        $stagedPath = null;
+        $targetChanged = false;
         try {
-            // Overwrite target file
-            $newFile->move($targetDir, basename($targetFullPath));
-
-            $replaceExt = strtolower((string) pathinfo($targetFullPath, PATHINFO_EXTENSION));
-            if ($replaceExt === 'svg') {
-                \App\Services\Security\SvgSanitizer::sanitizeFile($targetFullPath);
-            } else {
-                \App\Services\Security\SvgSanitizer::assertNoScriptPolyglot($targetFullPath, $replaceExt);
+            $stagedPath = tempnam($targetDir, '.media-');
+            if ($stagedPath === false || ! File::copy($newFile->getPathname(), $stagedPath)) {
+                throw new \RuntimeException('Could not stage the replacement media asset.');
             }
+            File::chmod($stagedPath, 0644);
+
+            if (File::exists($targetFullPath)) {
+                $backupPath = tempnam(storage_path('app/private'), 'media-');
+                if ($backupPath === false || ! File::copy($targetFullPath, $backupPath)) {
+                    throw new \RuntimeException('Could not back up the existing media asset.');
+                }
+            }
+
+            if (! File::move($stagedPath, $targetFullPath)) {
+                throw new \RuntimeException('Could not install the replacement media asset.');
+            }
+            $targetChanged = true;
 
             // Update asset metadata
             $sizeBytes = filesize($targetFullPath);
@@ -884,26 +903,31 @@ class MediaManagerService
 
             // Mirror replaced file to Hostinger ../public_html if present
             $hostingerMirror = base_path('../public_html/' . ltrim($asset->file_path, '/'));
-            if (is_dir(base_path('../public_html')) && is_dir(dirname($hostingerMirror))) {
+            if (is_dir(dirname($hostingerMirror)) && realpath($hostingerMirror) !== realpath($targetFullPath)) {
                 @copy($targetFullPath, $hostingerMirror);
             }
-
-            // Remove backup on success
-            if (File::exists($backupPath)) {
-                File::delete($backupPath);
-            }
-
-            // Flush relevant sitemap & image caches
-            Cache::forget('sitemap_images_xml');
-
-            return $asset;
         } catch (\Throwable $e) {
-            // Restore backup on failure
-            if (File::exists($backupPath)) {
-                File::move($backupPath, $targetFullPath);
+            if ($targetChanged && is_string($backupPath)) {
+                $restorePath = $backupPath;
+                $backupPath = null;
+                if (! File::copy($restorePath, $targetFullPath)) {
+                    throw new \RuntimeException('Could not restore the media asset after replacement failed.', 0, $e);
+                }
+                File::delete($restorePath);
+            } elseif ($targetChanged) {
+                File::delete($targetFullPath);
             }
             throw $e;
+        } finally {
+            if (is_string($stagedPath) && File::exists($stagedPath)) {
+                File::delete($stagedPath);
+            }
+            if (is_string($backupPath)) {
+                File::delete($backupPath);
+            }
         }
+
+        return $asset;
     }
 
     /**

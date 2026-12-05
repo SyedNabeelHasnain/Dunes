@@ -617,6 +617,11 @@ return [
   ],
   'review_submit' => 
   [
+    'google_review' => 'Lascia una recensione su Google',
+    'rating_prompt' => 'Com’è stata la tua esperienza nel complesso?',
+    'thank_you' => 'Grazie',
+    'review_received' => 'Abbiamo ricevuto la tua recensione e le eventuali foto che hai condiviso.',
+    'private_feedback_received' => 'Abbiamo ricevuto il tuo feedback privato. Il nostro team lo esaminerà.',
     'title' => 'Invia la tua Recensione del Safari',
     'subtitle' => 'Condividi la tua esperienza autentica con migliaia di viaggiatori.',
     'rating_5' => '5 Stelle - Esperienza di Safari Straordinaria!',
