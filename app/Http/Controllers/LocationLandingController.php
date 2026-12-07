@@ -45,8 +45,9 @@ class LocationLandingController extends Controller
         }
 
         try {
-            $reviews = Review::where('status', 'approved')
-                ->orderBy('rating', 'desc')
+            $reviews = Review::publiclyVisible()
+                ->whereNotNull('review_text')
+                ->where('review_text', '!=', '')
                 ->orderBy('published_date', 'desc')
                 ->limit(6)
                 ->get();

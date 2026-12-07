@@ -383,6 +383,27 @@ class ProductionRegressionAndSessionIsolationTest extends TestCase
         $seoView->assertSee('name="seo_index_tracking_params" id="seo_index_tracking_params" value="1" checked', false);
     }
 
+    public function test_health_dashboard_excludes_held_emails_from_pending_queue_jobs(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);
+
+        foreach (['default', 'default', 'hold-stale-email'] as $queue) {
+            DB::table('jobs')->insert([
+                'queue' => $queue,
+                'payload' => '{}',
+                'attempts' => 0,
+                'available_at' => now()->timestamp,
+                'created_at' => now()->timestamp,
+            ]);
+        }
+
+        $this->actingAs($admin)->get(route('admin.health.index'))
+            ->assertOk()
+            ->assertViewHas('system', fn (array $system) => $system['pending_jobs'] === 2
+                && $system['held_email_jobs'] === 1)
+            ->assertSee('Held emails · 1');
+    }
+
     public function test_health_dashboard_survives_malformed_heartbeat_and_oversized_log_tail_safely(): void
     {
         $admin = User::factory()->create(['role' => 'super_admin', 'is_active' => true]);

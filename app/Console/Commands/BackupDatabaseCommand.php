@@ -6,14 +6,17 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Schema;
-use Symfony\Component\Process\Process;
+use Illuminate\Support\Str;
+use RuntimeException;
 
 class BackupDatabaseCommand extends Command
 {
     protected $signature = 'app:backup-database
         {--verify : Verify the gzip archive integrity and SHA-256 checksum immediately after creation}
         {--prune=14 : Delete backup archives older than N days (0 to disable pruning)}
+        {--release : Require a verified native MySQL or MariaDB backup with schema and data}
         {--restore-check= : Verify an existing backup archive path can be decompressed and matches its SHA-256 manifest}';
 
     protected $description = 'Create a compressed, checksum-verified database backup (MySQL or SQLite) with automated retention pruning.';
@@ -22,27 +25,37 @@ class BackupDatabaseCommand extends Command
     {
         $backupDir = storage_path('app/backups');
         File::ensureDirectoryExists($backupDir, 0750, true);
+        $release = (bool) $this->option('release');
 
         if ($restorePath = (string) $this->option('restore-check')) {
-            return $this->verifyArchive($restorePath) ? self::SUCCESS : self::FAILURE;
+            return $this->verifyArchive($restorePath, $release) ? self::SUCCESS : self::FAILURE;
         }
 
         $connection = (string) config('database.default');
         $driver = (string) config("database.connections.{$connection}.driver", 'mysql');
         $timestamp = now('Asia/Dubai')->format('Y-m-d_His');
+        if ($release) {
+            $timestamp .= '-'.Str::random(8);
+        }
         $archivePath = $backupDir.DIRECTORY_SEPARATOR."db-backup-{$driver}-{$timestamp}.sql.gz";
 
         try {
-            $sqlPayload = $driver === 'sqlite'
-                ? $this->dumpViaPdo($connection)
-                : ($this->tryMysqldump($connection) ?? $this->dumpViaPdo($connection));
-
-            $gz = gzencode($sqlPayload, 6);
-            if ($gz === false) {
-                throw new \RuntimeException('Failed to gzip-compress backup payload.');
+            $nativeMetadata = [];
+            if ($release) {
+                if (! in_array($driver, ['mysql', 'mariadb'], true)) {
+                    throw new RuntimeException('Release backups require a MySQL or MariaDB connection.');
+                }
+                $nativeMetadata = $this->createNativeReleaseArchive($connection, $archivePath);
+            } else {
+                $sqlPayload = $driver === 'sqlite'
+                    ? $this->dumpViaPdo($connection)
+                    : ($this->tryMysqldump($connection) ?? $this->dumpViaPdo($connection));
+                $gz = gzencode($sqlPayload, 6);
+                if ($gz === false || File::put($archivePath, $gz) !== strlen($gz)) {
+                    throw new RuntimeException('Failed to create the gzip backup archive.');
+                }
             }
 
-            File::put($archivePath, $gz);
             @chmod($archivePath, 0640);
 
             $sha256 = hash_file('sha256', $archivePath);
@@ -53,13 +66,15 @@ class BackupDatabaseCommand extends Command
                 'size_bytes' => filesize($archivePath),
                 'sha256' => $sha256,
                 'created_at' => now()->toIso8601String(),
-            ];
-            File::put($archivePath.'.sha256.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            ] + $nativeMetadata;
+            $encodedManifest = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            if (File::put($archivePath.'.sha256.json', $encodedManifest) !== strlen($encodedManifest)) {
+                throw new RuntimeException('Failed to write the backup checksum manifest.');
+            }
+            @chmod($archivePath.'.sha256.json', 0640);
 
-            if ($this->option('verify') && ! $this->verifyArchive($archivePath)) {
-                $this->error("Backup verification failed for {$archivePath}");
-
-                return self::FAILURE;
+            if (($release || $this->option('verify')) && ! $this->verifyArchive($archivePath, $release)) {
+                throw new RuntimeException('Backup verification failed.');
             }
 
             $pruneDays = max(0, (int) $this->option('prune'));
@@ -84,6 +99,9 @@ class BackupDatabaseCommand extends Command
 
             return self::SUCCESS;
         } catch (\Throwable $e) {
+            if ($release) {
+                File::delete([$archivePath, $archivePath.'.sha256.json']);
+            }
             Log::error('BackupDatabaseCommand failed', ['error' => $e->getMessage()]);
             $this->error('Database backup failed: '.$e->getMessage());
 
@@ -91,7 +109,7 @@ class BackupDatabaseCommand extends Command
         }
     }
 
-    protected function verifyArchive(string $archivePath): bool
+    protected function verifyArchive(string $archivePath, bool $release = false): bool
     {
         if (! is_file($archivePath)) {
             $this->error("Archive not found: {$archivePath}");
@@ -99,23 +117,28 @@ class BackupDatabaseCommand extends Command
             return false;
         }
 
-        $raw = @file_get_contents($archivePath);
-        if ($raw === false || $raw === '') {
-            return false;
-        }
-
-        $decoded = @gzdecode($raw);
-        if ($decoded === false || ! str_contains($decoded, '-- Dunes Discovery Database Backup')) {
-            return false;
-        }
-
         $manifestPath = $archivePath.'.sha256.json';
-        if (is_file($manifestPath)) {
-            $manifest = json_decode((string) file_get_contents($manifestPath), true);
-            $expected = is_array($manifest) ? ($manifest['sha256'] ?? null) : null;
-            if (is_string($expected) && ! hash_equals($expected, (string) hash_file('sha256', $archivePath))) {
-                $this->error('SHA-256 checksum mismatch.');
+        $manifest = is_file($manifestPath) ? json_decode((string) file_get_contents($manifestPath), true) : null;
+        $expected = $manifest['sha256'] ?? null;
+        if (($release || is_file($manifestPath)) && (! is_string($expected) || ! preg_match('/\A[a-f0-9]{64}\z/', $expected)
+            || ! hash_equals($expected, (string) hash_file('sha256', $archivePath)))) {
+            $this->error('Backup checksum manifest is missing, invalid or mismatched.');
 
+            return false;
+        }
+
+        if ($release) {
+            if (($manifest['format'] ?? null) !== 'native-sql'
+                || ! in_array($manifest['driver'] ?? null, ['mysql', 'mariadb'], true)
+                || ($manifest['size_bytes'] ?? null) !== filesize($archivePath)
+                || ! $this->verifyReleaseSql($archivePath, $manifest['tables'] ?? null)) {
+                $this->error('Backup does not contain a verified native SQL schema and completion footer.');
+
+                return false;
+            }
+        } else {
+            $decoded = @gzdecode((string) @file_get_contents($archivePath));
+            if ($decoded === false || ! str_contains($decoded, '-- Dunes Discovery Database Backup')) {
                 return false;
             }
         }
@@ -123,6 +146,157 @@ class BackupDatabaseCommand extends Command
         $this->info('Backup archive verified cleanly: '.basename($archivePath));
 
         return true;
+    }
+
+    private function createNativeReleaseArchive(string $connection, string $archivePath): array
+    {
+        $database = DB::connection($connection);
+        $cfg = $database->getConfig();
+        if (empty($cfg['database']) || empty($cfg['username'])) {
+            throw new RuntimeException('Release backup database name and user must be configured.');
+        }
+
+        $tables = $database->getSchemaBuilder()->getTables($cfg['database']);
+        if ($tables === [] || collect($tables)->contains(fn (array $table) => strcasecmp($table['engine'] ?? '', 'InnoDB') !== 0)) {
+            throw new RuntimeException('Release backup requires a nonempty database with transactional InnoDB tables.');
+        }
+
+        $sqlPath = tempnam(dirname($archivePath), '.release-sql-');
+        if ($sqlPath === false) {
+            throw new RuntimeException('Could not create private temporary storage for the native dump.');
+        }
+
+        try {
+            $client = $this->dumpNativeSql($cfg, $sqlPath);
+            $this->compressNativeSql($sqlPath, $archivePath);
+
+            return ['format' => 'native-sql', 'client' => $client, 'tables' => array_column($tables, 'name')];
+        } finally {
+            File::delete($sqlPath);
+        }
+    }
+
+    private function dumpNativeSql(#[\SensitiveParameter] array $cfg, string $sqlPath): string
+    {
+        foreach (['mariadb-dump', 'mysqldump'] as $client) {
+            try {
+                $version = Process::timeout(5)->run([$client, '--version']);
+                if (! $version->successful()) {
+                    continue;
+                }
+
+                $mariaDbClient = $client === 'mariadb-dump' || str_contains(strtolower($version->output()), 'mariadb');
+                $arguments = [
+                    $client, '--no-defaults', '--single-transaction', '--quick', '--skip-lock-tables',
+                    '--no-tablespaces', '--skip-add-locks', '--routines', '--events', '--triggers', '--hex-blob', '--comments',
+                    '--dump-date', '--default-character-set='.($cfg['charset'] ?? 'utf8mb4'),
+                    '--result-file='.$sqlPath, '--user='.$cfg['username'],
+                ];
+                $arguments = [...$arguments, ...(! empty($cfg['unix_socket'])
+                    ? ['--socket='.$cfg['unix_socket'], '--protocol=SOCKET']
+                    : ['--host='.($cfg['host'] ?? '127.0.0.1'), '--port='.($cfg['port'] ?? 3306)])];
+                if (! $mariaDbClient) {
+                    $arguments[] = '--set-gtid-purged=OFF';
+                }
+                if (defined('PDO::MYSQL_ATTR_SSL_CA') && ($ca = $cfg['options'][constant('PDO::MYSQL_ATTR_SSL_CA')] ?? null)) {
+                    $arguments[] = '--ssl-ca='.$ca;
+                    $arguments[] = $mariaDbClient ? '--ssl-verify-server-cert' : '--ssl-mode=VERIFY_IDENTITY';
+                }
+                $arguments[] = '--';
+                $arguments[] = $cfg['database'];
+
+                $result = Process::timeout(180)->env(['MYSQL_PWD' => (string) ($cfg['password'] ?? '')])->run($arguments);
+                clearstatcache(true, $sqlPath);
+                if ($result->successful() && filesize($sqlPath) > 0) {
+                    return $client;
+                }
+            } catch (\Throwable) {
+                // Try the alternate native client if the first one is unavailable.
+            }
+        }
+
+        throw new RuntimeException('Native database dump failed. Verify the MySQL or MariaDB client and its dump privileges.');
+    }
+
+    private function compressNativeSql(string $sqlPath, string $archivePath): void
+    {
+        $input = fopen($sqlPath, 'rb');
+        $output = gzopen($archivePath, 'wb6');
+        try {
+            if ($input === false || $output === false) {
+                throw new RuntimeException('Could not open files for native database backup compression.');
+            }
+            $header = "-- Dunes Discovery Database Backup (native SQL)\n";
+            if (gzwrite($output, $header) !== strlen($header)) {
+                throw new RuntimeException('Could not write the database backup header.');
+            }
+
+            while (! feof($input)) {
+                $data = fread($input, 65536);
+                if ($data === false || ($data !== '' && gzwrite($output, $data) !== strlen($data))) {
+                    throw new RuntimeException('Could not finish compressing the native dump.');
+                }
+            }
+            $closed = gzclose($output);
+            $output = null;
+            if (! $closed) {
+                throw new RuntimeException('Could not finish writing the compressed database backup.');
+            }
+        } finally {
+            if (is_resource($input)) {
+                fclose($input);
+            }
+            if (is_resource($output)) {
+                gzclose($output);
+            }
+        }
+    }
+
+    private function verifyReleaseSql(string $archivePath, mixed $tables): bool
+    {
+        if (! is_array($tables) || $tables === [] || ! collect($tables)->every(fn ($name) => is_string($name))
+            || @file_get_contents($archivePath, false, null, 0, 2) !== "\x1f\x8b") {
+            return false;
+        }
+
+        $input = @gzopen($archivePath, 'rb');
+        if ($input === false) {
+            return false;
+        }
+        try {
+            if (gzgets($input) !== "-- Dunes Discovery Database Backup (native SQL)\n") {
+                return false;
+            }
+
+            $foundTables = [];
+            $foreignKeysDisabled = false;
+            $foreignKeysRestored = false;
+            $lastLine = '';
+            while (! gzeof($input)) {
+                $line = @gzgets($input, 65536);
+                if ($line === false) {
+                    if (! gzeof($input)) {
+                        return false;
+                    }
+                    break;
+                }
+                if (preg_match('/^CREATE TABLE \x60((?:[^\x60]|\x60\x60)+)\x60\s*\(/i', $line, $match)) {
+                    $foundTables[] = str_replace('``', '`', $match[1]);
+                }
+                if (str_starts_with($line, '/*!')) {
+                    $foreignKeysDisabled = $foreignKeysDisabled || preg_match('/\bFOREIGN_KEY_CHECKS\s*=\s*0\b/i', $line);
+                    $foreignKeysRestored = $foreignKeysRestored || preg_match('/\bFOREIGN_KEY_CHECKS\s*=\s*@OLD_FOREIGN_KEY_CHECKS\b/i', $line);
+                }
+                if (trim($line) !== '') {
+                    $lastLine = $line;
+                }
+            }
+
+            return $foreignKeysDisabled && $foreignKeysRestored && str_starts_with($lastLine, '-- Dump completed on ')
+                && array_diff($tables, $foundTables) === [];
+        } finally {
+            gzclose($input);
+        }
     }
 
     protected function tryMysqldump(string $connection): ?string
@@ -144,14 +318,12 @@ class BackupDatabaseCommand extends Command
         ];
 
         try {
-            $process = new Process($args, null, [
+            $process = Process::timeout(180)->env([
                 'MYSQL_PWD' => (string) ($cfg['password'] ?? ''),
-            ]);
-            $process->setTimeout(180);
-            $process->run();
+            ])->run($args);
 
-            if ($process->isSuccessful() && trim($process->getOutput()) !== '') {
-                return "-- Dunes Discovery Database Backup (mysqldump)\n-- Generated: ".now()->toIso8601String()."\n\n".$process->getOutput();
+            if ($process->successful() && trim($process->output()) !== '') {
+                return "-- Dunes Discovery Database Backup (mysqldump)\n-- Generated: ".now()->toIso8601String()."\n\n".$process->output();
             }
         } catch (\Throwable) {
             // Fall back to portable PDO SQL dump

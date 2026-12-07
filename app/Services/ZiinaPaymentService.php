@@ -68,8 +68,8 @@ class ZiinaPaymentService
         $payload = [
             'amount' => $amountFils,
             'currency_code' => strtoupper($currency),
-            'success_url' => $successUrl,
-            'cancel_url' => $cancelUrl,
+            'success_url' => $this->withIntentPlaceholder($successUrl),
+            'cancel_url' => $this->withIntentPlaceholder($cancelUrl),
         ];
 
         // Clean & truncate message for Ziina API constraints (max 50 chars, alphanumeric/spaces/hyphen)
@@ -137,6 +137,11 @@ class ZiinaPaymentService
 
             return ['error' => 'Unable to reach payment gateway right now. Please try again shortly.'];
         }
+    }
+
+    private function withIntentPlaceholder(string $url): string
+    {
+        return $url.(str_contains($url, '?') ? '&' : '?').'pi={PAYMENT_INTENT_ID}';
     }
 
     /**

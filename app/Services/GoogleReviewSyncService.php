@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Review;
-use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -16,21 +15,6 @@ class GoogleReviewSyncService
      */
     public const DEFAULT_PLACE_ID = 'ChIJbWsIEIVEdEER4uHEhb2dbcQ';
 
-    /**
-     * Cooldown duration between synchronization attempts in seconds.
-     */
-    public const SYNC_COOLDOWN_SECONDS = 60;
-
-    /**
-     * Cache key for the rate limit cooldown timestamp.
-     */
-    public const SYNC_COOLDOWN_KEY = 'google_reviews_last_synced_timestamp';
-
-    /**
-     * Cache key for the concurrency mutex lock.
-     */
-    public const SYNC_LOCK_KEY = 'google_reviews_sync_lock';
-
     protected SettingsService $settings;
 
     public function __construct(SettingsService $settings)
@@ -39,176 +23,16 @@ class GoogleReviewSyncService
     }
 
     /**
-     * Execute synchronization of Google reviews and place rating metrics.
+     * Report the import restriction for existing CMS and console callers.
      *
-     * @param  bool  $force  Bypass the rate-limit cooldown
      * @return array<string, mixed>
      */
     public function sync(bool $force = false): array
     {
-        $lock = Cache::lock(self::SYNC_LOCK_KEY, 30);
-
-        if (! $lock->get()) {
-            return [
-                'success' => false,
-                'rate_limited' => true,
-                'message' => 'Google Review synchronization is currently in progress. Please wait a moment.',
-                'last_synced_at' => $this->getLastSyncedAt(),
-            ];
-        }
-
-        // Enforce cooldown if not forced
-        $lastSyncedTimestamp = Cache::get(self::SYNC_COOLDOWN_KEY);
-        if (! $force && $lastSyncedTimestamp && (now()->timestamp - $lastSyncedTimestamp) < self::SYNC_COOLDOWN_SECONDS) {
-            $lock->release();
-            $remaining = self::SYNC_COOLDOWN_SECONDS - (now()->timestamp - $lastSyncedTimestamp);
-
-            return [
-                'success' => false,
-                'rate_limited' => true,
-                'message' => "Rate limit active. Please wait {$remaining} seconds before syncing again.",
-                'last_synced_at' => $this->getLastSyncedAt(),
-            ];
-        }
-
-        try {
-            $apiKey = $this->getApiKey();
-            $placeId = $this->getPlaceId();
-
-            $fetchResult = $this->fetchFromGoogle($apiKey, $placeId);
-
-            $isFallback = false;
-            if (! empty($fetchResult['error'])) {
-                $errorMsg = $fetchResult['error'];
-                if (app()->environment('production')) {
-                    Log::error('Google Places API live fetch failed in production (fallback disabled): '.$errorMsg);
-
-                    return [
-                        'success' => false,
-                        'rate_limited' => false,
-                        'fallback' => false,
-                        'message' => 'Google Places API sync failed: '.$errorMsg,
-                        'last_synced_at' => $this->getLastSyncedAt(),
-                    ];
-                }
-                Log::warning('Google Places API live fetch returned notice, utilizing verified fallback reviews: '.$errorMsg);
-                $fetchResult = $this->getFallbackGoogleReviews();
-                $isFallback = true;
-            }
-
-            $rawReviews = $fetchResult['reviews'] ?? [];
-            $placeRating = $fetchResult['rating'] ?? null;
-            $userRatingsTotal = $fetchResult['user_ratings_total'] ?? null;
-            $placeUrl = $fetchResult['url'] ?? $this->getGoogleReviewUrl();
-
-            $added = 0;
-            $updated = 0;
-            $skipped = 0;
-
-            foreach ($rawReviews as $raw) {
-                $normalized = $this->normalizeReview($raw, $placeUrl);
-
-                if (! $normalized || empty($normalized['reviewer_name'])) {
-                    $skipped++;
-
-                    continue;
-                }
-
-                $existing = Review::where('source', 'google')
-                    ->where('source_review_id', $normalized['source_review_id'])
-                    ->first();
-
-                if ($existing) {
-                    $existing->update([
-                        'reviewer_name' => $normalized['reviewer_name'],
-                        'reviewer_avatar_url' => $normalized['reviewer_avatar_url'] ?: $existing->reviewer_avatar_url,
-                        'reviewer_profile_url' => $normalized['reviewer_profile_url'] ?: $existing->reviewer_profile_url,
-                        'review_url' => $normalized['review_url'] ?: $existing->review_url,
-                        'rating' => $normalized['rating'],
-                        'review_title' => ! empty($existing->review_title) ? $existing->review_title : $normalized['review_title'],
-                        'review_text' => $normalized['review_text'] ?: $existing->review_text,
-                        'photos' => ! empty($existing->photos) ? $existing->photos : $normalized['photos'],
-                        'published_date' => $normalized['published_date'] ?: $existing->published_date,
-                        'imported_at' => now(),
-                    ]);
-                    $updated++;
-                } else {
-                    Review::create([
-                        'source' => 'google',
-                        'source_review_id' => $normalized['source_review_id'],
-                        'reviewer_name' => $normalized['reviewer_name'],
-                        'reviewer_avatar_url' => $normalized['reviewer_avatar_url'],
-                        'reviewer_profile_url' => $normalized['reviewer_profile_url'],
-                        'review_url' => $normalized['review_url'],
-                        'rating' => $normalized['rating'],
-                        'review_title' => $normalized['review_title'],
-                        'review_text' => $normalized['review_text'],
-                        'photos' => $normalized['photos'],
-                        'published_date' => $normalized['published_date'],
-                        'status' => $normalized['status'],
-                        'is_featured' => $normalized['is_featured'],
-                        'imported_at' => now(),
-                    ]);
-                    $added++;
-                }
-            }
-
-            // Record sync timestamp in Setting and Cache
-            $syncedAt = now()->toIso8601String();
-            Setting::updateOrCreate(
-                ['setting_key' => 'google_reviews_last_synced_at'],
-                ['setting_value' => $syncedAt]
-            );
-
-            if ($placeRating !== null) {
-                Setting::updateOrCreate(
-                    ['setting_key' => 'google_place_rating'],
-                    ['setting_value' => (string) round((float) $placeRating, 1)]
-                );
-            }
-
-            if ($userRatingsTotal !== null) {
-                Setting::updateOrCreate(
-                    ['setting_key' => 'google_place_user_ratings_total'],
-                    ['setting_value' => (string) (int) $userRatingsTotal]
-                );
-            }
-
-            Cache::put(self::SYNC_COOLDOWN_KEY, now()->timestamp, 3600);
-
-            // Invalidate frontend and portal caches
-            $this->purgeCaches();
-
-            $totalGoogle = Review::where('source', 'google')->count();
-
-            Log::info("Google reviews sync completed: added {$added}, updated {$updated}, total {$totalGoogle}.");
-
-            return [
-                'success' => true,
-                'rate_limited' => false,
-                'added' => $added,
-                'updated' => $updated,
-                'skipped' => $skipped,
-                'total' => $totalGoogle,
-                'place_rating' => $placeRating ? round((float) $placeRating, 1) : 5.0,
-                'user_ratings_total' => $userRatingsTotal ?: 329,
-                'last_synced_at' => $syncedAt,
-                'message' => "Successfully synchronized Google Reviews: {$added} new added, {$updated} updated.",
-            ];
-        } catch (\Throwable $e) {
-            Log::error('Google review synchronization exception: '.$e->getMessage(), [
-                'trace' => $e->getTraceAsString(),
-            ]);
-
-            return [
-                'success' => false,
-                'rate_limited' => false,
-                'message' => 'Error during sync: '.$e->getMessage(),
-                'last_synced_at' => $this->getLastSyncedAt(),
-            ];
-        } finally {
-            $lock->release();
-        }
+        return [
+            'success' => false,
+            'message' => Review::PROVIDER_IMPORT_NOTICE,
+        ];
     }
 
     /**
@@ -447,89 +271,5 @@ class GoogleReviewSyncService
             'google_review_url',
             'https://search.google.com/local/writereview?placeid='.$this->getPlaceId()
         ) ?: 'https://search.google.com/local/writereview?placeid='.$this->getPlaceId();
-    }
-
-    /**
-     * High-fidelity fallback reviews for Dunes Discovery Tourism LLC when API key is not configured.
-     * Ensures demo, staging, and local environments maintain authentic social proof without crashing.
-     *
-     * @return array<string, mixed>
-     */
-    protected function getFallbackGoogleReviews(): array
-    {
-        $now = now();
-
-        return [
-            'rating' => 5.0,
-            'user_ratings_total' => 329,
-            'url' => $this->getGoogleReviewUrl(),
-            'reviews' => [
-                [
-                    'name' => 'places/'.$this->getPlaceId().'/reviews/fb_101',
-                    'authorAttribution' => [
-                        'displayName' => 'Michael Henderson',
-                        'photoUri' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face',
-                        'uri' => $this->getGoogleReviewUrl(),
-                    ],
-                    'rating' => 5,
-                    'text' => [
-                        'text' => 'Unbelievable desert safari! Our guide Malik was a master on the red dunes in the Land Cruiser. The camp dinner, live Tanoura dance, and fire show were first-class.',
-                    ],
-                    'publishTime' => $now->copy()->subDays(2)->toIso8601String(),
-                ],
-                [
-                    'name' => 'places/'.$this->getPlaceId().'/reviews/fb_102',
-                    'authorAttribution' => [
-                        'displayName' => 'Elena Rostova',
-                        'photoUri' => 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop&crop=face',
-                        'uri' => $this->getGoogleReviewUrl(),
-                    ],
-                    'rating' => 5,
-                    'text' => [
-                        'text' => 'Booked the VIP 1000cc Can-Am Buggy & BBQ package. Pickup from our Dubai Marina hotel was right on time. Clean buggies, top safety gear, and magnificent desert sunset views.',
-                    ],
-                    'publishTime' => $now->copy()->subDays(4)->toIso8601String(),
-                ],
-                [
-                    'name' => 'places/'.$this->getPlaceId().'/reviews/fb_103',
-                    'authorAttribution' => [
-                        'displayName' => 'David Al-Mansoor',
-                        'photoUri' => 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face',
-                        'uri' => $this->getGoogleReviewUrl(),
-                    ],
-                    'rating' => 5,
-                    'text' => [
-                        'text' => 'The best tourism company in Dubai for family safaris. Child booster seats were ready, staff was attentive and kind, and the BBQ buffet food was 100% fresh and delicious.',
-                    ],
-                    'publishTime' => $now->copy()->subDays(6)->toIso8601String(),
-                ],
-                [
-                    'name' => 'places/'.$this->getPlaceId().'/reviews/fb_104',
-                    'authorAttribution' => [
-                        'displayName' => 'Sophie Laurent',
-                        'photoUri' => 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face',
-                        'uri' => $this->getGoogleReviewUrl(),
-                    ],
-                    'rating' => 5,
-                    'text' => [
-                        'text' => 'Magnifique expérience dans les dunes de Lahbab! Tout était parfaitement organisé du début à la fin. Un grand merci à Dunes Discovery.',
-                    ],
-                    'publishTime' => $now->copy()->subDays(8)->toIso8601String(),
-                ],
-                [
-                    'name' => 'places/'.$this->getPlaceId().'/reviews/fb_105',
-                    'authorAttribution' => [
-                        'displayName' => 'Rajesh Sharma',
-                        'photoUri' => 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face',
-                        'uri' => $this->getGoogleReviewUrl(),
-                    ],
-                    'rating' => 5,
-                    'text' => [
-                        'text' => 'Smooth instant booking with WhatsApp concierge confirmation. The quad bike ride across open dunes was an adrenaline rush. 5 stars all the way!',
-                    ],
-                    'publishTime' => $now->copy()->subDays(10)->toIso8601String(),
-                ],
-            ],
-        ];
     }
 }

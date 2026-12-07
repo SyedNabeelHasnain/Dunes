@@ -90,12 +90,18 @@ class AdminSystemHealthController extends Controller
         }
 
         $pendingJobs = 0;
+        $heldEmailJobs = 0;
         $failedJobsCount = 0;
         $recentFailedJobs = collect();
 
         try {
             if (Schema::hasTable('jobs')) {
-                $pendingJobs = DB::table('jobs')->count();
+                $jobCounts = DB::table('jobs')
+                    ->selectRaw('queue, COUNT(*) AS job_count')
+                    ->groupBy('queue')
+                    ->pluck('job_count', 'queue');
+                $heldEmailJobs = (int) $jobCounts->pull('hold-stale-email', 0);
+                $pendingJobs = (int) $jobCounts->sum();
             }
             if (Schema::hasTable('failed_jobs')) {
                 $failedJobsCount = DB::table('failed_jobs')->count();
@@ -191,6 +197,7 @@ class AdminSystemHealthController extends Controller
             'php_memory_usage_mb' => $memoryUsageMb,
             'opcache_enabled' => $opcacheEnabled,
             'pending_jobs' => $pendingJobs,
+            'held_email_jobs' => $heldEmailJobs,
             'failed_jobs' => $failedJobsCount,
             'cron_active' => $cronActive,
             'last_heartbeat' => $lastHeartbeat,

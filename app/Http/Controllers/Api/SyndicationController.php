@@ -29,7 +29,7 @@ class SyndicationController extends Controller
         $limit = $request->filled('limit') ? max(1, min(50, (int) $request->input('limit'))) : 0;
 
         // Exclude partner_id from cache key so arbitrary partner strings cannot flood cache storage
-        $cacheKey = 'syndication_tours_' . md5("{$category}_{$slug}_{$limit}");
+        $cacheKey = 'syndication_first_party_tours_' . md5("{$category}_{$slug}_{$limit}");
 
         $data = Cache::remember($cacheKey, $this->cacheTtl, function () use ($category, $slug, $limit) {
             return $this->buildSyndicationPayload($category, $slug, '', $limit);
@@ -70,27 +70,15 @@ class SyndicationController extends Controller
         $whatsapp = $settings['site_whatsapp'] ?? '971502456056';
         $license = $settings['company_license_number'] ?? ($settings['site_det_license'] ?? '1430583');
 
-        // Resolve live aggregate rating from approved reviews or verified settings (never hardcoded static counts)
-        $useVerifiedReviews = ($settings['schema_use_verified_review_count'] ?? '0') === '1';
-        $liveReviewCount = 0;
-        $liveAvgRating = null;
+        $providerReviewCount = 0;
+        $providerRating = null;
         try {
-            if (Schema::hasTable('reviews')) {
-                $liveReviewCount = (int) Review::where('status', 'approved')->count();
-                if ($liveReviewCount > 0) {
-                    $liveAvgRating = round((float) Review::where('status', 'approved')->avg('rating'), 1);
-                }
-            }
+            $summary = Review::publiclyVisible()->ratingAggregate()->first();
+            $providerReviewCount = (int) $summary->review_count;
+            $providerRating = $providerReviewCount > 0 ? round($summary->rating, 1) : null;
         } catch (\Throwable $e) {
-            // fallback cleanly below
+            // The feed can still publish catalogue data without reviews.
         }
-
-        $providerReviewCount = $useVerifiedReviews
-            ? $liveReviewCount
-            : ($liveReviewCount > 0 ? $liveReviewCount : (int) ($settings['schema_homepage_review_count'] ?? 0));
-        $providerRating = $useVerifiedReviews
-            ? ($liveAvgRating ?? ($providerReviewCount > 0 ? 5.0 : null))
-            : ($liveAvgRating ?? ($providerReviewCount > 0 ? (float) ($settings['schema_homepage_rating'] ?? 4.9) : null));
 
         $query = Tour::with(['category', 'tiers'])->where('status', 'active')->orderBy('priority', 'asc');
 
@@ -120,19 +108,8 @@ class SyndicationController extends Controller
 
         $tours = $query->get();
 
-        // Pre-fetch approved review aggregates per tour in a single query
-        $tourReviewStats = [];
         try {
-            if (Schema::hasTable('reviews') && $tours->isNotEmpty()) {
-                $tourIds = $tours->pluck('id')->all();
-                $tourReviewStats = Review::where('status', 'approved')
-                    ->whereIn('tour_id', $tourIds)
-                    ->selectRaw('tour_id, COUNT(*) as cnt, AVG(rating) as avg_rating')
-                    ->groupBy('tour_id')
-                    ->get()
-                    ->keyBy('tour_id')
-                    ->all();
-            }
+            $tourReviewStats = Review::publicRatingsForTours($tours->modelKeys());
         } catch (\Throwable $e) {
             $tourReviewStats = [];
         }
@@ -179,12 +156,8 @@ class SyndicationController extends Controller
             }
 
             $stat = $tourReviewStats[$tour->id] ?? null;
-            $tourRevCount = $useVerifiedReviews
-                ? (int) ($stat->cnt ?? 0)
-                : (int) (($stat && (int) $stat->cnt > 0) ? $stat->cnt : ($tour->review_count ?? 0));
-            $tourRating = $tourRevCount > 0
-                ? round((float) (($stat && (int) $stat->cnt > 0) ? $stat->avg_rating : ($tour->rating ?: 4.9)), 1)
-                : null;
+            $tourRevCount = (int) ($stat?->review_count ?? 0);
+            $tourRating = $tourRevCount > 0 ? round($stat->rating, 1) : null;
 
             $items[] = [
                 'id' => $tour->id,

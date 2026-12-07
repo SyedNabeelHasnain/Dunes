@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Models\PrivacyConsent;
+use App\Services\MetaCapiService;
 use App\Services\SettingsService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -37,10 +39,12 @@ class SendMetaCapiEvent implements ShouldQueue
 
     protected int $eventTime;
 
+    protected ?int $marketingConsentRecordId = null;
+
     /**
      * Create a new job instance.
      */
-    public function __construct(string $eventName, array $data, ?string $clientIp, ?string $userAgent, array $cookies, string $eventSourceUrl)
+    public function __construct(string $eventName, array $data, ?string $clientIp, ?string $userAgent, array $cookies, string $eventSourceUrl, ?int $marketingConsentRecordId = null)
     {
         $this->eventName = $eventName;
         $this->data = $data;
@@ -48,7 +52,8 @@ class SendMetaCapiEvent implements ShouldQueue
         $this->userAgent = $userAgent;
         $this->cookies = $cookies;
         $this->eventSourceUrl = $eventSourceUrl;
-        $this->eventTime = time();
+        $this->eventTime = now()->timestamp;
+        $this->marketingConsentRecordId = $marketingConsentRecordId;
     }
 
     /**
@@ -56,6 +61,11 @@ class SendMetaCapiEvent implements ShouldQueue
      */
     public function handle(): void
     {
+        if ($this->marketingConsentRecordId === null || $this->eventTime < now()->timestamp - 7 * 86400
+            || ! app(MetaCapiService::class)->isActive()) {
+            return;
+        }
+
         $settings = app(SettingsService::class);
         $pixelId = trim((string) $settings->get('meta_pixel_id', ''));
         $token = trim((string) ($settings->get('meta_access_token', '') ?: $settings->get('meta_capi_token', '')));
@@ -108,7 +118,7 @@ class SendMetaCapiEvent implements ShouldQueue
 
         $eventPayload = [
             'event_name' => $this->eventName,
-            'event_time' => $this->eventTime ?: time(),
+            'event_time' => $this->eventTime,
             'action_source' => 'website',
             'event_source_url' => $this->eventSourceUrl,
             'user_data' => $userData,
@@ -128,6 +138,10 @@ class SendMetaCapiEvent implements ShouldQueue
         $testCode = trim((string) $settings->get('meta_test_event_code', ''));
         if (! empty($testCode)) {
             $payload['test_event_code'] = $testCode;
+        }
+
+        if (! PrivacyConsent::isCurrentMarketingDecision($this->marketingConsentRecordId)) {
+            return;
         }
 
         try {

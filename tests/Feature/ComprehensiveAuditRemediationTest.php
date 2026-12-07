@@ -132,7 +132,7 @@ class ComprehensiveAuditRemediationTest extends TestCase
         $this->assertStringContainsString('first-time customers', $response->json('message'));
     }
 
-    public function test_recovery_checkout_recalculates_authoritative_pricing_and_handles_addons(): void
+    public function test_recovery_checkout_previews_authoritative_pricing_without_changing_the_draft(): void
     {
         $tour = Tour::first();
         $tier = $tour->tiers()->first();
@@ -162,10 +162,9 @@ class ComprehensiveAuditRemediationTest extends TestCase
         $response->assertOk();
         $response->assertViewIs('booking.recover');
 
-        // Fresh database total should be recalculated authoritatively
-        $booking->refresh();
         $expectedTotal = (float) $tier->pivot->price * 2;
-        $this->assertEquals($expectedTotal, (float) $booking->total);
+        $response->assertViewHas('total', $expectedTotal);
+        $this->assertSame(10.0, $booking->fresh()->total);
     }
 
     public function test_recovery_checkout_redirects_invalid_reference(): void

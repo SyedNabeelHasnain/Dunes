@@ -3,6 +3,7 @@
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TrackVisitor;
+use App\Models\PrivacyConsent;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         $middleware->encryptCookies(except: [
             'ddt_consent_v1',
+            PrivacyConsent::MARKETING_RECEIPT_COOKIE,
         ]);
         $middleware->alias([
             'permission' => \App\Http\Middleware\RequirePermission::class,

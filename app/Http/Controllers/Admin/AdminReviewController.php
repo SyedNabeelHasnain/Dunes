@@ -8,6 +8,7 @@ use App\Services\GoogleReviewSyncService;
 use App\Services\TripAdvisorReviewSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AdminReviewController extends Controller
 {
@@ -102,7 +103,7 @@ class AdminReviewController extends Controller
             'review_text' => 'required|string',
             'review_title' => 'nullable|string|max:255',
             'status' => 'required|string|in:approved,pending,rejected',
-            'source' => 'nullable|string|in:manual,google,tripadvisor,website,direct,direct_ugc',
+            'source' => ['nullable', 'string', Rule::in(Review::FIRST_PARTY_SOURCES)],
             'published_date' => 'nullable|date',
         ]);
 
@@ -113,7 +114,7 @@ class AdminReviewController extends Controller
             'review_title' => $request->review_title,
             'status' => $request->status,
             'is_featured' => $request->has('is_featured'),
-            'source' => $request->input('source', 'manual'),
+            'source' => $request->input('source') ?? 'manual',
             'published_date' => $request->input('published_date') ?: now()->toDateString(),
             'imported_at' => now(),
         ]);
@@ -129,6 +130,9 @@ class AdminReviewController extends Controller
     public function update(Request $request, string $id)
     {
         $review = Review::findOrFail($id);
+        $allowedSources = in_array($review->source, Review::FIRST_PARTY_SOURCES, true)
+            ? Review::FIRST_PARTY_SOURCES
+            : [$review->source];
 
         $request->validate([
             'reviewer_name' => 'required|string|max:255',
@@ -136,7 +140,7 @@ class AdminReviewController extends Controller
             'review_text' => 'required|string',
             'review_title' => 'nullable|string|max:255',
             'status' => 'required|string|in:approved,pending,rejected',
-            'source' => 'nullable|string|in:manual,google,tripadvisor,website,direct,direct_ugc',
+            'source' => ['nullable', 'string', Rule::in($allowedSources)],
             'published_date' => 'nullable|date',
         ]);
 
@@ -145,7 +149,7 @@ class AdminReviewController extends Controller
             'rating' => (float) $request->rating,
             'review_text' => $request->review_text,
             'review_title' => $request->review_title,
-            'source' => $request->input('source', $review->source),
+            'source' => $request->input('source') ?? $review->source,
             'status' => $request->status,
             'is_featured' => $request->has('is_featured'),
             'published_date' => $request->input('published_date') ?: $review->published_date,

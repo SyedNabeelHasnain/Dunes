@@ -1184,16 +1184,18 @@ class BookingEngineTest extends TestCase
      */
     public function test_abandoned_booking_recovery_page_renders_with_prefilled_draft_details(): void
     {
-        $tour = Tour::first() ?? Tour::create([
+        $tour = Tour::create([
             'name' => 'Evening Red Dunes Safari',
             'slug' => 'evening-red-dunes-safari-recov',
             'status' => 'active',
-            'base_price' => 150.00,
         ]);
+        $tier = Tier::create(['name' => 'Recovery Tier', 'slug' => 'recovery-prefill-tier', 'status' => 'active']);
+        $tour->tiers()->attach($tier->id, ['price' => 150, 'price_type' => 'per person']);
 
         $booking = Booking::create([
             'reference' => 'DFTRECOV100',
             'tour_id' => $tour->id,
+            'tier_id' => $tier->id,
             'tour_name' => $tour->name,
             'tour_date' => now()->addDays(2)->toDateString(),
             'status' => 'draft',
@@ -1215,6 +1217,7 @@ class BookingEngineTest extends TestCase
 
         $response = $this->get('/checkout/'.$booking->reference);
         $response->assertStatus(200);
+        $response->assertViewHas('total', 300.0);
         $response->assertSee('Syed Recovery Guest');
         $response->assertSee('recovery@example.com');
         $response->assertSee('+971501234567');
@@ -1254,12 +1257,15 @@ class BookingEngineTest extends TestCase
      */
     public function test_abandoned_booking_recovery_process_confirms_cash_booking(): void
     {
-        $tour = Tour::first();
+        $tour = Tour::create(['name' => 'Recovery Safari', 'slug' => 'recovery-safari', 'status' => 'active']);
+        $tier = Tier::create(['name' => 'Recovery Tier', 'slug' => 'recovery-tier', 'status' => 'active']);
+        $tour->tiers()->attach($tier->id, ['price' => 125, 'price_type' => 'per person']);
 
         $booking = Booking::create([
             'reference' => 'DFTRECOV300',
-            'tour_id' => $tour?->id,
-            'tour_name' => $tour?->name ?? 'Desert Safari',
+            'tour_id' => $tour->id,
+            'tier_id' => $tier->id,
+            'tour_name' => $tour->name,
             'tour_date' => now()->addDays(3)->toDateString(),
             'status' => 'draft',
             'payment_status' => 'unpaid',
@@ -1291,6 +1297,7 @@ class BookingEngineTest extends TestCase
         $booking->refresh();
         $this->assertEquals('confirmed', $booking->status);
         $this->assertEquals('unpaid', $booking->payment_status);
+        $this->assertSame(125.0, $booking->total);
         $this->assertEquals('Updated Recovery Name', $booking->name);
         $this->assertEquals('updated@example.com', $booking->email);
         $this->assertEquals('+971501112233', $booking->phone);
@@ -1368,21 +1375,15 @@ class BookingEngineTest extends TestCase
     }
 
     /**
-     * Test thankyou recovers booking via IP address when session is missing.
+     * A shared transport IP cannot identify a booking for a placeholder-only return.
      */
-    public function test_thankyou_recovers_booking_via_ip_when_session_is_missing(): void
+    public function test_thankyou_does_not_recover_a_booking_from_transport_ip_alone(): void
     {
         Mail::fake();
 
         $this->mock(ZiinaPaymentService::class, function ($mock) {
             $mock->shouldReceive('fetchPaymentIntent')
-                ->with('pi_test_ip_recover')
-                ->andReturn([
-                    'id' => 'pi_test_ip_recover',
-                    'status' => 'completed',
-                    'amount' => 45000,
-                    'currency' => 'AED',
-                ]);
+                ->never();
         });
 
         $booking = Booking::create([
@@ -1416,13 +1417,12 @@ class BookingEngineTest extends TestCase
         $response = $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.100'])
             ->get('/thankyou?pi=%7BPAYMENT_INTENT_ID%7D');
 
-        $response->assertStatus(302);
-        $response->assertRedirect(localized_route('booking.thankyou', ['ref' => 'DFTIPRECOVER777']));
+        $response->assertOk()->assertSee('Booking Not Found')->assertDontSee('IP Fallback Guest');
 
         $booking->refresh();
-        $this->assertEquals('confirmed', $booking->status);
-        $this->assertEquals('paid', $booking->payment_status);
-        $this->assertEquals(0.00, (float) $booking->balance_due);
+        $this->assertEquals('pending', $booking->status);
+        $this->assertEquals('unpaid', $booking->payment_status);
+        $this->assertEquals(450.00, (float) $booking->balance_due);
     }
 
     /**

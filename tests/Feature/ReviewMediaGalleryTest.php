@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Booking;
 use App\Models\Category;
 use App\Models\Review;
 use App\Models\Tour;
@@ -27,11 +28,11 @@ class ReviewMediaGalleryTest extends TestCase
         $service = app(ReviewMediaGalleryService::class);
 
         $avatarUrl = 'https://ui-avatars.com/api/?name=John+Doe';
-        $realPhoto1 = 'https://lh3.googleusercontent.com/test-photo-1=s1600';
-        $realPhoto2 = 'https://lh3.googleusercontent.com/test-photo-2=s1600';
+        $realPhoto1 = 'https://example.com/test-photo-1.jpg';
+        $realPhoto2 = 'https://example.com/test-photo-2.jpg';
 
         Review::create([
-            'source' => 'google',
+            'source' => 'direct_ugc',
             'reviewer_name' => 'John Doe',
             'reviewer_avatar_url' => $avatarUrl,
             'rating' => 5,
@@ -49,12 +50,20 @@ class ReviewMediaGalleryTest extends TestCase
 
         // Non-approved review should be completely ignored
         Review::create([
-            'source' => 'tripadvisor',
+            'source' => 'direct',
             'reviewer_name' => 'Spam Bot',
             'rating' => 1,
             'review_text' => 'Bad experience',
             'status' => 'pending',
             'photos' => ['https://example.com/spam-photo.jpg'],
+        ]);
+
+        Review::create([
+            'source' => 'google',
+            'reviewer_name' => 'Restricted provider guest',
+            'rating' => 5,
+            'status' => 'approved',
+            'photos' => ['https://example.com/provider-photo.jpg'],
         ]);
 
         $extracted = $service->extractAllReviewMedia();
@@ -66,6 +75,7 @@ class ReviewMediaGalleryTest extends TestCase
         $this->assertNotContains($avatarUrl, $extractedUrls);
         $this->assertNotContains('https://example.com/avatar_3.jpg', $extractedUrls);
         $this->assertNotContains('https://example.com/spam-photo.jpg', $extractedUrls);
+        $this->assertNotContains('https://example.com/provider-photo.jpg', $extractedUrls);
     }
 
     public function test_service_filters_out_broken_media_links(): void
@@ -125,7 +135,7 @@ class ReviewMediaGalleryTest extends TestCase
         ]);
 
         Review::create([
-            'source' => 'google',
+            'source' => 'direct_ugc',
             'reviewer_name' => 'Elena Rostova',
             'rating' => 5,
             'review_title' => 'Sunset dune experience',
@@ -153,7 +163,7 @@ class ReviewMediaGalleryTest extends TestCase
         ]);
 
         Review::create([
-            'source' => 'google',
+            'source' => 'direct_ugc',
             'reviewer_name' => 'Michael Chang',
             'rating' => 5,
             'review_title' => 'Unbelievable buggy ride',
@@ -194,8 +204,24 @@ class ReviewMediaGalleryTest extends TestCase
             'review_count' => 120,
         ]);
 
+        $booking = Booking::create([
+            'reference' => 'GALLERY-DIRECT-GUEST',
+            'tour_id' => $tour->id,
+            'tour_name' => $tour->name,
+            'tour_date' => now()->toDateString(),
+            'status' => 'completed',
+            'payment_status' => 'paid',
+            'name' => 'Sarah Connor',
+            'email' => 'sarah@example.com',
+            'phone' => '+971501234567',
+            'adults' => 2,
+            'subtotal' => 300,
+            'total' => 300,
+        ]);
+
         Review::create([
-            'source' => 'tripadvisor',
+            'source' => 'direct',
+            'booking_id' => $booking->id,
             'reviewer_name' => 'Sarah Connor',
             'rating' => 5,
             'review_title' => 'Evening Desert Safari BBQ',
@@ -221,7 +247,7 @@ class ReviewMediaGalleryTest extends TestCase
         ]);
 
         Review::create([
-            'source' => 'google',
+            'source' => 'direct_ugc',
             'reviewer_name' => 'David Miller',
             'rating' => 5,
             'status' => 'approved',

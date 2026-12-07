@@ -316,10 +316,9 @@ class TourController extends Controller
 
         $ogImage = resolve_tour_image($tour->og_image ?: ($tour->hero_image ?: 'evening-desert-safari-dubai-dune-discovery-tourism.avif'));
 
-        // Top verified reviews for Schema.org review rich snippets
-        $approvedReviews = Review::where('status', 'approved')
-            ->where('rating', '>=', 4.5)
-            ->orderByRaw("CASE WHEN source = 'google' THEN 0 WHEN source = 'tripadvisor' THEN 1 ELSE 2 END")
+        $tourReviews = Review::publiclyVisible()->forTour($tour->id);
+        $tourReviewSummary = (clone $tourReviews)->ratingAggregate()->first();
+        $approvedReviews = $tourReviews
             ->latest('published_date')
             ->take(6)
             ->get();
@@ -339,7 +338,7 @@ class TourController extends Controller
             $tourVideoReviews = [];
         }
 
-        return view('tours.show', compact('tour', 'highlights', 'inclusions', 'exclusions', 'faqs', 'relatedTours', 'pageTitle', 'pageDesc', 'pageKeys', 'canonical', 'pageRobots', 'ogImage', 'minPrice', 'approvedReviews', 'tourGalleryItems', 'tourVideoReviews'));
+        return view('tours.show', compact('tour', 'highlights', 'inclusions', 'exclusions', 'faqs', 'relatedTours', 'pageTitle', 'pageDesc', 'pageKeys', 'canonical', 'pageRobots', 'ogImage', 'minPrice', 'approvedReviews', 'tourReviewSummary', 'tourGalleryItems', 'tourVideoReviews'));
     }
 
     /**

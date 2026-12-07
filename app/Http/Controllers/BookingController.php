@@ -615,7 +615,7 @@ class BookingController extends Controller
                 'ziina_redirect_url' => $intent['redirect_url'] ?? null,
             ]);
 
-            BookingPayment::create([
+            $payment = BookingPayment::create([
                 'booking_id' => $booking->id,
                 'payment_intent_id' => $intent['id'],
                 'amount' => $payNow,
@@ -623,6 +623,7 @@ class BookingController extends Controller
                 'status' => $intent['status'] ?? 'pending',
                 'payment_url' => $intent['redirect_url'],
             ]);
+            $this->metaCapi->capturePaymentConsent($payment);
 
             // Dispatch InitiateCheckout event to Conversions API
             $custom = [
@@ -678,33 +679,17 @@ class BookingController extends Controller
         }
 
         // Session fallbacks for booking reference
-        if (empty($ref)) {
+        if (empty($ref) && empty($pi)) {
             $ref = (string) session('active_booking_reference', '');
             if (empty($ref)) {
                 $ref = (string) session('last_booking_reference', '');
             }
         }
 
-        if (empty($ref) && session()->has('active_booking_draft_id')) {
+        if (empty($ref) && empty($pi) && session()->has('active_booking_draft_id')) {
             $draftBooking = Booking::find(session('active_booking_draft_id'));
             if ($draftBooking) {
                 $ref = $draftBooking->reference;
-            }
-        }
-
-        // Strictly bounded IP fallback ONLY when returning from gateway with literal placeholder ?pi={PAYMENT_INTENT_ID}
-        if (empty($ref) && empty($pi) && $hadPlaceholderPi) {
-            $recentBooking = Booking::whereNotNull('ziina_payment_intent_id')
-                ->where('ip_address', $request->ip())
-                ->where('status', 'pending')
-                ->where('payment_status', 'unpaid')
-                ->where('created_at', '>=', now()->subHours(3))
-                ->latest()
-                ->first();
-
-            if ($recentBooking) {
-                $ref = $recentBooking->reference;
-                $pi = (string) $recentBooking->ziina_payment_intent_id;
             }
         }
 
@@ -855,7 +840,7 @@ class BookingController extends Controller
             $pi = '';
         }
 
-        if (empty($ref)) {
+        if (empty($ref) && empty($pi)) {
             $ref = (string) session('active_booking_reference', '');
         }
 
@@ -871,65 +856,19 @@ class BookingController extends Controller
             }
         }
         if (! $booking && ! empty($pi)) {
-            $booking = Booking::where('ziina_payment_intent_id', $pi)->first();
+            $booking = BookingPayment::where('payment_intent_id', $pi)->first()?->booking
+                ?? Booking::where('ziina_payment_intent_id', $pi)->first();
         }
 
-        if ($booking && in_array($booking->status, ['pending', 'draft']) && ! in_array($booking->payment_status, ['paid', 'partial', 'completed'])) {
-            $isSessionOwner = (string) session('active_booking_reference', '') === (string) $booking->reference
-                || (int) session('active_booking_draft_id', 0) === (int) $booking->id;
-
-            $intentId = $pi ?: $booking->ziina_payment_intent_id;
-            $allowCancel = false;
-
-            if (! empty($intentId)) {
-                $ziinaData = $this->ziina->fetchPaymentIntent($intentId);
-                $gatewayStatus = $ziinaData['status'] ?? null;
-
-                if (in_array($gatewayStatus, ['canceled', 'cancelled', 'failed', 'expired'], true)) {
-                    $allowCancel = true;
-                } elseif ($gatewayStatus !== 'completed' && ($isSessionOwner || ! empty($pi))) {
-                    $allowCancel = true;
+        $intentId = $pi ?: $booking?->ziina_payment_intent_id;
+        if ($booking && $intentId) {
+            $intent = $this->ziina->fetchPaymentIntent($intentId);
+            if (! isset($intent['error']) && in_array($intent['status'] ?? null, ['completed', 'canceled', 'cancelled', 'failed'], true)
+                && app(ZiinaPaymentReconciliationService::class)->record($intentId, $intent, $booking, null)) {
+                if ($intent['status'] === 'completed') {
+                    return redirect()->to(localized_route('booking.thankyou', ['ref' => $booking->reference, 'pi' => $intentId]));
                 }
-            } elseif ($isSessionOwner) {
-                $allowCancel = true;
-            }
 
-            if ($allowCancel) {
-                DB::transaction(function () use ($booking, $intentId) {
-                    $lockedBooking = Booking::where('id', $booking->id)->lockForUpdate()->first();
-                    if (! $lockedBooking || in_array($lockedBooking->status, ['confirmed', 'completed']) || in_array($lockedBooking->payment_status, ['paid', 'partial', 'completed'])) {
-                        return;
-                    }
-
-                    // Release any coupon reservation if present
-                    if ($lockedBooking->coupon_id) {
-                        try {
-                            $usage = CouponUsage::where('booking_id', $lockedBooking->id)->lockForUpdate()->first();
-                            if ($usage) {
-                                $coupon = Coupon::where('id', $lockedBooking->coupon_id)->lockForUpdate()->first();
-                                if ($coupon && $coupon->used_count > 0) {
-                                    $coupon->decrement('used_count');
-                                }
-                                $usage->delete();
-                            }
-                        } catch (\Throwable $e) {
-                            Log::error('Failed to release coupon on cancellation: '.$e->getMessage());
-                        }
-                    }
-
-                    $lockedBooking->update([
-                        'status' => 'cancelled',
-                        'payment_status' => 'cancelled',
-                        'ziina_status' => 'cancelled',
-                    ]);
-
-                    if (! empty($intentId)) {
-                        BookingPayment::where('booking_id', $lockedBooking->id)
-                            ->where('payment_intent_id', $intentId)
-                            ->where('status', '!=', 'completed')
-                            ->update(['status' => 'cancelled']);
-                    }
-                });
                 $booking->refresh();
             }
         }
@@ -1249,38 +1188,21 @@ class BookingController extends Controller
             ? round((float) $booking->addons->sum(fn ($a) => (float) $a->price * max(1, (int) ($a->quantity ?? 1))), 2)
             : max(0, (float) $booking->addons_total);
 
-        $fallbackSubtotal = max(0, (float) $booking->subtotal ?: ((float) $booking->total ?: 0));
-        $resolved = $this->resolveAuthoritativeDraftPricing(
-            $tour,
-            $tier,
-            max(1, (int) $booking->adults),
-            max(0, (int) $booking->children),
-            $fallbackSubtotal,
-            $addonsTotal,
-            $booking->coupon,
-            $booking->email,
-            $booking->tour_date ? (string) $booking->tour_date : null
-        );
-
-        if ($resolved['authoritative']) {
-            $subtotal = $resolved['subtotal'];
-            $discount = $resolved['discount'];
-            $total = $resolved['total'];
-            if (abs((float) $booking->total - $total) >= 0.01 || abs((float) $booking->subtotal - $subtotal) >= 0.01) {
-                $booking->update([
-                    'subtotal' => $subtotal,
-                    'addons_total' => $addonsTotal,
-                    'discount_amount' => $discount,
-                    'original_total' => round($subtotal + $addonsTotal, 2),
-                    'total' => $total,
-                    'balance_due' => max(0, round($total - (float) $booking->payment_amount, 2)),
-                ]);
-            }
-        } else {
-            $subtotal = $fallbackSubtotal;
-            $discount = max(0, (float) $booking->discount_amount);
-            $total = max(0, (float) $booking->total);
+        $subtotal = max(0, (float) $booking->subtotal);
+        $discount = max(0, (float) $booking->discount_amount);
+        $total = max(0, (float) $booking->total);
+        $pricingUnavailable = false;
+        if ($this->needsRecoveryPricing($booking)) {
+            $resolved = $this->resolveRecoveryDraftPrice($booking, $tour, $tier, $addonsTotal, $booking->email);
+            $pricingUnavailable = ! $resolved['authoritative'];
+            $tier = $resolved['tier'];
+            $subtotal = $resolved['subtotal'] ?? 0;
+            $discount = $resolved['discount'] ?? 0;
+            $total = $resolved['total'] ?? 0;
         }
+
+        $existingPaymentUrl = $this->pendingRecoveryPaymentUrl($booking);
+        $needsBalanceAssistance = ! $existingPaymentUrl && (float) $booking->payment_amount > 0;
 
         $ziinaActive = $this->ziina->isActive();
         $advancePercent = $this->ziina->getAdvancePercent();
@@ -1297,6 +1219,9 @@ class BookingController extends Controller
             'addonsTotal',
             'discount',
             'total',
+            'existingPaymentUrl',
+            'needsBalanceAssistance',
+            'pricingUnavailable',
             'ziinaActive',
             'advancePercent',
             'advanceAmount',
@@ -1330,6 +1255,15 @@ class BookingController extends Controller
             return redirect()->to($redirectUrl);
         }
 
+        $existingPaymentUrl = $this->pendingRecoveryPaymentUrl($booking);
+        if ($existingPaymentUrl || (float) $booking->payment_amount > 0) {
+            $redirectUrl = $existingPaymentUrl ?: localized_route('booking.thankyou', ['ref' => $booking->reference]);
+
+            return $request->ajax() || $request->wantsJson()
+                ? response()->json(['success' => true, 'redirect_url' => $redirectUrl])
+                : redirect()->to($redirectUrl);
+        }
+
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
@@ -1347,26 +1281,13 @@ class BookingController extends Controller
         $email = strtolower(trim($request->input('email')));
         $phone = trim($request->input('phone'));
         $location = trim($request->input('location'));
-        $requests = trim($request->input('requests', ''));
+        $requests = trim((string) $request->input('requests', ''));
 
         $tour = $booking->tour ?: Tour::find($booking->tour_id);
         $tier = $booking->tier ?: Tier::find($booking->tier_id);
         $addonsTotal = $booking->addons && $booking->addons->count()
             ? round((float) $booking->addons->sum(fn ($a) => (float) $a->price * max(1, (int) ($a->quantity ?? 1))), 2)
             : max(0, (float) $booking->addons_total);
-
-        $fallbackSubtotal = max(0, (float) $booking->subtotal ?: ((float) $booking->total ?: 0));
-        $resolved = $this->resolveAuthoritativeDraftPricing(
-            $tour,
-            $tier,
-            max(1, (int) $booking->adults),
-            max(0, (int) $booking->children),
-            $fallbackSubtotal,
-            $addonsTotal,
-            $booking->coupon,
-            $email,
-            $booking->tour_date ? (string) $booking->tour_date : null
-        );
 
         $existingNotes = (string) $booking->special_requests;
         $recoveryTag = '[RECOVERED_CHECKOUT: '.now()->format('Y-m-d H:i:s').' ('.$paymentMethod.')]';
@@ -1385,25 +1306,11 @@ class BookingController extends Controller
             'payment_method' => $paymentMethod,
         ];
 
-        if (! $resolved['authoritative'] && $tour) {
-            $defaultTier = $tour->tiers()->first();
-            if ($defaultTier) {
-                $tier = $defaultTier;
-                $resolved = $this->resolveAuthoritativeDraftPricing(
-                    $tour,
-                    $tier,
-                    max(1, (int) $booking->adults),
-                    max(0, (int) $booking->children),
-                    0.0,
-                    $addonsTotal,
-                    $booking->coupon,
-                    $email,
-                    $booking->tour_date ? (string) $booking->tour_date->format('Y-m-d') : null
-                );
-            }
-        }
+        $needsPricing = $this->needsRecoveryPricing($booking);
+        $resolved = $needsPricing ? $this->resolveRecoveryDraftPrice($booking, $tour, $tier, $addonsTotal, $email) : null;
 
-        if ($resolved['authoritative'] && (float) $resolved['total'] > 0) {
+        if ($resolved['authoritative'] ?? false) {
+            $tier = $resolved['tier'];
             $updatePayload['tier_id'] = $tier ? $tier->id : $booking->tier_id;
             $updatePayload['tier_name'] = $tier ? ($tier->display_name ?: $tier->name) : $booking->tier_name;
             $updatePayload['subtotal'] = $resolved['subtotal'];
@@ -1417,10 +1324,7 @@ class BookingController extends Controller
             }
             $updatePayload['original_total'] = round($resolved['subtotal'] + $addonsTotal, 2);
             $updatePayload['total'] = $resolved['total'];
-        } elseif ((float) $booking->total > 0) {
-            $updatePayload['subtotal'] = (float) $booking->subtotal;
-            $updatePayload['total'] = (float) $booking->total;
-        } else {
+        } elseif ($needsPricing || (float) $booking->total <= 0) {
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => false,
@@ -1431,7 +1335,7 @@ class BookingController extends Controller
             return back()->with('error', 'Booking pricing could not be verified. Please reselect your package options.');
         }
 
-        DB::transaction(function () use (&$booking, $updatePayload, $paymentMethod, $resolved) {
+        DB::transaction(function () use ($booking, $updatePayload, $paymentMethod) {
             $booking->update($updatePayload);
             $total = max(0, (float) $booking->total);
 
@@ -1521,7 +1425,7 @@ class BookingController extends Controller
             'ziina_redirect_url' => $intent['redirect_url'] ?? null,
         ]);
 
-        BookingPayment::create([
+        $payment = BookingPayment::create([
             'booking_id' => $booking->id,
             'payment_intent_id' => $intent['id'],
             'amount' => $payNow,
@@ -1529,6 +1433,7 @@ class BookingController extends Controller
             'status' => $intent['status'] ?? 'pending',
             'payment_url' => $intent['redirect_url'],
         ]);
+        $this->metaCapi->capturePaymentConsent($payment);
 
         $custom = [
             'value' => (float) $booking->total,
@@ -1552,6 +1457,51 @@ class BookingController extends Controller
         }
 
         return redirect()->away($intent['redirect_url']);
+    }
+
+    private function needsRecoveryPricing(Booking $booking): bool
+    {
+        return $booking->status === 'draft' && ! $booking->ziina_payment_intent_id;
+    }
+
+    private function resolveRecoveryDraftPrice(Booking $booking, ?Tour $tour, ?Tier $tier, float $addonsTotal, ?string $email): array
+    {
+        $unavailable = ['authoritative' => false, 'tier' => $tier];
+        if (! $tour || $tour->status !== 'active' || ($tier && $tier->status !== 'active')) {
+            return $unavailable;
+        }
+
+        $tier ??= $tour->tiers()->where('tiers.status', 'active')->first();
+        $pricing = $this->resolveAuthoritativeDraftPricing(
+            $tour,
+            $tier,
+            max(1, (int) $booking->adults),
+            max(0, (int) $booking->children),
+            0.0,
+            $addonsTotal,
+            $booking->coupon,
+            $email,
+            $booking->tour_date?->toDateString()
+        );
+
+        return $pricing['authoritative'] ? $pricing + ['tier' => $tier] : $unavailable;
+    }
+
+    private function pendingRecoveryPaymentUrl(Booking $booking): ?string
+    {
+        if (! $booking->ziina_payment_intent_id || ! in_array($booking->status, ['draft', 'pending'], true)) {
+            return null;
+        }
+
+        $payment = $booking->payments()->where('payment_intent_id', $booking->ziina_payment_intent_id)->first(['status', 'payment_url']);
+        $status = $payment?->status ?? $booking->ziina_status;
+        $url = $payment?->payment_url ?: $booking->ziina_redirect_url;
+        if ($url && parse_url($url, PHP_URL_SCHEME) === 'https'
+            && in_array($status, ['requires_payment_instrument', 'requires_user_action', 'pending', 'processing'], true)) {
+            return $url;
+        }
+
+        return null;
     }
 
     /**

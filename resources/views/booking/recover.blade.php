@@ -106,6 +106,16 @@ window.dataLayer.push({
                         </span>
                     </div>
 
+                    @if($existingPaymentUrl)
+                    <p class="text-sm text-slate-600 mb-4">Resume the payment already issued for this reservation. Your quoted total is shown below.</p>
+                    <a href="{{ $existingPaymentUrl }}" class="w-full py-4 px-6 rounded-2xl bg-primary hover:bg-primary-dark text-white font-black text-base inline-flex items-center justify-center gap-2 min-h-[56px]">Continue existing payment</a>
+                    @elseif($needsBalanceAssistance)
+                    <p class="text-sm text-slate-600 mb-4">A payment is already recorded for this reservation.</p>
+                    <a href="{{ localized_route('booking.thankyou', ['ref' => $booking->reference]) }}" class="w-full py-4 px-6 rounded-2xl bg-primary hover:bg-primary-dark text-white font-black text-base inline-flex items-center justify-center gap-2 min-h-[56px]">View payment and balance</a>
+                    @elseif($pricingUnavailable)
+                    <p class="text-sm text-slate-600 mb-4">Please reselect your tour to see the current price and complete your reservation.</p>
+                    <a href="{{ localized_route('tours.index') }}" class="w-full py-4 px-6 rounded-2xl bg-primary hover:bg-primary-dark text-white font-black text-base inline-flex items-center justify-center gap-2 min-h-[56px]">Choose a tour</a>
+                    @else
                     <!-- Checkout Recovery Form -->
                     <form id="recoveryCheckoutForm" method="POST" action="{{ localized_route('booking.recover.process', ['reference' => $booking->reference]) }}" class="space-y-5">
                         @csrf
@@ -331,6 +341,7 @@ window.dataLayer.push({
                             </p>
                         </div>
                     </form>
+                    @endif
                 </div>
             </div>
 
@@ -392,6 +403,7 @@ window.dataLayer.push({
                         @endif
 
                         <!-- Itemized Price Summary -->
+                        @if(!$pricingUnavailable)
                         <div class="space-y-2 pt-1 pb-4 border-b border-slate-100">
                             <div class="flex items-center justify-between text-slate-600">
                                 <span>Experience Base Fare:</span>
@@ -416,8 +428,10 @@ window.dataLayer.push({
                                 <span class="text-xl font-black text-primary font-mono" id="summaryTotalText">AED {{ number_format($total, 2) }}</span>
                             </div>
                         </div>
+                        @endif
 
                         <!-- Dynamic Due Split Info -->
+                        @if(!$existingPaymentUrl && !$needsBalanceAssistance && !$pricingUnavailable)
                         <div id="paymentDueSplit" class="{{ $initialMethod === 'advance' ? '' : 'hidden' }} p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900">
                             <div class="flex items-center justify-between font-bold">
                                 <span>Due Now ({{ $advancePercent }}% Deposit):</span>
@@ -428,6 +442,7 @@ window.dataLayer.push({
                                 <span class="font-mono font-bold">AED {{ number_format($total - $advanceAmount, 2) }}</span>
                             </div>
                         </div>
+                        @endif
 
                         <!-- Guarantees & Features -->
                         <div class="space-y-2 pt-2 text-[11px] text-slate-600">

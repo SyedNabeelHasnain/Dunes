@@ -361,17 +361,7 @@
                             </div>
                             <div>
                                 <h2 class="text-sm font-black text-slate-900 leading-tight">Dunes Discovery Tourism LLC</h2>
-                                <div class="flex items-center gap-1.5 mt-0.5">
-                                    <div class="flex text-amber-400 text-xs">
-                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
-                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
-                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
-                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
-                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
-                                    </div>
-                                    <span class="text-xs font-bold text-slate-900">4.9</span>
-                                    <span class="text-xs text-slate-500">(2,840+ {{ __('ui.contact_page.google_reviews') }})</span>
-                                </div>
+                                <span class="text-xs text-slate-500">{{ __('ui.contact_page.google_reviews') }}</span>
                             </div>
                         </div>
                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200 shrink-0">

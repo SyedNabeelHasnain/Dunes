@@ -21,6 +21,8 @@ class BookingPayment extends Model
         'amount' => 'float',
     ];
 
+    protected $hidden = ['marketing_consent_record_id'];
+
     public function booking()
     {
         return $this->belongsTo(Booking::class);

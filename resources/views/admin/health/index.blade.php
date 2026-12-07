@@ -134,6 +134,9 @@
                 <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
                     <div class="text-slate-500">Queue Jobs / Failed</div>
                     <div class="font-bold text-slate-900">{{ $system['pending_jobs'] }} pending · {{ $system['failed_jobs'] }} failed</div>
+                    @if ($system['held_email_jobs'] > 0)
+                        <div class="text-slate-500">Held emails · {{ $system['held_email_jobs'] }}</div>
+                    @endif
                 </div>
                 <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
                     <div class="text-slate-500">404 Errors (7d) &amp; Log Size</div>

@@ -12,9 +12,9 @@ use Illuminate\Support\Str;
 
 class ReviewMediaGalleryService
 {
-    public const CACHE_KEY_ITEMS = 'site_guest_gallery_items';
+    public const CACHE_KEY_ITEMS = 'site_guest_gallery_first_party_items';
 
-    public const CACHE_KEY_HOMEPAGE = 'site_home_gallery_feed';
+    public const CACHE_KEY_HOMEPAGE = 'site_home_gallery_first_party_feed';
 
     public const CACHE_KEY_VIDEOS = 'site_customer_video_reviews_parsed_v1';
 
@@ -120,7 +120,7 @@ class ReviewMediaGalleryService
             });
         }
 
-        // Review source filter (google, tripadvisor, manual)
+        // Filter first-party review and gallery sources.
         $source = $options['source'] ?? 'all';
         if ($source && $source !== 'all') {
             $collection = $collection->filter(function ($item) use ($source) {
@@ -519,7 +519,8 @@ class ReviewMediaGalleryService
     public function extractAllReviewMedia(): array
     {
         try {
-            $reviews = Review::where('status', 'approved')
+            $reviews = Review::publiclyVisible()
+                ->with('booking:id,tour_id', 'booking.tour:id,slug')
                 ->whereNotNull('photos')
                 ->orderBy('published_date', 'desc')
                 ->get();
@@ -583,8 +584,9 @@ class ReviewMediaGalleryService
                     'full_review_text' => $review->review_text ?? '',
                     'published_date' => $review->published_date ? $review->published_date->toDateString() : null,
                     'formatted_date' => $review->published_date ? $review->published_date->format('M d, Y') : null,
-                    'source' => strtolower($review->source ?: 'google'),
-                    'source_label' => strtolower($review->source ?: 'google') === 'google' ? 'Google Reviews' : (strtolower($review->source ?: '') === 'tripadvisor' ? 'TripAdvisor' : 'Direct Booking'),
+                    'source' => $review->source,
+                    'source_label' => 'Guest Review',
+                    'tour_slug' => $review->booking?->tour?->slug,
                     'review_url' => $review->review_url ?: null,
                     'is_local_guide' => (bool) ($review->is_local_guide ?? false),
                     'likes_count' => (int) ($review->likes_count ?? 0),
@@ -723,7 +725,7 @@ class ReviewMediaGalleryService
             }
 
             if (! $isTrustedHost) {
-                $existsInDb = Review::where('status', 'approved')
+                $existsInDb = Review::publiclyVisible()
                     ->whereNotNull('photos')
                     ->where('photos', 'like', '%'.addcslashes($url, '%_\\').'%')
                     ->exists();

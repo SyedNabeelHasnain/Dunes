@@ -134,9 +134,11 @@
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center text-lg mb-3">
                     <i class="bi bi-star-fill" aria-hidden="true"></i>
                 </div>
-                <div class="text-xs text-slate-500 uppercase tracking-wider font-bold">Verified Reputation</div>
-                <div class="text-base font-extrabold text-slate-900 mt-1">{{ $facts['rating_google'] }}</div>
-                <div class="text-xs text-slate-500 mt-1">{{ $facts['rating_tripadvisor'] }} &bull; {{ $facts['total_reviews'] }}</div>
+                <div class="text-xs text-slate-500 uppercase tracking-wider font-bold">{{ __('ui.common.reviews') }}</div>
+                <div class="space-y-1 mt-1 text-xs">
+                    <a href="{{ \App\Services\SocialProfileService::getCanonicalGoogleProfileUrl($settings ?? []) ?: 'https://search.google.com/local/writereview?placeid=ChIJbWsIEIVEdEER4uHEhb2dbcQ' }}" target="_blank" rel="noopener noreferrer" class="block underline">{{ __('ui.common.google_reviews') }}</a>
+                    <a href="{{ \App\Services\SocialProfileService::getCanonicalTripAdvisorUrl($settings ?? []) }}" target="_blank" rel="noopener noreferrer" class="block underline">{{ __('ui.common.tripadvisor_reviews') }}</a>
+                </div>
             </div>
 
             <div class="p-5 rounded-2xl border border-slate-200 bg-white shadow-xs">

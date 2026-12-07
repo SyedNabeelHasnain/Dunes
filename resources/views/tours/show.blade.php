@@ -99,11 +99,11 @@
             "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
           },
           "touristType": ["Adventure Tourism", "Family Friendly", "Couples", "Solo Travelers"],
-          @if(($tour->review_count ?? 0) > 0)
+          @if(($tourReviewSummary?->review_count ?? 0) > 0)
           "aggregateRating": {
             "@type": "AggregateRating",
-            "ratingValue": {!! json_encode((string) ($tour->rating ?: '5.0'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-            "reviewCount": {!! json_encode((string) $tour->review_count, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+            "ratingValue": {!! json_encode(round($tourReviewSummary->rating, 1), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+            "reviewCount": {!! json_encode((int) $tourReviewSummary->review_count, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
             "bestRating": "5",
             "worstRating": "1"
           },
@@ -488,16 +488,12 @@ if(window.fbq){
                     </div>
                     <span class="font-medium">{{ $tour->duration }}</span>
                 </div>
+                @if(($tourReviewSummary?->review_count ?? 0) > 0)
                 <div class="flex items-center gap-2 sm:border-s sm:border-white/25 sm:ps-6">
-                    <div class="text-amber-400 flex gap-0.5 text-sm">
-                        <i class="bi bi-star-fill" aria-hidden="true"></i>
-                        <i class="bi bi-star-fill" aria-hidden="true"></i>
-                        <i class="bi bi-star-fill" aria-hidden="true"></i>
-                        <i class="bi bi-star-fill" aria-hidden="true"></i>
-                        <i class="bi bi-star-fill" aria-hidden="true"></i>
-                    </div>
-                    <span class="font-medium">{{ $tour->rating }} <span class="text-white/70">({{ number_format($tour->review_count) }} {{ __('ui.common.reviews') }})</span></span>
+                    <i class="bi bi-star-fill text-amber-400" aria-hidden="true"></i>
+                    <span class="font-medium">{{ number_format($tourReviewSummary->rating, 1) }} <span class="text-white/70">({{ number_format($tourReviewSummary->review_count) }} {{ __('ui.common.reviews') }})</span></span>
                 </div>
+                @endif
                 <div class="hidden md:flex items-center gap-2 border-s border-white/25 ps-6">
                     <i class="bi bi-geo-alt-fill text-primary" aria-hidden="true"></i>
                     <span class="font-medium">{{ __('ui.trust_strip.hotel_pickup') }}</span>
@@ -1669,52 +1665,10 @@ if(window.fbq){
             </div>
         </div>
 
-        <!-- Overall Score Bar -->
-        <div class="bg-white rounded-2xl p-5 mb-8 border border-slate-200/80 shadow-xs">
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-                <div class="md:col-span-4 flex items-center justify-center md:justify-start gap-4">
-                    <span class="text-4xl sm:text-5xl font-black text-primary">{{ number_format($tour->rating ?: 4.9, 1) }}</span>
-                    <div>
-                        <div class="flex text-amber-400 text-base">
-                            <i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i>
-                        </div>
-                        <span class="text-slate-500 font-bold text-xs">{{ __('ui.reviews_section.overall_rating') }}</span>
-                    </div>
-                </div>
-                <div class="md:col-span-5 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-slate-600">
-                    <div class="flex items-center gap-1.5">
-                        <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
-                        <span>{{ __('ui.reviews_section.dune_bashing') }}: <strong>5.0/5</strong></span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
-                        <span>{{ __('ui.reviews_section.bbq_quality') }}: <strong>4.9/5</strong></span>
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
-                        <span>{{ __('ui.reviews_section.captains') }}: <strong>5.0/5</strong></span>
-                    </div>
-                </div>
-                <div class="md:col-span-3 text-center md:text-end">
-                    <span class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5 text-xs text-slate-700 font-medium">
-                        <i class="bi bi-google text-blue-500" aria-hidden="true"></i> {{ __('ui.reviews_section.google_direct') }}
-                    </span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Reviews Grid -->
-        @php
-            $displayReviews = isset($approvedReviews) && $approvedReviews->count() ? $approvedReviews : \App\Models\Review::where('status', 'approved')->orderByRaw("CASE WHEN source = 'google' THEN 0 WHEN source = 'tripadvisor' THEN 1 ELSE 2 END")->latest('published_date')->take(6)->get();
-        @endphp
-
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            @forelse($displayReviews as $rev)
+            @forelse($approvedReviews as $rev)
             @php
                 $avatar = !empty($rev->reviewer_avatar_url) ? (str_starts_with($rev->reviewer_avatar_url, 'http') ? $rev->reviewer_avatar_url : asset($rev->reviewer_avatar_url)) : asset('images/avatar-default.svg');
-                $sourceLower = strtolower($rev->source ?? 'google');
-                $isGoogle = ($sourceLower === 'google');
-                $isTrip = ($sourceLower === 'tripadvisor');
                 $rating = (float) ($rev->rating ?? 5.0);
                 $fullStars = (int) floor($rating);
                 $hasHalf = ($rating - $fullStars) >= 0.3 && ($rating - $fullStars) <= 0.7;
@@ -1725,13 +1679,6 @@ if(window.fbq){
                         <img src="{{ $avatar }}" width="44" height="44" loading="lazy" alt="{{ $rev->reviewer_name }}" class="w-11 h-11 rounded-full object-cover shadow-xs shrink-0" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='{{ asset('images/avatar-default.svg') }}'">
                         <div>
                             <p class="font-bold text-slate-900 text-sm mb-0.5">{{ $rev->reviewer_name }}</p>
-                            @if($isGoogle)
-                                <span class="text-blue-600 font-bold text-xs inline-flex items-center gap-1"><img src="{{ asset('images/Google-G.avif') }}" alt="Google" class="w-3 h-3 inline-block" width="12" height="12"> Google Verified</span>
-                            @elseif($isTrip)
-                                <span class="text-emerald-600 font-bold text-xs inline-flex items-center gap-1"><i class="bi bi-star-fill text-emerald-500" aria-hidden="true"></i> TripAdvisor</span>
-                            @else
-                                <span class="text-emerald-600 font-bold text-xs inline-flex items-center gap-1"><i class="bi bi-patch-check-fill" aria-hidden="true"></i> {{ __('ui.reviews_section.verified_guest') }}</span>
-                            @endif
                         </div>
                     </div>
                     <div class="text-amber-400 text-xs flex gap-0.5">
@@ -1761,7 +1708,9 @@ if(window.fbq){
                     <span class="text-slate-500 block mb-2 text-[10px] uppercase font-bold tracking-wider">{{ __('ui.reviews_section.guest_photos') }}</span>
                     <div class="flex gap-2">
                         @foreach(array_slice($rev->photos, 0, 3) as $photo)
-                        @php $photoUrl = str_starts_with($photo, 'http') ? $photo : asset($photo); @endphp
+                        @php $photoPath = is_array($photo) ? ($photo['url'] ?? '') : (string) $photo; @endphp
+                        @continue($photoPath === '')
+                        @php $photoUrl = str_starts_with($photoPath, 'http') ? $photoPath : asset($photoPath); @endphp
                         <a href="{{ $photoUrl }}" target="_blank" rel="noopener noreferrer" class="w-14 h-14 rounded-xl overflow-hidden shadow-xs border border-slate-200 shrink-0">
                             <img src="{{ $photoUrl }}" width="56" height="56" loading="lazy" alt="Verified traveler photo from {{ $tour->name }}" class="w-full h-full object-cover">
                         </a>
@@ -1772,13 +1721,6 @@ if(window.fbq){
 
                 <div class="flex justify-between items-center mt-auto pt-3 border-t border-slate-200 text-[11px] text-slate-500">
                     <span><i class="bi bi-calendar3 me-1" aria-hidden="true"></i>{{ $rev->published_date ? \Carbon\Carbon::parse($rev->published_date)->format('M d, Y') : __('ui.reviews_section.recent_guest') }}</span>
-                    @if($isGoogle)
-                        <span class="bg-blue-50 text-blue-700 border border-blue-200/60 rounded-full px-2.5 py-0.5 font-semibold text-[11px] inline-flex items-center gap-1"><img src="{{ asset('images/Google-G.avif') }}" alt="Google" class="w-3 h-3 inline-block" width="12" height="12"> Google</span>
-                    @elseif($isTrip)
-                        <span class="bg-emerald-50 text-emerald-700 border border-emerald-200/60 rounded-full px-2.5 py-0.5 font-semibold text-[11px] inline-flex items-center gap-1"><i class="bi bi-star-fill text-emerald-500" aria-hidden="true"></i> TripAdvisor</span>
-                    @else
-                        <span class="bg-slate-100 text-slate-600 rounded-full px-2.5 py-0.5 font-medium text-[11px]">{{ ucfirst($rev->source ?: 'direct_ugc') }}</span>
-                    @endif
                 </div>
             </div>
             @empty

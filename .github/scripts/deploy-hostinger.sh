@@ -13,16 +13,17 @@ mirror=/home/u410503041/public_html
 [[ -d "$core" && -d "$public" && -d "$mirror" && -s "$core/.env" ]]
 command -v rsync >/dev/null
 command -v tar >/dev/null
+command -v flock >/dev/null
+command -v sha256sum >/dev/null
 
 php_bin=/opt/alt/php84/usr/bin/php
-if [[ ! -x "$php_bin" ]]; then
-    php_bin=$(command -v php8.4 || command -v php84 || command -v ea-php84 || command -v php)
-fi
+test -x "$php_bin"
 
 mkdir -- "$stage/core" "$stage/public" "$stage/rollback"
 tar -xpzf "$stage/core.tar.gz" -C "$stage/core"
 tar -xpzf "$stage/public.tar.gz" -C "$stage/public"
 test -s "$stage/core/artisan"
+test -s "$stage/run-hostinger-scheduler.sh"
 test -s "$stage/public/index.php"
 test -s "$stage/public/build/manifest.json"
 test "$(cat "$stage/public/build/revision.txt")" = "$revision"
@@ -46,6 +47,10 @@ mkdir -p "$stage/core/storage/framework/"{cache,sessions,views} "$stage/core/sto
 )
 
 cd "$core"
+deploy_dir=${stage%/*}
+exec 9>"$deploy_dir/activation.lock"
+flock -w 180 9
+
 if [[ -e storage/framework/down || -e storage/framework/maintenance.php ]]; then
     echo "Production is already in maintenance mode. Release activation stopped." >&2
     exit 1
@@ -57,8 +62,6 @@ rsync "${core_options[@]}" --dry-run "$stage/core/" ./
 rsync -a --dry-run "$stage/public/" "$public/"
 rsync -a --dry-run "$stage/public/" "$mirror/"
 
-"$php_bin" artisan app:backup-database --verify
-
 rebuild_caches() {
     "$php_bin" artisan clear-compiled &&
     "$php_bin" artisan config:clear &&
@@ -69,15 +72,18 @@ rebuild_caches() {
 }
 
 maintenance_started=0
+core_changed=0
 migration_started=0
 restore_if_safe() {
     local status=$?
     trap - ERR
     if (( maintenance_started && ! migration_started )); then
-        if rsync "${core_options[@]}" --delay-updates "$stage/rollback/core/" ./ &&
-           rebuild_caches && "$php_bin" artisan up; then
-            echo 'Previous application restored. No release migrations ran.' >&2
-            exit "$status"
+        if (( ! core_changed )) ||
+           { rsync "${core_options[@]}" --delay-updates "$stage/rollback/core/" ./ && rebuild_caches; }; then
+            if "$php_bin" artisan up; then
+                echo 'Previous application restored. No release migrations ran.' >&2
+                exit "$status"
+            fi
         fi
     fi
 
@@ -88,12 +94,36 @@ restore_if_safe() {
 trap restore_if_safe ERR
 "$php_bin" artisan down --retry=30
 maintenance_started=1
+(
+    cd "$stage/core"
+    LARAVEL_STORAGE_PATH="$core/storage" "$php_bin" artisan app:backup-database --release --prune=0
+)
+core_changed=1
 rsync "${core_options[@]}" --delay-updates "$stage/core/" ./
 rebuild_caches
 migration_started=1
 "$php_bin" artisan migrate --force
+"$php_bin" -r '
+    require "vendor/autoload.php";
+    $app = require "bootstrap/app.php";
+    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    $migrator = $app->make("migrator");
+    if (!$app->isProduction() ||
+        !$migrator->repositoryExists() ||
+        !in_array("2026_12_05_000002_add_marketing_consent_receipts", $migrator->getRepository()->getRan(), true) ||
+        !Illuminate\Support\Facades\Schema::hasColumn("privacy_consents", "marketing_receipt_hash") ||
+        !Illuminate\Support\Facades\Schema::hasColumn("booking_payments", "marketing_consent_record_id")) {
+        fwrite(STDERR, "Scheduler consent prerequisites are missing.\n");
+        exit(1);
+    }
+'
 
 # Keep existing uploads, runtime media and old fingerprinted assets available.
 rsync -a --delay-updates --backup --backup-dir="$stage/rollback/public" "$stage/public/" "$public/"
 rsync -a --delay-updates --backup --backup-dir="$stage/rollback/mirror" "$stage/public/" "$mirror/"
+read -r job_hash _ < <(sha256sum "$stage/core/app/Jobs/SendMetaCapiEvent.php")
+install -m 600 "$stage/run-hostinger-scheduler.sh" "$deploy_dir/run-scheduler.next"
+mv -- "$deploy_dir/run-scheduler.next" "$deploy_dir/run-scheduler.sh"
+printf '%s %s\n' "$revision" "$job_hash" > "$deploy_dir/scheduler-release.next"
 "$php_bin" artisan up
+mv -- "$deploy_dir/scheduler-release.next" "$deploy_dir/scheduler-release"

@@ -69,76 +69,22 @@ class HomeController extends Controller
         }
 
         try {
-            $cachedReviews = Cache::remember('site_home_reviews_feed_v2', 3600, function (): array {
-                $featured = collect();
-
-                try {
-                    // 1. Primary DB query: approved reviews with valid text & reviewer name
-                    $dbReviews = Review::where('status', 'approved')
-                        ->whereNotNull('review_text')
-                        ->where('review_text', '!=', '')
-                        ->whereNotNull('reviewer_name')
-                        ->where('reviewer_name', '!=', '')
-                        ->where('rating', '>=', 4.0)
-                        ->orderByRaw('is_featured DESC, rating DESC, published_date DESC')
-                        ->limit(40)
-                        ->get()
-                        ->map(fn ($r) => [
-                            'rating' => (float) $r->rating,
-                            'source' => (string) $r->source,
-                            'review_url' => (string) $r->review_url,
-                            'reviewer_name' => (string) $r->reviewer_name,
-                            'reviewer_avatar_url' => (string) $r->reviewer_avatar_url,
-                            'published_date' => $r->published_date ? (string) $r->published_date : null,
-                            'photos' => is_array($r->photos) ? $r->photos : [],
-                            'review_title' => (string) $r->review_title,
-                            'review_text' => (string) $r->review_text,
-                        ]);
-
-                    $featured = collect($dbReviews);
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning('HomeController review DB query failed: '.$e->getMessage());
-                    $featured = collect();
-                }
-
-                $googleCount = $featured->where('source', 'google')->count();
-                $tripCount = $featured->where('source', 'tripadvisor')->count();
-
-                // 2. Resilient Fallback: If DB returned fewer than 12 reviews for either source, backfill from authentic reviews.json
-                if ($googleCount < 12 || $tripCount < 12 || $featured->count() < 24) {
-                    $jsonPath = database_path('seeders/data/reviews.json');
-                    if (file_exists($jsonPath)) {
-                        $rawJson = json_decode(file_get_contents($jsonPath), true) ?: [];
-                        $jsonReviews = collect($rawJson)
-                            ->filter(fn ($r) => is_array($r) && ! empty($r['review_text']) && ! empty($r['reviewer_name']) && (float) ($r['rating'] ?? 0) >= 4.0);
-
-                        if ($googleCount < 15) {
-                            $neededGoogle = 15 - $googleCount;
-                            $jsonGoogle = $jsonReviews->where('source', 'google')->take($neededGoogle);
-                            $featured = $featured->concat($jsonGoogle);
-                        }
-
-                        if ($tripCount < 15) {
-                            $neededTrip = 15 - $tripCount;
-                            $jsonTrip = $jsonReviews->where('source', 'tripadvisor')->take($neededTrip);
-                            $featured = $featured->concat($jsonTrip);
-                        }
-                    }
-                }
-
-                // Store plain arrays only (Laravel 13 serializable_classes=false safe)
-                return $featured->unique('review_text')->values()->all();
+            $cachedReviews = Cache::remember(Review::HOMEPAGE_CACHE_KEY, 3600, function (): array {
+                return Review::publiclyVisible()
+                    ->whereNotNull('review_text')
+                    ->where('review_text', '!=', '')
+                    ->whereNotNull('reviewer_name')
+                    ->where('reviewer_name', '!=', '')
+                    ->orderByDesc('is_featured')
+                    ->latest('published_date')
+                    ->limit(6)
+                    ->get(['reviewer_name', 'rating', 'review_title', 'review_text'])
+                    ->toArray();
             });
-
-            if (! is_array($cachedReviews)) {
-                Cache::forget('site_home_reviews_feed_v2');
-                $cachedReviews = [];
-            }
-
-            $reviews = collect($cachedReviews)->map(fn ($item) => is_array($item) ? (object) $item : $item);
+            $reviews = is_array($cachedReviews) ? $cachedReviews : [];
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('HomeController reviews cache hydrate failed: '.$e->getMessage());
-            $reviews = collect();
+            \Illuminate\Support\Facades\Log::warning('Homepage review feed unavailable: '.$e->getMessage());
+            $reviews = [];
         }
 
         try {

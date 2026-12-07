@@ -3,18 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\PrivacyConsent;
-use App\Services\SettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\Cookie;
 
 class PrivacyConsentController extends Controller
 {
-    public function store(Request $request, SettingsService $settingsService): JsonResponse
+    public function store(Request $request): JsonResponse
     {
+        abort_unless($request->isJson(), 415);
+        $origin = $request->headers->get('Origin');
+        abort_if($origin !== null && $origin !== $request->getSchemeAndHttpHost(), 403);
+
         $validated = $request->validate([
-            'consent_id' => ['nullable', 'string', 'max:64'],
             'action' => ['required', Rule::in(['accept_all', 'reject_all', 'custom', 'withdraw'])],
             'analytics' => ['required', 'boolean'],
             'marketing' => ['required', 'boolean'],
@@ -22,12 +25,7 @@ class PrivacyConsentController extends Controller
             'page_url' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $settings = $settingsService->all();
-        $consentVersion = trim((string) ($settings['privacy_consent_version'] ?? '1.0')) ?: '1.0';
-        $rawConsentId = trim((string) ($validated['consent_id'] ?? ''));
-        $consentId = ($rawConsentId !== '' && preg_match('/^[a-zA-Z0-9_-]{8,64}$/', $rawConsentId))
-            ? $rawConsentId
-            : (string) Str::uuid();
+        $consentVersion = PrivacyConsent::policyVersion();
 
         $analytics = $validated['action'] === 'reject_all' || $validated['action'] === 'withdraw' ? false : (bool) $validated['analytics'];
         $marketing = $validated['action'] === 'reject_all' || $validated['action'] === 'withdraw' ? false : (bool) $validated['marketing'];
@@ -39,10 +37,16 @@ class PrivacyConsentController extends Controller
             $functional = true;
         }
 
+        $submittedReceipt = $request->cookie(PrivacyConsent::MARKETING_RECEIPT_COOKIE);
+        $previous = PrivacyConsent::latestReceiptDecision(is_string($submittedReceipt) ? $submittedReceipt : null);
+        $consentId = $previous?->consent_id ?? (string) Str::uuid();
+        $receipt = $previous ? $submittedReceipt : ($marketing ? bin2hex(random_bytes(32)) : null);
+
         $ipHash = hash_hmac('sha256', (string) ($request->ip() ?? '0.0.0.0'), (string) config('app.key'));
 
         PrivacyConsent::create([
             'consent_id' => $consentId,
+            'marketing_receipt_hash' => $receipt !== null ? hash('sha256', $receipt) : null,
             'session_id' => $request->hasSession() ? $request->session()->getId() : null,
             'ip_hash' => $ipHash,
             'locale' => app()->getLocale() ?: 'en',
@@ -71,7 +75,7 @@ class PrivacyConsentController extends Controller
         $cookie = cookie(
             name: 'ddt_consent_v1',
             value: json_encode($cookiePayload),
-            minutes: 60 * 24 * 180,
+            minutes: PrivacyConsent::COOKIE_LIFETIME_MINUTES,
             path: '/',
             domain: null,
             secure: $request->isSecure(),
@@ -80,9 +84,24 @@ class PrivacyConsentController extends Controller
             sameSite: 'Lax',
         );
 
-        return response()->json([
+        $response = response()->json([
             'success' => true,
             'consent' => $cookiePayload,
-        ])->withCookie($cookie);
+        ], headers: ['Cache-Control' => 'no-store, private'])->withCookie($cookie);
+
+        if ($receipt !== null) {
+            $response->withCookie(Cookie::create(
+                name: PrivacyConsent::MARKETING_RECEIPT_COOKIE,
+                value: $receipt,
+                expire: now()->addMinutes(PrivacyConsent::COOKIE_LIFETIME_MINUTES),
+                path: '/',
+                domain: null,
+                secure: true,
+                httpOnly: true,
+                sameSite: Cookie::SAMESITE_STRICT,
+            ));
+        }
+
+        return $response;
     }
 }

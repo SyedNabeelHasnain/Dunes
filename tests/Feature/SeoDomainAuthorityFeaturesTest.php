@@ -54,7 +54,9 @@ class SeoDomainAuthorityFeaturesTest extends TestCase
         $response->assertSee('Official Fact Sheet');
         $response->assertSee('1430583'); // DET license number
         $response->assertSee('badges/verified-safari-partner.svg');
-        $response->assertSee('badges/top-rated-operator.svg');
+        $response->assertSee(__('ui.common.google_reviews'));
+        $response->assertSee(__('ui.common.tripadvisor_reviews'));
+        $response->assertDontSee('badges/top-rated-operator.svg');
         $response->assertSee('badges/det-licensed-badge.svg');
     }
 

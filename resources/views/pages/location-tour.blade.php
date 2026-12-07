@@ -5,7 +5,6 @@
     $locTourPrices = collect($safariTours ?? [])->flatMap(fn ($t) => collect($t->tiers ?? [])->pluck('pivot.price'))->filter(fn ($p) => is_numeric($p) && (float) $p > 0);
     $locLowPrice = $locTourPrices->isNotEmpty() ? number_format((float) $locTourPrices->min(), 2, '.', '') : '79.00';
     $locHighPrice = $locTourPrices->isNotEmpty() ? number_format((float) $locTourPrices->max(), 2, '.', '') : '599.00';
-    $locAvgRating = count($reviews) > 0 ? number_format(max(4.5, min(5.0, (float) collect($reviews)->avg('rating'))), 1, '.', '') : '4.9';
 @endphp
 <script type="application/ld+json">
 {
@@ -92,32 +91,7 @@
         "highPrice": {!! json_encode($locHighPrice, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
         "offerCount": {{ max(1, count($safariTours)) }},
         "availability": "https://schema.org/InStock"
-      }@if(count($reviews) > 0),
-      "aggregateRating": {
-        "@type": "AggregateRating",
-        "ratingValue": {!! json_encode($locAvgRating, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-        "reviewCount": {{ count($reviews) }},
-        "bestRating": "5",
-        "worstRating": "1"
-      },
-      "review": [
-        @foreach($reviews->take(3) as $rev)
-        {
-          "@type": "Review",
-          "reviewRating": {
-            "@type": "Rating",
-            "ratingValue": "{{ $rev->rating ?: 5 }}",
-            "bestRating": "5"
-          },
-          "author": {
-            "@type": "Person",
-            "name": {!! json_encode($rev->reviewer_name ?: 'Verified Traveler', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
-          },
-          "datePublished": {!! json_encode($rev->published_date ? (\Carbon\Carbon::parse($rev->published_date)->format('Y-m-d')) : date('Y-m-d'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-          "reviewBody": {!! json_encode(Str::limit($rev->review_text ?: 'Incredible desert safari experience with Dunes Discovery Tourism.', 200), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
-        }{{ $loop->last ? '' : ',' }}
-        @endforeach
-      ]@endif
+      }
     },
     {
       "@type": "Service",
@@ -789,16 +763,13 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center max-w-2xl mx-auto mb-12">
                 <span class="inline-block bg-amber-400 text-slate-950 text-xs font-bold uppercase tracking-wider px-3.5 py-1 rounded-full mb-2">Guest Feedback</span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-2">What Travelers Say About Our Doorstep Pickup</h2>
-                <p class="text-slate-400 text-sm">Real experiences from travelers picked up from hotels and residences across Dubai.</p>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-2">What Our Guests Say</h2>
+                <p class="text-slate-400 text-sm">Guest feedback shared directly with Dunes Discovery Tourism.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 @foreach($reviews->take(3) as $rev)
                     @php
-                        $sourceLower = strtolower($rev->source ?? 'google');
-                        $isGoogle = ($sourceLower === 'google');
-                        $isTrip = ($sourceLower === 'tripadvisor');
                         $avatarUrl = !empty($rev->reviewer_avatar_url) ? (str_starts_with($rev->reviewer_avatar_url, 'http') ? $rev->reviewer_avatar_url : asset($rev->reviewer_avatar_url)) : null;
                     @endphp
                     <div class="bg-slate-900 border border-white/10 rounded-2xl p-6 flex flex-col h-full">
@@ -808,22 +779,9 @@
                                     <i class="bi bi-star-fill" aria-hidden="true"></i>
                                 @endfor
                             </div>
-                            @if($isGoogle)
-                                <span class="inline-flex items-center gap-1.5 bg-blue-500/15 text-blue-400 border border-blue-500/30 rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                                    <img src="{{ asset('images/Google-G.avif') }}" alt="Google" class="w-3.5 h-3.5 inline-block shrink-0" width="14" height="14" loading="lazy"> Google Verified
-                                </span>
-                            @elseif($isTrip)
-                                <span class="inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                                    <i class="bi bi-star-fill text-emerald-400" aria-hidden="true"></i> TripAdvisor
-                                </span>
-                            @else
-                                <span class="inline-flex items-center gap-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                                    <i class="bi bi-patch-check-fill" aria-hidden="true"></i> Verified Guest
-                                </span>
-                            @endif
                         </div>
                         <p class="text-slate-300 text-xs sm:text-sm leading-relaxed flex-grow mb-6">
-                            "{{ Str::limit($rev->review_text ?: 'Incredible experience! The driver arrived exactly on time at our hotel lobby. Dune bashing was thrilling and the live BBQ show was phenomenal.', 180) }}"
+                            "{{ Str::limit($rev->review_text, 180) }}"
                         </p>
                         <div class="flex items-center gap-3 pt-4 border-t border-white/10">
                             @if($avatarUrl)
@@ -835,7 +793,7 @@
                             @endif
                             <div class="min-w-0">
                                 <p class="text-white font-bold text-sm mb-0 truncate">{{ $rev->reviewer_name ?: 'Verified Traveler' }}</p>
-                                <span class="text-slate-400 text-xs block">{{ $rev->published_date ? (\Carbon\Carbon::parse($rev->published_date)->format('M Y')) : ($locationData['name'] . ' Guest') }}</span>
+                                <span class="text-slate-400 text-xs block">{{ $rev->published_date ? (\Carbon\Carbon::parse($rev->published_date)->format('M Y')) : '' }}</span>
                             </div>
                         </div>
                     </div>

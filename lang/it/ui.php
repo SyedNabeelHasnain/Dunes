@@ -28,7 +28,7 @@ return [
   [
     'eyebrow' => 'Momenti degli Ospiti Verificati',
     'title' => 'Catturato tra le Dune dai Nostri Viaggiatori',
-    'subtitle' => 'Foto e video autentici e senza filtri condivisi da ospiti reali su Google Maps e TripAdvisor.',
+    'subtitle' => 'Foto e video dei nostri ospiti e del team di Dunes Discovery.',
     'view_all' => 'Esplora Galleria Completa',
     'all_moments' => 'Tutti i Momenti',
     'verified_review' => 'Recensione Verificata',

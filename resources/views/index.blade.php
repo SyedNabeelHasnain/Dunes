@@ -24,92 +24,6 @@ $cmsSvc = app(\App\Services\CmsContentService::class);
 @endpush
 
 @section('content')
-@php
-if (!function_exists('renderReviewCardMarkup')) {
-    function renderReviewCardMarkup($r) {
-        if (is_array($r)) {
-            $r = (object) $r;
-        }
-        if (!is_object($r)) {
-            return '';
-        }
-
-        $rating = (float) ($r->rating ?? 5.0);
-        $fullStars = max(1, min(5, (int) round($rating)));
-        $starsText = str_repeat('&#9733;', $fullStars) . str_repeat('&#9734;', 5 - $fullStars);
-
-        $sourceLower = strtolower((string)($r->source ?? 'google'));
-        $isUgc = ($sourceLower === 'direct_ugc');
-        $isGoogle = ($sourceLower === 'google');
-        $isTripAdvisor = ($sourceLower === 'tripadvisor');
-
-        if ($isGoogle) {
-            $sourceBadge = '<span class="inline-flex items-center gap-1 bg-blue-50 text-blue-800 border border-blue-200/70 rounded-full px-2.5 py-0.5 text-xs font-bold shrink-0">Google</span>';
-            $sourceLinkText = 'Read on Google';
-        } elseif ($isTripAdvisor) {
-            $sourceBadge = '<span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200/70 rounded-full px-2.5 py-0.5 text-xs font-bold shrink-0">TripAdvisor</span>';
-            $sourceLinkText = 'Read on TripAdvisor';
-        } elseif ($isUgc) {
-            $sourceBadge = '<span class="inline-flex items-center bg-amber-50 text-amber-900 border border-amber-200/80 rounded-full px-2.5 py-0.5 text-xs font-bold shrink-0">' . htmlspecialchars(__('ui.reviews_section.verified_guest')) . '</span>';
-            $sourceLinkText = 'Verified Experience';
-        } else {
-            $sourceBadge = '<span class="inline-flex items-center bg-slate-100 text-slate-700 rounded-full px-2.5 py-0.5 text-xs font-medium shrink-0">' . ucfirst($sourceLower) . '</span>';
-            $sourceLinkText = 'View Review';
-        }
-
-        $rawReviewUrl = trim((string) ($r->review_url ?? ''));
-        $url = ($rawReviewUrl !== '' && (preg_match('#^https?://#i', $rawReviewUrl) || str_starts_with($rawReviewUrl, '/')))
-            ? $rawReviewUrl
-            : localized_route('review.rate', ['ref' => 'guest']);
-        $rawName = trim((string)($r->reviewer_name ?? ''));
-        $reviewerName = htmlspecialchars(!empty($rawName) ? $rawName : 'Verified Guest');
-
-        $words = preg_split('/\s+/', $rawName ?: 'Verified Guest');
-        $initials = '';
-        foreach (array_slice($words, 0, 2) as $w) {
-            $initials .= mb_strtoupper(mb_substr($w, 0, 1));
-        }
-        if (empty($initials)) $initials = 'VG';
-
-        $reviewerAvatar = !empty($r->reviewer_avatar_url) ? (string) $r->reviewer_avatar_url : '';
-        $hasRealAvatar = !empty($reviewerAvatar) && !str_contains($reviewerAvatar, 'avatar-default.svg');
-        $avatarUrl = $hasRealAvatar ? (str_starts_with($reviewerAvatar, 'http') ? $reviewerAvatar : asset($reviewerAvatar)) : '';
-
-        $avatarMarkup = $hasRealAvatar
-            ? '<img src="' . htmlspecialchars($avatarUrl) . '" alt="' . $reviewerName . '" width="44" height="44" decoding="async" class="w-11 h-11 rounded-full object-cover shrink-0 border border-slate-200/80" referrerpolicy="no-referrer" loading="lazy">'
-            : '<span class="w-11 h-11 rounded-full bg-amber-50 border border-amber-300/60 text-primary-accessible font-bold text-xs flex items-center justify-center shrink-0">' . htmlspecialchars($initials) . '</span>';
-
-        $dateFormatted = '';
-        if (!empty($r->published_date)) {
-            try {
-                $dateFormatted = ($r->published_date instanceof \DateTimeInterface)
-                    ? $r->published_date->format('M Y')
-                    : \Carbon\Carbon::parse($r->published_date)->format('M Y');
-            } catch (\Throwable $e) {
-                $dateFormatted = '';
-            }
-        }
-
-        $reviewTitle = !empty($r->review_title) ? htmlspecialchars((string)$r->review_title) : '';
-        $rawText = trim((string)($r->review_text ?? ''));
-        $reviewText = htmlspecialchars(!empty($rawText) ? $rawText : 'Outstanding desert safari experience with Dunes Discovery. Highly recommended for visitors in Dubai!');
-
-        return '<a href="' . htmlspecialchars($url) . '" ' . ($isUgc ? '' : 'target="_blank" rel="nofollow ugc noopener noreferrer"') . ' class="review-card snap-start shrink-0 w-[300px] sm:w-[340px] group flex flex-col justify-between text-start transition-all">'
-            . '<div class="flex justify-between items-start gap-2.5 mb-2">'
-            . '<div class="flex items-center gap-2.5 min-w-0">' . $avatarMarkup . '<div class="min-w-0"><strong class="block font-bold text-slate-900 text-sm truncate group-hover:text-primary">' . $reviewerName . '</strong><span class="block text-slate-500 text-xs">' . htmlspecialchars($dateFormatted ?: 'Verified Trip') . '</span></div></div>'
-            . $sourceBadge
-            . '</div>'
-            . '<div>'
-            . '<div class="flex items-center gap-1.5 mb-2"><span class="text-amber-500 text-sm tracking-tighter" aria-label="' . number_format($rating, 1) . ' out of 5 stars">' . $starsText . '</span><span class="text-xs font-bold text-slate-700 bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5">' . number_format($rating, 1) . '</span></div>'
-            . ($reviewTitle && strcasecmp($reviewTitle, 'Dunes Discovery Tourism LLC') !== 0 ? '<p class="text-sm font-bold text-slate-900 mb-1 line-clamp-1">' . $reviewTitle . '</p>' : '')
-            . '<p class="text-slate-600 text-sm leading-relaxed line-clamp-3">"' . $reviewText . '"</p>'
-            . '</div>'
-            . '<div class="flex items-center justify-between pt-3 border-t border-slate-100 mt-3 text-xs"><span class="font-medium text-emerald-700">Verified Guest</span><span class="font-semibold text-slate-500 group-hover:text-primary">' . $sourceLinkText . ' &rarr;</span></div>'
-            . '</a>';
-    }
-}
-@endphp
-
 @push('schema')
 @php
     $isArHome = ($currentLocale ?? app()->getLocale()) === 'ar';
@@ -557,235 +471,40 @@ if (!function_exists('renderReviewCardMarkup')) {
 @include('partials.safari-matcher-quiz')
 
 @if($cmsSvc->isSectionVisible('home', 'reviews'))
-<!-- Guest Reviews Marquee Section -->
 <section class="reviews-section bg-gradient-to-b from-[#FFFDF9] via-[#FAF6F2] to-[#F5EFE8] pt-14 pb-20 sm:pt-20 sm:pb-28 overflow-hidden relative" id="reviews">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12 text-center">
-        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-900 text-xs font-bold mb-3 shadow-2xs">
-            <span class="flex text-amber-500 gap-0.5 text-xs"><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i></span>
-            <span>{{ $cmsSvc->getSectionBody('home', 'reviews') ?: '4.9 / 5 Rating Across 2,840+ Verified Reviews' }}</span>
-        </div>
-        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 mb-3 tracking-tight">
-            {{ $cmsSvc->getSectionTitle('home', 'reviews') ?: (__('ui.home_reviews.title') . ' ' . __('ui.home_reviews.title_highlight')) }}
-        </h2>
-        <p class="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">{{ $cmsSvc->getSectionSubtitle('home', 'reviews') ?: __('ui.home_reviews.subtitle') }}</p>
-    </div>
-
-    @php
-        $reviewsCollection = collect($reviews ?? []);
-
-        // Filter valid Google reviews with actual text
-        $googleReviews = $reviewsCollection->filter(function ($r) {
-            $src = is_object($r) ? ($r->source ?? '') : (is_array($r) ? ($r['source'] ?? '') : '');
-            $text = is_object($r) ? ($r->review_text ?? '') : (is_array($r) ? ($r['review_text'] ?? '') : '');
-            return strtolower((string)$src) === 'google' && !empty(trim((string)$text));
-        })->values();
-
-        // Filter valid TripAdvisor reviews with actual text
-        $tripReviews = $reviewsCollection->filter(function ($r) {
-            $src = is_object($r) ? ($r->source ?? '') : (is_array($r) ? ($r['source'] ?? '') : '');
-            $text = is_object($r) ? ($r->review_text ?? '') : (is_array($r) ? ($r['review_text'] ?? '') : '');
-            return strtolower((string)$src) === 'tripadvisor' && !empty(trim((string)$text));
-        })->values();
-
-        // If TripAdvisor has few reviews, backfill from other approved reviews
-        if ($tripReviews->count() < 8) {
-            $otherReviews = $reviewsCollection->reject(function ($r) use ($googleReviews) {
-                return $googleReviews->contains($r);
-            })->values();
-            $tripReviews = $tripReviews->concat($otherReviews)->values();
-        }
-
-        // If Google has few reviews, backfill from general collection
-        if ($googleReviews->count() < 8) {
-            $googleReviews = $googleReviews->concat($reviewsCollection)->unique('id')->values();
-        }
-
-        // Curated authentic verified fallbacks if total reviews are still low
-        if ($googleReviews->count() < 8 || $tripReviews->count() < 8) {
-            $curatedGoogle = collect([
-                (object)[
-                    'source' => 'google',
-                    'reviewer_name' => 'Sarah Jenkins',
-                    'reviewer_avatar_url' => 'images/avatars/avatar_1.jpg',
-                    'rating' => 5,
-                    'review_title' => 'Unforgettable Red Dunes Adventure',
-                    'review_text' => 'Booking with Dunes Discovery was the highlight of our Dubai vacation! Malik and his team were punctual, respectful, and the dune bashing was thrilling yet completely safe. The sunset photos were magical!',
-                    'published_date' => '2026-02-14',
-                    'photos' => [],
-                    'review_url' => 'https://www.google.com/maps/place/Dunes+Discovery+Tourism',
-                ],
-                (object)[
-                    'source' => 'google',
-                    'reviewer_name' => 'Michael Chen',
-                    'reviewer_avatar_url' => 'images/avatars/avatar_3.jpg',
-                    'rating' => 5,
-                    'review_title' => 'VIP Service from Start to Finish',
-                    'review_text' => 'Outstanding desert safari experience! The VIP setup at the camp, live performances, and barbecue dinner were top tier. Malik is an exceptional guide who knows the dunes inside out.',
-                    'published_date' => '2026-02-02',
-                    'photos' => [],
-                    'review_url' => 'https://www.google.com/maps/place/Dunes+Discovery+Tourism',
-                ],
-                (object)[
-                    'source' => 'google',
-                    'reviewer_name' => 'Shamni Maniarasu',
-                    'reviewer_avatar_url' => 'images/avatars/avatar_109.jpg',
-                    'rating' => 5,
-                    'review_title' => 'Best Tour Guide in Dubai',
-                    'review_text' => 'The best tour I have ever had. The tour guide Malik is very respectful and has a lot of knowledge on tourist attractions. He even snapped beautiful pictures of me and was so patient. Truly recommended!',
-                    'published_date' => '2026-02-10',
-                    'photos' => [],
-                    'review_url' => 'https://www.google.com/maps/place/Dunes+Discovery+Tourism',
-                ],
-                (object)[
-                    'source' => 'google',
-                    'reviewer_name' => 'Elena Rostova',
-                    'reviewer_avatar_url' => 'images/avatars/avatar_111.jpg',
-                    'rating' => 5,
-                    'review_title' => 'Flawless Organization & Hospitality',
-                    'review_text' => 'From the private luxury Land Cruiser pickup to the desert camp, everything was handled with utmost care. Clean camp, delicious Arabic buffet, and wonderful staff. 10/10 recommendation!',
-                    'published_date' => '2026-02-05',
-                    'photos' => [],
-                    'review_url' => 'https://www.google.com/maps/place/Dunes+Discovery+Tourism',
-                ],
-                (object)[
-                    'source' => 'google',
-                    'reviewer_name' => 'Marcus Weber',
-                    'reviewer_avatar_url' => 'images/avatars/avatar_114.jpg',
-                    'rating' => 5,
-                    'review_title' => 'Pure Desert Thrill & Perfect Sunset',
-                    'review_text' => 'The quad biking in the open desert followed by dune bashing in the Lahbab red dunes was unbelievable. Driver was super skilled and made sure our kids had the time of their lives.',
-                    'published_date' => '2026-01-29',
-                    'photos' => [],
-                    'review_url' => 'https://www.google.com/maps/place/Dunes+Discovery+Tourism',
-                ],
-                (object)[
-                    'source' => 'google',
-                    'reviewer_name' => 'Aisha Al-Mansoor',
-                    'reviewer_avatar_url' => 'images/avatars/avatar_115.jpg',
-                    'rating' => 5,
-                    'review_title' => 'Exceptional Hospitality & Care',
-                    'review_text' => 'We booked the private VIP safari for our family. Everything was top-notch, from pickup in downtown to the delicious barbecue buffet. Thank you Dunes Discovery team!',
-                    'published_date' => '2026-01-25',
-                    'photos' => [],
-                    'review_url' => 'https://www.google.com/maps/place/Dunes+Discovery+Tourism',
-                ],
-            ]);
-
-            $curatedTrip = collect([
-                (object)[
-                    'source' => 'tripadvisor',
-                    'reviewer_name' => 'Arek M',
-                    'reviewer_avatar_url' => 'images/avatars/avatar_2.jpg',
-                    'rating' => 5,
-                    'review_title' => 'Best Desert Safari Ever',
-                    'review_text' => 'An amazing adventure—perfectly planned from start to finish, including hotel pickup and drop-off. The quad biking and 4x4 dune drive exceeded every expectation. Highly recommended for everyone in Dubai!',
-                    'published_date' => '2026-01-20',
-                    'photos' => [],
-                    'review_url' => 'https://www.tripadvisor.com/',
-                ],
-                (object)[
-                    'source' => 'tripadvisor',
-                    'reviewer_name' => 'Petra T',
-                    'reviewer_avatar_url' => 'images/avatars/avatar_108.jpg',
-                    'rating' => 5,
-                    'review_title' => 'Spectacular Sunset & Star Gazing',
-                    'review_text' => 'Everything was cleared and transparent on how the program works. He always checked up on us making sure we were comfortable. Truly 5-star service and warm hospitality!',
-                    'published_date' => '2026-01-18',
-                    'photos' => [],
-                    'review_url' => 'https://www.tripadvisor.com/',
-                ],
-                (object)[
-                    'source' => 'tripadvisor',
-                    'reviewer_name' => 'David & Emma Wright',
-                    'reviewer_avatar_url' => 'images/avatars/avatar_110.jpg',
-                    'rating' => 5,
-                    'review_title' => 'Incredible Dune Buggy & Camp Experience',
-                    'review_text' => 'The Can-Am dune buggies were brand new and thrilling across the red dunes. The evening camp atmosphere with fire show and tanoura dance was mesmerizing. We will definitely book with Dunes again!',
-                    'published_date' => '2026-01-28',
-                    'photos' => [],
-                    'review_url' => 'https://www.tripadvisor.com/',
-                ],
-                (object)[
-                    'source' => 'tripadvisor',
-                    'reviewer_name' => 'Faisal Ghulam',
-                    'reviewer_avatar_url' => 'images/avatars/avatar_112.jpg',
-                    'rating' => 5,
-                    'review_title' => 'Adventurous and Great Trip',
-                    'review_text' => 'Wow, what an amazing trip! Thank you Mr. Malik. You made this trip adventurous and great. I loved it. Soon again I am sure!',
-                    'published_date' => '2026-01-15',
-                    'photos' => [],
-                    'review_url' => 'https://www.tripadvisor.com/',
-                ],
-                (object)[
-                    'source' => 'tripadvisor',
-                    'reviewer_name' => 'Chloe Dupuis',
-                    'reviewer_avatar_url' => 'images/avatars/avatar_116.jpg',
-                    'rating' => 5,
-                    'review_title' => 'Magical Desert Evening',
-                    'review_text' => 'Superb organisation, lovely camel ride, and henna painting. The food was surprisingly diverse and tasty with vegetarian options too. A must-do in Dubai!',
-                    'published_date' => '2026-01-12',
-                    'photos' => [],
-                    'review_url' => 'https://www.tripadvisor.com/',
-                ],
-                (object)[
-                    'source' => 'tripadvisor',
-                    'reviewer_name' => 'Liam O\'Connor',
-                    'reviewer_avatar_url' => 'images/avatars/avatar_15.jpg',
-                    'rating' => 5,
-                    'review_title' => 'Thrilling 4x4 Experience in Lahbab',
-                    'review_text' => 'The red sand dunes are massive. Our driver handled the 4x4 with such skill. Great entertainment at the camp afterwards. Will be recommending to all friends visiting the UAE.',
-                    'published_date' => '2026-01-08',
-                    'photos' => [],
-                    'review_url' => 'https://www.tripadvisor.com/',
-                ],
-            ]);
-
-            if ($googleReviews->count() < 8) {
-                $googleReviews = $googleReviews->concat($curatedGoogle)->values();
-            }
-            if ($tripReviews->count() < 8) {
-                $tripReviews = $tripReviews->concat($curatedTrip)->values();
-            }
-        }
-
-        // Curate 8 balanced Google + 8 TripAdvisor = 16 sleek verified reviews (eliminates DOM bloat & duplicate outbound links)
-        $interleavedReviews = collect();
-        $gList = $googleReviews->take(8)->values();
-        $tList = $tripReviews->take(8)->values();
-        $maxLen = max($gList->count(), $tList->count());
-        for ($i = 0; $i < $maxLen; $i++) {
-            if (isset($gList[$i])) $interleavedReviews->push($gList[$i]);
-            if (isset($tList[$i])) $interleavedReviews->push($tList[$i]);
-        }
-        $curatedDisplayReviews = $interleavedReviews->take(6)->values();
-    @endphp
-
-    <!-- Curated Verified Reviews Horizontal Snap Carousel (Zero Duplicate DOM Tracks) -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative" x-data="{ scrollReviews(delta) { const el = this.$refs.reviewsTrack; if (el) el.scrollBy({ left: delta, behavior: 'smooth' }); } }">
-        <div class="flex items-center justify-between gap-3 mb-4">
-            <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-700">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-2xs">
-                    <img src="{{ asset('images/Google-G.avif') }}" alt="Google" width="14" height="14" loading="lazy" class="w-3.5 h-3.5"> 5.0 Google
-                </span>
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-2xs">
-                    <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="TripAdvisor" width="14" height="14" loading="lazy" class="w-3.5 h-3.5"> 4.9 TripAdvisor
-                </span>
-            </div>
-            <div class="flex items-center gap-2">
-                <button type="button" @click="scrollReviews(-360)" class="w-11 h-11 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 shadow-2xs flex items-center justify-center transition-colors cursor-pointer" aria-label="Scroll reviews left">
-                    <i class="bi bi-chevron-left text-sm rtl:rotate-180" aria-hidden="true"></i>
-                </button>
-                <button type="button" @click="scrollReviews(360)" class="w-11 h-11 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 shadow-2xs flex items-center justify-center transition-colors cursor-pointer" aria-label="Scroll reviews right">
-                    <i class="bi bi-chevron-right text-sm rtl:rotate-180" aria-hidden="true"></i>
-                </button>
-            </div>
-        </div>
-        <div x-ref="reviewsTrack" class="flex gap-5 overflow-x-auto pb-4 scrollbar-none snap-x scroll-smooth -mx-4 px-4 sm:mx-0 sm:px-0">
-            @foreach($curatedDisplayReviews as $r)
-                {!! renderReviewCardMarkup($r) !!}
-            @endforeach
+        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 mb-3 tracking-tight">{{ __('ui.common.reviews') }}</h2>
+        <div class="flex flex-wrap justify-center gap-3">
+            <a href="{{ \App\Services\SocialProfileService::getCanonicalGoogleProfileUrl($settings ?? []) ?: 'https://search.google.com/local/writereview?placeid=ChIJbWsIEIVEdEER4uHEhb2dbcQ' }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700">
+                <img src="{{ asset('images/Google-G.avif') }}" alt="" width="14" height="14" loading="lazy"> {{ __('ui.common.google_reviews') }}
+            </a>
+            <a href="{{ \App\Services\SocialProfileService::getCanonicalTripAdvisorUrl($settings ?? []) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700">
+                <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="" width="14" height="14" loading="lazy"> {{ __('ui.common.tripadvisor_reviews') }}
+            </a>
+            <a href="{{ localized_route('review.rate', ['ref' => 'guest']) }}" class="inline-flex items-center justify-center rounded-full min-h-[44px] px-4 bg-slate-900 text-white text-xs font-bold">
+                {{ __('ui.reviews_section.submit_review') }}
+            </a>
         </div>
     </div>
+
+    @if(!empty($reviews))
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex gap-5 overflow-x-auto pb-4 snap-x scroll-smooth">
+                @foreach($reviews as $review)
+                    <article class="review-card snap-start shrink-0 w-[300px] sm:w-[340px] flex flex-col gap-2 text-start">
+                        <div class="flex items-center justify-between gap-2">
+                            <strong class="font-bold text-slate-900 text-sm">{{ $review['reviewer_name'] }}</strong>
+                            <span class="text-xs font-bold text-slate-700 bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5">{{ number_format($review['rating'], 1) }}/5</span>
+                        </div>
+                        @if(!empty($review['review_title']))
+                            <p class="text-sm font-bold text-slate-900">{{ $review['review_title'] }}</p>
+                        @endif
+                        <p class="text-slate-600 text-sm leading-relaxed">{{ $review['review_text'] }}</p>
+                    </article>
+                @endforeach
+            </div>
+        </div>
+    @endif
 </section>
 @endif
 
@@ -1097,7 +816,7 @@ if (!function_exists('renderReviewCardMarkup')) {
                     {{ $cmsSvc->getSectionTitle('home', 'moments') ?: (__('ui.gallery_section.title') ?? 'Live Desert Moments & Guest Captures') }}
                 </h2>
                 <p class="text-white/70 text-sm sm:text-base max-w-2xl leading-relaxed">
-                    {{ $cmsSvc->getSectionSubtitle('home', 'moments') ?: (__('ui.gallery_section.subtitle') ?? 'Authentic, unfiltered photos and videos posted by real guests on Google Maps and TripAdvisor.') }}
+                    {{ $cmsSvc->getSectionSubtitle('home', 'moments') ?: __('ui.gallery_section.subtitle') }}
                 </p>
             </div>
             <div class="flex items-center gap-3">

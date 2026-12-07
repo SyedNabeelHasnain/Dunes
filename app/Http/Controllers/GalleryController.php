@@ -25,7 +25,7 @@ class GalleryController extends Controller
     public function index(Request $request)
     {
         $allowedCategories = array_merge(['all'], array_keys(ReviewMediaGalleryService::CATEGORIES));
-        $allowedSources = ['all', 'google', 'tripadvisor', 'direct_ugc', 'direct', 'website', 'ddt_moments', 'video_review', 'curated'];
+        $allowedSources = ['all', 'google', 'tripadvisor', 'manual', 'direct_ugc', 'direct', 'website', 'ddt_moments', 'video_review', 'curated'];
         $allowedTypes = ['all', 'photo', 'video'];
 
         $rawCategory = (string) $request->query('category', 'all');
@@ -57,24 +57,20 @@ class GalleryController extends Controller
         $localizedGalleryMeta = [
             'ar' => [
                 'title' => "معرض صور وفيديوهات سفاري صحراء دبي ({$currentYear}) | صور ضيوف حقيقية | Dunes Discovery",
-                'desc' => 'تصفح صوراً وفيديوهات حقيقية غير مفلترة لرحلات سفاري صحراء دبي بعدسة ضيوفنا الموثقين على خرائط جوجل وتريب أدفايزر في كثبان لهباب الحمراء.',
             ],
             'ru' => [
                 'title' => "Фотогалерея пустынного сафари в Дубае ({$currentYear}) | Реальные фото и видео гостей | Dunes Discovery",
-                'desc' => 'Смотрите реальные фотографии и видео сафари в пустыне Дубая от проверенных гостей из Google Maps и TripAdvisor: красные дюны Лахбаб, багги и бедуинский лагерь.',
             ],
             'es' => [
                 'title' => "Galería de Fotos y Videos del Safari en Dubái ({$currentYear}) | Clientes Reales | Dunes Discovery",
-                'desc' => 'Explora fotos y videos auténticos sin filtros del safari por el desierto de Dubái subidos por viajeros verificados en Google Maps y TripAdvisor.',
             ],
             'it' => [
                 'title' => "Galleria Foto e Video Safari nel Deserto di Dubai ({$currentYear}) | Ospiti Reali | Dunes Discovery",
-                'desc' => 'Sfoglia foto e video autentici del safari nel deserto di Dubai caricati da ospiti verificati su Google Maps e TripAdvisor tra le dune rosse di Lahbab.',
             ],
         ];
 
         $pageTitle = $localizedGalleryMeta[$currentLocale]['title'] ?? "Dubai Desert Safari Guest Gallery ({$currentYear}) | Real Photos";
-        $pageDesc = $localizedGalleryMeta[$currentLocale]['desc'] ?? 'Browse authentic Dubai desert safari photos and videos from verified Google and TripAdvisor guests in Lahbab red sand dunes.';
+        $pageDesc = __('ui.gallery_section.subtitle');
         $pageKeys = 'dubai desert safari gallery, desert safari photos, customer reviews photos dubai, real dunes discovery photos, buggy rental pictures, evening safari camp images';
 
         $pageRobots = (! empty($request->query()))

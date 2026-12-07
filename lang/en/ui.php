@@ -28,7 +28,7 @@ return [
   [
     'eyebrow' => 'Verified Guest Moments',
     'title' => 'Captured in the Dunes by Our Travelers',
-    'subtitle' => 'Authentic, unfiltered photos and videos posted by real guests on Google Maps and TripAdvisor.',
+    'subtitle' => 'Photos and videos from our guests and from the Dunes Discovery team.',
     'view_all' => 'Explore Full Gallery',
     'all_moments' => 'All Moments',
     'verified_review' => 'Verified Review',

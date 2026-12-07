@@ -76,17 +76,14 @@ jobs:
       - name: Configure verified SSH transport
         env:
           FTP_SERVER: ${{ vars.FTP_SERVER }}
-          SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
           SSHPASS: ${{ secrets.FTP_PASSWORD }}
         run: |
           test -n "$SSHPASS"
-          test -n "$SSH_KNOWN_HOSTS"
           host=${FTP_SERVER#ftp://}
           host=${host#ftps://}
           [[ "$host" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
           install -m 700 -d "$HOME/.ssh"
-          install -m 600 /dev/null "$HOME/.ssh/known_hosts"
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          install -m 600 .github/hostinger-known-hosts "$HOME/.ssh/known_hosts"
           ssh-keygen -F "[$host]:65002" -f "$HOME/.ssh/known_hosts" >/dev/null
           {
             echo "DDT_HOST=$host"
@@ -127,8 +124,10 @@ jobs:
           rsync -a app bootstrap config database lang resources routes vendor artisan composer.json composer.lock deploy/core/
           tar -C deploy/public -czf deploy/public.tar.gz .
           tar -C deploy/core -czf deploy/core.tar.gz .
-          sshpass -e ssh "${ssh_options[@]}" -p 65002 "$target" "umask 077; mkdir -p '$DDT_STAGE'"
-          sshpass -e scp "${ssh_options[@]}" -P 65002 deploy/{public,core}.tar.gz .github/scripts/deploy-hostinger.sh "$target:$DDT_STAGE/"
+          sshpass -e ssh "${ssh_options[@]}" -p 65002 "$target" \
+            "umask 077; mkdir -p '$DDT_STAGE' && chmod 700 '$domain/.deploy'"
+          sshpass -e rsync -a -e 'ssh -4 -p 65002 -o StrictHostKeyChecking=yes -o ConnectTimeout=30' \
+            deploy/{public,core}.tar.gz .github/scripts/{deploy-hostinger,run-hostinger-scheduler}.sh "$target:$DDT_STAGE/"
       - name: Activate release on Hostinger
         env:
           SSHPASS: ${{ secrets.FTP_PASSWORD }}
@@ -136,6 +135,7 @@ jobs:
         run: |
           current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           test "$current" = "$GITHUB_SHA"
+          echo "DDT_ACTIVATION_STARTED=$(date +%s)" >> "$GITHUB_ENV"
           sshpass -e ssh -4 -o StrictHostKeyChecking=yes -o ConnectTimeout=30 -p 65002 "u410503041@$DDT_HOST" \
             "bash '$DDT_STAGE/deploy-hostinger.sh' '$DDT_STAGE' '$GITHUB_SHA'"
       - name: Verify live release and public routes
@@ -163,14 +163,21 @@ jobs:
           check_route /admin 302
           admin_redirect=$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{redirect_url}' "$base/admin")
           test "$admin_redirect" = "$base/login"
-          for attempt in 1 2 3 4 5; do
-            heartbeat=$(curl --fail --silent --show-error --max-time 20 "$base/api/v1/cron/status")
-            if jq -e '.cron_active == true' <<< "$heartbeat" >/dev/null; then
-              exit 0
+          previous_tick=$((DDT_ACTIVATION_STARTED - 1))
+          ticks=0
+          for attempt in {1..12}; do
+            if heartbeat=$(curl --fail --silent --show-error --max-time 15 "$base/api/v1/cron/status") &&
+               reported_at=$(jq -er 'select(.cron_active == true) | .last_heartbeat' <<< "$heartbeat") &&
+               tick=$(date -d "$reported_at" +%s) && (( tick > previous_tick )); then
+              previous_tick=$tick
+              (( ticks += 1 ))
+              if (( ticks == 2 )); then
+                exit 0
+              fi
             fi
             sleep 15
           done
-          echo '::error::No recent scheduler heartbeat after deployment.'
+          echo '::error::The scheduler did not record two advancing heartbeats after deployment.'
           exit 1
       - name: Record successful release
         env:

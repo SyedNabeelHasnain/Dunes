@@ -6048,42 +6048,36 @@ const reviewData = {
     'taCircle': {
         title: 'TripAdvisor',
         logo: '/images/tripadvisor-color-logo.svg',
-        score: '4.9',
         url: 'https://www.tripadvisor.com/Attraction_Review-g295424-d29026644-Reviews-Dunes_Discovery-Dubai_Emirate_of_Dubai.html',
         btnText: 'Read Reviews'
     },
     'googleCircle': {
         title: 'Google Reviews',
         logo: '/images/google-logo.png',
-        score: '5.0',
         url: 'https://www.google.com/maps/search/?api=1&query=Google&query_place_id=ChIJbWsIEIVEdEER4uHEhb2dbcQ',
         btnText: 'See Reviews'
     },
     'desktopTaBadge': {
         title: 'TripAdvisor',
         logo: '/images/tripadvisor-color-logo.svg',
-        score: '4.9',
         url: 'https://www.tripadvisor.com/Attraction_Review-g295424-d29026644-Reviews-Dunes_Discovery-Dubai_Emirate_of_Dubai.html',
         btnText: 'Read Reviews'
     },
     'desktopGoogleBadge': {
         title: 'Google Reviews',
         logo: '/images/google-logo.png',
-        score: '5.0',
         url: 'https://www.google.com/maps/search/?api=1&query=Google&query_place_id=ChIJbWsIEIVEdEER4uHEhb2dbcQ',
         btnText: 'See Reviews'
     },
     'taCircleDrawer': {
         title: 'TripAdvisor',
         logo: '/images/tripadvisor-color-logo.svg',
-        score: '4.9',
         url: 'https://www.tripadvisor.com/Attraction_Review-g295424-d29026644-Reviews-Dunes_Discovery-Dubai_Emirate_of_Dubai.html',
         btnText: 'Read Reviews'
     },
     'googleCircleDrawer': {
         title: 'Google Reviews',
         logo: '/images/google-logo.png',
-        score: '5.0',
         url: 'https://www.google.com/maps/search/?api=1&query=Google&query_place_id=ChIJbWsIEIVEdEER4uHEhb2dbcQ',
         btnText: 'See Reviews'
     }
@@ -6117,11 +6111,7 @@ function toggleReviewPopover(element, event) {
             <div class="review-popover-header">
                 <img src="${data.logo}" alt="${data.title}" width="110" height="28" decoding="async" class="review-popover-logo">
             </div>
-            <div class="review-popover-score">${data.score}</div>
-            <div class="review-popover-stars">
-                <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
-            </div>
-            <a href="${data.url}" target="_blank" rel="noopener noreferrer" class="review-popover-btn">
+            <a href="${escapeHtml(element.href || data.url)}" target="_blank" rel="noopener noreferrer" class="review-popover-btn">
                 ${data.btnText} <i class="bi bi-arrow-right"></i>
             </a>
         `;

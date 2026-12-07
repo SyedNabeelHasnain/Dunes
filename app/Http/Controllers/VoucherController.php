@@ -15,12 +15,15 @@ class VoucherController extends Controller
     protected function resolveBooking(string $reference, array $relations = ['addons', 'tier']): ?Booking
     {
         $booking = Booking::where('reference', $reference)
-            ->whereNotIn('status', ['draft', 'cancelled'])
             ->with($relations)
             ->first();
 
+        if ($booking) {
+            return $booking->isVoucherEligible() ? $booking : null;
+        }
+
         // Gracefully support live diagnostic test references so preview URLs never 404 without database pollution
-        if (! $booking && (str_starts_with($reference, 'DT-TEST-') || str_starts_with($reference, 'DT-ADMIN-') || str_starts_with($reference, 'DT-VERIFY-'))) {
+        if (str_starts_with($reference, 'DT-TEST-') || str_starts_with($reference, 'DT-ADMIN-') || str_starts_with($reference, 'DT-VERIFY-')) {
             $firstTour = Tour::where('status', 'active')->first() ?: Tour::first();
             $tier = $firstTour?->tiers()->first();
 

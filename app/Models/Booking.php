@@ -47,6 +47,14 @@ class Booking extends Model
         'is_verified' => 'boolean',
     ];
 
+    public function isVoucherEligible(): bool
+    {
+        return in_array($this->status, ['confirmed', 'completed'], true)
+            || ($this->status === 'pending' && (
+                $this->payment_method === 'cash' || in_array($this->payment_status, ['paid', 'completed'], true)
+            ));
+    }
+
     /**
      * Backward-compatible accessor for notes -> special_requests.
      */

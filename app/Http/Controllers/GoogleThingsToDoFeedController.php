@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
+use App\Models\Review;
 use App\Models\Tour;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -22,7 +23,7 @@ class GoogleThingsToDoFeedController extends Controller
     {
         $this->ensureFeedEnabled();
 
-        $content = Cache::remember('gttd_products_xml', $this->cacheTtl, function () {
+        $content = Cache::remember('gttd_products_xml_first_party', $this->cacheTtl, function () {
             return $this->buildProductsXml();
         });
 
@@ -73,7 +74,7 @@ class GoogleThingsToDoFeedController extends Controller
     {
         $this->ensureFeedEnabled();
 
-        $content = Cache::remember('gttd_unified_xml', $this->cacheTtl, function () {
+        $content = Cache::remember('gttd_unified_xml_first_party', $this->cacheTtl, function () {
             return $this->buildUnifiedXml();
         });
 
@@ -90,7 +91,7 @@ class GoogleThingsToDoFeedController extends Controller
     {
         $this->ensureFeedEnabled();
 
-        $data = Cache::remember('gttd_feed_json', $this->cacheTtl, function () {
+        $data = Cache::remember('gttd_feed_json_first_party', $this->cacheTtl, function () {
             $operator = $this->getOperatorData();
 
             return [
@@ -121,7 +122,7 @@ class GoogleThingsToDoFeedController extends Controller
     {
         $this->ensureFeedEnabled();
 
-        $data = Cache::remember('gttd_proto_json', $this->cacheTtl, function () {
+        $data = Cache::remember('gttd_proto_json_first_party', $this->cacheTtl, function () {
             return $this->buildProtoFeedData();
         });
 
@@ -136,12 +137,12 @@ class GoogleThingsToDoFeedController extends Controller
      */
     public static function flushCache(): void
     {
-        Cache::forget('gttd_products_xml');
+        Cache::forget('gttd_products_xml_first_party');
         Cache::forget('gttd_options_xml');
         Cache::forget('gttd_operators_xml');
-        Cache::forget('gttd_unified_xml');
-        Cache::forget('gttd_feed_json');
-        Cache::forget('gttd_proto_json');
+        Cache::forget('gttd_unified_xml_first_party');
+        Cache::forget('gttd_feed_json_first_party');
+        Cache::forget('gttd_proto_json_first_party');
     }
 
     /**
@@ -203,8 +204,12 @@ class GoogleThingsToDoFeedController extends Controller
         $operator ??= $this->getOperatorData();
         $defaultPoiPlaceId = $operator['default_poi_place_id'] ?? 'ChIJt7e4-c9xdj4R_hY6W5xrqU8';
         $products = [];
+        $reviewStats = Review::publicRatingsForTours($tours->modelKeys());
 
         foreach ($tours as $tour) {
+            $reviews = $reviewStats[$tour->id] ?? null;
+            $reviewCount = (int) ($reviews?->review_count ?? 0);
+
             $poi = $this->resolvePoiForTour($tour, $defaultPoiPlaceId);
             $landingUrl = url('/'.$tour->slug).'?utm_source=google&utm_medium=things_to_do&utm_campaign=gttd_free';
 
@@ -269,8 +274,8 @@ class GoogleThingsToDoFeedController extends Controller
                 'duration' => $isoDuration,
                 'duration_human' => $tour->duration ?: '6 Hours',
                 'ratings' => [
-                    'average_rating' => (float) ($tour->rating ?: 4.9),
-                    'rating_count' => (int) ($tour->review_count ?: 2840),
+                    'average_rating' => $reviewCount > 0 ? round($reviews->rating, 1) : null,
+                    'rating_count' => $reviewCount,
                 ],
                 'location' => [
                     'poi_place_id' => $poi['place_id'],
@@ -383,8 +388,12 @@ class GoogleThingsToDoFeedController extends Controller
         $operator = $this->getOperatorData();
         $defaultPoiPlaceId = $operator['default_poi_place_id'] ?? 'ChIJt7e4-c9xdj4R_hY6W5xrqU8';
         $products = [];
+        $reviewStats = Review::publicRatingsForTours($tours->modelKeys());
 
         foreach ($tours as $tour) {
+            $reviews = $reviewStats[$tour->id] ?? null;
+            $reviewCount = (int) ($reviews?->review_count ?? 0);
+
             $poi = $this->resolvePoiForTour($tour, $defaultPoiPlaceId);
             $landingUrl = url('/'.$tour->slug).'?utm_source=google&utm_medium=things_to_do&utm_campaign=gttd_free';
 
@@ -542,10 +551,9 @@ class GoogleThingsToDoFeedController extends Controller
                         ],
                     ],
                 ],
-                'rating' => [
-                    'average_value' => (float) ($tour->rating ?: 4.9),
-                    'rating_count' => (int) ($tour->review_count ?: 2840),
-                ],
+                'rating' => $reviewCount > 0
+                    ? ['average_value' => round($reviews->rating, 1), 'rating_count' => $reviewCount]
+                    : ['rating_count' => 0],
                 'media' => [
                     [
                         'url' => $imageUrl,
@@ -758,10 +766,12 @@ class GoogleThingsToDoFeedController extends Controller
             $xml .= "      <category>{$cat}</category>\n";
             $xml .= "      <landing_page_url>{$url}</landing_page_url>\n";
             $xml .= "      <duration>{$duration}</duration>\n";
-            $xml .= "      <ratings>\n";
-            $xml .= "        <average_rating>{$p['ratings']['average_rating']}</average_rating>\n";
-            $xml .= "        <rating_count>{$p['ratings']['rating_count']}</rating_count>\n";
-            $xml .= "      </ratings>\n";
+            if ($p['ratings']['rating_count'] > 0) {
+                $xml .= "      <ratings>\n";
+                $xml .= "        <average_rating>{$p['ratings']['average_rating']}</average_rating>\n";
+                $xml .= "        <rating_count>{$p['ratings']['rating_count']}</rating_count>\n";
+                $xml .= "      </ratings>\n";
+            }
             $xml .= "      <location>\n";
             $xml .= "        <place_id>{$placeId}</place_id>\n";
             $xml .= "        <lat_lng>\n";
@@ -988,10 +998,12 @@ class GoogleThingsToDoFeedController extends Controller
             $xml .= "      <category>{$cat}</category>\n";
             $xml .= "      <landing_page_url>{$pUrl}</landing_page_url>\n";
             $xml .= "      <duration>{$duration}</duration>\n";
-            $xml .= "      <ratings>\n";
-            $xml .= "        <average_rating>{$p['ratings']['average_rating']}</average_rating>\n";
-            $xml .= "        <rating_count>{$p['ratings']['rating_count']}</rating_count>\n";
-            $xml .= "      </ratings>\n";
+            if ($p['ratings']['rating_count'] > 0) {
+                $xml .= "      <ratings>\n";
+                $xml .= "        <average_rating>{$p['ratings']['average_rating']}</average_rating>\n";
+                $xml .= "        <rating_count>{$p['ratings']['rating_count']}</rating_count>\n";
+                $xml .= "      </ratings>\n";
+            }
             $xml .= "      <location>\n";
             $xml .= "        <place_id>{$placeId}</place_id>\n";
             $xml .= "        <lat_lng>\n";

@@ -8,16 +8,17 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-black text-slate-900 tracking-tight">Customer Reviews & Ratings Hub</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Manage customer testimonials, moderate Google/TripAdvisor reviews, and showcase ratings on the website.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Manage first-party guest reviews and view past Google and Tripadvisor imports.</p>
+            <p class="text-xs text-slate-500 mt-1">{{ \App\Models\Review::PROVIDER_IMPORT_NOTICE }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
             <!-- Prominent Google Reviews Sync Button -->
             <button type="button" 
                     id="syncGoogleReviewsBtn" 
                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-blue-200/80 bg-blue-50/90 hover:bg-blue-100 text-blue-700 font-bold text-xs shadow-2xs hover:shadow-xs transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                    title="Pull latest live customer reviews from Google Places API">
+                    disabled title="{{ \App\Models\Review::PROVIDER_IMPORT_NOTICE }}">
                 <i class="bi bi-arrow-repeat text-sm sync-icon transition-transform"></i>
-                <span class="btn-text">Sync Google Reviews</span>
+                <span class="btn-text">Google Reviews Sync Paused</span>
                 <span class="inline-flex items-center text-[10px] font-medium bg-blue-200/60 text-blue-800 px-1.5 py-0.5 rounded-md last-synced-badge" title="Last sync timestamp">
                     {{ !empty($lastSyncedAt) ? \Carbon\Carbon::parse($lastSyncedAt)->diffForHumans() : 'Never' }}
                 </span>
@@ -27,9 +28,9 @@
             <button type="button" 
                     id="syncTripAdvisorReviewsBtn" 
                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/90 hover:bg-emerald-100 text-emerald-700 font-bold text-xs shadow-2xs hover:shadow-xs transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                    title="Pull latest live customer reviews from TripAdvisor Content API">
+                    disabled title="{{ \App\Models\Review::PROVIDER_IMPORT_NOTICE }}">
                 <i class="bi bi-arrow-repeat text-sm sync-icon transition-transform"></i>
-                <span class="btn-text">Sync TripAdvisor</span>
+                <span class="btn-text">Tripadvisor Reviews Sync Paused</span>
                 <span class="inline-flex items-center text-[10px] font-medium bg-emerald-200/60 text-emerald-800 px-1.5 py-0.5 rounded-md last-synced-ta-badge" title="Last sync timestamp">
                     {{ !empty($lastSyncedTripAdvisor) ? \Carbon\Carbon::parse($lastSyncedTripAdvisor)->diffForHumans() : 'Never' }}
                 </span>
@@ -384,8 +385,6 @@
                         <label for="c_source" class="block text-xs font-bold uppercase text-slate-500 tracking-wider mb-1.5">Source</label>
                         <select name="source" id="c_source" class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-800 outline-hidden bg-white">
                             <option value="manual">Manual</option>
-                            <option value="google">Google Reviews</option>
-                            <option value="tripadvisor">TripAdvisor</option>
                         </select>
                     </div>
                     <div>

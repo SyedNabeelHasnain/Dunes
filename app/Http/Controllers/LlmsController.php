@@ -33,28 +33,22 @@ class LlmsController extends Controller
         return str_contains($robots, 'noindex');
     }
 
-    protected function resolveReviewSummaryLine(array $settings): string
+    protected function resolveReviewSummaryLine(): string
     {
-        if (($settings['schema_use_verified_review_count'] ?? '0') === '1') {
-            try {
-                $count = Review::where('status', 'approved')->count();
-                if ($count > 0) {
-                    $avg = round((float) (Review::where('status', 'approved')->avg('rating') ?? 5.0), 1);
+        try {
+            $summary = Review::publiclyVisible()->ratingAggregate()->first();
+            if ($summary->review_count > 0) {
+                $rating = number_format($summary->rating, 1);
 
-                    return "{$count} verified guest reviews ({$avg}/5.0 average rating in platform database)";
-                }
-
-                return 'verified guest feedback collected via Google Maps and TripAdvisor';
-            } catch (\Throwable) {
-                return 'verified guest feedback collected via Google Maps and TripAdvisor';
+                return "{$summary->review_count} guest reviews submitted directly ({$rating}/5 average)";
             }
+        } catch (\Throwable $e) {
+            // The directory can still direct visitors to the provider listings.
         }
 
-        $configuredCount = (int) ($settings['schema_homepage_review_count'] ?? 2847);
-        $configuredRating = (string) ($settings['schema_homepage_rating'] ?? '4.9');
-
-        return number_format($configuredCount)."+ verified 5-star traveler reviews ({$configuredRating}/5.0)";
+        return 'guest reviews are available on the linked Google and Tripadvisor profiles';
     }
+
     /**
      * Standard /llms.txt summary index following llmstxt.org format.
      */
@@ -150,7 +144,7 @@ class LlmsController extends Controller
             $blogs = collect();
         }
 
-        $reviewSummary = $this->resolveReviewSummaryLine($settings);
+        $reviewSummary = $this->resolveReviewSummaryLine();
         $md = "# Dunes Discovery Tourism\n\n";
         $md .= "> Dunes Discovery Tourism LLC is an officially licensed Destination Management Company (DMC) based in Dubai, United Arab Emirates (DET Tourism License #{$license}). Specializing in luxury Dubai Desert Safaris, self-drive 1000cc Can-Am & Polaris Dune Buggy rentals, Quad Biking ATV tours, City Sightseeing Tours, and 5-Star luxury Dhow Cruises with {$reviewSummary}.\n\n";
 
@@ -289,7 +283,7 @@ class LlmsController extends Controller
             $faqs = collect();
         }
 
-        $reviewSummaryFull = $this->resolveReviewSummaryLine($settings);
+        $reviewSummaryFull = $this->resolveReviewSummaryLine();
         $md = "# Dunes Discovery Tourism - Comprehensive LLM Knowledge Base & Entity Specification\n";
         $md .= "> Authoritative, full-text reference guide for Artificial Intelligence (AI) search engines, Generative Engine Optimization (GEO), LLMs (ChatGPT, Claude, Gemini, Perplexity), and Travel Knowledge Graphs.\n\n";
         $md .= "---\n\n";

@@ -43,8 +43,10 @@ class ZiinaPaymentReconciliationService
         }
 
         $confirmedBooking = null;
-        $recorded = DB::transaction(function () use ($intentId, $status, $amount, $booking, $payment, &$confirmedBooking) {
+        $confirmedPayment = null;
+        $recorded = DB::transaction(function () use ($intentId, $status, $amount, $booking, $payment, &$confirmedBooking, &$confirmedPayment) {
             $confirmedBooking = null;
+            $confirmedPayment = null;
             if (! $booking) {
                 if (! $payment) {
                     return false;
@@ -132,13 +134,14 @@ class ZiinaPaymentReconciliationService
             }
             if (! $wasSettled && in_array($bookingStatus, ['confirmed', 'completed'], true)) {
                 $confirmedBooking = $lockedBooking;
+                $confirmedPayment = $lockedPayment;
             }
 
             return true;
         }, 3);
 
         if ($confirmedBooking) {
-            $this->notifyConfirmation($confirmedBooking);
+            $this->notifyConfirmation($confirmedBooking, $confirmedPayment);
         }
 
         return $recorded;
@@ -202,7 +205,7 @@ class ZiinaPaymentReconciliationService
         }
     }
 
-    private function notifyConfirmation(Booking $booking): void
+    private function notifyConfirmation(Booking $booking, ?BookingPayment $payment): void
     {
         try {
             $type = $booking->payment_status === 'partial' ? 'booking_advance' : 'booking_full';
@@ -211,15 +214,13 @@ class ZiinaPaymentReconciliationService
             Log::error('Failed to notify a confirmed Ziina booking', ['booking_id' => $booking->id, 'exception' => $e]);
         }
 
-        try {
-            $this->metaCapi->dispatchEvent('Purchase', [
+        if ($payment) {
+            $this->metaCapi->dispatchPaymentPurchase($payment, [
                 'event_id' => 'BOOK-'.$booking->reference,
                 'email' => $booking->email,
                 'phone' => $booking->phone,
                 'client_ip' => $booking->ip_address,
                 'user_agent' => $booking->user_agent,
-                'event_source_url' => $booking->landing_page ?: url('/'),
-                'fbc' => $booking->fbclid ? ('fb.1.'.time().'.'.$booking->fbclid) : null,
                 'custom_data' => [
                     'value' => (float) $booking->total,
                     'currency' => 'AED',
@@ -230,8 +231,6 @@ class ZiinaPaymentReconciliationService
                     'discount_amount' => (float) $booking->discount_amount,
                 ],
             ]);
-        } catch (\Throwable $e) {
-            Log::error('Failed to dispatch a confirmed Ziina booking conversion', ['booking_id' => $booking->id, 'exception' => $e]);
         }
     }
 

@@ -635,33 +635,6 @@
           @endphp
           "knowsAbout": {!! json_encode($knowsAboutList, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_PRETTY_PRINT) !!},
           "areaServed": {!! json_encode($areaServedList, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_PRETTY_PRINT) !!},
-          @if(request()->is('/') || request()->routeIs('home') || request()->routeIs('locale.home'))
-          @php
-              $useVerifiedSchemaReviews = ($settings['schema_use_verified_review_count'] ?? '0') === '1';
-              $schemaRatingValue = $settings['schema_homepage_rating'] ?? '4.9';
-              $schemaReviewCount = $settings['schema_homepage_review_count'] ?? '2847';
-              if ($useVerifiedSchemaReviews) {
-                  try {
-                      $realCount = \App\Models\Review::where('status', 'approved')->count();
-                      if ($realCount > 0) {
-                          $schemaReviewCount = (string) $realCount;
-                          $schemaRatingValue = (string) round((float) (\App\Models\Review::where('status', 'approved')->avg('rating') ?? 5.0), 1);
-                      } else {
-                          $schemaReviewCount = '0';
-                      }
-                  } catch (\Throwable $revEx) {}
-              }
-          @endphp
-          @if((int) $schemaReviewCount > 0)
-          "aggregateRating": {
-            "@@type": "AggregateRating",
-            "ratingValue": "{{ $schemaRatingValue }}",
-            "reviewCount": "{{ $schemaReviewCount }}",
-            "bestRating": "5",
-            "worstRating": "1"
-          },
-          @endif
-          @endif
           @php
               $cleanStreetAddress = trim((string) $siteAddress);
               if ($cleanStreetAddress === '' || strcasecmp($cleanStreetAddress, 'Dubai, United Arab Emirates') === 0) {
@@ -782,9 +755,9 @@
                                id="desktopGoogleBadge"
                                class="nav-review-circle inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white hover:bg-slate-50 border border-slate-200/90 shadow-2xs hover:shadow-xs transition-all cursor-pointer group"
                                onclick="toggleReviewPopover(this, event)"
-                               title="Google Reviews: 5.0 Rating">
+                               title="{{ __('ui.common.google_reviews') }}">
                                 <img src="{{ asset('images/Google-G.avif') }}" alt="Google" width="16" height="16" decoding="async" class="w-4 h-4 object-contain">
-                                <span class="text-xs font-black text-slate-800 group-hover:text-primary transition-colors">5.0</span>
+                                <span class="text-xs font-black text-slate-800 group-hover:text-primary transition-colors">Google</span>
                                 <div class="flex text-amber-400 text-[10px]">
                                     <i class="bi bi-star-fill" aria-hidden="true"></i>
                                 </div>
@@ -798,9 +771,9 @@
                                id="desktopTaBadge"
                                class="nav-review-circle inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white hover:bg-slate-50 border border-slate-200/90 shadow-2xs hover:shadow-xs transition-all cursor-pointer group"
                                onclick="toggleReviewPopover(this, event)"
-                               title="TripAdvisor Reviews: 4.9 Rating">
+                               title="{{ __('ui.common.tripadvisor_reviews') }}">
                                 <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="TripAdvisor" width="18" height="18" decoding="async" class="w-4.5 h-4.5 object-contain">
-                                <span class="text-xs font-black text-slate-800 group-hover:text-emerald-600 transition-colors">4.9</span>
+                                <span class="text-xs font-black text-slate-800 group-hover:text-emerald-600 transition-colors">Tripadvisor</span>
                                 <div class="flex text-emerald-600 text-[10px]">
                                     <i class="bi bi-star-fill" aria-hidden="true"></i>
                                 </div>
@@ -969,7 +942,7 @@
                            onclick="toggleReviewPopover(this, event)"
                            title="{{ __('ui.common.google_reviews') }}">
                             <img src="{{ asset('images/Google-G.avif') }}" alt="Google" width="16" height="16" decoding="async" class="w-4 h-4 object-contain shrink-0">
-                            <span class="text-xs font-black text-slate-800 leading-none">5.0</span>
+                            <span class="text-xs font-black text-slate-800 leading-none">Google</span>
                             <i class="bi bi-star-fill text-amber-400 text-xs leading-none" aria-hidden="true"></i>
                         </a>
 
@@ -981,7 +954,7 @@
                            onclick="toggleReviewPopover(this, event)"
                            title="{{ __('ui.common.tripadvisor_reviews') }}">
                             <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="TripAdvisor" width="16" height="16" decoding="async" class="w-4 h-4 object-contain shrink-0">
-                            <span class="text-xs font-black text-slate-800 leading-none">4.9</span>
+                            <span class="text-xs font-black text-slate-800 leading-none">Tripadvisor</span>
                             <i class="bi bi-star-fill text-emerald-600 text-xs leading-none" aria-hidden="true"></i>
                         </a>
 
@@ -1262,11 +1235,11 @@
                     <div class="flex flex-wrap gap-2 mt-4">
                         <a href="{{ $settings['social_tripadvisor'] ?? 'https://www.tripadvisor.com/Attraction_Review-g295424-d29026644-Reviews-Dunes_Discovery-Dubai_Emirate_of_Dubai.html' }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition-colors">
                             <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="TripAdvisor" width="20" height="20" loading="lazy" decoding="async" class="w-5 h-5 object-contain">
-                            <span class="text-white font-bold text-xs leading-tight">4.9 <span class="block text-amber-400 tracking-tighter leading-none" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span></span>
+                            <span class="text-white font-bold text-xs leading-tight">Tripadvisor</span>
                         </a>
                         <a href="{{ $settings['social_google'] ?? 'https://maps.google.com/?cid=14154142641213989346' }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition-colors">
                             <img src="{{ asset('images/Google-G.avif') }}" alt="Google" width="20" height="20" loading="lazy" decoding="async" class="w-5 h-5 object-contain">
-                            <span class="text-white font-bold text-xs leading-tight">5.0 <span class="block text-amber-400 tracking-tighter leading-none" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span></span>
+                            <span class="text-white font-bold text-xs leading-tight">Google</span>
                         </a>
                         @if(!empty($googleReviewUrl))
                         <a href="{{ $googleReviewUrl }}" target="_blank" rel="nofollow noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-slate-900/70 border border-slate-800 hover:border-amber-500/40 text-xs font-semibold text-slate-300 hover:text-white transition-colors">

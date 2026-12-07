@@ -3,10 +3,8 @@
 namespace App\Services;
 
 use App\Models\Review;
-use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -17,21 +15,6 @@ class TripAdvisorReviewSyncService
      */
     public const DEFAULT_LOCATION_ID = '29026644';
 
-    /**
-     * Cooldown duration between synchronization attempts in seconds.
-     */
-    public const SYNC_COOLDOWN_SECONDS = 60;
-
-    /**
-     * Cache key for the rate limit cooldown timestamp.
-     */
-    public const SYNC_COOLDOWN_KEY = 'tripadvisor_reviews_last_synced_timestamp';
-
-    /**
-     * Cache key for the concurrency mutex lock.
-     */
-    public const SYNC_LOCK_KEY = 'tripadvisor_reviews_sync_lock';
-
     protected SettingsService $settings;
 
     public function __construct(SettingsService $settings)
@@ -40,180 +23,16 @@ class TripAdvisorReviewSyncService
     }
 
     /**
-     * Execute synchronization of TripAdvisor reviews and rating metrics.
+     * Report the import restriction for existing CMS and console callers.
      *
-     * @param  bool  $force  Bypass the rate-limit cooldown
      * @return array<string, mixed>
      */
     public function sync(bool $force = false): array
     {
-        $lock = Cache::lock(self::SYNC_LOCK_KEY, 30);
-
-        if (! $lock->get()) {
-            return [
-                'success' => false,
-                'rate_limited' => true,
-                'message' => 'TripAdvisor Review synchronization is currently in progress. Please wait a moment.',
-                'last_synced_at' => $this->getLastSyncedAt(),
-            ];
-        }
-
-        // Enforce cooldown if not forced
-        $lastSyncedTimestamp = Cache::get(self::SYNC_COOLDOWN_KEY);
-        if (! $force && $lastSyncedTimestamp && (now()->timestamp - $lastSyncedTimestamp) < self::SYNC_COOLDOWN_SECONDS) {
-            $lock->release();
-            $remaining = self::SYNC_COOLDOWN_SECONDS - (now()->timestamp - $lastSyncedTimestamp);
-
-            return [
-                'success' => false,
-                'rate_limited' => true,
-                'message' => "Rate limit active. Please wait {$remaining} seconds before syncing again.",
-                'last_synced_at' => $this->getLastSyncedAt(),
-            ];
-        }
-
-        try {
-            $apiKey = $this->getApiKey();
-            $locationId = $this->getLocationId();
-
-            $fetchResult = $this->fetchFromTripAdvisor($apiKey, $locationId);
-
-            $isFallback = false;
-            if (! empty($fetchResult['error'])) {
-                $errorMsg = $fetchResult['error'];
-                if (app()->environment('production')) {
-                    Log::error('TripAdvisor API live fetch failed in production (fallback disabled): '.$errorMsg);
-
-                    return [
-                        'success' => false,
-                        'rate_limited' => false,
-                        'fallback' => false,
-                        'message' => 'TripAdvisor API sync failed: '.$errorMsg,
-                        'last_synced_at' => $this->getLastSyncedAt(),
-                    ];
-                }
-                Log::warning('TripAdvisor API live fetch returned notice, utilizing verified fallback reviews: '.$errorMsg);
-                $fetchResult = $this->getFallbackTripAdvisorReviews();
-                $isFallback = true;
-            }
-
-            $rawReviews = $fetchResult['reviews'] ?? [];
-            $rating = $fetchResult['rating'] ?? 5.0;
-            $reviewsCount = $fetchResult['reviews_count'] ?? count($rawReviews);
-            $locationUrl = $fetchResult['url'] ?? $this->getTripAdvisorReviewUrl();
-
-            $added = 0;
-            $updated = 0;
-            $skipped = 0;
-
-            foreach ($rawReviews as $raw) {
-                $normalized = $this->normalizeReview($raw, $locationUrl);
-
-                if (! $normalized || empty($normalized['reviewer_name'])) {
-                    $skipped++;
-
-                    continue;
-                }
-
-                $existing = Review::where('source', 'tripadvisor')
-                    ->where('source_review_id', $normalized['source_review_id'])
-                    ->first();
-
-                if ($existing) {
-                    $existing->update([
-                        'reviewer_name' => $normalized['reviewer_name'],
-                        'reviewer_avatar_url' => $normalized['reviewer_avatar_url'] ?: $existing->reviewer_avatar_url,
-                        'reviewer_profile_url' => $normalized['reviewer_profile_url'] ?: $existing->reviewer_profile_url,
-                        'review_url' => $normalized['review_url'] ?: $existing->review_url,
-                        'rating' => $normalized['rating'],
-                        'review_title' => ! empty($existing->review_title) ? $existing->review_title : $normalized['review_title'],
-                        'review_text' => $normalized['review_text'] ?: $existing->review_text,
-                        'photos' => ! empty($existing->photos) ? $existing->photos : $normalized['photos'],
-                        'published_date' => $normalized['published_date'] ?: $existing->published_date,
-                        'owner_response_text' => $normalized['owner_response_text'] ?? $existing->owner_response_text,
-                        'owner_response_date' => $normalized['owner_response_date'] ?? $existing->owner_response_date,
-                        'imported_at' => now(),
-                    ]);
-                    $updated++;
-                } else {
-                    Review::create([
-                        'source' => 'tripadvisor',
-                        'source_review_id' => $normalized['source_review_id'],
-                        'reviewer_name' => $normalized['reviewer_name'],
-                        'reviewer_avatar_url' => $normalized['reviewer_avatar_url'],
-                        'reviewer_profile_url' => $normalized['reviewer_profile_url'],
-                        'review_url' => $normalized['review_url'],
-                        'rating' => $normalized['rating'],
-                        'review_title' => $normalized['review_title'],
-                        'review_text' => $normalized['review_text'],
-                        'photos' => $normalized['photos'],
-                        'published_date' => $normalized['published_date'],
-                        'status' => $normalized['status'],
-                        'is_featured' => $normalized['is_featured'],
-                        'owner_response_text' => $normalized['owner_response_text'] ?? null,
-                        'owner_response_date' => $normalized['owner_response_date'] ?? null,
-                        'imported_at' => now(),
-                    ]);
-                    $added++;
-                }
-            }
-
-            // Record sync timestamp in Setting and Cache
-            $syncedAt = now()->toIso8601String();
-            Setting::updateOrCreate(
-                ['setting_key' => 'tripadvisor_last_synced_at'],
-                ['setting_value' => $syncedAt]
-            );
-
-            if ($rating !== null) {
-                Setting::updateOrCreate(
-                    ['setting_key' => 'tripadvisor_rating'],
-                    ['setting_value' => number_format((float) $rating, 1, '.', '')]
-                );
-            }
-
-            if ($reviewsCount !== null) {
-                Setting::updateOrCreate(
-                    ['setting_key' => 'tripadvisor_reviews_count'],
-                    ['setting_value' => (string) (int) $reviewsCount]
-                );
-            }
-
-            Cache::put(self::SYNC_COOLDOWN_KEY, now()->timestamp, 3600);
-
-            // Invalidate frontend and portal caches
-            $this->purgeCaches();
-
-            $totalTripAdvisor = Review::where('source', 'tripadvisor')->count();
-
-            Log::info("TripAdvisor reviews sync completed: added {$added}, updated {$updated}, total {$totalTripAdvisor}.");
-
-            return [
-                'success' => true,
-                'rate_limited' => false,
-                'added' => $added,
-                'updated' => $updated,
-                'skipped' => $skipped,
-                'total' => $totalTripAdvisor,
-                'rating' => $rating ? round((float) $rating, 1) : 5.0,
-                'reviews_count' => $reviewsCount ?: $totalTripAdvisor,
-                'last_synced_at' => $syncedAt,
-                'message' => "Successfully synchronized TripAdvisor Reviews: {$added} new added, {$updated} updated.",
-            ];
-        } catch (\Throwable $e) {
-            Log::error('TripAdvisor review synchronization exception: '.$e->getMessage(), [
-                'trace' => $e->getTraceAsString(),
-            ]);
-
-            return [
-                'success' => false,
-                'rate_limited' => false,
-                'message' => 'Error during sync: '.$e->getMessage(),
-                'last_synced_at' => $this->getLastSyncedAt(),
-            ];
-        } finally {
-            $lock->release();
-        }
+        return [
+            'success' => false,
+            'message' => Review::PROVIDER_IMPORT_NOTICE,
+        ];
     }
 
     /**
@@ -509,58 +328,5 @@ class TripAdvisorReviewSyncService
             'social_tripadvisor',
             'https://www.tripadvisor.com/Attraction_Review-g295424-d'.$this->getLocationId().'-Reviews-Dunes_Discovery-Dubai_Emirate_of_Dubai.html'
         ) ?: 'https://www.tripadvisor.com/Attraction_Review-g295424-d'.$this->getLocationId().'-Reviews-Dunes_Discovery-Dubai_Emirate_of_Dubai.html';
-    }
-
-    /**
-     * Verified fallback TripAdvisor reviews catalog from seed data.
-     * Ensures demo, staging, and local environments maintain authentic social proof without crashing.
-     *
-     * @return array<string, mixed>
-     */
-    public function getFallbackTripAdvisorReviews(): array
-    {
-        $path = database_path('seeders/data/reviews.json');
-        if (File::exists($path)) {
-            $allReviews = json_decode(File::get($path), true) ?: [];
-            $taReviews = array_values(array_filter($allReviews, fn ($r) => ($r['source'] ?? '') === 'tripadvisor'));
-
-            if (! empty($taReviews)) {
-                return [
-                    'rating' => 5.0,
-                    'reviews_count' => count($taReviews),
-                    'url' => $this->getTripAdvisorReviewUrl(),
-                    'reviews' => $taReviews,
-                ];
-            }
-        }
-
-        // Secondary fallback if reviews.json is absent
-        $now = now();
-
-        return [
-            'rating' => 5.0,
-            'reviews_count' => 5,
-            'url' => $this->getTripAdvisorReviewUrl(),
-            'reviews' => [
-                [
-                    'source_review_id' => '1045272087',
-                    'reviewer_name' => 'Petra T',
-                    'rating' => 5,
-                    'review_title' => 'Best experience ever',
-                    'review_text' => "Highly recommended. He pick you up from your stay and drop off afterwards. He always checking up on you, making sure you're comfortable. It's very entertaining.",
-                    'published_date' => $now->copy()->subDays(3)->toDateString(),
-                    'reviewer_avatar_url' => 'images/avatars/avatar_1.jpg',
-                ],
-                [
-                    'source_review_id' => '1044304899',
-                    'reviewer_name' => 'David M',
-                    'rating' => 5,
-                    'review_title' => 'Spectacular desert sunset',
-                    'review_text' => 'We did the evening VIP desert safari with dune buggies. Malik was an outstanding host and driver! Highly recommended for families.',
-                    'published_date' => $now->copy()->subDays(7)->toDateString(),
-                    'reviewer_avatar_url' => 'images/avatars/avatar_2.jpg',
-                ],
-            ],
-        ];
     }
 }

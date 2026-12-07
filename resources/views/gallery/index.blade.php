@@ -71,25 +71,10 @@
                     {{ __('ui.gallery_section.title') ?? 'Captured in the Dunes by Our Travelers' }}
                 </h1>
                 <p class="text-sm sm:text-base text-white/80 leading-relaxed max-w-2xl">
-                    {{ __('ui.gallery_section.subtitle') ?? 'Authentic, unfiltered photos and videos posted by real guests on Google Maps and TripAdvisor. Zero stock imagery.' }}
+                    {{ __('ui.gallery_section.subtitle') }}
                 </p>
             </div>
 
-            <!-- Stats Mini Bar -->
-            <div class="grid grid-cols-3 gap-3 sm:gap-4 shrink-0 bg-white/5 border border-white/10 rounded-2xl p-3 sm:p-4 backdrop-blur-md">
-                <div class="text-center px-2">
-                    <div class="text-xl sm:text-2xl font-black text-amber-400">10,000+</div>
-                    <div class="text-[10px] sm:text-xs text-white/70 uppercase tracking-wider font-semibold">{{ __('ui.common.happy_guests') ?? 'Happy Guests' }}</div>
-                </div>
-                <div class="text-center px-2 border-x border-white/10">
-                    <div class="text-xl sm:text-2xl font-black text-white">4.9/5</div>
-                    <div class="text-[10px] sm:text-xs text-white/70 uppercase tracking-wider font-semibold">{{ __('ui.gallery_section.guest_rating') ?? 'Guest Rating' }}</div>
-                </div>
-                <div class="text-center px-2">
-                    <div class="text-xl sm:text-2xl font-black text-emerald-400">2,847+</div>
-                    <div class="text-[10px] sm:text-xs text-white/70 uppercase tracking-wider font-semibold">{{ __('ui.gallery_section.verified_reviews') ?? 'Verified Reviews' }}</div>
-                </div>
-            </div>
         </div>
     </div>
 </section>
@@ -98,20 +83,12 @@
 <section class="bg-slate-50 py-3.5 border-b border-slate-200 shadow-xs">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-            <div class="flex items-center gap-2.5">
-                <i class="bi bi-google text-blue-500 text-xl shrink-0" aria-hidden="true"></i>
-                <div>
-                    <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">Google Verified</div>
-                    <div class="text-slate-500 text-[11px]">Direct from Google Maps</div>
-                </div>
-            </div>
-            <div class="flex items-center gap-2.5">
-                <i class="bi bi-star-fill text-emerald-600 text-xl shrink-0" aria-hidden="true"></i>
-                <div>
-                    <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">TripAdvisor Reviews</div>
-                    <div class="text-slate-500 text-[11px]">Traveler Choice Excellence</div>
-                </div>
-            </div>
+            <a href="{{ \App\Services\SocialProfileService::getCanonicalGoogleProfileUrl($settings ?? []) ?: 'https://search.google.com/local/writereview?placeid=ChIJbWsIEIVEdEER4uHEhb2dbcQ' }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 text-xs font-bold text-slate-900">
+                <i class="bi bi-google text-blue-500 text-xl shrink-0" aria-hidden="true"></i> {{ __('ui.common.google_reviews') }}
+            </a>
+            <a href="{{ \App\Services\SocialProfileService::getCanonicalTripAdvisorUrl($settings ?? []) }}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 text-xs font-bold text-slate-900">
+                <i class="bi bi-star text-emerald-600 text-xl shrink-0" aria-hidden="true"></i> {{ __('ui.common.tripadvisor_reviews') }}
+            </a>
             <div class="flex items-center gap-2.5">
                 <i class="bi bi-camera-reels-fill text-amber-500 text-xl shrink-0" aria-hidden="true"></i>
                 <div>

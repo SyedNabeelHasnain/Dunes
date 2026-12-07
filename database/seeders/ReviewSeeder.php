@@ -23,15 +23,16 @@ class ReviewSeeder extends Seeder
             return;
         }
 
-        Review::unguard();
-
         $chunks = array_chunk($reviews, 50);
         foreach ($chunks as $chunk) {
             $records = [];
             foreach ($chunk as $r) {
+                if (! in_array($r['source'] ?? null, Review::FIRST_PARTY_SOURCES, true)) {
+                    continue;
+                }
                 $records[] = [
                     'id' => (int) $r['id'],
-                    'source' => $r['source'] ?? 'google',
+                    'source' => $r['source'],
                     'source_review_id' => $r['source_review_id'] ?? null,
                     'review_url' => $r['review_url'] ?? null,
                     'published_date' => ! empty($r['published_date']) ? date('Y-m-d', strtotime($r['published_date'])) : null,
@@ -41,7 +42,7 @@ class ReviewSeeder extends Seeder
                     'rating' => (float) ($r['rating'] ?? 5.0),
                     'review_title' => $r['review_title'] ?? null,
                     'review_text' => $r['review_text'] ?? null,
-                    'status' => $r['status'] ?: 'approved',
+                    'status' => ($r['status'] ?? null) ?: 'approved',
                     'photos' => is_array($r['photos'] ?? null) ? json_encode($r['photos']) : ($r['photos'] ?? null),
                     'is_featured' => ! empty($r['is_featured']) ? 1 : 0,
                     'is_local_guide' => ! empty($r['is_local_guide']) ? 1 : 0,
@@ -57,6 +58,10 @@ class ReviewSeeder extends Seeder
                 ];
             }
 
+            if ($records === []) {
+                continue;
+            }
+
             Review::upsert(
                 $records,
                 ['id'],
@@ -70,7 +75,5 @@ class ReviewSeeder extends Seeder
                 ]
             );
         }
-
-        Review::reguard();
     }
 }

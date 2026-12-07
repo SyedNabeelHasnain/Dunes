@@ -838,9 +838,6 @@ class PageController extends Controller
             'established_year' => '2018',
             'fleet_size' => '25+ Specially Prepared Toyota Land Cruisers & Dune Buggies',
             'primary_terrain' => 'Lahbab Red Sand Desert, Dubai, UAE (25.04° N, 55.67° E)',
-            'rating_google' => '5.0 / 5.0 (Google Maps Verified)',
-            'rating_tripadvisor' => '4.9 / 5.0 (TripAdvisor Traveler Choice)',
-            'total_reviews' => '329+ Verified Direct & Global Platform Reviews',
             'contact_press' => $settings->getFromEmail(),
             'phone' => $settings->get('site_phone', '+971 50 245 6056'),
         ];
@@ -853,13 +850,6 @@ class PageController extends Controller
                 'description' => 'Dark luxury theme with gold desert compass emblem for partner portals, hotel concierges, and affiliate directories.',
                 'image' => asset('badges/verified-safari-partner.svg'),
                 'embed_code' => '<a href="'.url('/').'" target="_blank" rel="noopener" title="Dunes Discovery Tourism - Verified Desert Safari Partner"><img src="'.asset('badges/verified-safari-partner.svg').'" alt="Dunes Discovery Tourism - Verified Desert Safari Partner" width="280" height="80" style="display:inline-block;max-width:100%;height:auto;border-radius:14px;" /></a>',
-            ],
-            [
-                'id' => 'top-rated',
-                'name' => '5.0 Star Top Rated Operator',
-                'description' => 'Clean light card displaying our 5.0 rating across 329+ verified reviews on Google and TripAdvisor.',
-                'image' => asset('badges/top-rated-operator.svg'),
-                'embed_code' => '<a href="'.url('/').'" target="_blank" rel="noopener" title="Dunes Discovery Tourism - 5.0 Star Top Rated Operator"><img src="'.asset('badges/top-rated-operator.svg').'" alt="Dunes Discovery Tourism - 5.0 Star Top Rated Operator" width="280" height="80" style="display:inline-block;max-width:100%;height:auto;border-radius:14px;" /></a>',
             ],
             [
                 'id' => 'licensed',

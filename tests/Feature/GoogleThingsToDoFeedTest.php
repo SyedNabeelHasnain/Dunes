@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Http\Controllers\GoogleThingsToDoFeedController;
+use App\Models\Booking;
 use App\Models\Category;
+use App\Models\Review;
 use App\Models\Setting;
 use App\Models\Tier;
 use App\Models\Tour;
@@ -52,6 +54,32 @@ class GoogleThingsToDoFeedTest extends TestCase
             'hero_image' => 'images/desert-safari-poster.avif',
         ]);
 
+        $booking = Booking::create([
+            'reference' => 'TEST-PROVENANCE-0001',
+            'tour_id' => $tour->id,
+            'tour_name' => $tour->name,
+            'tour_date' => now()->toDateString(),
+            'status' => 'completed',
+            'payment_status' => 'paid',
+            'name' => 'Direct review guest',
+            'email' => 'direct-review@example.com',
+            'phone' => '+971501234567',
+            'adults' => 2,
+            'subtotal' => 300,
+            'total' => 300,
+        ]);
+
+        foreach (['website' => 4, 'google' => 5, 'tripadvisor' => 5] as $source => $rating) {
+            Review::create([
+                'booking_id' => $booking->id,
+                'source' => $source,
+                'rating' => $rating,
+                'status' => 'approved',
+                'reviewer_name' => 'Provenance marker '.$source,
+                'review_text' => 'Guest feedback for this specific tour.',
+            ]);
+        }
+
         $tier = Tier::create([
             'name' => 'Standard Package',
             'slug' => 'standard',
@@ -84,12 +112,22 @@ class GoogleThingsToDoFeedTest extends TestCase
         $this->assertStringContainsString('Premium Red Dunes Desert Safari with BBQ Dinner', $content);
         $this->assertStringContainsString('utm_source=google&amp;utm_medium=things_to_do&amp;utm_campaign=gttd_free', $content);
         $this->assertStringContainsString('<duration>PT6H</duration>', $content);
-        $this->assertStringContainsString('<average_rating>4.9</average_rating>', $content);
+        $this->assertStringContainsString('<average_rating>4</average_rating>', $content);
         $this->assertStringContainsString('<place_id>ChIJt7e4-c9xdj4R_hY6W5xrqU8</place_id>', $content);
 
         // Assert strictly valid XML with SimpleXML
         $xmlObj = simplexml_load_string($content);
         $this->assertNotFalse($xmlObj, 'Failed to parse Products feed as valid XML');
+    }
+
+    public function test_feeds_omit_the_average_without_eligible_first_party_reviews(): void
+    {
+        Review::where('source', 'website')->update(['status' => 'pending']);
+
+        $this->get('/feeds/google-things-to-do/products.xml')->assertOk()->assertDontSee('<ratings>', false);
+        $this->getJson('/feeds/google-things-to-do/proto.json')->assertOk()
+            ->assertJsonPath('products.0.rating.rating_count', 0)
+            ->assertJsonMissingPath('products.0.rating.average_value');
     }
 
     /**

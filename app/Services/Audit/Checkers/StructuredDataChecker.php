@@ -2,8 +2,6 @@
 
 namespace App\Services\Audit\Checkers;
 
-use App\Models\Review;
-use App\Models\Setting;
 use App\Models\Tour;
 
 class StructuredDataChecker implements AuditCheckerInterface
@@ -103,25 +101,6 @@ class StructuredDataChecker implements AuditCheckerInterface
                     'affected_url' => url($path),
                     'evidence' => '0 JSON-LD blocks detected.',
                     'recommended_action' => 'Ensure layout or entity @graph schema outputs valid JSON-LD.',
-                ];
-            }
-        }
-
-        // Flag editorial review advisory if homepage schema uses static count instead of verified DB count
-        if (Setting::getVal('schema_use_verified_review_count', '0') !== '1') {
-            $approvedCount = Review::where('status', 'approved')->count();
-            $configuredCount = (int) Setting::getVal('schema_homepage_review_count', '2847');
-            if ($approvedCount !== $configuredCount) {
-                $issues[] = [
-                    'category' => 'structured_data',
-                    'check_key' => 'schema_static_review_count_advisory',
-                    'title' => "Homepage AggregateRating Uses Configured Count ({$configuredCount}) Instead of Verified DB Count ({$approvedCount})",
-                    'description' => 'Search engine structured data guidelines require review ratings to mirror verifiable user feedback.',
-                    'severity' => 'info',
-                    'verification_type' => 'partial_automated',
-                    'affected_url' => url('/'),
-                    'evidence' => "Configured homepage reviewCount: {$configuredCount}, verified approved DB reviews: {$approvedCount}",
-                    'recommended_action' => 'Enable schema_use_verified_review_count once all Google/TripAdvisor reviews are synced into the reviews table.',
                 ];
             }
         }

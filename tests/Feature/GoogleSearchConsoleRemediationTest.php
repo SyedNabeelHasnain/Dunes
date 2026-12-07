@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use App\Models\Booking;
+use App\Models\Review;
 use App\Models\Tour;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -14,9 +15,9 @@ class GoogleSearchConsoleRemediationTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Test 1: Homepage Canonical Trailing Slash & Single AggregateRating
+     * Test 1: Homepage canonical and self-serving ratings markup
      */
-    public function test_homepage_canonical_has_trailing_slash_and_single_aggregate_rating(): void
+    public function test_homepage_canonical_has_trailing_slash_and_omits_organization_aggregate_rating(): void
     {
         $response = $this->get('/');
         $response->assertStatus(200);
@@ -29,12 +30,7 @@ class GoogleSearchConsoleRemediationTest extends TestCase
         $canonical = $m[1];
         $this->assertStringEndsWith('/', $canonical, 'Homepage canonical URL must terminate with a trailing slash');
 
-        // 2. AggregateRating must occur EXACTLY once on the homepage
-        $aggregateRatingCount = substr_count($content, '"@type": "AggregateRating"');
-        $this->assertEquals(1, $aggregateRatingCount, 'Homepage must have strictly ONE AggregateRating in JSON-LD');
-
-        // 3. Review count must be 2847
-        $this->assertStringContainsString('"reviewCount": "2847"', $content);
+        $this->assertStringNotContainsString('"AggregateRating"', $content);
 
         // 4. VideoObject must be present and linked to organization
         $this->assertStringContainsString('"VideoObject"', $content);
@@ -82,6 +78,32 @@ class GoogleSearchConsoleRemediationTest extends TestCase
             'review_count' => 120,
         ]);
 
+        $booking = Booking::create([
+            'reference' => 'TEST-PROVENANCE-0001',
+            'tour_id' => $tour->id,
+            'tour_name' => $tour->name,
+            'tour_date' => now()->toDateString(),
+            'status' => 'completed',
+            'payment_status' => 'paid',
+            'name' => 'Direct review guest',
+            'email' => 'direct-review@example.com',
+            'phone' => '+971501234567',
+            'adults' => 2,
+            'subtotal' => 300,
+            'total' => 300,
+        ]);
+
+        foreach (['website' => 4, 'google' => 5, 'tripadvisor' => 5] as $source => $rating) {
+            Review::create([
+                'booking_id' => $booking->id,
+                'source' => $source,
+                'rating' => $rating,
+                'status' => 'approved',
+                'reviewer_name' => 'Provenance marker '.$source,
+                'review_text' => 'Guest feedback for this specific tour.',
+            ]);
+        }
+
         $response = $this->get('/'.$tour->slug);
         $response->assertStatus(200);
 
@@ -90,6 +112,21 @@ class GoogleSearchConsoleRemediationTest extends TestCase
         // 1. Strictly ONE AggregateRating on the entire page
         $aggregateRatingCount = substr_count($content, '"@type": "AggregateRating"');
         $this->assertEquals(1, $aggregateRatingCount, 'Tour detail page must have strictly ONE AggregateRating');
+
+        $response->assertSee('Provenance marker website')
+            ->assertDontSee('Provenance marker google')->assertDontSee('Provenance marker tripadvisor');
+        $this->assertStringContainsString('"ratingValue": 4,', $content);
+        $this->assertStringContainsString('"reviewCount": 1', $content);
+
+        $this->get('/desert-safari-from-dubai-marina')->assertOk()
+            ->assertSee('Provenance marker website')->assertDontSee('Provenance marker google')
+            ->assertDontSee('Provenance marker tripadvisor')->assertDontSee('AggregateRating');
+        $this->getJson('/api/v1/syndication/tours?tour='.$tour->slug)->assertOk()
+            ->assertJsonPath('provider.rating', 4)->assertJsonPath('provider.review_count', 1)
+            ->assertJsonPath('tours.0.rating', 4)->assertJsonPath('tours.0.review_count', 1);
+        foreach (['/llms.txt', '/llms-full.txt'] as $manifest) {
+            $this->get($manifest)->assertOk()->assertSee('1 guest reviews submitted directly (4.0/5 average)');
+        }
 
         // 2. Tour Product / TouristTrip schema is present
         $this->assertStringContainsString('"TouristTrip"', $content);

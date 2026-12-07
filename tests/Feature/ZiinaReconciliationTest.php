@@ -4,9 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\Booking;
 use App\Models\BookingPayment;
+use App\Models\Setting;
+use App\Models\Tier;
+use App\Models\Tour;
 use App\Services\NotificationManagementService;
+use App\Services\SettingsService;
 use App\Services\ZiinaPaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -60,6 +66,8 @@ class ZiinaReconciliationTest extends TestCase
         $this->assertSame(130.0, $booking->fresh()->payment_amount);
         $this->assertSame(20.0, $booking->fresh()->balance_due);
         $this->assertSame('pending', $booking->fresh()->status);
+        $this->get(route('booking.voucher', ['reference' => $booking->reference]))->assertNotFound();
+        $this->get(route('booking.voucher.pdf', ['reference' => $booking->reference]))->assertNotFound();
 
         $booking->update(['ziina_payment_intent_id' => 'final-intent']);
         $this->payment($booking, 'final-intent', 20);
@@ -70,6 +78,7 @@ class ZiinaReconciliationTest extends TestCase
         $this->assertSame(150.0, $booking->fresh()->payment_amount);
         $this->assertSame(0.0, $booking->fresh()->balance_due);
         $this->assertSame('confirmed', $booking->fresh()->status);
+        $this->get(route('booking.voucher', ['reference' => $booking->reference]))->assertOk();
     }
 
     public function test_ziina_canceled_status_is_terminal_and_a_refund_event_is_ignored(): void
@@ -127,6 +136,99 @@ class ZiinaReconciliationTest extends TestCase
         $payment = app(ZiinaPaymentService::class)->createPaymentIntent(1.99, 'AED', 'https://example.test/return', 'https://example.test/cancel');
 
         $this->assertSame(['error' => 'Minimum online payment amount is AED 2.00.'], $payment);
+    }
+
+    public function test_payment_creation_keeps_the_reference_and_includes_ziinas_callback_placeholder(): void
+    {
+        Setting::updateOrCreate(['setting_key' => 'ziina_access_token'], ['setting_value' => 'fake-gateway-token']);
+        app(SettingsService::class)->clearCache();
+        Http::fake(['https://api-v2.ziina.com/api/payment_intent' => Http::response(['id' => 'checkout-id'])]);
+
+        app(ZiinaPaymentService::class)->createPaymentIntent(
+            150,
+            'AED',
+            'https://example.test/thankyou?ref=DDT-REFERENCE',
+            'https://example.test/payment-cancel?ref=DDT-REFERENCE'
+        );
+
+        Http::assertSent(fn (Request $request) => $request['success_url'] === 'https://example.test/thankyou?ref=DDT-REFERENCE&pi={PAYMENT_INTENT_ID}'
+            && $request['cancel_url'] === 'https://example.test/payment-cancel?ref=DDT-REFERENCE&pi={PAYMENT_INTENT_ID}');
+    }
+
+    public function test_cancel_callback_never_cancels_a_current_booking_for_a_provider_error_or_an_older_intent(): void
+    {
+        $booking = $this->booking('current-intent');
+        $current = $this->payment($booking, 'current-intent', 150);
+        $older = $this->payment($booking, 'previous-intent', 150);
+        $gateway = $this->mock(ZiinaPaymentService::class);
+        $gateway->shouldReceive('fetchPaymentIntent')->with('current-intent')->once()->andReturn(['error' => 'Gateway temporarily offline']);
+        $gateway->shouldReceive('fetchPaymentIntent')->with('previous-intent')->once()
+            ->andReturn(['id' => 'previous-intent', 'status' => 'canceled']);
+
+        $this->withSession(['active_booking_reference' => $booking->reference])->get(route('booking.cancel', ['ref' => $booking->reference]))->assertOk();
+        $this->get(route('booking.cancel', ['ref' => $booking->reference, 'pi' => 'previous-intent']))->assertOk();
+
+        $this->assertSame('pending', $booking->fresh()->status);
+        $this->assertSame('pending', $current->fresh()->status);
+        $this->assertSame('cancelled', $older->fresh()->status);
+    }
+
+    public function test_legacy_callback_uses_the_explicit_intent_before_the_newest_session_booking(): void
+    {
+        $booking = $this->booking('first-booking-intent');
+        $this->payment($booking, 'first-booking-intent', 150);
+        $newer = $this->booking('later-booking-intent', ['reference' => 'DDT-SECOND-TEST']);
+        $this->mock(ZiinaPaymentService::class)->shouldReceive('fetchPaymentIntent')->with('first-booking-intent')->once()
+            ->andReturn($this->completedIntent('first-booking-intent', 15000));
+        $this->mock(NotificationManagementService::class)->shouldReceive('notifyBookingConfirmed')->once();
+
+        $this->withSession(['active_booking_reference' => $newer->reference])
+            ->get(route('booking.thankyou', ['pi' => 'first-booking-intent']))
+            ->assertRedirect(route('booking.thankyou', ['ref' => $booking->reference]));
+
+        $this->assertSame('confirmed', $booking->fresh()->status);
+        $this->assertSame('pending', $newer->fresh()->status);
+    }
+
+    public function test_recovery_displays_the_saved_quote_and_reuses_an_issued_payment_link_even_after_catalogue_changes(): void
+    {
+        $tour = Tour::create(['name' => 'Catalog Tour', 'slug' => 'catalog-tour', 'status' => 'active']);
+        $tier = Tier::create(['name' => 'Catalog Tier', 'slug' => 'catalog-tier', 'status' => 'active']);
+        $tour->tiers()->attach($tier->id, ['price' => 350]);
+        $booking = $this->booking('issued-intent', [
+            'tour_id' => $tour->id,
+            'tier_id' => $tier->id,
+            'ziina_redirect_url' => 'https://payments.example.test/issued-intent',
+            'ziina_status' => 'requires_payment_instrument',
+        ]);
+        $this->payment($booking, 'issued-intent', 150, 'requires_payment_instrument');
+        $route = route('booking.recover', ['reference' => $booking->reference]);
+
+        $this->get($route)->assertOk()->assertViewHas('total', 150.0)->assertSee('Continue existing payment');
+        $this->postJson($route, ['payment_method' => 'cash'])->assertOk()
+            ->assertJsonPath('redirect_url', 'https://payments.example.test/issued-intent');
+
+        $this->assertSame('full', $booking->fresh()->payment_method);
+        $this->assertSame(150.0, $booking->fresh()->total);
+        $this->assertSame(1, $booking->payments()->count());
+    }
+
+    public function test_unissued_draft_cannot_be_recovered_using_an_unverified_estimate(): void
+    {
+        $booking = $this->booking('unused-intent', ['ziina_payment_intent_id' => null, 'status' => 'draft']);
+        $route = route('booking.recover', ['reference' => $booking->reference]);
+
+        $this->get($route)->assertOk()->assertSee('Please reselect your tour')->assertDontSee($booking->email);
+        $this->postJson($route, [
+            'name' => 'Test Guest',
+            'email' => 'guest@example.com',
+            'phone' => '+971500000000',
+            'location' => 'Dubai Hotel',
+            'payment_method' => 'cash',
+        ])->assertUnprocessable();
+
+        $this->assertSame('draft', $booking->fresh()->status);
+        $this->assertSame(150.0, $booking->fresh()->total);
     }
 
     private function booking(string $intentId, array $attributes = []): Booking
