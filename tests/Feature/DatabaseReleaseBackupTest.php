@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 use Mockery;
+use PDO;
 use Tests\TestCase;
 
 class DatabaseReleaseBackupTest extends TestCase
@@ -83,7 +84,31 @@ class DatabaseReleaseBackupTest extends TestCase
         $this->assertSame([], array_diff($this->archives(), $this->existingArchives));
     }
 
-    private function prepareDatabase(): void
+    public function test_release_backup_uses_the_socket_when_pdo_connected_over_its_default_socket(): void
+    {
+        $this->prepareDatabase('', 'Localhost via UNIX socket');
+        $this->fakeMariaDbDump($this->nativeSql());
+
+        $this->artisan('app:backup-database', ['--release' => true, '--prune' => 0])->assertSuccessful();
+
+        Process::assertRan(fn (PendingProcess $process) => in_array('--protocol=SOCKET', $process->command, true)
+            && ! in_array('--host=localhost', $process->command, true)
+            && ! in_array('--port=3306', $process->command, true));
+    }
+
+    public function test_release_backup_preserves_tcp_when_pdo_connected_over_tcp(): void
+    {
+        $this->prepareDatabase('', 'localhost via TCP/IP');
+        $this->fakeMariaDbDump($this->nativeSql());
+
+        $this->artisan('app:backup-database', ['--release' => true, '--prune' => 0])->assertSuccessful();
+
+        Process::assertRan(fn (PendingProcess $process) => array_diff(
+            ['--protocol=TCP', '--host=localhost', '--port=3306'], $process->command,
+        ) === []);
+    }
+
+    private function prepareDatabase(string $socket = '/tmp/synthetic-backup.sock', string $connectionStatus = ''): void
     {
         config(['database.default' => 'release_test', 'database.connections.release_test.driver' => 'mariadb']);
         $connection = Mockery::mock(Connection::class);
@@ -91,8 +116,15 @@ class DatabaseReleaseBackupTest extends TestCase
         $connection->shouldReceive('getConfig')->once()->andReturn([
             'database' => 'synthetic_backup',
             'username' => 'synthetic_user',
-            'unix_socket' => '/tmp/synthetic-backup.sock',
+            'unix_socket' => $socket,
+            'host' => 'localhost',
+            'port' => 3306,
         ]);
+        if ($socket === '') {
+            $pdo = Mockery::mock(PDO::class);
+            $pdo->shouldReceive('getAttribute')->with(PDO::ATTR_CONNECTION_STATUS)->once()->andReturn($connectionStatus);
+            $connection->shouldReceive('getPdo')->once()->andReturn($pdo);
+        }
         $connection->shouldReceive('getSchemaBuilder')->once()->andReturn($schema);
         $schema->shouldReceive('getTables')->with('synthetic_backup')->once()->andReturn([
             ['name' => 'fixture_parent', 'engine' => 'InnoDB'],

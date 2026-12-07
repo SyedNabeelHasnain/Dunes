@@ -3,12 +3,14 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use PDO;
 use RuntimeException;
 
 class BackupDatabaseCommand extends Command
@@ -167,7 +169,7 @@ class BackupDatabaseCommand extends Command
         }
 
         try {
-            $client = $this->dumpNativeSql($cfg, $sqlPath);
+            $client = $this->dumpNativeSql($cfg, $this->nativeConnectionOptions($database, $cfg), $sqlPath);
             $this->compressNativeSql($sqlPath, $archivePath);
 
             return ['format' => 'native-sql', 'client' => $client, 'tables' => array_column($tables, 'name')];
@@ -176,7 +178,21 @@ class BackupDatabaseCommand extends Command
         }
     }
 
-    private function dumpNativeSql(#[\SensitiveParameter] array $cfg, string $sqlPath): string
+    private function nativeConnectionOptions(Connection $database, #[\SensitiveParameter] array $cfg): array
+    {
+        $socket = (string) ($cfg['unix_socket'] ?? '');
+
+        // An explicit port may send the client over TCP even when PDO uses its default socket.
+        if ($socket !== '' || stripos((string) $database->getPdo()->getAttribute(PDO::ATTR_CONNECTION_STATUS), 'via unix socket') !== false) {
+            $socket = $socket !== '' ? $socket : (string) ini_get('pdo_mysql.default_socket');
+
+            return $socket !== '' ? ['--protocol=SOCKET', '--socket='.$socket] : ['--protocol=SOCKET'];
+        }
+
+        return ['--protocol=TCP', '--host='.($cfg['host'] ?? '127.0.0.1'), '--port='.($cfg['port'] ?? 3306)];
+    }
+
+    private function dumpNativeSql(#[\SensitiveParameter] array $cfg, array $connectionOptions, string $sqlPath): string
     {
         foreach (['mariadb-dump', 'mysqldump'] as $client) {
             try {
@@ -190,11 +206,8 @@ class BackupDatabaseCommand extends Command
                     $client, '--no-defaults', '--single-transaction', '--quick', '--skip-lock-tables',
                     '--no-tablespaces', '--skip-add-locks', '--routines', '--events', '--triggers', '--hex-blob', '--comments',
                     '--dump-date', '--default-character-set='.($cfg['charset'] ?? 'utf8mb4'),
-                    '--result-file='.$sqlPath, '--user='.$cfg['username'],
+                    '--result-file='.$sqlPath, '--user='.$cfg['username'], ...$connectionOptions,
                 ];
-                $arguments = [...$arguments, ...(! empty($cfg['unix_socket'])
-                    ? ['--socket='.$cfg['unix_socket'], '--protocol=SOCKET']
-                    : ['--host='.($cfg['host'] ?? '127.0.0.1'), '--port='.($cfg['port'] ?? 3306)])];
                 if (! $mariaDbClient) {
                     $arguments[] = '--set-gtid-purged=OFF';
                 }
@@ -301,23 +314,23 @@ class BackupDatabaseCommand extends Command
 
     protected function tryMysqldump(string $connection): ?string
     {
-        $cfg = config("database.connections.{$connection}", []);
-        if (empty($cfg['database']) || empty($cfg['username'])) {
-            return null;
-        }
-
-        $args = [
-            'mysqldump',
-            '--single-transaction',
-            '--quick',
-            '--skip-lock-tables',
-            '--host='.(string) ($cfg['host'] ?? '127.0.0.1'),
-            '--port='.(string) ($cfg['port'] ?? 3306),
-            '--user='.(string) $cfg['username'],
-            (string) $cfg['database'],
-        ];
-
         try {
+            $database = DB::connection($connection);
+            $cfg = $database->getConfig();
+            if (empty($cfg['database']) || empty($cfg['username'])) {
+                return null;
+            }
+
+            $args = [
+                'mysqldump',
+                '--single-transaction',
+                '--quick',
+                '--skip-lock-tables',
+                ...$this->nativeConnectionOptions($database, $cfg),
+                '--user='.(string) $cfg['username'],
+                (string) $cfg['database'],
+            ];
+
             $process = Process::timeout(180)->env([
                 'MYSQL_PWD' => (string) ($cfg['password'] ?? ''),
             ])->run($args);
