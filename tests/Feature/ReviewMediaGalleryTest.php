@@ -234,7 +234,8 @@ class ReviewMediaGalleryTest extends TestCase
         $response = $this->get(route('tours.show', ['slug' => $tour->slug]));
 
         $response->assertOk();
-        $response->assertSee('Guest Photos');
+        $response->assertSee('Photos and Videos from This Safari');
+        $response->assertDontSee('Verified Guests from Google & TripAdvisor', false);
         $response->assertSee('Sarah Connor');
     }
 

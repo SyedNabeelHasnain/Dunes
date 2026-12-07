@@ -1435,17 +1435,10 @@ if(window.fbq){
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mb-6 pb-4 border-b border-white/10">
             <div>
-                <div class="flex items-center gap-2 mb-1.5">
-                    <span class="bg-primary/20 text-primary border border-primary/40 rounded-full px-3 py-0.5 text-xs font-bold inline-flex items-center gap-1">
-                        <i class="bi bi-camera-fill" aria-hidden="true"></i> Real Safari Media
-                    </span>
-                    <span class="text-white/60 text-xs">• Verified Guests from Google & TripAdvisor</span>
-                </div>
-                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Guest Photos & Moments from this Safari</h2>
-                <p class="text-white/70 text-xs sm:text-sm mt-0.5">Unfiltered photos taken by travelers on our red dunes expeditions and desert adventures.</p>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Photos and Videos from This Safari</h2>
             </div>
             <a href="{{ localized_route('gallery.index') }}" class="btn-desert-animated rounded-full px-4 py-2 text-xs font-bold text-white shadow-xs inline-flex items-center gap-1.5 shrink-0">
-                <i class="bi bi-images" aria-hidden="true"></i> Full Guest Gallery &rarr;
+                <i class="bi bi-images" aria-hidden="true"></i> View Full Gallery &rarr;
             </a>
         </div>
 
