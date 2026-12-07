@@ -121,7 +121,9 @@ migration_started=1
 # Keep existing uploads, runtime media and old fingerprinted assets available.
 rsync -a --delay-updates --backup --backup-dir="$stage/rollback/public" "$stage/public/" "$public/"
 rsync -a --delay-updates --backup --backup-dir="$stage/rollback/mirror" "$stage/public/" "$mirror/"
-read -r job_hash _ < <(sha256sum "$stage/core/app/Jobs/SendMetaCapiEvent.php")
+job_digest=$(sha256sum -- "$stage/core/app/Jobs/SendMetaCapiEvent.php")
+job_hash=${job_digest%% *}
+[[ "$job_hash" =~ ^[a-f0-9]{64}$ ]]
 install -m 600 "$stage/run-hostinger-scheduler.sh" "$deploy_dir/run-scheduler.next"
 mv -- "$deploy_dir/run-scheduler.next" "$deploy_dir/run-scheduler.sh"
 printf '%s %s\n' "$revision" "$job_hash" > "$deploy_dir/scheduler-release.next"
