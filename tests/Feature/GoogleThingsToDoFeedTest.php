@@ -481,9 +481,15 @@ class GoogleThingsToDoFeedTest extends TestCase
         $this->assertStringContainsString('data-aed="199"', $content);
         $this->assertStringContainsString('Selected: VIP Majlis Package', $content);
 
-        // Schema.org Offer JSON-LD must strictly match the feed option price (199.00)
-        $this->assertStringContainsString('"price": "199.00"', $content);
-        $this->assertStringContainsString('"valueAddedTaxIncluded": true', $content);
+        preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $content, $scripts);
+        $trip = collect($scripts[1])
+            ->flatMap(fn ($script) => json_decode($script, true, 512, JSON_THROW_ON_ERROR)['@graph'] ?? [])
+            ->first(fn ($node) => str_ends_with($node['@id'] ?? '', '#trip'));
+        $this->assertNotNull($trip);
+        $this->assertSame('Offer', $trip['offers']['@type']);
+        $this->assertSame('199.00', $trip['offers']['price']);
+        $this->assertSame('AED', $trip['offers']['priceCurrency']);
+        $this->assertArrayNotHasKey('priceSpecification', $trip['offers']);
 
         // Also assert that legacy /tours/{slug}?tier=vip permanently 301 redirects to /{slug}?tier=vip preserving the query
         $legacyRedirect = $this->get('/tours/'.$tour->slug.'?tier=vip');

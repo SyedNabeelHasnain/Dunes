@@ -159,7 +159,7 @@ class AccessibilityAndAdvancedSeoStandardsTest extends TestCase
         $tier = Tier::create([
             'name' => 'Standard',
             'slug' => 'standard',
-            'price' => 79.00,
+            'status' => 'active',
         ]);
         $tour->tiers()->attach($tier->id, ['price' => 79.00]);
 
@@ -174,9 +174,15 @@ class AccessibilityAndAdvancedSeoStandardsTest extends TestCase
         $this->assertStringContainsString('Wear Comfortable Breathable Clothing', $content);
         $this->assertStringContainsString('Pack Desert Sun & Sand Protection', $content);
 
-        // Offer schema attributes
-        $this->assertStringContainsString('"priceValidUntil"', $content);
-        $this->assertStringContainsString('"availability": "https://schema.org/InStock"', $content);
+        preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $content, $scripts);
+        $trip = collect($scripts[1])
+            ->flatMap(fn ($script) => json_decode($script, true, 512, JSON_THROW_ON_ERROR)['@graph'] ?? [])
+            ->first(fn ($node) => str_ends_with($node['@id'] ?? '', '#trip'));
+        $this->assertNotNull($trip);
+        $this->assertSame('79.00', $trip['offers']['price']);
+        $this->assertSame('AED', $trip['offers']['priceCurrency']);
+        $this->assertArrayNotHasKey('priceValidUntil', $trip['offers']);
+        $this->assertArrayNotHasKey('availability', $trip['offers']);
 
         // BreadcrumbList
         $this->assertStringContainsString('#breadcrumb', $content);

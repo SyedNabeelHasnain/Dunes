@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Backlink;
 use App\Models\Booking;
+use App\Models\Tier;
 use App\Models\Tour;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -158,6 +159,8 @@ class BacklinkTrackingAndSyndicationTest extends TestCase
             'starting_price' => 120.00,
             'duration' => '4 Hours',
             'priority' => 1,
+            'pickup_time' => '07:00 AM – 07:30 AM',
+            'dropoff_time' => '10:30 AM – 11:00 AM',
         ]);
 
         $response = $this->getJson('/api/v1/syndication/tours');
@@ -214,6 +217,8 @@ class BacklinkTrackingAndSyndicationTest extends TestCase
             'status' => 'active',
             'starting_price' => 150.00,
             'duration' => '6 Hours',
+            'pickup_time' => '02:30 PM – 03:00 PM',
+            'dropoff_time' => '09:00 PM – 09:30 PM',
         ]);
 
         Tour::create([
@@ -256,6 +261,29 @@ class BacklinkTrackingAndSyndicationTest extends TestCase
         $this->assertStringContainsString('<rss version="2.0"', $response->getContent());
         $this->assertStringContainsString('Overnight Desert Safari Dubai', $response->getContent());
         $this->assertStringContainsString('DET License #1430583', $response->getContent());
+    }
+
+    public function test_syndication_excludes_unpublished_tours_and_omits_missing_price_and_pickup(): void
+    {
+        $tour = Tour::create(['name' => 'Custom City Tour', 'slug' => 'custom-city-tour', 'status' => 'active']);
+        $oldTier = Tier::create(['name' => 'Expired Package', 'slug' => 'expired-package', 'status' => 'inactive']);
+        $tour->tiers()->attach($oldTier->id, ['price' => 25]);
+        $draft = Tour::create(['name' => 'Editorial Draft', 'slug' => 'editorial-draft', 'status' => 'active']);
+        $draft->seoMeta()->create(['editorial_status' => 'needs_revision']);
+
+        $this->getJson('/api/v1/syndication/tours')
+            ->assertOk()
+            ->assertJsonCount(1, 'tours')
+            ->assertJsonPath('tours.0.slug', 'custom-city-tour')
+            ->assertJsonPath('tours.0.starting_price_aed', null)
+            ->assertJsonPath('tours.0.timings.pickup', null)
+            ->assertJsonMissingPath('tours.0.schema_org.offers');
+
+        $this->get('/feeds/tours.xml')->assertOk()
+            ->assertSee('Custom City Tour')
+            ->assertDontSee('Editorial Draft')
+            ->assertDontSee('dunes:starting_price')
+            ->assertDontSee('dunes:pickup_time');
     }
 
     /**
@@ -354,15 +382,18 @@ class BacklinkTrackingAndSyndicationTest extends TestCase
      */
     public function test_admin_backlink_verify_health(): void
     {
+        // Use a literal public IP so URL validation does not depend on DNS.
+        $sourceUrl = 'https://93.184.216.34/reviews';
+        Http::preventStrayRequests();
         Http::fake([
-            'https://partner-portal.com/reviews' => Http::response(
+            $sourceUrl => Http::response(
                 '<html><body><p>Check out <a href="https://dunesdiscoverytourism.com/tours" rel="external">Dunes Safari</a></p></body></html>',
                 200
             ),
         ]);
 
         $backlink = Backlink::create([
-            'source_url' => 'https://partner-portal.com/reviews',
+            'source_url' => $sourceUrl,
             'target_url' => 'https://dunesdiscoverytourism.com/tours',
             'rel_type' => 'dofollow',
             'status' => 'pending',
@@ -380,6 +411,7 @@ class BacklinkTrackingAndSyndicationTest extends TestCase
         $this->assertEquals('active', $backlink->fresh()->status);
         $this->assertEquals(200, $backlink->fresh()->http_status_code);
         $this->assertNotNull($backlink->fresh()->last_checked_at);
+        Http::assertSentCount(1);
     }
 
     /**

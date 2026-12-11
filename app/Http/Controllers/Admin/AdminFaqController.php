@@ -15,6 +15,15 @@ class AdminFaqController extends Controller
 {
     use NormalizesLocalizedInputs;
 
+    private function forgetPublicFaqCaches(): void
+    {
+        Cache::forget('site_home_cache');
+        Cache::forget('site_llms_full_txt');
+        foreach (Language::getActiveCodes() as $locale) {
+            Cache::forget('site_home_general_faqs_v2_'.$locale);
+        }
+    }
+
     /**
      * Display a listing of FAQs.
      */
@@ -43,8 +52,7 @@ class AdminFaqController extends Controller
 
         $data = $this->normalizeLocalizedData(
             $request->all(),
-            ['question', 'answer'],
-            $faq
+            ['question', 'answer']
         );
         $data['category'] = $request->assignment_type === 'general' ? 'general' : 'tour';
         $data['priority'] = (int) $request->input('priority', 0);
@@ -60,7 +68,7 @@ class AdminFaqController extends Controller
             'entity_id' => $entityId,
         ]);
 
-        Cache::forget('site_home_cache');
+        $this->forgetPublicFaqCaches();
 
         return redirect()->route('admin.faqs.index')->with('success', 'FAQ created successfully.');
     }
@@ -101,7 +109,7 @@ class AdminFaqController extends Controller
             'entity_id' => $entityId,
         ]);
 
-        Cache::forget('site_home_cache');
+        $this->forgetPublicFaqCaches();
 
         return redirect()->route('admin.faqs.index')->with('success', 'FAQ updated successfully.');
     }
@@ -115,7 +123,7 @@ class AdminFaqController extends Controller
         FaqAssignment::where('faq_id', $faq->id)->delete();
         $faq->delete();
 
-        Cache::forget('site_home_cache');
+        $this->forgetPublicFaqCaches();
 
         return redirect()->route('admin.faqs.index')->with('success', 'FAQ deleted successfully.');
     }
@@ -129,7 +137,7 @@ class AdminFaqController extends Controller
         $faq->status = $faq->status === 'active' ? 'inactive' : 'active';
         $faq->save();
 
-        Cache::forget('site_home_cache');
+        $this->forgetPublicFaqCaches();
 
         return response()->json([
             'success' => true,

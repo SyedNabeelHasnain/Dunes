@@ -45,12 +45,18 @@
                 @foreach($botGroups as $groupKey => $group)
                     <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
                         <h6 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">{{ $group['label'] }}</h6>
+                        @if($groupKey === 'user_requested')
+                            <p class="text-xs text-slate-600">OpenAI says robots.txt rules may not apply to ChatGPT-User requests initiated by a person.</p>
+                        @elseif($groupKey === 'google_extended')
+                            <p class="text-xs text-slate-600">Google-Extended governs specified Gemini training and grounding uses. Googlebot controls Google Search crawling.</p>
+                        @endif
                         @foreach($group['bots'] as $bot)
                             <div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-slate-200 px-3 py-2">
                                 <span class="font-mono text-xs font-bold text-slate-800">{{ $bot }}</span>
                                 <select name="bots[{{ $bot }}]" class="rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold">
-                                    <option value="allow" @selected(($botStates[$bot] ?? 'allow') === 'allow')>Allow /</option>
-                                    <option value="disallow" @selected(($botStates[$bot] ?? 'allow') === 'disallow')>Disallow /</option>
+                                    <option value="inherit" @selected($botStates[$bot] === 'inherit')>Use site policy</option>
+                                    <option value="allow" @selected($botStates[$bot] === 'allow')>Allow /</option>
+                                    <option value="disallow" @selected($botStates[$bot] === 'disallow')>Disallow /</option>
                                 </select>
                             </div>
                         @endforeach

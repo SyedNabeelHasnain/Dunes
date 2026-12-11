@@ -22,7 +22,7 @@ class BlogController extends Controller
         $tagSlug = $request->input('tag');
         $search = $request->input('search');
 
-        $query = BlogPost::where('status', 'published')->with(['category', 'tags'])->orderBy('published_at', 'desc');
+        $query = BlogPost::publiclyPublished()->with(['category', 'tags'])->orderBy('published_at', 'desc');
 
         $matchedCategory = null;
         if ($categorySlug) {
@@ -55,7 +55,7 @@ class BlogController extends Controller
         $categories = BlogCategory::where('status', 'active')->orderBy('priority', 'asc')->get();
         $popularTags = BlogTag::withCount('posts')->orderBy('posts_count', 'desc')->limit(12)->get();
 
-        $featuredPosts = BlogPost::where('status', 'published')
+        $featuredPosts = BlogPost::publiclyPublished()
             ->where('is_featured', true)
             ->with('category')
             ->orderBy('published_at', 'desc')
@@ -64,7 +64,7 @@ class BlogController extends Controller
 
         if ($featuredPosts->count() < 3) {
             $excludeIds = $featuredPosts->pluck('id')->toArray();
-            $fillers = BlogPost::where('status', 'published')
+            $fillers = BlogPost::publiclyPublished()
                 ->whereNotIn('id', $excludeIds)
                 ->with('category')
                 ->orderBy('published_at', 'desc')
@@ -119,11 +119,8 @@ class BlogController extends Controller
     public function show(...$params)
     {
         $slug = (string) end($params);
-        $post = BlogPost::where('slug', $slug)
-            ->where('status', 'published')
-            ->where(function ($q) {
-                $q->whereNull('published_at')->orWhere('published_at', '<=', now());
-            })
+        $post = BlogPost::publiclyPublished()
+            ->where('slug', $slug)
             ->with(['category', 'tags', 'faqs', 'seoMeta'])
             ->first();
 
@@ -131,22 +128,18 @@ class BlogController extends Controller
             abort(404);
         }
 
-        if ($post->seoMeta && in_array($post->seoMeta->editorial_status, ['draft', 'needs_revision', 'archived'], true)) {
-            abort(404);
-        }
-
         // Increment pages viewed or count details if required, or track session
-        $relatedPosts = BlogPost::where('category_id', $post->category_id)
+        $relatedPosts = BlogPost::publiclyPublished()
+            ->where('category_id', $post->category_id)
             ->where('id', '!=', $post->id)
-            ->where('status', 'published')
             ->with('category')
             ->orderBy('published_at', 'desc')
             ->limit(3)
             ->get();
 
         if ($relatedPosts->count() < 3) {
-            $extra = BlogPost::where('id', '!=', $post->id)
-                ->where('status', 'published')
+            $extra = BlogPost::publiclyPublished()
+                ->where('id', '!=', $post->id)
                 ->whereNotIn('id', $relatedPosts->pluck('id'))
                 ->with('category')
                 ->orderBy('published_at', 'desc')
@@ -353,7 +346,7 @@ class BlogController extends Controller
     {
         try {
             $feedLocale = app()->getLocale() ?: 'en';
-            $posts = BlogPost::where('status', 'published')
+            $posts = BlogPost::publiclyPublished()
                 ->with(['category', 'tags'])
                 ->orderBy('published_at', 'desc')
                 ->limit(30)

@@ -43,7 +43,7 @@ class KeywordIntelligenceService
             ];
         }
 
-        $blogs = BlogPost::where('status', 'published')->with('seoMeta')->get();
+        $blogs = BlogPost::publiclyPublished()->with('seoMeta')->get();
         foreach ($blogs as $post) {
             $focus = trim((string) ($post->seoMeta?->focus_keyword ?: $post->focus_keyword ?: ''));
             $entries[] = [

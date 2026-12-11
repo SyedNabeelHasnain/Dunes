@@ -138,6 +138,9 @@ class CustomerVideoReviewsTest extends TestCase
 
     public function test_google_video_sitemap_returns_valid_xml_with_video_tags(): void
     {
+        Tour::updateOrCreate(['slug' => 'dune-buggy-rental-dubai'], ['name' => 'Dune Buggy Rental', 'status' => 'active']);
+        $hiddenTour = Tour::updateOrCreate(['slug' => 'evening-desert-safari-dubai'], ['name' => 'Evening Desert Safari', 'status' => 'active']);
+        $hiddenTour->seoMeta()->updateOrCreate([], ['robots_directive' => 'noindex, follow', 'include_in_sitemap' => true]);
         $response = $this->get('/sitemap-videos.xml');
 
         $response->assertStatus(200);
@@ -147,6 +150,12 @@ class CustomerVideoReviewsTest extends TestCase
         $response->assertSee('<video:thumbnail_loc>', false);
         $response->assertSee('<video:content_loc>', false);
         $response->assertSee('buggy-ride-dubai-desert-review-1.mp4');
+        $response->assertSee('<loc>'.url('/dune-buggy-rental-dubai').'</loc>', false);
+        $response->assertDontSee('<loc>'.url('/dune-buggy-dubai').'</loc>', false);
+
+        $response->assertDontSee('<loc>'.url('/evening-desert-safari-dubai').'</loc>', false);
+        $this->get('/sitemap-images.xml')->assertOk()
+            ->assertDontSee('<loc>'.url('/evening-desert-safari-dubai').'</loc>', false);
 
         // Test alias route
         $aliasResponse = $this->get('/video-sitemap.xml');

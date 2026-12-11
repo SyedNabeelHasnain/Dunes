@@ -32,14 +32,6 @@ class LocationLandingController extends Controller
                 ->orderBy('is_bestseller', 'desc')
                 ->orderBy('priority', 'asc')
                 ->get();
-
-            if ($safariTours->isEmpty()) {
-                $safariTours = Tour::where('status', 'active')
-                    ->with(['tiers', 'category'])
-                    ->orderBy('priority', 'asc')
-                    ->take(6)
-                    ->get();
-            }
         } catch (\Throwable $e) {
             $safariTours = collect();
         }

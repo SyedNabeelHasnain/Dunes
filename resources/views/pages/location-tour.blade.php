@@ -2,9 +2,7 @@
 
 @push('schema')
 @php
-    $locTourPrices = collect($safariTours ?? [])->flatMap(fn ($t) => collect($t->tiers ?? [])->pluck('pivot.price'))->filter(fn ($p) => is_numeric($p) && (float) $p > 0);
-    $locLowPrice = $locTourPrices->isNotEmpty() ? number_format((float) $locTourPrices->min(), 2, '.', '') : '79.00';
-    $locHighPrice = $locTourPrices->isNotEmpty() ? number_format((float) $locTourPrices->max(), 2, '.', '') : '599.00';
+    $locTourPrices = collect($safariTours)->flatMap(fn ($tour) => $tour->pricedActiveTiers()->pluck('pivot.price'));
 @endphp
 <script type="application/ld+json">
 {
@@ -82,16 +80,18 @@
             "name": {!! json_encode('Return Drop-off to ' . $locationData['name'] . ' (Morning: ' . ($locationData['schedules']['morning']['return'] ?? '10:30 AM – 11:00 AM') . ' | Evening: ' . ($locationData['schedules']['evening']['return'] ?? '09:00 PM – 09:30 PM') . ' | Overnight: ' . ($locationData['schedules']['overnight']['return'] ?? '06:30 AM – 07:00 AM Next Day') . ')', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
           }
         ]
-      },
+      }
+      @if($locTourPrices->isNotEmpty())
+      ,
       "offers": {
         "@type": "AggregateOffer",
         "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
         "priceCurrency": "AED",
-        "lowPrice": {!! json_encode($locLowPrice, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-        "highPrice": {!! json_encode($locHighPrice, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-        "offerCount": {{ max(1, count($safariTours)) }},
-        "availability": "https://schema.org/InStock"
+        "lowPrice": {!! json_encode(number_format((float) $locTourPrices->min(), 2, '.', '')) !!},
+        "highPrice": {!! json_encode(number_format((float) $locTourPrices->max(), 2, '.', '')) !!},
+        "offerCount": {{ $locTourPrices->count() }}
       }
+      @endif
     },
     {
       "@type": "Service",

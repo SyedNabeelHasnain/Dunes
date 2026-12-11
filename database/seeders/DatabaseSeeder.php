@@ -20,7 +20,6 @@ class DatabaseSeeder extends Seeder
             ContentItemSeeder::class,
             ItinerarySeeder::class,
             FaqSeeder::class,
-            ReviewSeeder::class,
             LegalPageSeeder::class,
             BlogSeeder::class,
             UserSeeder::class,

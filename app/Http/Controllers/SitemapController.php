@@ -4,14 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Models\BlogPost;
 use App\Models\Language;
+use App\Models\LegalPage;
 use App\Models\Page;
 use App\Models\RedirectRule;
 use App\Models\SeoTemplate;
 use App\Models\Tour;
 use App\Models\WikiArticle;
+use App\Models\WikiGlossaryTerm;
 use App\Models\WikiPillar;
 use App\Services\LocationLandingService;
+use App\Services\TourSlugResolver;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
@@ -107,12 +112,15 @@ class SitemapController extends Controller
                 return true;
             }
             $robots = strtolower((string) ($meta?->robots_directive ?: ($entity->robots ?? '')));
-            if ($meta?->include_in_sitemap !== true && str_contains($robots, 'noindex')) {
+            if (str_contains($robots, 'noindex')) {
                 return true;
             }
             // Exclude entities pointing a canonical_override to a different URL
             $canonOverride = trim((string) ($meta?->canonical_override ?: ($entity->canonical_url ?? '')));
             if ($canonOverride !== '') {
+                if ($this->isExternalCanonical($canonOverride)) {
+                    return true;
+                }
                 $canonPath = RedirectRule::normalizePath((string) parse_url($canonOverride, PHP_URL_PATH));
                 if ($canonPath !== '' && $canonPath !== $norm) {
                     return true;
@@ -130,6 +138,11 @@ class SitemapController extends Controller
         return htmlspecialchars((string) $value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     }
 
+    private function lastmodXml(?CarbonInterface $updatedAt): string
+    {
+        return $updatedAt ? '    <lastmod>'.$updatedAt->toAtomString()."</lastmod>\n" : '';
+    }
+
     /**
      * Google Sitemap Index (sitemap_index.xml)
      */
@@ -140,9 +153,8 @@ class SitemapController extends Controller
             $xml .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
 
             $latestTour = Tour::where('status', 'active')->latest('updated_at')->first();
-            $latestBlog = BlogPost::where('status', 'published')->latest('updated_at')->first();
+            $latestBlog = BlogPost::publiclyPublished()->latest('updated_at')->first();
             $latestWiki = WikiArticle::where('status', 'published')->latest('updated_at')->first();
-            $now = now()->toAtomString();
 
             $tourUpdatedAt = $latestTour?->updated_at;
             $blogUpdatedAt = $latestBlog?->updated_at;
@@ -156,24 +168,24 @@ class SitemapController extends Controller
             $pageTpl = $this->loadSeoTemplate('page');
 
             if (! $tourTpl || $tourTpl->sitemap_enabled !== false) {
-                $subMaps[url('/sitemap-tours.xml')] = $tourUpdatedAt ? $tourUpdatedAt->toAtomString() : $now;
+                $subMaps[url('/sitemap-tours.xml')] = $tourUpdatedAt;
             }
             if (! $blogTpl || $blogTpl->sitemap_enabled !== false) {
-                $subMaps[url('/sitemap-blogs.xml')] = $blogUpdatedAt ? $blogUpdatedAt->toAtomString() : $now;
+                $subMaps[url('/sitemap-blogs.xml')] = $blogUpdatedAt;
             }
             if (! $wikiTpl || $wikiTpl->sitemap_enabled !== false) {
-                $subMaps[url('/sitemap-wiki.xml')] = $wikiUpdatedAt ? $wikiUpdatedAt->toAtomString() : $now;
+                $subMaps[url('/sitemap-wiki.xml')] = $wikiUpdatedAt;
             }
             if (! $pageTpl || $pageTpl->sitemap_enabled !== false) {
-                $subMaps[url('/sitemap-pages.xml')] = $now;
+                $subMaps[url('/sitemap-pages.xml')] = null;
             }
-            $subMaps[url('/sitemap-images.xml')] = $latestImageDate ? $latestImageDate->toAtomString() : $now;
-            $subMaps[url('/sitemap-videos.xml')] = $now;
+            $subMaps[url('/sitemap-images.xml')] = $latestImageDate;
+            $subMaps[url('/sitemap-videos.xml')] = null;
 
             foreach ($subMaps as $loc => $lastmod) {
                 $xml .= "  <sitemap>\n";
                 $xml .= '    <loc>'.$this->xmlEscape($loc)."</loc>\n";
-                $xml .= '    <lastmod>'.$this->xmlEscape($lastmod)."</lastmod>\n";
+                $xml .= $this->lastmodXml($lastmod);
                 $xml .= "  </sitemap>\n";
             }
 
@@ -222,10 +234,7 @@ class SitemapController extends Controller
                 if ($this->shouldExcludeFromSitemap('/'.$tour->slug, $tour, $redirectMap)) {
                     continue;
                 }
-                if ($this->isExternalCanonical($tour->seoMeta?->canonical_override)) {
-                    continue;
-                }
-                $lastmod = $tour->updated_at ? $tour->updated_at->toAtomString() : now()->toAtomString();
+                $lastmod = $tour->updated_at;
                 $enUrl = url('/'.$tour->slug);
 
                 // Alternates array
@@ -241,7 +250,7 @@ class SitemapController extends Controller
                     $pageLoc = $alternates[$lang->code];
                     $xml .= "  <url>\n";
                     $xml .= '    <loc>'.$this->xmlEscape($pageLoc)."</loc>\n";
-                    $xml .= '    <lastmod>'.$this->xmlEscape($lastmod)."</lastmod>\n";
+                    $xml .= $this->lastmodXml($lastmod);
                     $xml .= '    <changefreq>'.$this->xmlEscape($changefreq)."</changefreq>\n";
                     $xml .= '    <priority>'.$this->xmlEscape($priority)."</priority>\n";
 
@@ -284,7 +293,7 @@ class SitemapController extends Controller
                 ? number_format((float) $template->sitemap_priority, 1, '.', '')
                 : '0.8';
 
-            $blogs = BlogPost::where('status', 'published')
+            $blogs = BlogPost::publiclyPublished()
                 ->select('id', 'slug', 'title', 'featured_image', 'canonical_url', 'robots', 'updated_at')
                 ->with('seoMeta')
                 ->get();
@@ -302,11 +311,8 @@ class SitemapController extends Controller
                 if ($this->shouldExcludeFromSitemap('/blog/'.$blog->slug, $blog, $redirectMap)) {
                     continue;
                 }
-                $lastmod = $blog->updated_at ? $blog->updated_at->toAtomString() : now()->toAtomString();
+                $lastmod = $blog->updated_at;
                 $rawCanonical = $blog->seoMeta?->canonical_override ?: $blog->canonical_url;
-                if ($this->isExternalCanonical($rawCanonical)) {
-                    continue;
-                }
                 $enUrl = ! empty($rawCanonical) && str_starts_with($rawCanonical, 'http') ? $rawCanonical : url('/blog/'.$blog->slug);
 
                 $alternates = [
@@ -320,7 +326,7 @@ class SitemapController extends Controller
                     $pageLoc = $alternates[$lang->code];
                     $xml .= "  <url>\n";
                     $xml .= '    <loc>'.$this->xmlEscape($pageLoc)."</loc>\n";
-                    $xml .= '    <lastmod>'.$this->xmlEscape($lastmod)."</lastmod>\n";
+                    $xml .= $this->lastmodXml($lastmod);
                     $xml .= '    <changefreq>'.$this->xmlEscape($changefreq)."</changefreq>\n";
                     $xml .= '    <priority>'.$this->xmlEscape($priority)."</priority>\n";
 
@@ -396,11 +402,8 @@ class SitemapController extends Controller
             }
 
             $latestTour = Tour::where('status', 'active')->latest('updated_at')->first();
-            $latestBlog = BlogPost::where('status', 'published')->latest('updated_at')->first();
-            $weeklyMod = now()->startOfWeek()->toAtomString();
-            $monthlyMod = now()->startOfMonth()->toAtomString();
-            $tourMod = $latestTour?->updated_at ? $latestTour->updated_at->toAtomString() : $weeklyMod;
-            $blogMod = $latestBlog?->updated_at ? $latestBlog->updated_at->toAtomString() : $weeklyMod;
+            $latestBlog = BlogPost::publiclyPublished()->latest('updated_at')->first();
+            $legalPages = LegalPage::with('seoMeta')->get()->keyBy('slug');
 
             $redirectMap = $this->activeRedirectSourceMap();
             $pageModels = collect();
@@ -412,19 +415,16 @@ class SitemapController extends Controller
 
             foreach ($staticPages as $page => $meta) {
                 $slugKey = ltrim((string) $page, '/') ?: 'home';
-                $pageEntity = $pageModels->get($slugKey) ?? $pageModels->get(ltrim((string) $page, '/'));
+                $pageEntity = $legalPages->get($slugKey) ?? $pageModels->get($slugKey);
                 if ($this->shouldExcludeFromSitemap($page ?: '/', $pageEntity, $redirectMap)) {
                     continue;
                 }
-                if (in_array($page, ['', '/tours', '/build-your-own-safari', '/rate-card'], true)) {
-                    $pageLastmod = $tourMod;
-                } elseif ($page === '/blog') {
-                    $pageLastmod = $blogMod;
-                } elseif ($meta['changefreq'] === 'monthly') {
-                    $pageLastmod = $monthlyMod;
-                } else {
-                    $pageLastmod = $weeklyMod;
-                }
+                $sourceUpdatedAt = match ($page) {
+                    '', '/tours', '/build-your-own-safari', '/rate-card' => $latestTour?->updated_at,
+                    '/blog' => $latestBlog?->updated_at,
+                    default => null,
+                };
+                $pageLastmod = collect([$pageEntity?->updated_at, $sourceUpdatedAt])->filter()->max();
 
                 // Alternates
                 $enUrl = ($page === '' || $page === '/') ? (rtrim(url('/'), '/').'/') : url($page);
@@ -443,7 +443,7 @@ class SitemapController extends Controller
                     $loc = $alternates[$lang->code];
                     $xml .= "  <url>\n";
                     $xml .= '    <loc>'.$this->xmlEscape($loc)."</loc>\n";
-                    $xml .= '    <lastmod>'.$this->xmlEscape($pageLastmod)."</lastmod>\n";
+                    $xml .= $this->lastmodXml($pageLastmod);
                     $xml .= "    <changefreq>{$meta['changefreq']}</changefreq>\n";
                     $xml .= "    <priority>{$meta['priority']}</priority>\n";
 
@@ -466,6 +466,20 @@ class SitemapController extends Controller
         ]);
     }
 
+    private function indexableMediaPages(array $redirectMap): Collection
+    {
+        $pages = Tour::where('status', 'active')->with('seoMeta')->get()
+            ->reject(fn (Tour $tour) => $this->shouldExcludeFromSitemap('/'.$tour->slug, $tour, $redirectMap))
+            ->keyBy('slug')->toBase();
+
+        $gallery = Page::with('seoMeta')->where('slug', 'gallery')->first();
+        if (! $this->shouldExcludeFromSitemap('/gallery', $gallery, $redirectMap)) {
+            $pages->put('gallery', $gallery);
+        }
+
+        return $pages;
+    }
+
     /**
      * Sub-sitemap: Google Image Sitemap
      */
@@ -473,14 +487,15 @@ class SitemapController extends Controller
     {
         $content = Cache::remember('sitemap_images_xml', 3600, function () {
             $redirectMap = $this->activeRedirectSourceMap();
-            $tours = Tour::where('status', 'active')->whereNotNull('hero_image')->with('seoMeta')->get();
-            $blogs = BlogPost::where('status', 'published')->whereNotNull('featured_image')->with('seoMeta')->get();
+            $mediaPages = $this->indexableMediaPages($redirectMap);
+            $pages = Page::with('seoMeta')->get()->keyBy('slug');
+            $blogs = BlogPost::publiclyPublished()->whereNotNull('featured_image')->with('seoMeta')->get();
 
             $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
             $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
 
-            foreach ($tours as $tour) {
-                if ($this->shouldExcludeFromSitemap('/'.$tour->slug, $tour, $redirectMap)) {
+            foreach ($mediaPages->whereInstanceOf(Tour::class) as $tour) {
+                if (empty($tour->hero_image)) {
                     continue;
                 }
                 $imgUrl = resolve_tour_image($tour->hero_image);
@@ -509,6 +524,9 @@ class SitemapController extends Controller
             }
 
             foreach (LocationLandingService::getLocations() as $loc) {
+                if ($this->shouldExcludeFromSitemap('/'.$loc['slug'], $pages->get($loc['slug']), $redirectMap)) {
+                    continue;
+                }
                 $xml .= "  <url>\n";
                 $xml .= '    <loc>'.$this->xmlEscape(url('/'.$loc['slug']))."</loc>\n";
                 $xml .= "    <image:image>\n";
@@ -525,8 +543,11 @@ class SitemapController extends Controller
                 $ddtItems = json_decode(file_get_contents($ddtPath), true);
                 if (is_array($ddtItems)) {
                     foreach ($ddtItems as $item) {
-                        $tourSlug = $item['tour_slug'] ?? null;
-                        $pageUrl = $tourSlug ? url('/'.$tourSlug) : url('/gallery');
+                        $slug = TourSlugResolver::canonical(($item['tour_slug'] ?? '') ?: 'gallery');
+                        if (! $mediaPages->has($slug)) {
+                            continue;
+                        }
+                        $pageUrl = url('/'.$slug);
                         $xml .= "  <url>\n";
                         $xml .= '    <loc>'.$this->xmlEscape($pageUrl)."</loc>\n";
                         $xml .= "    <image:image>\n";
@@ -582,17 +603,21 @@ class SitemapController extends Controller
             $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
             $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">'."\n";
 
-            $now = now()->toAtomString();
             $latestArticle = WikiArticle::where('status', 'published')->latest('updated_at')->first();
-            $hubLastmod = $latestArticle?->updated_at ? $latestArticle->updated_at->toAtomString() : $now;
+            $hubLastmod = $latestArticle?->updated_at;
+            $glossaryLastmod = WikiGlossaryTerm::latest('updated_at')->first()?->updated_at;
 
             // Static Wiki Hub and Glossary pages
             $basePages = [
                 '/wiki' => ['lastmod' => $hubLastmod, 'priority' => '0.9', 'changefreq' => 'weekly'],
-                '/wiki/glossary' => ['lastmod' => $hubLastmod, 'priority' => '0.8', 'changefreq' => 'weekly'],
+                '/wiki/glossary' => ['lastmod' => $glossaryLastmod, 'priority' => '0.8', 'changefreq' => 'weekly'],
             ];
 
+            $hubPages = Page::with('seoMeta')->whereIn('slug', ['wiki', 'wiki/glossary'])->get()->keyBy('slug');
             foreach ($basePages as $pagePath => $pageMeta) {
+                if ($this->shouldExcludeFromSitemap($pagePath, $hubPages->get(ltrim($pagePath, '/')), $redirectMap)) {
+                    continue;
+                }
                 $enUrl = url($pagePath);
                 $alternates = ['x-default' => $enUrl];
                 foreach ($languages as $lang) {
@@ -603,7 +628,7 @@ class SitemapController extends Controller
                     $pageLoc = $alternates[$lang->code];
                     $xml .= "  <url>\n";
                     $xml .= '    <loc>'.$this->xmlEscape($pageLoc)."</loc>\n";
-                    $xml .= '    <lastmod>'.$this->xmlEscape($pageMeta['lastmod'])."</lastmod>\n";
+                    $xml .= $this->lastmodXml($pageMeta['lastmod']);
                     $xml .= '    <changefreq>'.$this->xmlEscape($pageMeta['changefreq'])."</changefreq>\n";
                     $xml .= '    <priority>'.$this->xmlEscape($pageMeta['priority'])."</priority>\n";
 
@@ -616,31 +641,33 @@ class SitemapController extends Controller
 
             // Pillars and their cluster articles
             foreach ($pillars as $pillar) {
-                $pillarLastmod = $pillar->updated_at ? $pillar->updated_at->toAtomString() : $hubLastmod;
+                $pillarLastmod = collect([$pillar->updated_at, $pillar->articles->max('updated_at')])->filter()->max();
                 $pillarPath = '/wiki/'.$pillar->slug;
-                $enUrl = url($pillarPath);
+                if (! $this->shouldExcludeFromSitemap($pillarPath, $pillar, $redirectMap)) {
+                    $enUrl = url($pillarPath);
 
-                $alternates = ['x-default' => $enUrl];
-                foreach ($languages as $lang) {
-                    $alternates[$lang->code] = $lang->is_default ? $enUrl : url('/'.$lang->code.$pillarPath);
-                }
-
-                foreach ($languages as $lang) {
-                    $pageLoc = $alternates[$lang->code];
-                    $xml .= "  <url>\n";
-                    $xml .= '    <loc>'.$this->xmlEscape($pageLoc)."</loc>\n";
-                    $xml .= '    <lastmod>'.$this->xmlEscape($pillarLastmod)."</lastmod>\n";
-                    $xml .= "    <changefreq>weekly</changefreq>\n";
-                    $xml .= "    <priority>0.85</priority>\n";
-
-                    foreach ($alternates as $hreflang => $altUrl) {
-                        $xml .= '    <xhtml:link rel="alternate" hreflang="'.$this->xmlEscape($hreflang).'" href="'.$this->xmlEscape($altUrl)."\" />\n";
+                    $alternates = ['x-default' => $enUrl];
+                    foreach ($languages as $lang) {
+                        $alternates[$lang->code] = $lang->is_default ? $enUrl : url('/'.$lang->code.$pillarPath);
                     }
-                    $xml .= "  </url>\n";
+
+                    foreach ($languages as $lang) {
+                        $pageLoc = $alternates[$lang->code];
+                        $xml .= "  <url>\n";
+                        $xml .= '    <loc>'.$this->xmlEscape($pageLoc)."</loc>\n";
+                        $xml .= $this->lastmodXml($pillarLastmod);
+                        $xml .= "    <changefreq>weekly</changefreq>\n";
+                        $xml .= "    <priority>0.85</priority>\n";
+
+                        foreach ($alternates as $hreflang => $altUrl) {
+                            $xml .= '    <xhtml:link rel="alternate" hreflang="'.$this->xmlEscape($hreflang).'" href="'.$this->xmlEscape($altUrl)."\" />\n";
+                        }
+                        $xml .= "  </url>\n";
+                    }
                 }
 
                 foreach ($pillar->articles as $article) {
-                    $artLastmod = $article->updated_at ? $article->updated_at->toAtomString() : $now;
+                    $artLastmod = $article->updated_at;
                     $artPath = '/wiki/'.$pillar->slug.'/'.$article->slug;
                     if ($this->shouldExcludeFromSitemap($artPath, $article, $redirectMap)) {
                         continue;
@@ -656,7 +683,7 @@ class SitemapController extends Controller
                         $pageLoc = $artAlternates[$lang->code];
                         $xml .= "  <url>\n";
                         $xml .= '    <loc>'.$this->xmlEscape($pageLoc)."</loc>\n";
-                        $xml .= '    <lastmod>'.$this->xmlEscape($artLastmod)."</lastmod>\n";
+                        $xml .= $this->lastmodXml($artLastmod);
                         $xml .= '    <changefreq>'.$this->xmlEscape($artChangefreq)."</changefreq>\n";
                         $xml .= '    <priority>'.$this->xmlEscape($artPriority)."</priority>\n";
 
@@ -720,12 +747,15 @@ class SitemapController extends Controller
             $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
             $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">'."\n";
 
+            $redirectMap = $this->activeRedirectSourceMap();
+            $mediaPages = $this->indexableMediaPages($redirectMap);
             $groupedByPage = [];
             foreach ($videoReviews as $item) {
-                $pageUrl = ! empty($item['tour_slug'])
-                    ? url('/'.$item['tour_slug'])
-                    : url('/gallery');
-                $groupedByPage[$pageUrl][] = $item;
+                $slug = TourSlugResolver::canonical(($item['tour_slug'] ?? '') ?: 'gallery');
+                if (! $mediaPages->has($slug)) {
+                    continue;
+                }
+                $groupedByPage[url('/'.$slug)][] = $item;
             }
 
             foreach ($groupedByPage as $pageUrl => $pageVideos) {

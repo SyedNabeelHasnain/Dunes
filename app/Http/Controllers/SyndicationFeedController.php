@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Cache;
 
 class SyndicationFeedController extends Controller
 {
+    public const TOURS_CACHE_KEY = 'feeds_published_tours_rss_xml';
+
     /**
      * Cache duration: 3600 seconds (1 hour).
      */
@@ -19,7 +21,7 @@ class SyndicationFeedController extends Controller
      */
     public function toursXml(): Response
     {
-        $content = Cache::remember('feeds_tours_rss_xml', $this->cacheTtl, function () {
+        $content = Cache::remember(self::TOURS_CACHE_KEY, $this->cacheTtl, function () {
             return $this->buildToursRssXml();
         });
 
@@ -41,7 +43,7 @@ class SyndicationFeedController extends Controller
         }
 
         $license = $settings['company_license_number'] ?? ($settings['site_det_license'] ?? '1430583');
-        $tours = Tour::with(['category', 'tiers'])->where('status', 'active')->orderBy('priority', 'asc')->get();
+        $tours = Tour::forSyndication()->with(['category', 'tiers'])->orderBy('priority', 'asc')->get();
 
         $now = now()->toRfc2822String();
         $feedUrl = url('/feeds/tours.xml');
@@ -60,21 +62,15 @@ class SyndicationFeedController extends Controller
         foreach ($tours as $tour) {
             $tourUrl = $this->escape(url('/' . $tour->slug));
             $title = $this->escape($tour->name);
-            $category = $this->escape($tour->category?->name ?? 'Desert Safari');
-            
-            $startingPrice = 79.00;
-            if ($tour->tiers->isNotEmpty()) {
-                $minPrice = $tour->tiers->min(fn($t) => $t->pivot->price ?? 0);
-                if ($minPrice > 0) {
-                    $startingPrice = (float) $minPrice;
-                }
-            }
-
-            $pickupTime = $tour->pickup_time ?: 'Flexible Departure';
-            $dropoffTime = $tour->dropoff_time ?: 'Hotel Return';
-            $desc = strip_tags((string) $tour->short_desc);
-            $descFull = "{$desc} Starting from AED {$startingPrice}. Duration: {$tour->duration}. Pickup: {$pickupTime}. Drop-off: {$dropoffTime}. Verified DET License #{$license}.";
-            $descEsc = $this->escape($descFull);
+            $startingPrice = $tour->pricedActiveTiers()->min('pivot.price');
+            $price = $startingPrice === null ? null : number_format((float) $startingPrice, 2, '.', '');
+            $description = array_filter([
+                strip_tags((string) $tour->short_desc),
+                $price === null ? null : "Starting from AED {$price}.",
+                filled($tour->duration) ? "Duration: {$tour->duration}." : null,
+                filled($tour->pickup_time) ? "Pickup: {$tour->pickup_time}." : null,
+                filled($tour->dropoff_time) ? "Drop-off: {$tour->dropoff_time}." : null,
+            ]);
 
             $images = $tour->getImageList();
             $heroImage = $images[0] ?? url('/images/placeholder.webp');
@@ -85,14 +81,20 @@ class SyndicationFeedController extends Controller
             $xml .= "      <title>{$title}</title>\n";
             $xml .= "      <link>{$tourUrl}</link>\n";
             $xml .= "      <guid isPermaLink=\"true\">{$tourUrl}</guid>\n";
-            $xml .= "      <description>{$descEsc}</description>\n";
-            $xml .= "      <category>{$category}</category>\n";
+            $xml .= '      <description>' . $this->escape(implode(' ', $description)) . "</description>\n";
+            if ($tour->category !== null) {
+                $xml .= '      <category>' . $this->escape($tour->category->name) . "</category>\n";
+            }
             $xml .= "      <dc:creator>Dunes Discovery Tourism</dc:creator>\n";
             $xml .= "      <pubDate>{$pubDate}</pubDate>\n";
-            $xml .= '      <dunes:starting_price currency="AED">' . number_format($startingPrice, 2, '.', '') . "</dunes:starting_price>\n";
-            $xml .= '      <dunes:duration>' . $this->escape($tour->duration) . "</dunes:duration>\n";
-            $xml .= '      <dunes:pickup_time>' . $this->escape($pickupTime) . "</dunes:pickup_time>\n";
-            $xml .= '      <dunes:dropoff_time>' . $this->escape($dropoffTime) . "</dunes:dropoff_time>\n";
+            if ($price !== null) {
+                $xml .= '      <dunes:starting_price currency="AED">' . $price . "</dunes:starting_price>\n";
+            }
+            foreach (['duration' => $tour->duration, 'pickup_time' => $tour->pickup_time, 'dropoff_time' => $tour->dropoff_time] as $name => $value) {
+                if (filled($value)) {
+                    $xml .= "      <dunes:{$name}>" . $this->escape($value) . "</dunes:{$name}>\n";
+                }
+            }
             $xml .= '      <media:content url="' . $this->escape($heroImage) . '" medium="image" />' . "\n";
             $xml .= "    </item>\n";
         }

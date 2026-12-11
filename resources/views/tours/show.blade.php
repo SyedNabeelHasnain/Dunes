@@ -67,14 +67,39 @@
 
 
 @push('schema')
+    @php
+        $pricedTiers = $tour->pricedActiveTiers();
+        if ($activeTier !== null && $pricedTiers->contains('id', $activeTier->id)) {
+            $pricedTiers = $pricedTiers->where('id', $activeTier->id);
+        }
+        $schemaOffers = $pricedTiers->map(fn ($tier) => [
+            '@type' => 'Offer',
+            'name' => $tier->display_name ?: $tier->name,
+            'url' => $canonical,
+            'priceCurrency' => 'AED',
+            'price' => number_format((float) $tier->pivot->price, 2, '.', ''),
+            'seller' => ['@id' => url('/').'#organization'],
+        ])->values();
+        $schemaOffer = $schemaOffers->first();
+        if ($schemaOffers->count() > 1) {
+            $schemaOffer = [
+                '@type' => 'AggregateOffer',
+                'url' => $canonical,
+                'priceCurrency' => 'AED',
+                'lowPrice' => number_format((float) $pricedTiers->min('pivot.price'), 2, '.', ''),
+                'highPrice' => number_format((float) $pricedTiers->max('pivot.price'), 2, '.', ''),
+                'offerCount' => $schemaOffers->count(),
+                'offers' => $schemaOffers->all(),
+            ];
+        }
+    @endphp
     <!-- 2026 Connected JSON-LD Schema Graph: TouristTrip, Product, Offer, TravelAgency, Itinerary, FAQPage -->
     <script type="application/ld+json">
     {
       "@@context": "https://schema.org",
       "@graph": [
         {
-          "@type": ["Product", "TouristTrip"],
-          "@id": {!! json_encode($canonical . '#trip', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+          "@type": {!! json_encode($schemaOffer ? ['Product', 'TouristTrip'] : 'TouristTrip') !!},
           "name": {!! json_encode($tour->name, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
           "description": {!! json_encode(Str::limit(strip_tags($tour->short_desc ?: $tour->full_desc), 300), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
           @php
@@ -128,58 +153,10 @@
             @endforeach
           ],
           @endif
-          "offers": {
-            @if($tour->tiers->count() > 1)
-            "@type": "AggregateOffer",
-            "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-            "priceCurrency": "AED",
-            "lowPrice": {!! json_encode(number_format($minPrice, 2, '.', ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-            "highPrice": {!! json_encode(number_format($tour->tiers->max('pivot.price') ?? $minPrice, 2, '.', ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-            "offerCount": "{{ (int) $tour->tiers->count() }}",
-            "availability": "https://schema.org/InStock",
-            "priceValidUntil": {!! json_encode(now()->addYear()->endOfYear()->format('Y-m-d'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-            "seller": {
-              "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
-            },
-            "priceSpecification": {
-              "@type": "PriceSpecification",
-              "price": {!! json_encode(number_format($activePrice, 2, '.', ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-              "priceCurrency": "AED",
-              "valueAddedTaxIncluded": true
-            },
-            "offers": [
-              @foreach($tour->tiers->sortBy('priority') as $tierItem)
-              {
-                "@type": "Offer",
-                "name": {!! json_encode($tierItem->name, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-                "price": {!! json_encode(number_format($tierItem->pivot?->price ?? $minPrice, 2, '.', ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-                "priceCurrency": "AED",
-                "availability": "https://schema.org/InStock",
-                "priceValidUntil": {!! json_encode(now()->addYear()->endOfYear()->format('Y-m-d'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-                "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
-              }{{ $loop->last ? '' : ',' }}
-              @endforeach
-            ]
-            @else
-            "@type": "Offer",
-            "url": {!! json_encode($canonical, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-            "priceCurrency": "AED",
-            "price": {!! json_encode(number_format($activePrice, 2, '.', ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-            "availability": "https://schema.org/InStock",
-            "priceValidUntil": {!! json_encode(now()->addYear()->endOfYear()->format('Y-m-d'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-            "seller": {
-              "@id": {!! json_encode(url('/') . '#organization', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
-            },
-            "priceSpecification": {
-              "@type": "PriceSpecification",
-              "price": {!! json_encode(number_format($activePrice, 2, '.', ''), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-              "priceCurrency": "AED",
-              "valueAddedTaxIncluded": true
-            }
-            @endif
-          }
+          @if($schemaOffer)
+          "offers": {!! json_encode($schemaOffer, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+          @endif
           @if($tour->itineraries->count() > 0)
-          ,
           "itinerary": {
             "@type": "ItemList",
             "numberOfItems": {{ $tour->itineraries->count() }},
@@ -196,8 +173,9 @@
               }{{ $loop->last ? '' : ',' }}
               @endforeach
             ]
-          }
+          },
           @endif
+          "@id": {!! json_encode($canonical . '#trip', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
         },
         {
           "@type": "BreadcrumbList",

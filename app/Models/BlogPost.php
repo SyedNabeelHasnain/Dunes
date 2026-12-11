@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\HasSeoMetadata;
 use App\Traits\HasTranslations;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -39,6 +40,15 @@ class BlogPost extends Model
         'priority' => 'integer',
         'published_at' => 'datetime',
     ];
+
+    public function scopePubliclyPublished(Builder $query): Builder
+    {
+        return $query->where('status', 'published')
+            ->where(fn (Builder $posts) => $posts->whereNull('published_at')->orWhere('published_at', '<=', now()))
+            ->whereDoesntHave('seoMeta', fn (Builder $meta) => $meta->whereIn('editorial_status', [
+                'draft', 'in_review', 'needs_revision', 'archived',
+            ]));
+    }
 
     public function getFeaturedImageUrlAttribute(): string
     {

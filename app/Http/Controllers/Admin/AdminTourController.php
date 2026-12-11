@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\SyndicationFeedController;
 use App\Models\Addon;
 use App\Models\Booking;
 use App\Models\Category;
@@ -952,7 +953,7 @@ class AdminTourController extends Controller
         Cache::forget('site_home_cache');
         Cache::forget('site_active_tours_search');
         Cache::forget('site_search_modal_catalog_v4');
-        Cache::forget('feeds_tours_rss_xml');
+        Cache::forget(SyndicationFeedController::TOURS_CACHE_KEY);
         $locales = array_unique(array_merge(['en', 'ar', 'ru', 'es', 'it'], Language::getActiveCodes()));
         foreach ($locales as $loc) {
             Cache::forget('site_active_tours_search_'.$loc);

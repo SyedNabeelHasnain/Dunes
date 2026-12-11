@@ -16,15 +16,19 @@ class RobotsTxtService
         ],
         'ai_search' => [
             'label' => 'AI Search & Citation Crawlers',
-            'bots' => ['OAI-SearchBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended'],
+            'bots' => ['OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot'],
         ],
         'user_requested' => [
             'label' => 'User-Requested Page Access',
-            'bots' => ['ChatGPT-User'],
+            'bots' => ['ChatGPT-User', 'Claude-User'],
+        ],
+        'google_extended' => [
+            'label' => 'Gemini Training & Grounding',
+            'bots' => ['Google-Extended'],
         ],
         'ai_scrapers' => [
             'label' => 'AI Training & Bulk Scrapers',
-            'bots' => ['GPTBot', 'CCBot', 'anthropic-ai', 'Bytespider', 'Amazonbot', 'Diffbot'],
+            'bots' => ['GPTBot', 'ClaudeBot', 'CCBot', 'anthropic-ai', 'Bytespider', 'Amazonbot', 'Diffbot'],
         ],
     ];
 
@@ -77,7 +81,7 @@ class RobotsTxtService
                 continue;
             }
 
-            if ($current !== null && preg_match('/^(Allow|Disallow):\s*(.*)$/i', $line, $m)) {
+            if ($current !== null && preg_match('/^([\w-]+):\s*(.*)$/i', $line, $m) && strtolower($m[1]) !== 'sitemap') {
                 $current['rules'][] = [
                     'directive' => strtolower($m[1]),
                     'path' => trim($m[2]),
@@ -101,22 +105,24 @@ class RobotsTxtService
 
         foreach (self::BOT_GROUPS as $group) {
             foreach ($group['bots'] as $bot) {
-                $status = 'allow';
                 $botLower = strtolower($bot);
-                foreach ($stanzas as $stanza) {
-                    $agentsLower = array_map('strtolower', $stanza['agents']);
-                    if (! in_array($botLower, $agentsLower, true)) {
-                        continue;
-                    }
+                $matches = array_filter($stanzas, fn ($s) => in_array($botLower, array_map('strtolower', $s['agents']), true));
+                if (empty($matches)) {
+                    $states[$bot] = 'inherit';
+                    continue;
+                }
+                $allow = false;
+                $disallow = false;
+                foreach ($matches as $stanza) {
                     foreach ($stanza['rules'] as $rule) {
                         if ($rule['directive'] === 'disallow' && $rule['path'] === '/') {
-                            $status = 'disallow';
+                            $disallow = true;
                         } elseif ($rule['directive'] === 'allow' && $rule['path'] === '/') {
-                            $status = 'allow';
+                            $allow = true;
                         }
                     }
                 }
-                $states[$bot] = $status;
+                $states[$bot] = $disallow && ! $allow ? 'disallow' : 'allow';
             }
         }
 
@@ -143,6 +149,9 @@ class RobotsTxtService
                 continue;
             }
             foreach ($stanza['rules'] as $rule) {
+                if (! in_array($rule['directive'], ['allow', 'disallow'], true)) {
+                    continue;
+                }
                 $sig = $rule['directive'].':'.$rule['path'];
                 if ($rule['path'] === '' || in_array(strtolower($sig), $defaults, true)) {
                     continue;
@@ -160,7 +169,7 @@ class RobotsTxtService
     /**
      * Build clean robots.txt directives from selected bot policy map + custom lines.
      */
-    public function compileFromBotPolicies(array $botPolicies, string $customDisallows = ''): string
+    public function compileFromBotPolicies(array $botPolicies, string $customDisallows = '', string $previousContent = ''): string
     {
         $baseUrl = rtrim((string) config('app.url', 'https://dunesdiscoverytourism.com'), '/');
         if (! str_starts_with($baseUrl, 'http')) {
@@ -183,17 +192,62 @@ class RobotsTxtService
             }
         }
 
-        $lines = ['User-agent: *', ...$siteRules, ''];
+        $previousStates = $this->getBotStates($previousContent);
+        $botPolicies += $previousStates;
+        $stanzas = $this->parseStanzas($previousContent);
+        $previousSiteRules = [];
+        foreach ($stanzas as $stanza) {
+            if (in_array('*', $stanza['agents'], true)) {
+                $previousSiteRules = array_merge($previousSiteRules, $stanza['rules']);
+            }
+        }
+        $extraRules = [];
+        $otherGroups = [];
+        $knownAgents = array_change_key_case($previousStates, CASE_LOWER);
+        foreach ($stanzas as $stanza) {
+            foreach ($stanza['agents'] as $agent) {
+                $name = strtolower($agent);
+                foreach ($stanza['rules'] as $rule) {
+                    $line = ucfirst($rule['directive']).': '.$rule['path'];
+                    if ($name !== '*' && ! isset($knownAgents[$name])) {
+                        $otherGroups[$agent][] = $line;
+                        continue;
+                    }
+                    // The visual form only owns root access and the shared site path list.
+                    if (in_array($rule['directive'], ['allow', 'disallow'], true)
+                        && ($rule['path'] === '/' || in_array($rule, $previousSiteRules, true))) {
+                        continue;
+                    }
+                    $extraRules[$name][] = $line;
+                }
+            }
+        }
+        $lines = ['User-agent: *', ...$siteRules, ...array_unique($extraRules['*'] ?? []), ''];
 
         foreach (self::BOT_GROUPS as $group) {
             foreach ($group['bots'] as $bot) {
-                $rules = ($botPolicies[$bot] ?? 'allow') === 'disallow' ? ['Disallow: /'] : $siteRules;
+                if ($botPolicies[$bot] === 'inherit') {
+                    continue;
+                }
+                $rules = $botPolicies[$bot] === 'disallow' ? ['Disallow: /'] : $siteRules;
+                if ($botPolicies[$bot] !== 'disallow' || $previousStates[$bot] === 'disallow') {
+                    $rules = array_unique([...$rules, ...($extraRules[strtolower($bot)] ?? [])]);
+                }
                 $lines = [...$lines, "User-agent: {$bot}", ...$rules, ''];
             }
         }
 
+        foreach ($otherGroups as $agent => $rules) {
+            $lines = [...$lines, "User-agent: {$agent}", ...array_unique($rules), ''];
+        }
         $lines[] = "Sitemap: {$baseUrl}/sitemap_index.xml";
         $lines[] = "Sitemap: {$baseUrl}/sitemap.xml";
+        preg_match_all('/^Sitemap:\s*(\S+)/im', $previousContent, $sitemaps);
+        foreach ($sitemaps[1] as $sitemap) {
+            if (! in_array('Sitemap: '.$sitemap, $lines, true)) {
+                $lines[] = 'Sitemap: '.$sitemap;
+            }
+        }
         $lines[] = '';
         $lines[] = '# Generative Engine Optimization (GEO) & LLM Documentation';
         $lines[] = '# https://llmstxt.org/';

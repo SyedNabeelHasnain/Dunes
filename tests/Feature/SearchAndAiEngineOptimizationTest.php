@@ -169,10 +169,12 @@ class SearchAndAiEngineOptimizationTest extends TestCase
 
         $tier1 = Tier::create(['name' => 'Standard Buffet', 'slug' => 'std-buffet', 'status' => 'active', 'priority' => 1]);
         $tier2 = Tier::create(['name' => 'VIP Table Service', 'slug' => 'vip-service', 'status' => 'active', 'priority' => 2]);
+        $inactiveTier = Tier::create(['name' => 'Old Package', 'slug' => 'old-package', 'status' => 'inactive', 'priority' => 3]);
 
         $tour->tiers()->attach([
             $tier1->id => ['price' => 149.00],
             $tier2->id => ['price' => 249.00],
+            $inactiveTier->id => ['price' => 19.00],
         ]);
 
         $response = $this->get('/' . $tour->slug);
@@ -187,7 +189,7 @@ class SearchAndAiEngineOptimizationTest extends TestCase
         $this->assertStringContainsString('"@type": "AggregateOffer"', $content);
         $this->assertStringContainsString('"lowPrice": "149.00"', $content);
         $this->assertStringContainsString('"highPrice": "249.00"', $content);
-        $this->assertStringContainsString('"offerCount": "2"', $content);
+        $this->assertStringContainsString('"offerCount": 2', $content);
 
         // Check SpeakableSpecification
         $this->assertStringContainsString('"@type": "SpeakableSpecification"', $content);

@@ -35,6 +35,7 @@ class AdminRobotsController extends Controller
             'mode' => ['nullable', 'in:builder,raw'],
             'robots_txt_content' => ['nullable', 'string', 'max:20000'],
             'bots' => ['nullable', 'array'],
+            'bots.*' => ['required', 'in:inherit,allow,disallow'],
             'custom_disallows' => ['nullable', 'string', 'max:4000'],
         ]);
 
@@ -43,7 +44,8 @@ class AdminRobotsController extends Controller
         if ($request->input('mode') === 'builder') {
             $newContent = $this->robots->compileFromBotPolicies(
                 $request->input('bots', []),
-                (string) $request->input('custom_disallows', '')
+                (string) $request->input('custom_disallows', $this->robots->extractCustomDisallows($previousContent)),
+                $previousContent
             );
         } else {
             $newContent = str_replace("\r\n", "\n", trim((string) $request->input('robots_txt_content', '')));

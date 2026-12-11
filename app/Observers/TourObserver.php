@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Http\Controllers\SyndicationFeedController;
 use App\Models\Language;
 use App\Models\Tour;
 use App\Services\IndexNowService;
@@ -34,7 +35,7 @@ class TourObserver
         try {
             // Flush related caches (all sitemaps, feeds, search catalogs, header tours)
             Cache::forget('site_tours_header_cache');
-            Cache::forget('feeds_tours_rss_xml');
+            Cache::forget(SyndicationFeedController::TOURS_CACHE_KEY);
             Cache::forget('site_home_cache');
             \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
             \App\Http\Controllers\GoogleThingsToDoFeedController::flushCache();

@@ -114,6 +114,8 @@ class SeoInheritanceAndTechnicalSeoTest extends TestCase
             'published_at' => now(),
         ]);
 
+        $noindexPost->seoMeta()->create(['include_in_sitemap' => true]);
+
         // Redirected post should also drop from sitemap
         RedirectRule::create([
             'source_path' => '/retired-seasonal-tour',

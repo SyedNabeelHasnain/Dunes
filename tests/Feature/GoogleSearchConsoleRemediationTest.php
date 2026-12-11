@@ -276,21 +276,23 @@ class GoogleSearchConsoleRemediationTest extends TestCase
         $this->assertStringNotContainsString('"@type": "AggregateRating"', $content, 'Tour with 0 reviews must not emit fabricated AggregateRating');
     }
 
-    /**
-     * Test 10: Sitemap pages() Includes lastmod Tag For Every Entry
-     */
-    public function test_sitemap_pages_includes_lastmod_timestamps(): void
+    public function test_sitemap_uses_content_update_dates_and_omits_unknown_dates(): void
     {
-        $response = $this->get('/sitemap-pages.xml');
-        $response->assertStatus(200);
+        $tour = Tour::create(['name' => 'Dated tour', 'slug' => 'dated-tour', 'status' => 'active']);
+        $datedAt = now()->addDay()->startOfDay();
+        Tour::whereKey($tour->id)->update(['updated_at' => $datedAt]);
 
-        $content = $response->getContent();
+        $xml = simplexml_load_string($this->get('/sitemap-pages.xml')->assertOk()->getContent());
+        $xml->registerXPathNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+        $tourPages = $xml->xpath('//s:url[s:loc="'.url('/tours').'"]');
+        $this->assertCount(1, $tourPages);
+        $this->assertSame($datedAt->toAtomString(), (string) $tourPages[0]->lastmod);
 
-        preg_match_all('/<url>/', $content, $urls);
-        preg_match_all('/<lastmod>(.*?)<\/lastmod>/', $content, $lastmods);
-
-        $this->assertNotEmpty($urls[0]);
-        $this->assertEquals(count($urls[0]), count($lastmods[0]), 'Every URL entry in sitemap-pages must have a lastmod timestamp');
+        $index = simplexml_load_string($this->get('/sitemap_index.xml')->assertOk()->getContent());
+        $index->registerXPathNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+        $videoMaps = $index->xpath('//s:sitemap[s:loc="'.url('/sitemap-videos.xml').'"]');
+        $this->assertCount(1, $videoMaps);
+        $this->assertFalse(isset($videoMaps[0]->lastmod));
     }
 
     /**

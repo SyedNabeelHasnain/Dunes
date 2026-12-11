@@ -106,6 +106,33 @@ class SeoDomainAuthorityFeaturesTest extends TestCase
         $response2->assertSee('<rss version="2.0"', false);
     }
 
+    public function test_scheduled_and_unapproved_articles_stay_out_of_all_public_blog_entry_points(): void
+    {
+        BlogPost::create([
+            'title' => 'Future article for the schedule test',
+            'slug' => 'future-article',
+            'content' => '<p>Scheduled content.</p>',
+            'status' => 'published',
+            'published_at' => now()->addDay(),
+        ]);
+        $draft = BlogPost::create([
+            'title' => 'Editorial draft for the visibility test',
+            'slug' => 'editorial-draft',
+            'content' => '<p>Editorial draft content.</p>',
+            'status' => 'published',
+            'published_at' => now()->subDay(),
+        ]);
+        $draft->seoMeta()->create(['editorial_status' => 'needs_revision']);
+
+        $this->get('/blog/future-article')->assertNotFound();
+        $this->get('/blog/editorial-draft')->assertNotFound();
+        foreach (['/blog', '/blog/feed.xml', '/feed.xml'] as $path) {
+            $this->get($path)->assertOk()
+                ->assertDontSee('Future article for the schedule test')
+                ->assertDontSee('Editorial draft for the visibility test');
+        }
+    }
+
     /**
      * Test IndexNow search engine domain verification key endpoint.
      */

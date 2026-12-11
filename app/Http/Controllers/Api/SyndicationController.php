@@ -9,7 +9,6 @@ use App\Models\Tour;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Schema;
 
 class SyndicationController extends Controller
 {
@@ -29,7 +28,7 @@ class SyndicationController extends Controller
         $limit = $request->filled('limit') ? max(1, min(50, (int) $request->input('limit'))) : 0;
 
         // Exclude partner_id from cache key so arbitrary partner strings cannot flood cache storage
-        $cacheKey = 'syndication_first_party_tours_' . md5("{$category}_{$slug}_{$limit}");
+        $cacheKey = 'syndication_current_tours_' . md5("{$category}_{$slug}_{$limit}");
 
         $data = Cache::remember($cacheKey, $this->cacheTtl, function () use ($category, $slug, $limit) {
             return $this->buildSyndicationPayload($category, $slug, '', $limit);
@@ -80,15 +79,7 @@ class SyndicationController extends Controller
             // The feed can still publish catalogue data without reviews.
         }
 
-        $query = Tour::with(['category', 'tiers'])->where('status', 'active')->orderBy('priority', 'asc');
-
-        // Exclude draft/in_review/archived or explicitly noindex tours from syndication feeds
-        if (Schema::hasTable('seo_metadata')) {
-            $query->whereDoesntHave('seoMeta', function ($q) {
-                $q->whereIn('editorial_status', ['draft', 'in_review', 'archived'])
-                    ->orWhere('robots_directive', 'like', '%noindex%');
-            });
-        }
+        $query = Tour::forSyndication()->with(['category', 'tiers'])->orderBy('priority', 'asc');
 
         if ($slugFilter !== '') {
             $query->where('slug', $slugFilter);
@@ -116,15 +107,9 @@ class SyndicationController extends Controller
 
         $items = [];
         foreach ($tours as $tour) {
-            // Determine starting price
-            $startingPrice = 0.00;
-            if ($tour->tiers->isNotEmpty()) {
-                $startingPrice = (float) $tour->tiers->min(function ($t) {
-                    return $t->pivot->price ?? 0;
-                });
-            }
+            $pricedTiers = $tour->pricedActiveTiers();
+            $startingPrice = $pricedTiers->isNotEmpty() ? (float) $pricedTiers->min('pivot.price') : null;
 
-            // Determine authoritative timings
             $timings = $this->resolveAuthoritativeTimings($tour);
 
             // Build tracking URL
@@ -144,7 +129,7 @@ class SyndicationController extends Controller
             }
 
             $tiersData = [];
-            foreach ($tour->tiers as $tier) {
+            foreach ($pricedTiers as $tier) {
                 $tiersData[] = [
                     'id' => $tier->id,
                     'name' => $tier->display_name ?: $tier->name,
@@ -168,7 +153,7 @@ class SyndicationController extends Controller
                     'name' => $tour->category?->name ?? 'Desert Safari',
                     'slug' => $tour->category?->slug ?? 'desert-safari',
                 ],
-                'duration' => $tour->duration ?: '6 Hours',
+                'duration' => $tour->duration,
                 'timings' => [
                     'pickup' => $timings['pickup'],
                     'dropoff' => $timings['dropoff'],
@@ -181,7 +166,7 @@ class SyndicationController extends Controller
                 ],
                 'rating' => $tourRating,
                 'review_count' => $tourRevCount,
-                'starting_price_aed' => $startingPrice > 0 ? $startingPrice : (float) ($tour->starting_price ?: 79.00),
+                'starting_price_aed' => $startingPrice,
                 'currency' => 'AED',
                 'tiers' => $tiersData,
                 'short_description' => strip_tags((string) $tour->short_desc),
@@ -194,13 +179,13 @@ class SyndicationController extends Controller
                     '@context' => 'https://schema.org',
                     '@type' => 'TouristTrip',
                     'name' => $tour->name,
-                    'offers' => [
+                    ...($startingPrice !== null ? ['offers' => [
                         '@type' => 'Offer',
-                        'price' => $startingPrice > 0 ? $startingPrice : 79.00,
+                        'price' => $startingPrice,
                         'priceCurrency' => 'AED',
-                    ],
+                    ]] : []),
                 ],
-                'cancellation_policy' => 'Free cancellation up to 24 hours prior to departure',
+                'cancellation_policy' => route('cancellation'),
                 'is_bestseller' => (bool) $tour->is_bestseller,
                 'is_featured' => (bool) $tour->is_featured,
             ];
@@ -233,57 +218,19 @@ class SyndicationController extends Controller
         ];
     }
 
-    /**
-     * Resolve authoritative operational timings matching user guidelines.
-     */
     protected function resolveAuthoritativeTimings(Tour $tour): array
     {
-        $slug = strtolower($tour->slug);
-        $name = strtolower($tour->name);
-        $dbPickup = trim((string) ($tour->pickup_time ?? ''));
-        $dbDropoff = trim((string) ($tour->dropoff_time ?? ''));
-
-        if (str_contains($slug, 'morning') || str_contains($name, 'morning')) {
-            $pickup = $dbPickup !== '' ? $dbPickup : '07:00 AM – 07:30 AM';
-            $dropoff = $dbDropoff !== '' ? $dbDropoff : '10:30 AM – 11:00 AM';
-
-            return [
-                'pickup' => $pickup,
-                'dropoff' => $dropoff,
-                'summary' => "Morning Red Dunes Safari: {$pickup} Pickup · {$dropoff} Return (Back before midday)",
-            ];
-        }
-
-        if (str_contains($slug, 'overnight') || str_contains($name, 'overnight')) {
-            $pickup = $dbPickup !== '' ? $dbPickup : '02:45 PM – 03:15 PM';
-            $dropoff = $dbDropoff !== '' ? $dbDropoff : '06:30 AM – 07:00 AM (Next Day)';
-
-            return [
-                'pickup' => $pickup,
-                'dropoff' => $dropoff,
-                'summary' => "Overnight Bedouin Safari: {$pickup} Pickup · {$dropoff} Return",
-            ];
-        }
-
-        if (str_contains($slug, 'quad') || str_contains($slug, 'buggy') || str_contains($name, 'quad') || str_contains($name, 'buggy')) {
-            $pickup = $dbPickup !== '' ? $dbPickup : '02:00 PM – 02:30 PM';
-            $dropoff = $dbDropoff !== '' ? $dbDropoff : '09:00 PM – 09:30 PM';
-
-            return [
-                'pickup' => $pickup,
-                'dropoff' => $dropoff,
-                'summary' => "Self-Drive Quad & Buggy Safari: {$pickup} Pickup · {$dropoff} Return",
-            ];
-        }
-
-        // Standard Evening Safari
-        $pickup = $dbPickup !== '' ? $dbPickup : '02:30 PM – 03:00 PM';
-        $dropoff = $dbDropoff !== '' ? $dbDropoff : '09:00 PM – 09:30 PM';
+        $pickup = filled($tour->pickup_time) ? trim($tour->pickup_time) : null;
+        $dropoff = filled($tour->dropoff_time) ? trim($tour->dropoff_time) : null;
+        $notes = array_filter([
+            $pickup !== null ? "Pickup: {$pickup}" : null,
+            $dropoff !== null ? "Drop-off: {$dropoff}" : null,
+        ]);
 
         return [
             'pickup' => $pickup,
             'dropoff' => $dropoff,
-            'summary' => "Evening Red Dunes Safari & BBQ: {$pickup} Pickup · {$dropoff} Return",
+            'summary' => $notes === [] ? null : implode(' · ', $notes),
         ];
     }
 }

@@ -228,7 +228,7 @@ class TourController extends Controller
         $tour = $query->first();
 
         if (! $tour) {
-            if (BlogPost::where('slug', $slug)->where('status', 'published')->exists()) {
+            if (BlogPost::publiclyPublished()->where('slug', $slug)->exists()) {
                 return redirect()->to(localized_route('blog.show', $slug), 301);
             }
 
@@ -621,7 +621,7 @@ class TourController extends Controller
                     $escapedQuery = addcslashes($cleanQuery, '%_!');
                     $likeQuery = "%{$escapedQuery}%";
 
-                    $matchedBlogs = BlogPost::where('status', 'published')
+                    $matchedBlogs = BlogPost::publiclyPublished()
                         ->where(function ($qBuilder) use ($likeQuery) {
                             $qBuilder->whereRaw("title LIKE ? ESCAPE '!'", [$likeQuery])
                                 ->orWhereRaw("excerpt LIKE ? ESCAPE '!'", [$likeQuery])

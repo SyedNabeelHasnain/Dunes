@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Traits\HasSeoMetadata;
 use App\Traits\HasTranslations;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 class Tour extends Model
 {
@@ -210,6 +212,21 @@ class Tour extends Model
         return $this->belongsToMany(Tier::class, 'tour_tiers')
             ->withPivot('price', 'old_price', 'child_price', 'price_type', 'guest_count')
             ->orderBy('tiers.priority', 'asc');
+    }
+
+    /** @return Collection<int, Tier> */
+    public function pricedActiveTiers(): Collection
+    {
+        return $this->tiers->filter(fn (Tier $tier) => $tier->status === 'active'
+            && is_numeric($tier->pivot?->price) && (float) $tier->pivot->price > 0);
+    }
+
+    public function scopeForSyndication(Builder $query): Builder
+    {
+        return $query->where('status', 'active')
+            ->whereDoesntHave('seoMeta', fn (Builder $meta) => $meta
+                ->whereIn('editorial_status', ['draft', 'in_review', 'needs_revision', 'archived'])
+                ->orWhere('robots_directive', 'like', '%noindex%'));
     }
 
     public function addons()
