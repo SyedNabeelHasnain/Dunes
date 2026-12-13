@@ -725,5 +725,5 @@ Route::prefix('{locale}')
         Route::get('/{slug}', [TourController::class, 'show'])->name('locale.tours.show');
     });
 
-// ── Root-level Dynamic Tour Slugs (Fallback Route for Default Locale) ─────────
+//  ── Root-level Dynamic Tour Slugs (Fallback Route for Default Locale) ─────────
 Route::get('/{slug}', [TourController::class, 'show'])->name('tours.show');
