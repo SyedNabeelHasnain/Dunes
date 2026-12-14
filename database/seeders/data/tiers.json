@@ -296,23 +296,24 @@
         },
         "display_name": {
             "en": "Half Day Dubai City Tour",
-            "ar": "جولة معالم دبي السياحية - نصف يوم (4 ساعات)",
-            "ru": "Обзорная экскурсия по Дубаю — полдня (4 часа)",
-            "es": "Tour Panorámico por Dubái — Medio Día (4 horas)",
-            "it": "Tour Panoramico di Dubai — Mezza Giornata (4 ore)"
+            "ar": "جولة معالم دبي السياحية - نصف يوم",
+            "ru": "Обзорная экскурсия по Дубаю — полдня",
+            "es": "Tour Panorámico por Dubái — Medio Día",
+            "it": "Tour Panoramico di Dubai — Mezza Giornata"
         },
         "description": {
-            "en": "9:00 A.M. to 1:00 P.M.",
-            "ar": "من 9:00 صباحاً إلى 1:00 ظهراً تشمل أهم المعالم التراثية والحديثة.",
-            "ru": "С 9:00 до 13:00: главные исторические и современные достопримечательности города.",
-            "es": "De 9:00 a 13:00 h, visita los monumentos históricos y modernos imprescindibles.",
-            "it": "Dalle 9:00 alle 13:00, visita i monumenti storici e contemporanei imperdibili."
+            "en": "Half-day guided Dubai sightseeing (Shared Transfer)",
+            "ar": "جولة سياحية نصف يوم في دبي مع توصيل مشترك.",
+            "ru": "Обзорная экскурсия по Дубаю на полдня (групповой трансфер).",
+            "es": "Tour guiado de medio día por Dubái con traslado compartido.",
+            "it": "Tour guidato di mezza giornata a Dubai con trasferimento condiviso."
         },
+        "guest_count": 1,
         "icon": "star",
         "badge": null,
         "color": null,
         "is_popular": 0,
-        "priority": 99,
+        "priority": 10,
         "status": "active"
     },
     {
@@ -339,6 +340,7 @@
             "es": "De 9:00 a 17:00 h, recorrido completo por todos los distritos y atractivos de Dubái.",
             "it": "Dalle 9:00 alle 17:00, itinerario approfondito tra tutti i quartieri e le icone di Dubai."
         },
+        "guest_count": 1,
         "icon": "star",
         "badge": null,
         "color": null,
@@ -353,7 +355,7 @@
             "en": "Abu Dhabi City Tour",
             "ar": "جولة أبوظبي من دبي",
             "ru": "Экскурсия в Абу-Даби",
-            "es": "Excursión a Abu Dabi",
+            "es": "Tour por Abu Dabi",
             "it": "Tour di Abu Dhabi"
         },
         "display_name": {
@@ -364,17 +366,242 @@
             "it": "Tour di Abu Dhabi e Gran Moschea — Giornata Intera"
         },
         "description": {
-            "en": "Abu Dhabi city tour from Dubai",
-            "ar": "رحلة يوم كامل من دبي إلى العاصمة أبوظبي مع زيارة جامع الشيخ زايد وقصر الإمارات.",
-            "ru": "Однодневная поездка из Дубая в Абу-Даби с посещением Белой мечети и Emirates Palace.",
-            "es": "Excursión de día completo desde Dubái a Abu Dabi con visita a la Gran Mezquita y Emirates Palace.",
-            "it": "Escursione di una giornata da Dubai ad Abu Dhabi con ingresso alla Gran Moschea ed Emirates Palace."
+            "en": "Abu Dhabi city tour from Dubai (Shared Transfer)",
+            "ar": "رحلة يوم كامل من دبي إلى العاصمة أبوظبي مع توصيل مشترك.",
+            "ru": "Однодневная поездка из Дубая в Абу-Даби (групповой трансфер).",
+            "es": "Excursión de día completo desde Dubái a Abu Dabi con traslado compartido.",
+            "it": "Escursione di una giornata da Dubai ad Abu Dhabi con trasferimento condiviso."
         },
+        "guest_count": 1,
         "icon": "star",
         "badge": null,
         "color": null,
         "is_popular": 0,
-        "priority": 99,
+        "priority": 20,
+        "status": "active"
+    },
+    {
+        "id": 14,
+        "slug": "dubai-city-tour-half-day-private",
+        "name": {
+            "en": "Half Day Dubai City Tour Private",
+            "ar": "جولة دبي نصف يوم خاصة",
+            "ru": "Приватный тур по Дубаю на полдня",
+            "es": "Tour Privado por Dubái Medio Día",
+            "it": "Tour Privato di Dubai Mezza Giornata"
+        },
+        "display_name": {
+            "en": "Half Day Dubai City Tour Private",
+            "ar": "جولة دبي نصف يوم خاصة (لاند كروزر - حتى 6 أشخاص)",
+            "ru": "Приватный тур по Дубаю на полдня (Land Cruiser до 6 чел.)",
+            "es": "Tour Privado por Dubái Medio Día (Land Cruiser hasta 6 pers.)",
+            "it": "Tour Privato di Dubai Mezza Giornata (Land Cruiser fino a 6 pers.)"
+        },
+        "description": {
+            "en": "Private Land Cruiser • Up to 6 Persons",
+            "ar": "سيارة لاند كروزر خاصة تتسع حتى 6 أشخاص.",
+            "ru": "Приватный Land Cruiser — до 6 человек.",
+            "es": "Land Cruiser privado — hasta 6 personas.",
+            "it": "Land Cruiser privato — fino a 6 persone."
+        },
+        "guest_count": 6,
+        "icon": "star",
+        "badge": null,
+        "color": null,
+        "is_popular": 1,
+        "priority": 11,
+        "status": "active"
+    },
+    {
+        "id": 15,
+        "slug": "dubai-city-tour-full-day-private",
+        "name": {
+            "en": "Full Day Dubai City Tour Private",
+            "ar": "جولة دبي يوم كامل خاصة",
+            "ru": "Приватный тур по Дубаю на целый день",
+            "es": "Tour Privado por Dubái Día Completo",
+            "it": "Tour Privato di Dubai Giornata Intera"
+        },
+        "display_name": {
+            "en": "Full Day Dubai City Tour Private",
+            "ar": "جولة دبي يوم كامل خاصة (لاند كروزر - حتى 6 أشخاص)",
+            "ru": "Приватный тур по Дубаю на целый день (Land Cruiser до 6 чел.)",
+            "es": "Tour Privado por Dubái Día Completo (Land Cruiser hasta 6 pers.)",
+            "it": "Tour Privato di Dubai Giornata Intera (Land Cruiser fino a 6 pers.)"
+        },
+        "description": {
+            "en": "Private Land Cruiser • Up to 6 Persons",
+            "ar": "سيارة لاند كروزر خاصة تتسع حتى 6 أشخاص ليوم كامل.",
+            "ru": "Приватный Land Cruiser на целый день — до 6 человек.",
+            "es": "Land Cruiser privado de día completo — hasta 6 personas.",
+            "it": "Land Cruiser privato per l'intera giornata — fino a 6 persone."
+        },
+        "guest_count": 6,
+        "icon": "star",
+        "badge": null,
+        "color": null,
+        "is_popular": 0,
+        "priority": 12,
+        "status": "active"
+    },
+    {
+        "id": 16,
+        "slug": "abu-dhabi-city-tour-private",
+        "name": {
+            "en": "Abu Dhabi Private Tour",
+            "ar": "جولة أبوظبي الخاصة",
+            "ru": "Приватный тур в Абу-Даби",
+            "es": "Tour Privado a Abu Dabi",
+            "it": "Tour Privato di Abu Dhabi"
+        },
+        "display_name": {
+            "en": "Abu Dhabi Private Tour",
+            "ar": "جولة أبوظبي الخاصة (لاند كروزر - حتى 6 أشخاص)",
+            "ru": "Приватный тур в Абу-Даби (Land Cruiser до 6 чел.)",
+            "es": "Tour Privado a Abu Dabi (Land Cruiser hasta 6 pers.)",
+            "it": "Tour Privato di Abu Dhabi (Land Cruiser fino a 6 pers.)"
+        },
+        "description": {
+            "en": "Private Land Cruiser • Up to 6 Persons",
+            "ar": "سيارة لاند كروزر خاصة تتسع حتى 6 أشخاص من دبي إلى أبوظبي.",
+            "ru": "Приватный Land Cruiser — до 6 человек из Дубая в Абу-Даби.",
+            "es": "Land Cruiser privado — hasta 6 personas desde Dubái a Abu Dabi.",
+            "it": "Land Cruiser privato — fino a 6 persone da Dubai ad Abu Dhabi."
+        },
+        "guest_count": 6,
+        "icon": "star",
+        "badge": null,
+        "color": null,
+        "is_popular": 1,
+        "priority": 21,
+        "status": "active"
+    },
+    {
+        "id": 17,
+        "slug": "wooden-cruise-without-transfer",
+        "name": {
+            "en": "Wooden Cruise (Without Pick & Drop)",
+            "ar": "رحلة المركب الخشبي (بدون توصيل)",
+            "ru": "Деревянный круиз (без трансфера)",
+            "es": "Crucero en Barco de Madera (Sin Traslado)",
+            "it": "Crociera in Dhow di Legno (Senza Trasferimento)"
+        },
+        "display_name": {
+            "en": "Wooden Cruise (Without Pick & Drop)",
+            "ar": "رحلة عشاء المركب الخشبي التقليدي (بدون توصيل)",
+            "ru": "Ужин-круиз на деревянной лодке дау (без трансфера)",
+            "es": "Crucero con Cena en Dhow de Madera (Sin Recogida ni Traslado)",
+            "it": "Crociera con Cena in Dhow di Legno (Senza Pick & Drop)"
+        },
+        "description": {
+            "en": "Wooden Dhow Dinner Cruise • Without Pick & Drop",
+            "ar": "رحلة عشاء على المركب الخشبي التقليدي بدون خدمة التوصيل.",
+            "ru": "Круиз с ужином на традиционной деревянной лодке дау без трансфера.",
+            "es": "Crucero con cena en dhow tradicional de madera sin traslado.",
+            "it": "Crociera con cena su dhow tradizionale in legno senza trasferimento."
+        },
+        "guest_count": 1,
+        "icon": "star",
+        "badge": null,
+        "color": null,
+        "is_popular": 0,
+        "priority": 30,
+        "status": "active"
+    },
+    {
+        "id": 18,
+        "slug": "wooden-cruise-with-transfer",
+        "name": {
+            "en": "Wooden Cruise (With Pick & Drop)",
+            "ar": "رحلة المركب الخشبي (شاملة التوصيل)",
+            "ru": "Деревянный круиз (с трансфером)",
+            "es": "Crucero en Barco de Madera (Con Traslado)",
+            "it": "Crociera in Dhow di Legno (Con Trasferimento)"
+        },
+        "display_name": {
+            "en": "Wooden Cruise (With Pick & Drop)",
+            "ar": "رحلة عشاء المركب الخشبي التقليدي (مع التوصيل ذهاباً وإياباً)",
+            "ru": "Ужин-круиз на деревянной лодке дау (трансфер включён)",
+            "es": "Crucero con Cena en Dhow de Madera (Recogida y Traslado Incluidos)",
+            "it": "Crociera con Cena in Dhow di Legno (Pick & Drop Incluso)"
+        },
+        "description": {
+            "en": "Wooden Dhow Dinner Cruise • Pick & Drop Included",
+            "ar": "رحلة عشاء على المركب الخشبي التقليدي مع خدمة التوصيل ذهاباً وإياباً.",
+            "ru": "Круиз с ужином на деревянной лодке дау с трансфером из отеля и обратно.",
+            "es": "Crucero con cena en dhow de madera con recogida y regreso al hotel incluidos.",
+            "it": "Crociera con cena su dhow in legno con servizio pick & drop incluso."
+        },
+        "guest_count": 1,
+        "icon": "star",
+        "badge": null,
+        "color": null,
+        "is_popular": 1,
+        "priority": 31,
+        "status": "active"
+    },
+    {
+        "id": 19,
+        "slug": "catamaran-cruise-without-transfer",
+        "name": {
+            "en": "Catamaran Cruise (Without Pick & Drop)",
+            "ar": "رحلة الكاتاماران (بدون توصيل)",
+            "ru": "Круиз на катамаране (без трансфера)",
+            "es": "Crucero en Catamarán (Sin Traslado)",
+            "it": "Crociera in Catamarano (Senza Trasferimento)"
+        },
+        "display_name": {
+            "en": "Catamaran Cruise (Without Pick & Drop)",
+            "ar": "رحلة عشاء الكاتاماران الفاخر (بدون توصيل)",
+            "ru": "Премиум ужин-круиз на катамаране (без трансфера)",
+            "es": "Crucero con Cena en Catamarán (Sin Recogida ni Traslado)",
+            "it": "Crociera con Cena in Catamarano (Senza Pick & Drop)"
+        },
+        "description": {
+            "en": "Catamaran Dinner Cruise • Without Pick & Drop",
+            "ar": "رحلة عشاء فاخرة على متن الكاتاماران بدون خدمة التوصيل.",
+            "ru": "Круиз с ужином на современном катамаране без трансфера.",
+            "es": "Crucero con cena en catamarán moderno sin traslado.",
+            "it": "Crociera con cena su catamarano moderno senza trasferimento."
+        },
+        "guest_count": 1,
+        "icon": "star",
+        "badge": null,
+        "color": null,
+        "is_popular": 0,
+        "priority": 32,
+        "status": "active"
+    },
+    {
+        "id": 20,
+        "slug": "catamaran-cruise-with-transfer",
+        "name": {
+            "en": "Catamaran Cruise (With Pick & Drop)",
+            "ar": "رحلة الكاتاماران (شاملة التوصيل)",
+            "ru": "Круиз на катамаране (с трансфером)",
+            "es": "Crucero en Catamarán (Con Traslado)",
+            "it": "Crociera in Catamarano (Con Trasferimento)"
+        },
+        "display_name": {
+            "en": "Catamaran Cruise (With Pick & Drop)",
+            "ar": "رحلة عشاء الكاتاماران الفاخر (مع التوصيل ذهاباً وإياباً)",
+            "ru": "Премиум ужин-круиз на катамаране (трансфер включён)",
+            "es": "Crucero con Cena en Catamarán (Recogida y Traslado Incluidos)",
+            "it": "Crociera con Cena in Catamarano (Pick & Drop Incluso)"
+        },
+        "description": {
+            "en": "Catamaran Dinner Cruise • Pick & Drop Included",
+            "ar": "رحلة عشاء فاخرة على متن الكاتاماران مع خدمة التوصيل ذهاباً وإياباً.",
+            "ru": "Круиз с ужином на катамаране с трансфером из отеля и обратно.",
+            "es": "Crucero con cena en catamarán con recogida y regreso al hotel incluidos.",
+            "it": "Crociera con cena su catamarano con servizio pick & drop incluso."
+        },
+        "guest_count": 1,
+        "icon": "star",
+        "badge": null,
+        "color": null,
+        "is_popular": 0,
+        "priority": 33,
         "status": "active"
     }
 ]

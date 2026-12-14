@@ -2,6 +2,8 @@
 @php
     $isOvernight = ($tour->id === 3 || str_contains($tour->slug, 'overnight'));
     $isBuggyTour = ($tour->id === 8 || str_contains($tour->slug, 'buggy'));
+    $isCityTour = str_contains(strtolower((string) $tour->slug), 'city-tour');
+    $isCruiseTour = str_contains(strtolower((string) $tour->slug), 'cruise');
 @endphp
 <div class="rounded-3xl bg-white p-5 sm:p-8 mb-8 shadow-sm border border-slate-200/80" id="packageMatrixSection">
     <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
@@ -41,12 +43,20 @@
                         @endif
                         <div class="font-extrabold text-slate-900 text-sm">{{ $tier->name }}</div>
                         <div class="text-lg font-black text-primary font-mono mt-0.5" data-aed="{{ $tier->pivot?->price ?? 0 }}">AED {{ number_format($tier->pivot?->price ?? 0) }}</div>
+                        @php
+                            $mPriceType = strtolower(trim((string) ($tier->pivot?->price_type ?? 'per person')));
+                            $mGuestCap = (int) ($tier->pivot?->guest_count ?: ($tier->guest_count ?: 1));
+                        @endphp
                         @if($isOvernight)
-                        <small class="text-slate-500 block text-[10px] font-normal">Per Tent ({{ $tier->pivot?->guest_count ?: ($tier->guest_count ?: 2) }} Guests)</small>
+                        <small class="text-slate-500 block text-[10px] font-normal">Per Tent ({{ max(2, $mGuestCap) }} Guests)</small>
                         @elseif($isBuggyTour)
                         <small class="text-slate-500 block text-[10px] font-normal">Per Buggy (Vehicle)</small>
+                        @elseif(in_array($mPriceType, ['per vehicle', 'per_vehicle', 'per car'], true))
+                        <small class="text-slate-500 block text-[10px] font-normal">Per Vehicle (Up to {{ $mGuestCap > 1 ? $mGuestCap : 6 }} Persons)</small>
+                        @elseif(in_array($mPriceType, ['per group', 'per_group', 'per package'], true))
+                        <small class="text-slate-500 block text-[10px] font-normal">Per Package (Up to {{ max(1, $mGuestCap) }} Guests)</small>
                         @else
-                        <small class="text-slate-500 block text-[10px] font-normal">{{ ($tier->pivot?->price_type && !in_array($tier->pivot->price_type, ['person', 'per person'])) ? $tier->pivot->price_type : __('ui.rate_card.per_person') }}</small>
+                        <small class="text-slate-500 block text-[10px] font-normal">{{ ($mPriceType && !in_array($mPriceType, ['person', 'per person'], true)) ? ucwords($mPriceType) : __('ui.rate_card.per_person') }}</small>
                         @endif
                     </th>
                     @endforeach
@@ -134,6 +144,126 @@
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
                         <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">Not Required (Private Track)</span>
+                    </td>
+                    @endforeach
+                </tr>
+                @elseif($isCityTour)
+                <tr>
+                    <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                        <i class="bi bi-car-front-fill text-primary" aria-hidden="true"></i> Transfer Vehicle
+                    </td>
+                    @foreach($tour->tiers->sortBy('priority') as $tier)
+                    @php
+                        $cPriceType = strtolower(trim((string) ($tier->pivot?->price_type ?? 'per person')));
+                        $cIsPrivate = in_array($cPriceType, ['per vehicle', 'per_vehicle', 'per car'], true) || stripos((string) $tier->name, 'private') !== false;
+                        $cGuestCap = (int) ($tier->pivot?->guest_count ?: ($tier->guest_count ?: ($cIsPrivate ? 6 : 1)));
+                    @endphp
+                    <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
+                        @if($cIsPrivate)
+                            <span class="px-2.5 py-1 rounded-full bg-orange-50 text-primary font-bold text-xs">Private Land Cruiser (Up to {{ $cGuestCap }})</span>
+                        @else
+                            <span class="text-slate-600 font-medium">Shared Air-Conditioned Transfer</span>
+                        @endif
+                    </td>
+                    @endforeach
+                </tr>
+                <tr>
+                    <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                        <i class="bi bi-clock-fill text-primary" aria-hidden="true"></i> Tour Duration
+                    </td>
+                    @foreach($tour->tiers->sortBy('priority') as $tier)
+                    <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
+                        @if(stripos((string) $tier->name, 'half day') !== false)
+                            <span class="font-bold text-slate-800">Half Day (Approx. 4 Hours)</span>
+                        @elseif(stripos((string) $tier->name, 'full day') !== false)
+                            <span class="font-bold text-emerald-700">Full Day (Approx. 8 Hours)</span>
+                        @else
+                            <span class="font-bold text-slate-800">{{ $tour->duration ?: 'Full Day' }}</span>
+                        @endif
+                    </td>
+                    @endforeach
+                </tr>
+                <tr>
+                    <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                        <i class="bi bi-people-fill text-primary" aria-hidden="true"></i> Pricing Basis
+                    </td>
+                    @foreach($tour->tiers->sortBy('priority') as $tier)
+                    @php
+                        $cPriceType = strtolower(trim((string) ($tier->pivot?->price_type ?? 'per person')));
+                        $cIsPrivate = in_array($cPriceType, ['per vehicle', 'per_vehicle', 'per car'], true);
+                        $cGuestCap = (int) ($tier->pivot?->guest_count ?: ($tier->guest_count ?: ($cIsPrivate ? 6 : 1)));
+                    @endphp
+                    <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
+                        @if($cIsPrivate)
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">Per Vehicle (Up to {{ $cGuestCap }} Persons)</span>
+                        @else
+                            <span class="text-slate-700 font-semibold">Per Person</span>
+                        @endif
+                    </td>
+                    @endforeach
+                </tr>
+                <tr>
+                    <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                        <i class="bi bi-building text-primary" aria-hidden="true"></i> Guided Landmarks &amp; Photo Stops
+                    </td>
+                    @foreach($tour->tiers->sortBy('priority') as $tier)
+                    <td class="py-3.5 px-3 text-emerald-600 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
+                        <i class="bi bi-check-circle-fill text-base" aria-hidden="true"></i>
+                        <small class="block text-slate-500 text-[10px]">Licensed Guide &amp; Major Sights</small>
+                    </td>
+                    @endforeach
+                </tr>
+                @elseif($isCruiseTour)
+                <tr>
+                    <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                        <i class="bi bi-water text-primary" aria-hidden="true"></i> Vessel Type
+                    </td>
+                    @foreach($tour->tiers->sortBy('priority') as $tier)
+                    <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
+                        @if(stripos((string) $tier->name, 'catamaran') !== false)
+                            <span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 font-bold text-xs">Luxury Catamaran</span>
+                        @else
+                            <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 font-bold text-xs">Traditional Wooden Dhow</span>
+                        @endif
+                    </td>
+                    @endforeach
+                </tr>
+                <tr>
+                    <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                        <i class="bi bi-car-front-fill text-primary" aria-hidden="true"></i> Hotel Pick &amp; Drop
+                    </td>
+                    @foreach($tour->tiers->sortBy('priority') as $tier)
+                    @php
+                        $withoutTransfer = stripos((string) $tier->name, 'without') !== false || str_contains(strtolower((string) $tier->slug), 'without');
+                    @endphp
+                    <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
+                        @if($withoutTransfer)
+                            <span class="text-slate-500 font-medium text-xs">Not Included (Direct Boarding)</span>
+                        @else
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">Pick &amp; Drop Included</span>
+                        @endif
+                    </td>
+                    @endforeach
+                </tr>
+                <tr>
+                    <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                        <i class="bi bi-cup-hot-fill text-primary" aria-hidden="true"></i> International Buffet Dinner
+                    </td>
+                    @foreach($tour->tiers->sortBy('priority') as $tier)
+                    <td class="py-3.5 px-3 text-emerald-600 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
+                        <i class="bi bi-check-circle-fill text-base" aria-hidden="true"></i>
+                        <small class="block text-slate-500 text-[10px]">Veg &amp; Non-Veg Buffet + Soft Drinks</small>
+                    </td>
+                    @endforeach
+                </tr>
+                <tr>
+                    <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                        <i class="bi bi-music-note-beamed text-primary" aria-hidden="true"></i> Live Shows &amp; Skyline Views
+                    </td>
+                    @foreach($tour->tiers->sortBy('priority') as $tier)
+                    <td class="py-3.5 px-3 text-emerald-600 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
+                        <i class="bi bi-check-circle-fill text-base" aria-hidden="true"></i>
+                        <small class="block text-slate-500 text-[10px]">Tanoura Dance &amp; Marina Cruise</small>
                     </td>
                     @endforeach
                 </tr>

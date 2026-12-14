@@ -69,50 +69,83 @@
     {
         "id": 29,
         "tour_id": 7,
-        "tier_id": 8,
-        "price": 59,
-        "old_price": 70,
-        "price_type": "per person"
+        "tier_id": 17,
+        "price": 130,
+        "old_price": 0,
+        "price_type": "per person",
+        "guest_count": 1
     },
     {
         "id": 30,
         "tour_id": 7,
-        "tier_id": 9,
-        "price": 99,
-        "old_price": 125,
-        "price_type": "per person"
+        "tier_id": 18,
+        "price": 180,
+        "old_price": 0,
+        "price_type": "per person",
+        "guest_count": 1
     },
     {
         "id": 31,
         "tour_id": 7,
-        "tier_id": 10,
-        "price": 140,
-        "old_price": 175,
-        "price_type": "per person"
+        "tier_id": 19,
+        "price": 200,
+        "old_price": 0,
+        "price_type": "per person",
+        "guest_count": 1
+    },
+    {
+        "id": 35,
+        "tour_id": 7,
+        "tier_id": 20,
+        "price": 300,
+        "old_price": 0,
+        "price_type": "per person",
+        "guest_count": 1
     },
     {
         "id": 32,
         "tour_id": 5,
         "tier_id": 11,
-        "price": 79,
+        "price": 100,
         "old_price": 0,
-        "price_type": "per person"
+        "price_type": "per person",
+        "guest_count": 1
     },
     {
         "id": 33,
         "tour_id": 5,
-        "tier_id": 12,
-        "price": 149,
-        "old_price": 175,
-        "price_type": "per person"
+        "tier_id": 14,
+        "price": 400,
+        "old_price": 0,
+        "price_type": "per vehicle",
+        "guest_count": 6
+    },
+    {
+        "id": 36,
+        "tour_id": 5,
+        "tier_id": 15,
+        "price": 700,
+        "old_price": 0,
+        "price_type": "per vehicle",
+        "guest_count": 6
     },
     {
         "id": 34,
         "tour_id": 6,
         "tier_id": 13,
         "price": 130,
-        "old_price": 150,
-        "price_type": "per person"
+        "old_price": 0,
+        "price_type": "per person",
+        "guest_count": 1
+    },
+    {
+        "id": 37,
+        "tour_id": 6,
+        "tier_id": 16,
+        "price": 750,
+        "old_price": 0,
+        "price_type": "per vehicle",
+        "guest_count": 6
     },
     {
         "id": 40,

@@ -4574,6 +4574,16 @@ const App = {
                         else if (/(1|single|solo)/i.test(t.name || '')) guestCount = 1;
                         else guestCount = 1;
                     }
+                    let unitCaption = 'Per Person';
+                    if (['per vehicle', 'per_vehicle', 'per car'].includes(pType)) {
+                        unitCaption = `Per Vehicle (Up to ${guestCount > 1 ? guestCount : 6})`;
+                    } else if (pType === 'per tent') {
+                        unitCaption = `Per Tent (${guestCount > 1 ? guestCount : 2} Guests)`;
+                    } else if (pType === 'per buggy') {
+                        unitCaption = 'Per Buggy';
+                    } else if (['per group', 'per_group', 'per package', 'private'].includes(pType)) {
+                        unitCaption = `Per Package (Up to ${guestCount})`;
+                    }
                     h += `<div class="tier-card${t.is_popular ? ' popular' : ''}" role="button" tabindex="0" aria-pressed="false" data-tier="${escapeHtml(t.id)}" data-price="${escapeHtml(t.price)}" data-child-price="${escapeHtml(t.child_price || 0)}" data-name="${escapeHtml(t.name)}" data-price-type="${escapeHtml(pType)}" data-guest-count="${guestCount}" data-capacity="${guestCount}">
                         ${t.is_popular ? '<div class="tier-popular-badge">Popular</div>' : ''}
                         <div class="tier-card-inner">
@@ -4585,6 +4595,7 @@ const App = {
                                 <div class="tier-card-price">
                                     ${save ? `<div class="old" data-aed="${escapeHtml(t.old_price)}">AED ${escapeHtml(t.old_price)}</div>` : ''}
                                     <div class="current" data-aed="${escapeHtml(t.price)}">AED ${escapeHtml(t.price)}</div>
+                                    <div class="text-[10px] font-semibold text-slate-500 mt-0.5">${escapeHtml(unitCaption)}</div>
                                 </div>
                                 <div class="tier-card-check"><i class="bi bi-check-lg"></i></div>
                             </div>
@@ -4799,7 +4810,7 @@ const App = {
         const rawChildPrice = parseFloat(selectedTierCard?.dataset.childPrice || 0);
         const childPrice = rawChildPrice > 0 ? rawChildPrice : (price * 0.70);
         let total = 0;
-        if (['per buggy', 'per vehicle', 'per group', 'private', 'per tent', 'per package'].includes(priceType)) {
+        if (['per buggy', 'per vehicle', 'per_vehicle', 'per car', 'per group', 'per_group', 'private', 'per tent', 'per package'].includes(priceType)) {
             let capacity = parseInt(selectedTierCard?.dataset.capacity || selectedTierCard?.dataset.guestCount, 10) || 0;
             if (capacity <= 0) {
                 if (/(6|six)/i.test(tierName)) capacity = 6;
@@ -4843,7 +4854,7 @@ const App = {
         let baseTotal = 0;
         if (window.customBuilderQuote) {
             baseTotal = parseFloat(window.customBuilderQuote.subtotal !== undefined ? window.customBuilderQuote.subtotal : window.customBuilderQuote.total) || 0;
-        } else if (['per buggy', 'per vehicle', 'per group', 'private', 'per tent', 'per package'].includes(priceType)) {
+        } else if (['per buggy', 'per vehicle', 'per_vehicle', 'per car', 'per group', 'per_group', 'private', 'per tent', 'per package'].includes(priceType)) {
             let capacity = parseInt(selectedTierCard?.dataset.capacity || selectedTierCard?.dataset.guestCount, 10) || 0;
             if (capacity <= 0) {
                 if (/(6|six)/i.test(tierName)) capacity = 6;

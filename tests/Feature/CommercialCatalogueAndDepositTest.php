@@ -350,5 +350,169 @@ class CommercialCatalogueAndDepositTest extends TestCase
         $response->assertSee('Seating Capacity', false);
         $response->assertSee('FIA Roll Cage', false);
     }
+
+    public function test_city_tours_and_dhow_cruise_packages_pricing_and_migration_are_exact(): void
+    {
+        // Re-run the catalog migration against legacy pivot rows to verify idempotent production cutover
+        DB::table('tour_tiers')->whereIn('tour_id', [5, 6, 7])->delete();
+        DB::table('tour_tiers')->insert([
+            ['tour_id' => 5, 'tier_id' => 11, 'price' => 79, 'old_price' => 0, 'price_type' => 'per person', 'guest_count' => 1],
+            ['tour_id' => 5, 'tier_id' => 12, 'price' => 149, 'old_price' => 175, 'price_type' => 'per person', 'guest_count' => 1],
+            ['tour_id' => 6, 'tier_id' => 13, 'price' => 130, 'old_price' => 150, 'price_type' => 'per person', 'guest_count' => 1],
+            ['tour_id' => 7, 'tier_id' => 8, 'price' => 59, 'old_price' => 70, 'price_type' => 'per person', 'guest_count' => 1],
+            ['tour_id' => 7, 'tier_id' => 9, 'price' => 99, 'old_price' => 125, 'price_type' => 'per person', 'guest_count' => 1],
+            ['tour_id' => 7, 'tier_id' => 10, 'price' => 140, 'old_price' => 175, 'price_type' => 'per person', 'guest_count' => 1],
+        ]);
+
+        $migration = require database_path('migrations/2026_12_14_000001_update_city_tour_and_cruise_package_tiers.php');
+        $migration->up();
+
+        // Legacy tiers remain preserved in tiers table so historical booking FKs never break
+        foreach ([8, 9, 10, 12] as $legacyTierId) {
+            $this->assertDatabaseHas('tiers', ['id' => $legacyTierId]);
+        }
+
+        // Tour #5: Dubai City Tour
+        $tour5 = Tour::with('tiers')->where('slug', 'dubai-city-tour')->firstOrFail();
+        $this->assertSame(
+            ['Half Day Dubai City Tour', 'Half Day Dubai City Tour Private', 'Full Day Dubai City Tour Private'],
+            $tour5->tiers->pluck('name')->all()
+        );
+        $this->assertSame([100.0, 400.0, 700.0], $tour5->tiers->map(fn ($t) => (float) $t->pivot->price)->all());
+        $this->assertSame(['per person', 'per vehicle', 'per vehicle'], $tour5->tiers->map(fn ($t) => $t->pivot->price_type)->all());
+        $this->assertSame([1, 6, 6], $tour5->tiers->map(fn ($t) => (int) $t->pivot->guest_count)->all());
+        $this->assertSame([null, null, null], $tour5->tiers->map(fn ($t) => $t->pivot->old_price)->all());
+
+        // Tour #6: Abu Dhabi City Tour from Dubai
+        $tour6 = Tour::with('tiers')->where('slug', 'abu-dhabi-city-tour-from-dubai')->firstOrFail();
+        $this->assertSame(
+            ['Abu Dhabi City Tour', 'Abu Dhabi Private Tour'],
+            $tour6->tiers->pluck('name')->all()
+        );
+        $this->assertSame([130.0, 750.0], $tour6->tiers->map(fn ($t) => (float) $t->pivot->price)->all());
+        $this->assertSame(['per person', 'per vehicle'], $tour6->tiers->map(fn ($t) => $t->pivot->price_type)->all());
+        $this->assertSame([1, 6], $tour6->tiers->map(fn ($t) => (int) $t->pivot->guest_count)->all());
+        $this->assertSame([null, null], $tour6->tiers->map(fn ($t) => $t->pivot->old_price)->all());
+
+        // Tour #7: Dhow and Catamaran Cruise Dubai
+        $tour7 = Tour::with('tiers')->where('slug', 'dhow-cruise-catamaran-cruise-dinner-dubai')->firstOrFail();
+        $this->assertSame([
+            'Wooden Cruise (Without Pick & Drop)',
+            'Wooden Cruise (With Pick & Drop)',
+            'Catamaran Cruise (Without Pick & Drop)',
+            'Catamaran Cruise (With Pick & Drop)',
+        ], $tour7->tiers->pluck('name')->all());
+        $this->assertSame([130.0, 180.0, 200.0, 300.0], $tour7->tiers->map(fn ($t) => (float) $t->pivot->price)->all());
+        $this->assertSame(['per person', 'per person', 'per person', 'per person'], $tour7->tiers->map(fn ($t) => $t->pivot->price_type)->all());
+        $this->assertSame([null, null, null, null], $tour7->tiers->map(fn ($t) => $t->pivot->old_price)->all());
+
+        // Verify per-vehicle Land Cruiser checkout math (up to 6 guests = 1 vehicle; 7 guests = 2 vehicles)
+        \App\Models\VerifiedEmail::create(['email' => 'cityprivate@example.com', 'verified_at' => now()]);
+        $halfDayPrivateTier = $tour5->tiers->firstWhere('slug', 'dubai-city-tour-half-day-private');
+
+        $sixGuestsRes = $this->postJson('/api/v1/booking/checkout', [
+            'tour_id' => $tour5->id,
+            'tier_id' => $halfDayPrivateTier->id,
+            'date' => now()->addDays(2)->format('Y-m-d'),
+            'adults' => 4,
+            'children' => 2,
+            'location' => 'Downtown Dubai',
+            'name' => 'Family Guest',
+            'email' => 'cityprivate@example.com',
+            'phone' => '+971501112244',
+            'payment_method' => 'cash',
+        ]);
+        $sixGuestsRes->assertOk()->assertJson(['success' => true]);
+        $this->assertDatabaseHas('bookings', [
+            'tour_id' => $tour5->id,
+            'tier_id' => $halfDayPrivateTier->id,
+            'adults' => 4,
+            'children' => 2,
+            'total' => 400.00,
+        ]);
+
+        $sevenGuestsRes = $this->postJson('/api/v1/booking/checkout', [
+            'tour_id' => $tour5->id,
+            'tier_id' => $halfDayPrivateTier->id,
+            'date' => now()->addDays(3)->format('Y-m-d'),
+            'adults' => 7,
+            'children' => 0,
+            'location' => 'Downtown Dubai',
+            'name' => 'Large Group',
+            'email' => 'cityprivate@example.com',
+            'phone' => '+971501112255',
+            'payment_method' => 'cash',
+        ]);
+        $sevenGuestsRes->assertOk()->assertJson(['success' => true]);
+        $this->assertDatabaseHas('bookings', [
+            'tour_id' => $tour5->id,
+            'tier_id' => $halfDayPrivateTier->id,
+            'adults' => 7,
+            'total' => 800.00,
+        ]);
+
+        // Verify Abu Dhabi Private Tour (AED 750 for up to 6 guests) & Catamaran Cruise With Pick & Drop (AED 300/person)
+        $abuDhabiPrivateTier = $tour6->tiers->firstWhere('slug', 'abu-dhabi-city-tour-private');
+        $abuDhabiRes = $this->postJson('/api/v1/booking/checkout', [
+            'tour_id' => $tour6->id,
+            'tier_id' => $abuDhabiPrivateTier->id,
+            'date' => now()->addDays(4)->format('Y-m-d'),
+            'adults' => 6,
+            'children' => 0,
+            'location' => 'Dubai Marina',
+            'name' => 'Abu Dhabi Group',
+            'email' => 'cityprivate@example.com',
+            'phone' => '+971501112266',
+            'payment_method' => 'cash',
+        ]);
+        $abuDhabiRes->assertOk()->assertJson(['success' => true]);
+        $this->assertDatabaseHas('bookings', [
+            'tour_id' => $tour6->id,
+            'tier_id' => $abuDhabiPrivateTier->id,
+            'total' => 750.00,
+        ]);
+
+        $catamaranWithTransfer = $tour7->tiers->firstWhere('slug', 'catamaran-cruise-with-transfer');
+        $cruiseRes = $this->postJson('/api/v1/booking/checkout', [
+            'tour_id' => $tour7->id,
+            'tier_id' => $catamaranWithTransfer->id,
+            'date' => now()->addDays(5)->format('Y-m-d'),
+            'adults' => 2,
+            'children' => 0,
+            'location' => 'JBR Dubai',
+            'name' => 'Couple Cruise',
+            'email' => 'cityprivate@example.com',
+            'phone' => '+971501112277',
+            'payment_method' => 'cash',
+        ]);
+        $cruiseRes->assertOk()->assertJson(['success' => true]);
+        $this->assertDatabaseHas('bookings', [
+            'tour_id' => $tour7->id,
+            'tier_id' => $catamaranWithTransfer->id,
+            'total' => 600.00,
+        ]);
+
+        // Verify live rendered public pages show accurate labels and zero stale desert/old-tier copy
+        $this->get('/dubai-city-tour')
+            ->assertOk()
+            ->assertSee('Half Day Dubai City Tour Private')
+            ->assertSee('Full Day Dubai City Tour Private')
+            ->assertSee('Per Vehicle (Land Cruiser', false)
+            ->assertDontSee('Dune Bashing & Sandboarding', false);
+
+        $this->get('/abu-dhabi-city-tour-from-dubai')
+            ->assertOk()
+            ->assertSee('Abu Dhabi Private Tour')
+            ->assertSee('AED 750')
+            ->assertDontSee('Dune Bashing & Sandboarding', false);
+
+        $this->get('/dhow-cruise-catamaran-cruise-dinner-dubai')
+            ->assertOk()
+            ->assertSee('Wooden Cruise (Without Pick &amp; Drop)', false)
+            ->assertSee('Wooden Cruise (With Pick &amp; Drop)', false)
+            ->assertSee('Catamaran Cruise (Without Pick &amp; Drop)', false)
+            ->assertSee('Catamaran Cruise (With Pick &amp; Drop)', false)
+            ->assertDontSee('Dhow (Al-Jaddaf)');
+    }
 }
 

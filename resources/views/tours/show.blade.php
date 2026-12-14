@@ -1012,14 +1012,23 @@ if(window.fbq){
                                 @php
                                     $isOvernight = ($tour->id === 3 || str_contains($tour->slug, 'overnight'));
                                     $isBuggy = ($tour->id === 8 || str_contains($tour->slug, 'buggy'));
-                                    $tierPriceType = strtolower($tier->pivot?->price_type ?? ($tier->price_type ?? ''));
-                                    $guestCap = (int) ($tier->pivot?->guest_count ?? ($tier->guest_count ?? 2));
+                                    $isCityTour = str_contains(strtolower((string) $tour->slug), 'city-tour');
+                                    $isCruiseTour = str_contains(strtolower((string) $tour->slug), 'cruise');
+                                    $tierPriceType = strtolower(trim((string) ($tier->pivot?->price_type ?? ($tier->price_type ?? ''))));
+                                    $guestCap = (int) ($tier->pivot?->guest_count ?? ($tier->guest_count ?? 1));
+                                    if ($guestCap <= 1 && in_array($tierPriceType, ['per vehicle', 'per_vehicle', 'per car'], true)) {
+                                        $guestCap = 6;
+                                    } elseif ($guestCap <= 1 && ($isOvernight || $tierPriceType === 'per tent')) {
+                                        $guestCap = 2;
+                                    }
                                 @endphp
                                 @if($isOvernight || $tierPriceType === 'per tent')
                                     <span class="text-[11px] text-slate-500 block mt-0.5 font-medium">Per Tent (for {{ $guestCap }} Guests) &bull; AED {{ number_format($tPrice / max(1, $guestCap)) }}/guest</span>
                                 @elseif($isBuggy || $tierPriceType === 'per buggy')
                                     <span class="text-[11px] text-slate-500 block mt-0.5 font-medium">Per Buggy ({{ $guestCap }}-Seater Vehicle)</span>
-                                @elseif($tierPriceType === 'per package' || $tierPriceType === 'per group')
+                                @elseif(in_array($tierPriceType, ['per vehicle', 'per_vehicle', 'per car'], true))
+                                    <span class="text-[11px] text-slate-500 block mt-0.5 font-medium">Per Vehicle (Land Cruiser &bull; up to {{ $guestCap }} Persons)</span>
+                                @elseif(in_array($tierPriceType, ['per package', 'per group', 'per_group'], true))
                                     <span class="text-[11px] text-slate-500 block mt-0.5 font-medium">Per Private Package (up to {{ $guestCap }} Guests)</span>
                                 @else
                                     <span class="text-[11px] text-slate-500 block mt-0.5">{{ __('ui.tour_glance.per_person_all_inclusive') }}</span>
@@ -1027,6 +1036,47 @@ if(window.fbq){
                             </div>
 
                             <ul class="space-y-2 mb-5 flex-grow text-xs text-slate-700">
+                                @if($isCruiseTour)
+                                <li class="flex items-center gap-2">
+                                    <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
+                                    <span>{{ $tour->duration ?: '2 Hours' }} Scenic Dinner Cruise</span>
+                                </li>
+                                @if(stripos((string) $tier->name, 'without') !== false || str_contains(strtolower((string) $tier->slug), 'without'))
+                                <li class="flex items-center gap-2 text-slate-600">
+                                    <i class="bi bi-geo-alt-fill text-amber-600" aria-hidden="true"></i>
+                                    <span>Direct Boarding (Without Pick &amp; Drop)</span>
+                                </li>
+                                @else
+                                <li class="flex items-center gap-2 font-semibold text-emerald-700">
+                                    <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
+                                    <span>Hotel Pick &amp; Drop Included</span>
+                                </li>
+                                @endif
+                                <li class="flex items-center gap-2">
+                                    <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
+                                    <span>International Buffet Dinner &amp; Live Entertainment</span>
+                                </li>
+                                @elseif($isCityTour)
+                                <li class="flex items-center gap-2">
+                                    <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
+                                    <span>{{ stripos((string) $tier->name, 'half day') !== false ? 'Half-Day Guided Sightseeing' : ($tour->duration ?: 'Full-Day Guided Sightseeing') }}</span>
+                                </li>
+                                @if(in_array($tierPriceType, ['per vehicle', 'per_vehicle', 'per car'], true) || stripos((string) $tier->name, 'private') !== false)
+                                <li class="flex items-center gap-2 font-bold text-amber-700">
+                                    <i class="bi bi-check-circle-fill text-amber-600" aria-hidden="true"></i>
+                                    <span>Private Land Cruiser (Up to {{ $guestCap }} Persons)</span>
+                                </li>
+                                @else
+                                <li class="flex items-center gap-2">
+                                    <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
+                                    <span>Shared Air-Conditioned Hotel Transfers</span>
+                                </li>
+                                @endif
+                                <li class="flex items-center gap-2">
+                                    <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
+                                    <span>Iconic Landmarks &amp; Guided Photo Stops</span>
+                                </li>
+                                @else
                                 <li class="flex items-center gap-2">
                                     <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
                                     <span>{{ $tour->duration }} {{ __('ui.tour_glance.desert_experience') }}</span>
@@ -1050,6 +1100,7 @@ if(window.fbq){
                                     <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
                                     <span>{{ __('ui.tour_glance.vip_service') }}</span>
                                 </li>
+                                @endif
                                 @endif
                             </ul>
 
@@ -1151,11 +1202,23 @@ if(window.fbq){
                                             <span class="text-[11px] text-slate-500 line-clamp-1 mt-0.5 block">{{ $tier->description }}</span>
                                             @endif
                                         </div>
+                                        @php
+                                            $sPriceType = strtolower(trim((string) ($tier->pivot?->price_type ?? 'per person')));
+                                            $sGuestCap = (int) ($tier->pivot?->guest_count ?? ($tier->guest_count ?? 1));
+                                            $sUnitLabel = match (true) {
+                                                $sPriceType === 'per tent' => 'Per Tent (' . max(2, $sGuestCap) . ' Guests)',
+                                                $sPriceType === 'per buggy' => 'Per Buggy',
+                                                in_array($sPriceType, ['per vehicle', 'per_vehicle', 'per car'], true) => 'Per Vehicle (Up to ' . max(1, $sGuestCap ?: 6) . ')',
+                                                in_array($sPriceType, ['per group', 'per_group', 'per package'], true) => 'Per Group (Up to ' . max(1, $sGuestCap) . ')',
+                                                default => 'Per Person',
+                                            };
+                                        @endphp
                                         <div class="text-end shrink-0 {{ ($tier->is_popular || $isTierActive) ? 'mt-4' : '' }}">
                                             @if($save)
                                             <span class="text-[10px] text-slate-400 line-through block" data-aed="{{ $tOldPrice }}">{{ __('ui.common.aed') }} {{ number_format($tOldPrice) }}</span>
                                             @endif
                                             <span class="text-sm font-bold text-primary block" data-aed="{{ $tPrice }}">{{ __('ui.common.aed') }} {{ number_format($tPrice) }}</span>
+                                            <span class="text-[10px] text-slate-500 font-medium block">{{ $sUnitLabel }}</span>
                                         </div>
                                     </div>
                                 </div>

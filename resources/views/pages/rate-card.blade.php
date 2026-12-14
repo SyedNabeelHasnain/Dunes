@@ -250,7 +250,18 @@
                                             <span class="text-slate-400 line-through text-[11px] me-1" data-aed="{{ $tier->pivot->old_price }}">AED {{ number_format($tier->pivot->old_price) }}</span>
                                             @endif
                                             <span class="font-black text-primary text-sm" data-aed="{{ $tier->pivot->price }}">AED {{ number_format($tier->pivot->price) }}</span>
-                                            <span class="text-slate-400 text-[9px] block">/ {{ $tier->pivot->price_type && strtolower($tier->pivot->price_type) !== 'per person' ? $tier->pivot->price_type : __('ui.rate_card.per_person') }}</span>
+                                            @php
+                                                $rcPriceType = strtolower(trim((string) ($tier->pivot->price_type ?? 'per person')));
+                                                $rcGuestCap = (int) ($tier->pivot->guest_count ?? ($tier->guest_count ?? 1));
+                                                $rcUnitLabel = match (true) {
+                                                    in_array($rcPriceType, ['per vehicle', 'per_vehicle', 'per car'], true) => 'Per Vehicle (Up to ' . max(1, $rcGuestCap ?: 6) . ')',
+                                                    $rcPriceType === 'per tent' => 'Per Tent (' . max(2, $rcGuestCap) . ' Guests)',
+                                                    $rcPriceType === 'per buggy' => 'Per Buggy',
+                                                    in_array($rcPriceType, ['per group', 'per_group', 'per package'], true) => 'Per Group (Up to ' . max(1, $rcGuestCap) . ')',
+                                                    default => __('ui.rate_card.per_person'),
+                                                };
+                                            @endphp
+                                            <span class="text-slate-400 text-[9px] block">/ {{ $rcUnitLabel }}</span>
                                         </div>
                                     </div>
                                     @endforeach
