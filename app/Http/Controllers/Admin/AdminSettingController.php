@@ -461,8 +461,9 @@ class AdminSettingController extends Controller
             'site_latitude', 'site_longitude', 'site_postal_code',
             'google_business_hours', 'google_service_area', 'google_primary_category',
 
-            // TripAdvisor Integrations & Content API
+            // TripAdvisor Integrations & Content API + Review Sync Controls
             'tripadvisor_location_id', 'tripadvisor_api_key',
+            'reviews_google_sync_enabled', 'reviews_tripadvisor_sync_enabled', 'reviews_show_provider_on_home',
 
             // Google Things To Do (GTTD) Partner Feeds
             'gttd_feed_enabled', 'gttd_partner_id', 'gttd_default_poi_place_id',

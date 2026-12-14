@@ -37,6 +37,12 @@ Schedule::command('currency:sync-rates')->dailyAt('02:00')->timezone('Asia/Dubai
 // Dispatch scheduled email marketing campaigns (every 5 minutes)
 Schedule::command('campaigns:send-scheduled')->everyFiveMinutes()->withoutOverlapping(15);
 
+// Synchronize customer reviews and rating metrics from Google Places API twice daily (Dubai time)
+Schedule::command('reviews:sync-google')->twiceDaily(0, 12)->timezone('Asia/Dubai')->withoutOverlapping(30);
+
+// Synchronize customer reviews and rating metrics from TripAdvisor Content API twice daily (Dubai time)
+Schedule::command('reviews:sync-tripadvisor')->twiceDaily(1, 13)->timezone('Asia/Dubai')->withoutOverlapping(30);
+
 // Audit and verify accessibility of customer review media gallery links weekly on Mondays at 03:00 AM Dubai time
 Schedule::command('gallery:verify-media')->weeklyOn(1, '03:00')->timezone('Asia/Dubai')->withoutOverlapping(60);
 

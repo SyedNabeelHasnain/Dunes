@@ -12,7 +12,11 @@ class Review extends Model
 
     public const FIRST_PARTY_SOURCES = ['manual', 'website', 'direct', 'direct_ugc'];
 
+    public const PROVIDER_SOURCES = ['google', 'tripadvisor'];
+
     public const HOMEPAGE_CACHE_KEY = 'site_home_first_party_reviews';
+
+    public const HOMEPAGE_STATS_CACHE_KEY = 'site_home_reviews_stats_v1';
 
     public const PROVIDER_IMPORT_NOTICE = 'Stored provider reviews are restricted to historical access. New provider imports require a confirmed content-storage agreement.';
 
@@ -45,6 +49,17 @@ class Review extends Model
     public function scopePubliclyVisible(Builder $query): Builder
     {
         return $query->where('reviews.status', 'approved')->whereIn('reviews.source', self::FIRST_PARTY_SOURCES)
+            ->whereBetween('reviews.rating', [1, 5]);
+    }
+
+    public function scopeHomepageApproved(Builder $query, bool $includeProviders = true): Builder
+    {
+        $sources = $includeProviders
+            ? array_merge(self::FIRST_PARTY_SOURCES, self::PROVIDER_SOURCES)
+            : self::FIRST_PARTY_SOURCES;
+
+        return $query->where('reviews.status', 'approved')
+            ->whereIn('reviews.source', $sources)
             ->whereBetween('reviews.rating', [1, 5]);
     }
 

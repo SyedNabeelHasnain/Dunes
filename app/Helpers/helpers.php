@@ -497,6 +497,7 @@ if (! function_exists('flush_review_and_social_proof_caches')) {
             'site_home_reviews_feed',
             'site_home_reviews_feed_v2',
             \App\Models\Review::HOMEPAGE_CACHE_KEY,
+            \App\Models\Review::HOMEPAGE_STATS_CACHE_KEY,
             \App\Services\ReviewMediaGalleryService::CACHE_KEY_ITEMS,
             \App\Services\ReviewMediaGalleryService::CACHE_KEY_HOMEPAGE,
             'site_llms_txt',

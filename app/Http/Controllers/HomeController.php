@@ -68,23 +68,63 @@ class HomeController extends Controller
             $allActiveTours = collect();
         }
 
+        $settingsService = app(SettingsService::class);
+        $showProviderReviewsOnHome = $settingsService->get('reviews_show_provider_on_home', '1') !== '0';
+
         try {
-            $cachedReviews = Cache::remember(Review::HOMEPAGE_CACHE_KEY, 3600, function (): array {
-                return Review::publiclyVisible()
+            $cachedReviews = Cache::remember(Review::HOMEPAGE_CACHE_KEY, 3600, function () use ($showProviderReviewsOnHome): array {
+                return Review::homepageApproved($showProviderReviewsOnHome)
                     ->whereNotNull('review_text')
                     ->where('review_text', '!=', '')
                     ->whereNotNull('reviewer_name')
                     ->where('reviewer_name', '!=', '')
+                    ->orderByDesc('published_date')
                     ->orderByDesc('is_featured')
-                    ->latest('published_date')
-                    ->limit(6)
-                    ->get(['reviewer_name', 'rating', 'review_title', 'review_text'])
-                    ->toArray();
+                    ->orderByDesc('id')
+                    ->limit(12)
+                    ->get(['reviewer_name', 'rating', 'review_title', 'review_text', 'source', 'published_date', 'review_url', 'is_local_guide'])
+                    ->map(static fn (Review $r): array => [
+                        'reviewer_name' => (string) $r->reviewer_name,
+                        'rating' => (float) $r->rating,
+                        'review_title' => (string) ($r->review_title ?? ''),
+                        'review_text' => (string) $r->review_text,
+                        'source' => (string) ($r->source ?: 'website'),
+                        'published_date' => $r->published_date ? $r->published_date->format('Y-m-d') : null,
+                        'review_url' => (string) ($r->review_url ?? ''),
+                        'is_local_guide' => (bool) $r->is_local_guide,
+                    ])
+                    ->values()
+                    ->all();
             });
             $reviews = is_array($cachedReviews) ? $cachedReviews : [];
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Homepage review feed unavailable: '.$e->getMessage());
             $reviews = [];
+        }
+
+        try {
+            $homepageReviewStats = Cache::remember(Review::HOMEPAGE_STATS_CACHE_KEY, 3600, function () use ($showProviderReviewsOnHome, $settingsService): array {
+                $googleDbCount = Review::where('source', 'google')->where('status', 'approved')->count();
+                $taDbCount = Review::where('source', 'tripadvisor')->where('status', 'approved')->count();
+                $googleSettingCount = (int) ($settingsService->get('google_place_user_ratings_total', '0') ?: 0);
+                $taSettingCount = (int) ($settingsService->get('tripadvisor_reviews_count', '0') ?: 0);
+                $googleRating = (float) ($settingsService->get('google_place_rating', '5.0') ?: 5.0);
+                $taRating = (float) ($settingsService->get('tripadvisor_rating', '5.0') ?: 5.0);
+
+                return [
+                    'show_provider' => $showProviderReviewsOnHome,
+                    'total_approved' => Review::homepageApproved($showProviderReviewsOnHome)->count(),
+                    'google_count' => max($googleDbCount, $googleSettingCount),
+                    'google_rating' => round($googleRating, 1),
+                    'tripadvisor_count' => max($taDbCount, $taSettingCount),
+                    'tripadvisor_rating' => round($taRating, 1),
+                ];
+            });
+            if (! is_array($homepageReviewStats)) {
+                $homepageReviewStats = [];
+            }
+        } catch (\Throwable $e) {
+            $homepageReviewStats = [];
         }
 
         try {
@@ -114,7 +154,6 @@ class HomeController extends Controller
             $faqs = collect();
         }
 
-        $settingsService = app(SettingsService::class);
         $currentYear = date('Y');
 
         if ($currentLocale === 'en' || empty($currentLocale)) {
@@ -155,6 +194,6 @@ class HomeController extends Controller
             ? 'noindex, follow'
             : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
-        return view('index', compact('categories', 'bestsellers', 'reviews', 'faqs', 'allActiveTours', 'galleryItems', 'videoReviews', 'totalVideoReviewsCount', 'pageTitle', 'pageDesc', 'pageKeys', 'canonical', 'ogImage', 'pageRobots'));
+        return view('index', compact('categories', 'bestsellers', 'reviews', 'homepageReviewStats', 'faqs', 'allActiveTours', 'galleryItems', 'videoReviews', 'totalVideoReviewsCount', 'pageTitle', 'pageDesc', 'pageKeys', 'canonical', 'ogImage', 'pageRobots'));
     }
 }

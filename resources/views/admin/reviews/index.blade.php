@@ -3,22 +3,29 @@
 @section('page_title', 'Customer Reviews & Ratings')
 
 @section('content')
+@php
+    $gSyncEnabled = (bool) ($googleSyncStats['sync_enabled'] ?? true);
+    $gKeyReady = (bool) ($googleSyncStats['api_key_configured'] ?? false);
+    $taSyncEnabled = (bool) ($tripAdvisorSyncStats['sync_enabled'] ?? true);
+    $taKeyReady = (bool) ($tripAdvisorSyncStats['api_key_configured'] ?? false);
+    $showProviderOnHome = (bool) ($showProviderOnHome ?? true);
+@endphp
 <div class="space-y-6" x-data>
     <!-- Top Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-black text-slate-900 tracking-tight">Customer Reviews & Ratings Hub</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Manage first-party guest reviews and view past Google and Tripadvisor imports.</p>
-            <p class="text-xs text-slate-500 mt-1">{{ \App\Models\Review::PROVIDER_IMPORT_NOTICE }}</p>
+            <p class="text-xs text-slate-500 mt-0.5">Manage customer testimonials, run live Google &amp; TripAdvisor syncs, and control homepage showcase visibility.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
             <!-- Prominent Google Reviews Sync Button -->
             <button type="button" 
                     id="syncGoogleReviewsBtn" 
                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-blue-200/80 bg-blue-50/90 hover:bg-blue-100 text-blue-700 font-bold text-xs shadow-2xs hover:shadow-xs transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                    disabled title="{{ \App\Models\Review::PROVIDER_IMPORT_NOTICE }}">
+                    {{ $gSyncEnabled ? '' : 'disabled' }}
+                    title="{{ $gSyncEnabled ? 'Pull latest live customer reviews from Google Places API (Legacy newest + Places v1)' : 'Google Reviews sync is paused. Turn on the Google Auto-Sync toggle below to resume.' }}">
                 <i class="bi bi-arrow-repeat text-sm sync-icon transition-transform"></i>
-                <span class="btn-text">Google Reviews Sync Paused</span>
+                <span class="btn-text">{{ $gSyncEnabled ? 'Sync Google Reviews' : 'Google Sync Paused' }}</span>
                 <span class="inline-flex items-center text-[10px] font-medium bg-blue-200/60 text-blue-800 px-1.5 py-0.5 rounded-md last-synced-badge" title="Last sync timestamp">
                     {{ !empty($lastSyncedAt) ? \Carbon\Carbon::parse($lastSyncedAt)->diffForHumans() : 'Never' }}
                 </span>
@@ -28,9 +35,10 @@
             <button type="button" 
                     id="syncTripAdvisorReviewsBtn" 
                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/90 hover:bg-emerald-100 text-emerald-700 font-bold text-xs shadow-2xs hover:shadow-xs transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                    disabled title="{{ \App\Models\Review::PROVIDER_IMPORT_NOTICE }}">
+                    {{ $taSyncEnabled ? '' : 'disabled' }}
+                    title="{{ $taSyncEnabled ? 'Pull latest live customer reviews from TripAdvisor Content API' : 'TripAdvisor Reviews sync is paused. Turn on the TripAdvisor Auto-Sync toggle below to resume.' }}">
                 <i class="bi bi-arrow-repeat text-sm sync-icon transition-transform"></i>
-                <span class="btn-text">Tripadvisor Reviews Sync Paused</span>
+                <span class="btn-text">{{ $taSyncEnabled ? 'Sync TripAdvisor' : 'TripAdvisor Sync Paused' }}</span>
                 <span class="inline-flex items-center text-[10px] font-medium bg-emerald-200/60 text-emerald-800 px-1.5 py-0.5 rounded-md last-synced-ta-badge" title="Last sync timestamp">
                     {{ !empty($lastSyncedTripAdvisor) ? \Carbon\Carbon::parse($lastSyncedTripAdvisor)->diffForHumans() : 'Never' }}
                 </span>
@@ -41,6 +49,63 @@
             </button>
         </div>
     </div>
+
+    <!-- Review Sync Controls, API Readiness & Auto-Schedule Bar -->
+    <form action="{{ route('admin.reviews.sync-settings') }}" method="POST" class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+        @csrf
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+                <label class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">
+                    <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                            <i class="bi bi-google text-blue-600"></i> Google Auto-Sync
+                        </div>
+                        <div class="text-[11px] {{ $gKeyReady ? 'text-emerald-700' : 'text-amber-700' }} mt-0.5">
+                            @if($gKeyReady)
+                                API Key Ready · Twice Daily (00:00 &amp; 12:00 Dubai)
+                            @else
+                                API Key Missing · <a href="{{ route('admin.settings.google') }}" class="underline font-bold">Configure Key</a>
+                            @endif
+                        </div>
+                    </div>
+                    <input type="hidden" name="reviews_google_sync_enabled" value="0">
+                    <input type="checkbox" name="reviews_google_sync_enabled" value="1" {{ $gSyncEnabled ? 'checked' : '' }} class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 shrink-0">
+                </label>
+
+                <label class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">
+                    <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                            <i class="bi bi-compass-fill text-emerald-600"></i> TripAdvisor Auto-Sync
+                        </div>
+                        <div class="text-[11px] {{ $taKeyReady ? 'text-emerald-700' : 'text-amber-700' }} mt-0.5">
+                            @if($taKeyReady)
+                                API Key Ready · Twice Daily (01:00 &amp; 13:00 Dubai)
+                            @else
+                                API Key Missing · <a href="{{ route('admin.settings.general') }}" class="underline font-bold">Configure Key</a>
+                            @endif
+                        </div>
+                    </div>
+                    <input type="hidden" name="reviews_tripadvisor_sync_enabled" value="0">
+                    <input type="checkbox" name="reviews_tripadvisor_sync_enabled" value="1" {{ $taSyncEnabled ? 'checked' : '' }} class="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4 shrink-0">
+                </label>
+
+                <label class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 cursor-pointer">
+                    <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                            <i class="bi bi-globe2 text-primary"></i> Show on Homepage
+                        </div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">Display approved Google &amp; TripAdvisor reviews on site</div>
+                    </div>
+                    <input type="hidden" name="reviews_show_provider_on_home" value="0">
+                    <input type="checkbox" name="reviews_show_provider_on_home" value="1" {{ $showProviderOnHome ? 'checked' : '' }} class="rounded text-primary focus:ring-primary w-4 h-4 shrink-0">
+                </label>
+            </div>
+
+            <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0 cursor-pointer transition">
+                <i class="bi bi-check2-circle"></i> Save Sync Controls
+            </button>
+        </div>
+    </form>
 
     <!-- 4 Key Performance Metric Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -619,8 +684,8 @@ $(document).ready(function() {
                 const updated = res.updated ?? 0;
                 const total = res.total ?? 0;
                 const rating = res.place_rating ?? '5.0';
-                const ratingsCount = res.user_ratings_total ?? 329;
-                const msg = res.message || 'Synchronization complete.';
+                const ratingsCount = res.user_ratings_total ?? total;
+                const msg = $('<div>').text(res.message || 'Synchronization complete.').html();
 
                 Swal.fire({
                     icon: 'success',
@@ -716,8 +781,8 @@ $(document).ready(function() {
                 const updated = res.updated ?? 0;
                 const total = res.total ?? 0;
                 const rating = res.rating ?? '5.0';
-                const reviewsCount = res.reviews_count ?? 78;
-                const msg = res.message || 'Synchronization complete.';
+                const reviewsCount = res.reviews_count ?? total;
+                const msg = $('<div>').text(res.message || 'Synchronization complete.').html();
 
                 Swal.fire({
                     icon: 'success',

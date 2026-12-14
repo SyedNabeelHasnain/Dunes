@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Review;
+use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -15,6 +16,21 @@ class GoogleReviewSyncService
      */
     public const DEFAULT_PLACE_ID = 'ChIJbWsIEIVEdEER4uHEhb2dbcQ';
 
+    /**
+     * Cooldown duration between synchronization attempts in seconds.
+     */
+    public const SYNC_COOLDOWN_SECONDS = 60;
+
+    /**
+     * Cache key for the rate limit cooldown timestamp.
+     */
+    public const SYNC_COOLDOWN_KEY = 'google_reviews_last_synced_timestamp';
+
+    /**
+     * Cache key for the concurrency mutex lock.
+     */
+    public const SYNC_LOCK_KEY = 'google_reviews_sync_lock';
+
     protected SettingsService $settings;
 
     public function __construct(SettingsService $settings)
@@ -23,20 +39,209 @@ class GoogleReviewSyncService
     }
 
     /**
-     * Report the import restriction for existing CMS and console callers.
+     * Whether Google Reviews synchronization is enabled in CMS settings.
+     */
+    public function isSyncEnabled(): bool
+    {
+        return $this->settings->get('reviews_google_sync_enabled', '1') !== '0';
+    }
+
+    /**
+     * Execute synchronization of Google reviews and place rating metrics.
+     * Queries both Google Places API (New v1) and Legacy Place Details (reviews_sort=newest)
+     * so newest AND most-relevant reviews are captured and deduplicated cleanly.
      *
+     * @param  bool  $force  Bypass the rate-limit cooldown
      * @return array<string, mixed>
      */
     public function sync(bool $force = false): array
     {
-        return [
-            'success' => false,
-            'message' => Review::PROVIDER_IMPORT_NOTICE,
-        ];
+        if (! $this->isSyncEnabled()) {
+            return [
+                'success' => false,
+                'paused' => true,
+                'rate_limited' => false,
+                'message' => 'Google Reviews sync is currently paused in CMS settings. Enable the Google Auto-Sync switch in the Reviews Hub to resume.',
+                'last_synced_at' => $this->getLastSyncedAt(),
+            ];
+        }
+
+        $lock = Cache::lock(self::SYNC_LOCK_KEY, 30);
+
+        if (! $lock->get()) {
+            return [
+                'success' => false,
+                'rate_limited' => true,
+                'message' => 'Google Review synchronization is currently in progress. Please wait a moment.',
+                'last_synced_at' => $this->getLastSyncedAt(),
+            ];
+        }
+
+        // Enforce cooldown unless explicitly forced
+        $lastSyncedTimestamp = Cache::get(self::SYNC_COOLDOWN_KEY);
+        if (! $force && $lastSyncedTimestamp && (now()->timestamp - $lastSyncedTimestamp) < self::SYNC_COOLDOWN_SECONDS) {
+            $lock->release();
+            $remaining = self::SYNC_COOLDOWN_SECONDS - (now()->timestamp - $lastSyncedTimestamp);
+
+            return [
+                'success' => false,
+                'rate_limited' => true,
+                'message' => "Rate limit active. Please wait {$remaining} seconds before syncing again.",
+                'last_synced_at' => $this->getLastSyncedAt(),
+            ];
+        }
+
+        try {
+            $apiKey = $this->getApiKey();
+            $placeId = $this->getPlaceId();
+
+            $fetchResult = $this->fetchFromGoogle($apiKey, $placeId);
+
+            if (! empty($fetchResult['error'])) {
+                $errorMsg = (string) $fetchResult['error'];
+                Log::warning('Google Places API live review sync failed: '.$errorMsg);
+
+                return [
+                    'success' => false,
+                    'rate_limited' => false,
+                    'message' => $errorMsg,
+                    'last_synced_at' => $this->getLastSyncedAt(),
+                ];
+            }
+
+            $rawReviews = is_array($fetchResult['reviews'] ?? null) ? $fetchResult['reviews'] : [];
+            $placeRating = $fetchResult['rating'] ?? null;
+            $userRatingsTotal = $fetchResult['user_ratings_total'] ?? null;
+            $placeUrl = $fetchResult['url'] ?? $this->getGoogleReviewUrl();
+            $driversUsed = $fetchResult['drivers_used'] ?? [];
+
+            $added = 0;
+            $updated = 0;
+            $skipped = 0;
+            $seenBatchKeys = [];
+
+            foreach ($rawReviews as $raw) {
+                $normalized = $this->normalizeReview($raw, $placeUrl);
+
+                if (! $normalized || empty($normalized['reviewer_name'])) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                // Intra-batch deduplication (when Places v1 + Legacy return the same review with different ID formats)
+                $dedupKey = mb_strtolower(trim($normalized['reviewer_name']), 'UTF-8').'|'.$normalized['published_date'].'|'.number_format((float) $normalized['rating'], 1);
+                if (isset($seenBatchKeys[$dedupKey])) {
+                    $skipped++;
+
+                    continue;
+                }
+                $seenBatchKeys[$dedupKey] = true;
+
+                $existing = Review::where('source', 'google')
+                    ->where('source_review_id', $normalized['source_review_id'])
+                    ->first();
+
+                // Secondary match on author + date to prevent duplicate rows across v1 vs legacy ID formats or historical imports
+                if (! $existing && ! empty($normalized['published_date'])) {
+                    $existing = Review::where('source', 'google')
+                        ->whereRaw('LOWER(reviewer_name) = ?', [mb_strtolower(trim($normalized['reviewer_name']), 'UTF-8')])
+                        ->whereDate('published_date', $normalized['published_date'])
+                        ->first();
+                }
+
+                if ($existing) {
+                    $existing->update([
+                        'source_review_id' => $existing->source_review_id ?: $normalized['source_review_id'],
+                        'reviewer_name' => $normalized['reviewer_name'],
+                        'reviewer_avatar_url' => $normalized['reviewer_avatar_url'] ?: $existing->reviewer_avatar_url,
+                        'reviewer_profile_url' => $normalized['reviewer_profile_url'] ?: $existing->reviewer_profile_url,
+                        'review_url' => $normalized['review_url'] ?: $existing->review_url,
+                        'rating' => $normalized['rating'],
+                        'review_title' => ! empty($existing->review_title) ? $existing->review_title : $normalized['review_title'],
+                        'review_text' => $normalized['review_text'] ?: $existing->review_text,
+                        'photos' => ! empty($existing->photos) ? $existing->photos : $normalized['photos'],
+                        'published_date' => $normalized['published_date'] ?: $existing->published_date,
+                        'imported_at' => now(),
+                    ]);
+                    $updated++;
+                } else {
+                    Review::create([
+                        'source' => 'google',
+                        'source_review_id' => $normalized['source_review_id'],
+                        'reviewer_name' => $normalized['reviewer_name'],
+                        'reviewer_avatar_url' => $normalized['reviewer_avatar_url'],
+                        'reviewer_profile_url' => $normalized['reviewer_profile_url'],
+                        'review_url' => $normalized['review_url'],
+                        'rating' => $normalized['rating'],
+                        'review_title' => $normalized['review_title'],
+                        'review_text' => $normalized['review_text'],
+                        'photos' => $normalized['photos'],
+                        'published_date' => $normalized['published_date'],
+                        'status' => $normalized['status'],
+                        'is_featured' => $normalized['is_featured'],
+                        'imported_at' => now(),
+                    ]);
+                    $added++;
+                }
+            }
+
+            $syncedAt = now()->toIso8601String();
+            Setting::updateOrCreate(
+                ['setting_key' => 'google_reviews_last_synced_at'],
+                ['setting_value' => $syncedAt]
+            );
+
+            if ($placeRating !== null) {
+                Setting::updateOrCreate(
+                    ['setting_key' => 'google_place_rating'],
+                    ['setting_value' => number_format((float) $placeRating, 1, '.', '')]
+                );
+            }
+
+            if ($userRatingsTotal !== null) {
+                Setting::updateOrCreate(
+                    ['setting_key' => 'google_place_user_ratings_total'],
+                    ['setting_value' => (string) (int) $userRatingsTotal]
+                );
+            }
+
+            Cache::put(self::SYNC_COOLDOWN_KEY, now()->timestamp, 3600);
+            $this->purgeCaches();
+
+            $totalGoogle = Review::where('source', 'google')->count();
+            Log::info("Google reviews sync completed: added {$added}, updated {$updated}, skipped {$skipped}, total {$totalGoogle}.");
+
+            return [
+                'success' => true,
+                'rate_limited' => false,
+                'added' => $added,
+                'updated' => $updated,
+                'skipped' => $skipped,
+                'total' => $totalGoogle,
+                'place_rating' => $placeRating !== null ? round((float) $placeRating, 1) : 5.0,
+                'user_ratings_total' => $userRatingsTotal !== null ? (int) $userRatingsTotal : $totalGoogle,
+                'drivers_used' => $driversUsed,
+                'last_synced_at' => $syncedAt,
+                'message' => "Successfully synchronized Google Reviews: {$added} new added, {$updated} updated.",
+            ];
+        } catch (\Throwable $e) {
+            $safeMsg = $this->redactSecrets($e->getMessage());
+            Log::error('Google review synchronization exception: '.$safeMsg);
+
+            return [
+                'success' => false,
+                'rate_limited' => false,
+                'message' => 'Error during Google sync: '.$safeMsg,
+                'last_synced_at' => $this->getLastSyncedAt(),
+            ];
+        } finally {
+            $lock->release();
+        }
     }
 
     /**
-     * Fetch reviews from Google Places API (supports both Places API v1 and Legacy Place Details).
+     * Fetch reviews from Google Places API (combines Legacy reviews_sort=newest + Places API New v1).
      *
      * @return array<string, mixed>
      */
@@ -44,69 +249,100 @@ class GoogleReviewSyncService
     {
         if (empty($apiKey)) {
             return [
-                'error' => 'Google Places API key is not configured. Set GOOGLE_PLACES_API_KEY in .env or Portal Settings.',
+                'error' => 'Google Places API key is not configured. Add your key under Portal Settings → Google Integrations → Google Places API Key.',
             ];
         }
 
-        // Driver 1: Google Places API (New v1)
+        $referer = rtrim((string) config('app.url', 'https://dunesdiscoverytourism.com'), '/').'/';
+        $collectedReviews = [];
+        $placeRating = null;
+        $userRatingsTotal = null;
+        $placeUrl = null;
+        $driversUsed = [];
+        $errors = [];
+
+        // Driver 1: Google Places Details API (Legacy) with reviews_sort=newest (captures the 5 NEWEST reviews)
+        try {
+            $legacyUrl = 'https://maps.googleapis.com/maps/api/place/details/json';
+            $response = Http::timeout(12)
+                ->withHeaders(['Referer' => $referer])
+                ->get($legacyUrl, [
+                    'place_id' => $placeId,
+                    'fields' => 'name,rating,user_ratings_total,reviews,url',
+                    'reviews_sort' => 'newest',
+                    'key' => $apiKey,
+                ]);
+
+            if ($response->successful()) {
+                $data = $response->json() ?? [];
+                $status = (string) ($data['status'] ?? 'UNKNOWN');
+
+                if ($status === 'OK') {
+                    $result = $data['result'] ?? [];
+                    $placeRating = $result['rating'] ?? $placeRating;
+                    $userRatingsTotal = $result['user_ratings_total'] ?? $userRatingsTotal;
+                    $placeUrl = $result['url'] ?? $placeUrl;
+                    $driversUsed[] = 'places_legacy_newest';
+                    if (! empty($result['reviews']) && is_array($result['reviews'])) {
+                        foreach ($result['reviews'] as $rev) {
+                            $collectedReviews[] = $rev;
+                        }
+                    }
+                } else {
+                    $errDetail = (string) ($data['error_message'] ?? "status={$status}");
+                    $errors[] = 'Legacy Places API: '.$this->redactSecrets($errDetail);
+                }
+            } else {
+                $errors[] = 'Legacy Places API: HTTP '.$response->status();
+            }
+        } catch (\Throwable $e) {
+            $errors[] = 'Legacy Places API: '.$this->redactSecrets($e->getMessage());
+            Log::debug('Places Details API (Legacy) attempt failed: '.$this->redactSecrets($e->getMessage()));
+        }
+
+        // Driver 2: Google Places API (New v1 — captures up to 5 most-relevant reviews & latest metrics)
         try {
             $response = Http::timeout(12)
                 ->withHeaders([
+                    'Referer' => $referer,
                     'X-Goog-Api-Key' => $apiKey,
                     'X-Goog-FieldMask' => 'id,displayName,rating,userRatingCount,reviews,googleMapsUri',
                 ])
                 ->get('https://places.googleapis.com/v1/places/'.urlencode($placeId));
 
             if ($response->successful()) {
-                $data = $response->json();
-                if (! empty($data['reviews'])) {
-                    return [
-                        'reviews' => $data['reviews'],
-                        'rating' => $data['rating'] ?? null,
-                        'user_ratings_total' => $data['userRatingCount'] ?? null,
-                        'url' => $data['googleMapsUri'] ?? null,
-                    ];
+                $data = $response->json() ?? [];
+                $placeRating = $data['rating'] ?? $placeRating;
+                $userRatingsTotal = $data['userRatingCount'] ?? $userRatingsTotal;
+                $placeUrl = $data['googleMapsUri'] ?? $placeUrl;
+                $driversUsed[] = 'places_v1';
+                if (! empty($data['reviews']) && is_array($data['reviews'])) {
+                    foreach ($data['reviews'] as $rev) {
+                        $collectedReviews[] = $rev;
+                    }
                 }
+            } else {
+                $errJson = $response->json() ?? [];
+                $errDetail = (string) ($errJson['error']['message'] ?? ('HTTP '.$response->status()));
+                $errors[] = 'Places API v1: '.$this->redactSecrets($errDetail);
             }
         } catch (\Throwable $e) {
-            Log::debug('Places API (New) attempt exception: '.$e->getMessage());
+            $errors[] = 'Places API v1: '.$this->redactSecrets($e->getMessage());
+            Log::debug('Places API (New v1) attempt exception: '.$this->redactSecrets($e->getMessage()));
         }
 
-        // Driver 2: Google Places Details API (Legacy)
-        try {
-            $legacyUrl = 'https://maps.googleapis.com/maps/api/place/details/json';
-            $response = Http::timeout(12)->get($legacyUrl, [
-                'place_id' => $placeId,
-                'fields' => 'name,rating,user_ratings_total,reviews,url',
-                'reviews_sort' => 'newest',
-                'key' => $apiKey,
-            ]);
-
-            if ($response->successful()) {
-                $data = $response->json();
-                $status = $data['status'] ?? 'UNKNOWN';
-
-                if ($status === 'OK' && ! empty($data['result']['reviews'])) {
-                    return [
-                        'reviews' => $data['result']['reviews'],
-                        'rating' => $data['result']['rating'] ?? null,
-                        'user_ratings_total' => $data['result']['user_ratings_total'] ?? null,
-                        'url' => $data['result']['url'] ?? null,
-                    ];
-                }
-
-                if ($status !== 'OK') {
-                    $errorMessage = $data['error_message'] ?? "Places API returned status: {$status}";
-
-                    return ['error' => $errorMessage];
-                }
-            }
-        } catch (\Throwable $e) {
-            Log::warning('Places Details API (Legacy) attempt failed: '.$e->getMessage());
+        if ($driversUsed !== []) {
+            return [
+                'reviews' => $collectedReviews,
+                'rating' => $placeRating,
+                'user_ratings_total' => $userRatingsTotal,
+                'url' => $placeUrl,
+                'drivers_used' => $driversUsed,
+            ];
         }
 
         return [
-            'error' => 'Unable to retrieve reviews from Google Places API.',
+            'error' => 'Google Places API failed: '.implode(' | ', $errors ?: ['Unable to retrieve reviews. Verify Google Places API key, billing, and API restrictions.']),
         ];
     }
 
@@ -115,28 +351,29 @@ class GoogleReviewSyncService
      */
     public function normalizeReview(array $raw, ?string $fallbackUrl = null): ?array
     {
-        // Detect schema format
         // Legacy: 'author_name', 'time', 'rating', 'text', 'author_url', 'profile_photo_url'
         // New v1: 'name', 'publishTime', 'rating', 'text'['text'], 'authorAttribution'['displayName']
         $isNewFormat = isset($raw['authorAttribution']);
 
         if ($isNewFormat) {
-            $authorName = $raw['authorAttribution']['displayName'] ?? 'Google Customer';
+            $authorName = (string) ($raw['authorAttribution']['displayName'] ?? 'Google Customer');
             $authorAvatar = $raw['authorAttribution']['photoUri'] ?? null;
             $authorUrl = $raw['authorAttribution']['uri'] ?? null;
             $rating = (float) ($raw['rating'] ?? 5.0);
-            $text = is_array($raw['text'] ?? null) ? ($raw['text']['text'] ?? '') : (string) ($raw['text'] ?? '');
+            $text = is_array($raw['text'] ?? null)
+                ? (string) ($raw['text']['text'] ?? '')
+                : (is_array($raw['originalText'] ?? null) ? (string) ($raw['originalText']['text'] ?? '') : (string) ($raw['text'] ?? ''));
             $publishTime = $raw['publishTime'] ?? null;
             $date = $publishTime ? Carbon::parse($publishTime)->toDateString() : now()->toDateString();
-            $reviewId = $raw['name'] ?? ('g_'.md5($authorName.'_'.($publishTime ?: $date)));
+            $reviewId = (string) ($raw['name'] ?? ('g_'.md5($authorName.'_'.($publishTime ?: $date))));
         } else {
-            $authorName = $raw['author_name'] ?? 'Google Customer';
+            $authorName = (string) ($raw['author_name'] ?? 'Google Customer');
             $authorAvatar = $raw['profile_photo_url'] ?? null;
             $authorUrl = $raw['author_url'] ?? null;
             $rating = (float) ($raw['rating'] ?? 5.0);
             $text = (string) ($raw['text'] ?? '');
             $timestamp = $raw['time'] ?? null;
-            $date = $timestamp ? Carbon::createFromTimestamp($timestamp)->toDateString() : now()->toDateString();
+            $date = $timestamp ? Carbon::createFromTimestamp((int) $timestamp)->toDateString() : now()->toDateString();
             $reviewId = 'g_'.md5($authorName.'_'.($timestamp ?: $date));
         }
 
@@ -151,7 +388,7 @@ class GoogleReviewSyncService
 
         return [
             'source_review_id' => $reviewId,
-            'reviewer_name' => $authorName,
+            'reviewer_name' => trim($authorName),
             'reviewer_avatar_url' => $authorAvatar ?: 'images/avatars/avatar_1.jpg',
             'reviewer_profile_url' => $authorUrl ?: $fallbackUrl,
             'review_url' => $authorUrl ?: $fallbackUrl,
@@ -171,7 +408,6 @@ class GoogleReviewSyncService
     protected function generateTitle(float $rating, string $text): string
     {
         if (! empty($text)) {
-            // Check if there's a good opening sentence
             $firstSentence = preg_split('/(?<=[.?!])\s+/', trim($text), 2)[0] ?? '';
             if (mb_strlen($firstSentence) >= 10 && mb_strlen($firstSentence) <= 60) {
                 return rtrim($firstSentence, '.!');
@@ -185,6 +421,11 @@ class GoogleReviewSyncService
         } else {
             return 'Google Customer Review';
         }
+    }
+
+    protected function redactSecrets(string $message): string
+    {
+        return (string) preg_replace('/(key=)[^&\s]+/i', '$1[REDACTED]', $message);
     }
 
     /**
@@ -223,6 +464,9 @@ class GoogleReviewSyncService
         $lastSynced = $this->getLastSyncedAt();
 
         return [
+            'sync_enabled' => $this->isSyncEnabled(),
+            'api_key_configured' => ! empty($this->getApiKey()),
+            'place_id' => $this->getPlaceId(),
             'total_google' => $totalGoogle,
             'approved_google' => $approvedGoogle,
             'five_star_google' => $fiveStarGoogle,
@@ -238,10 +482,12 @@ class GoogleReviewSyncService
     {
         $key = config('services.google.places_api_key');
         if (! empty($key)) {
-            return $key;
+            return trim((string) $key);
         }
 
-        return $this->settings->get('google_places_api_key') ?: $this->settings->get('google_maps_api_key');
+        $settingKey = $this->settings->get('google_places_api_key') ?: $this->settings->get('google_maps_api_key');
+
+        return ! empty($settingKey) ? trim((string) $settingKey) : null;
     }
 
     /**
@@ -251,12 +497,12 @@ class GoogleReviewSyncService
     {
         $placeId = config('services.google.place_id');
         if (! empty($placeId)) {
-            return $placeId;
+            return trim((string) $placeId);
         }
 
         $settingId = $this->settings->get('google_place_id');
         if (! empty($settingId)) {
-            return $settingId;
+            return trim((string) $settingId);
         }
 
         return self::DEFAULT_PLACE_ID;

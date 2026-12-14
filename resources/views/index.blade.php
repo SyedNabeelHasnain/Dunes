@@ -494,13 +494,21 @@ $cmsSvc = app(\App\Services\CmsContentService::class);
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12 text-center">
         <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 mb-3 tracking-tight">{{ __('ui.common.reviews') }}</h2>
         <div class="flex flex-wrap justify-center gap-3">
-            <a href="{{ \App\Services\SocialProfileService::getCanonicalGoogleProfileUrl($settings ?? []) ?: 'https://search.google.com/local/writereview?placeid=ChIJbWsIEIVEdEER4uHEhb2dbcQ' }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700">
-                <img src="{{ asset('images/Google-G.avif') }}" alt="" width="14" height="14" loading="lazy"> {{ __('ui.common.google_reviews') }}
+            <a href="{{ \App\Services\SocialProfileService::getCanonicalGoogleProfileUrl($settings ?? []) ?: 'https://search.google.com/local/writereview?placeid=ChIJbWsIEIVEdEER4uHEhb2dbcQ' }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[44px] rounded-full bg-white border border-slate-200 hover:border-blue-300 text-xs font-bold text-slate-700 shadow-2xs transition">
+                <img src="{{ asset('images/Google-G.avif') }}" alt="" width="14" height="14" loading="lazy">
+                <span>{{ __('ui.common.google_reviews') }}</span>
+                @if(!empty($homepageReviewStats['show_provider']) && !empty($homepageReviewStats['google_count']))
+                    <span class="ms-1 px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80 text-[11px] font-extrabold">★ {{ number_format((float) ($homepageReviewStats['google_rating'] ?? 5.0), 1) }} ({{ number_format((int) $homepageReviewStats['google_count']) }})</span>
+                @endif
             </a>
-            <a href="{{ \App\Services\SocialProfileService::getCanonicalTripAdvisorUrl($settings ?? []) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-700">
-                <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="" width="14" height="14" loading="lazy"> {{ __('ui.common.tripadvisor_reviews') }}
+            <a href="{{ \App\Services\SocialProfileService::getCanonicalTripAdvisorUrl($settings ?? []) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[44px] rounded-full bg-white border border-slate-200 hover:border-emerald-300 text-xs font-bold text-slate-700 shadow-2xs transition">
+                <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="" width="14" height="14" loading="lazy">
+                <span>{{ __('ui.common.tripadvisor_reviews') }}</span>
+                @if(!empty($homepageReviewStats['show_provider']) && !empty($homepageReviewStats['tripadvisor_count']))
+                    <span class="ms-1 px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[11px] font-extrabold">★ {{ number_format((float) ($homepageReviewStats['tripadvisor_rating'] ?? 5.0), 1) }} ({{ number_format((int) $homepageReviewStats['tripadvisor_count']) }})</span>
+                @endif
             </a>
-            <a href="{{ localized_route('review.rate', ['ref' => 'guest']) }}" class="inline-flex items-center justify-center rounded-full min-h-[44px] px-4 bg-slate-900 text-white text-xs font-bold">
+            <a href="{{ localized_route('review.rate', ['ref' => 'guest']) }}" class="inline-flex items-center justify-center rounded-full min-h-[44px] px-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
                 {{ __('ui.reviews_section.submit_review') }}
             </a>
         </div>
@@ -510,15 +518,47 @@ $cmsSvc = app(\App\Services\CmsContentService::class);
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex gap-5 overflow-x-auto pb-4 snap-x scroll-smooth">
                 @foreach($reviews as $review)
-                    <article class="review-card snap-start shrink-0 w-[300px] sm:w-[340px] flex flex-col gap-2 text-start">
-                        <div class="flex items-center justify-between gap-2">
-                            <strong class="font-bold text-slate-900 text-sm">{{ $review['reviewer_name'] }}</strong>
-                            <span class="text-xs font-bold text-slate-700 bg-amber-50 border border-amber-200/60 rounded px-1.5 py-0.5">{{ number_format($review['rating'], 1) }}/5</span>
+                    @php
+                        $rSource = strtolower((string) ($review['source'] ?? 'website'));
+                        $rDate = !empty($review['published_date']) ? \Carbon\Carbon::parse($review['published_date'])->format('M j, Y') : '';
+                        $rUrl = trim((string) ($review['review_url'] ?? ''));
+                    @endphp
+                    <article class="review-card snap-start shrink-0 w-[300px] sm:w-[340px] flex flex-col gap-2.5 text-start bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <strong class="font-bold text-slate-900 text-sm block truncate">{{ $review['reviewer_name'] }}</strong>
+                                <div class="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-500">
+                                    @if($rSource === 'google')
+                                        <span class="inline-flex items-center gap-1 font-semibold text-blue-700">
+                                            <img src="{{ asset('images/Google-G.avif') }}" alt="" width="12" height="12" loading="lazy"> Google
+                                        </span>
+                                    @elseif($rSource === 'tripadvisor')
+                                        <span class="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                                            <img src="{{ asset('images/tripadvisor-color-logo.svg') }}" alt="" width="12" height="12" loading="lazy"> TripAdvisor
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1 font-semibold text-amber-700">
+                                            <i class="bi bi-patch-check-fill text-[11px]" aria-hidden="true"></i> Verified Guest
+                                        </span>
+                                    @endif
+                                    @if($rDate)
+                                        <span aria-hidden="true">·</span>
+                                        <span>{{ $rDate }}</span>
+                                    @endif
+                                </div>
+                            </div>
+                            <span class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200/70 rounded-lg px-2 py-0.5 shrink-0">★ {{ number_format((float) $review['rating'], 1) }}/5</span>
                         </div>
                         @if(!empty($review['review_title']))
-                            <p class="text-sm font-bold text-slate-900">{{ $review['review_title'] }}</p>
+                            <p class="text-sm font-bold text-slate-900 line-clamp-2">{{ $review['review_title'] }}</p>
                         @endif
-                        <p class="text-slate-600 text-sm leading-relaxed">{{ $review['review_text'] }}</p>
+                        <p class="text-slate-600 text-sm leading-relaxed line-clamp-5 flex-1">{{ $review['review_text'] }}</p>
+                        @if($rUrl && str_starts_with($rUrl, 'http'))
+                            <a href="{{ $rUrl }}" target="_blank" rel="noopener noreferrer nofollow" class="text-[11px] font-bold text-slate-500 hover:text-primary inline-flex items-center gap-1 mt-auto pt-1">
+                                <span>Read on {{ $rSource === 'google' ? 'Google' : ($rSource === 'tripadvisor' ? 'TripAdvisor' : 'Source') }}</span>
+                                <i class="bi bi-box-arrow-up-right text-[10px]" aria-hidden="true"></i>
+                            </a>
+                        @endif
                     </article>
                 @endforeach
             </div>

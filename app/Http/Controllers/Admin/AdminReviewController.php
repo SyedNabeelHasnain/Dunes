@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Review;
+use App\Models\Setting;
 use App\Services\GoogleReviewSyncService;
+use App\Services\SettingsService;
 use App\Services\TripAdvisorReviewSyncService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -75,8 +78,15 @@ class AdminReviewController extends Controller
             ->groupBy('source')
             ->get();
 
-        $lastSyncedAt = app(GoogleReviewSyncService::class)->getLastSyncedAt();
-        $lastSyncedTripAdvisor = app(TripAdvisorReviewSyncService::class)->getLastSyncedAt();
+        $googleService = app(GoogleReviewSyncService::class);
+        $tripAdvisorService = app(TripAdvisorReviewSyncService::class);
+        $settingsService = app(SettingsService::class);
+
+        $lastSyncedAt = $googleService->getLastSyncedAt();
+        $lastSyncedTripAdvisor = $tripAdvisorService->getLastSyncedAt();
+        $googleSyncStats = $googleService->getSyncStats();
+        $tripAdvisorSyncStats = $tripAdvisorService->getSyncStats();
+        $showProviderOnHome = $settingsService->get('reviews_show_provider_on_home', '1') !== '0';
 
         return view('admin.reviews.index', compact(
             'reviews',
@@ -88,7 +98,10 @@ class AdminReviewController extends Controller
             'source',
             'search',
             'lastSyncedAt',
-            'lastSyncedTripAdvisor'
+            'lastSyncedTripAdvisor',
+            'googleSyncStats',
+            'tripAdvisorSyncStats',
+            'showProviderOnHome'
         ));
     }
 
@@ -223,5 +236,52 @@ class AdminReviewController extends Controller
         }
 
         return response()->json($result);
+    }
+
+    /**
+     * Update review synchronization & homepage display toggles directly from the Reviews Hub.
+     */
+    public function updateSyncSettings(Request $request)
+    {
+        $validated = $request->validate([
+            'reviews_google_sync_enabled' => 'nullable|in:0,1',
+            'reviews_tripadvisor_sync_enabled' => 'nullable|in:0,1',
+            'reviews_show_provider_on_home' => 'nullable|in:0,1',
+        ]);
+
+        $keys = [
+            'reviews_google_sync_enabled',
+            'reviews_tripadvisor_sync_enabled',
+            'reviews_show_provider_on_home',
+        ];
+
+        foreach ($keys as $key) {
+            if ($request->has($key)) {
+                Setting::updateOrCreate(
+                    ['setting_key' => $key],
+                    ['setting_value' => $request->boolean($key) ? '1' : '0']
+                );
+            }
+        }
+
+        Cache::forget('site_settings_cache');
+        app(SettingsService::class)->clearCache();
+        flush_review_and_social_proof_caches();
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Review synchronization preferences saved.',
+                'settings' => [
+                    'reviews_google_sync_enabled' => app(SettingsService::class)->get('reviews_google_sync_enabled', '1') !== '0',
+                    'reviews_tripadvisor_sync_enabled' => app(SettingsService::class)->get('reviews_tripadvisor_sync_enabled', '1') !== '0',
+                    'reviews_show_provider_on_home' => app(SettingsService::class)->get('reviews_show_provider_on_home', '1') !== '0',
+                ],
+            ])->header('X-LiteSpeed-Purge', '*');
+        }
+
+        return redirect()->route('admin.reviews.index')
+            ->with('success', 'Review synchronization & homepage visibility preferences updated.')
+            ->header('X-LiteSpeed-Purge', '*');
     }
 }
