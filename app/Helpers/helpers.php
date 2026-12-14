@@ -496,6 +496,7 @@ if (! function_exists('flush_review_and_social_proof_caches')) {
         $keys = [
             'site_home_reviews_feed',
             'site_home_reviews_feed_v2',
+            'site_home_first_party_reviews',
             \App\Models\Review::HOMEPAGE_CACHE_KEY,
             \App\Models\Review::HOMEPAGE_STATS_CACHE_KEY,
             \App\Services\ReviewMediaGalleryService::CACHE_KEY_ITEMS,

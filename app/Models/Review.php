@@ -14,7 +14,7 @@ class Review extends Model
 
     public const PROVIDER_SOURCES = ['google', 'tripadvisor'];
 
-    public const HOMEPAGE_CACHE_KEY = 'site_home_first_party_reviews';
+    public const HOMEPAGE_CACHE_KEY = 'site_home_approved_reviews_v2';
 
     public const HOMEPAGE_STATS_CACHE_KEY = 'site_home_reviews_stats_v1';
 
