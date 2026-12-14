@@ -704,8 +704,16 @@ if(window.fbq){
                         <span>{{ __('ui.tour_glance.about_tour', ['name' => $tour->name]) }}</span>
                     </h2>
                     <div x-data="{ expanded: false }" class="relative">
+                        @php
+                            $cleanFullDesc = trim((string) preg_replace(
+                                ['/<\/p>\s*<p[^>]*>/i', '/<br\s*\/?>/i', '/<\/?(?:p|div)[^>]*>/i'],
+                                ["\n\n", "\n", ''],
+                                html_entity_decode((string) ($tour->full_desc ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8')
+                            ));
+                            $cleanFullDesc = strip_tags($cleanFullDesc);
+                        @endphp
                         <div id="tourDescriptionText" :class="expanded ? '' : 'line-clamp-4'" class="text-slate-600 text-base leading-relaxed page-summary">
-                            {!! nl2br(e($tour->full_desc)) !!}
+                            {!! nl2br(e($cleanFullDesc)) !!}
                         </div>
                         <button type="button" class="mt-3 text-sm font-bold text-primary hover:text-primary-hover inline-flex items-center gap-1.5 border border-primary/30 rounded-full px-4 py-1.5 cursor-pointer shadow-xs transition-colors" @click="expanded = !expanded" aria-label="{{ __('ui.common.view_details') }}">
                             <span x-text="expanded ? '{{ __('ui.common.view_all') }}' : '{{ __('ui.common.view_details') }}'">{{ __('ui.common.view_details') }}</span>

@@ -222,10 +222,14 @@ class GoogleThingsToDoFeedController extends Controller
             $desc = strip_tags($tour->short_desc ?: $tour->full_desc ?: $tour->name);
             $desc = trim(preg_replace('/\s+/', ' ', $desc));
 
-            // Extract features / inclusions
+            // Extract positive features / inclusions strictly (never export exclusions or not_allowed rows)
             $features = [];
             if ($tour->contentItems && $tour->contentItems->count() > 0) {
-                foreach ($tour->contentItems->take(5) as $ci) {
+                $positiveItems = $tour->contentItems
+                    ->whereIn('type', ['inclusion', 'highlight'])
+                    ->sortBy(fn ($ci) => ($ci->type === 'inclusion' ? 0 : 1000) + (int) ($ci->priority ?? 99))
+                    ->take(5);
+                foreach ($positiveItems as $ci) {
                     if (! empty($ci->title)) {
                         $features[] = strip_tags($ci->title);
                     }
@@ -404,10 +408,14 @@ class GoogleThingsToDoFeedController extends Controller
             $desc = strip_tags($tour->short_desc ?: $tour->full_desc ?: $tour->name);
             $desc = trim(preg_replace('/\s+/', ' ', $desc));
 
-            // Extract features
+            // Extract positive features strictly (never export exclusions or not_allowed rows)
             $features = [];
             if ($tour->contentItems && $tour->contentItems->count() > 0) {
-                foreach ($tour->contentItems->take(6) as $ci) {
+                $positiveItems = $tour->contentItems
+                    ->whereIn('type', ['inclusion', 'highlight'])
+                    ->sortBy(fn ($ci) => ($ci->type === 'inclusion' ? 0 : 1000) + (int) ($ci->priority ?? 99))
+                    ->take(6);
+                foreach ($positiveItems as $ci) {
                     if (! empty($ci->title)) {
                         $features[] = ['text' => strip_tags($ci->title)];
                     }

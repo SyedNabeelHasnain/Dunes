@@ -224,20 +224,20 @@
         "type": "highlight",
         "icon": "bi-shield-check",
         "title": {
-            "en": "Safety First",
-            "ar": "السلامة أولاً",
-            "ru": "Безопасность превыше всего",
-            "es": "Seguridad Garantizada",
-            "it": "Massima Sicurezza"
+            "en": "RTA-Licensed Drivers & Safety Fleet",
+            "ar": "سائقون مرخصون من RTA وأسطول آمن",
+            "ru": "Водители с лицензией RTA и безопасный автопарк",
+            "es": "Conductores con licencia RTA y flota segura",
+            "it": "Autisti con licenza RTA e flotta sicura"
         },
         "description": {
-            "en": "All vehicles equipped with safety gear",
-            "ar": "جميع المركبات مجهزة بأحدث أدوات السلامة وأقفاص الحماية",
-            "ru": "Все автомобили оборудованы каркасами и средствами безопасности",
-            "es": "Vehículos equipados con barras antivuelco y seguridad integral",
-            "it": "Tutti i veicoli sono dotati di roll-bar e dispositivi di sicurezza"
+            "en": "Government-certified 4x4 safari captains and roll-cage vehicles inspected daily.",
+            "ar": "سائقو سفاري معتمدون من الحكومة ومركبات دفع رباعي مجهزة بقفص أمان تُفحص يومياً.",
+            "ru": "Сертифицированные водители сафари и внедорожники 4x4 с каркасом безопасности.",
+            "es": "Conductores certificados por el gobierno y vehículos 4x4 con jaula antivuelco revisados a diario.",
+            "it": "Autisti certificati dal governo e veicoli 4x4 con roll-bar controllati quotidianamente."
         },
-        "priority": 99
+        "priority": 10
     },
     {
         "id": 13,
@@ -262,22 +262,22 @@
     {
         "id": 14,
         "type": "highlight",
-        "icon": "bi-star",
+        "icon": "bi-patch-check-fill",
         "title": {
-            "en": "Top Rated",
-            "ar": "الأعلى تقييماً",
-            "ru": "Высокий рейтинг",
-            "es": "Mejor Valorado",
-            "it": "Valutazione Top"
+            "en": "DTCM-Licensed Local Operator",
+            "ar": "مشغّل محلي مرخص من دائرة الاقتصاد والسياحة",
+            "ru": "Лицензированный местный оператор DTCM",
+            "es": "Operador local con licencia DTCM",
+            "it": "Operatore locale con licenza DTCM"
         },
         "description": {
-            "en": "4.8 stars from 2,847 reviews",
-            "ar": "تقييم 4.8 نجوم من واقع أكثر من 2,800 تقييم حقيقي",
-            "ru": "Рейтинг 4.8 звезд на основе 2800+ реальных отзывов",
-            "es": "4.8 estrellas con más de 2.800 opiniones verificadas",
-            "it": "4.8 stelle su oltre 2.800 recensioni verificate"
+            "en": "Direct Dubai operator (License #1430583) with verified guest reviews and 24/7 support.",
+            "ar": "مشغّل مباشر في دبي (رخصة رقم 1430583) بتقييمات ضيوف موثقة ودعم على مدار الساعة.",
+            "ru": "Прямой оператор в Дубае (лицензия #1430583) с проверенными отзывами и поддержкой 24/7.",
+            "es": "Operador directo en Dubái (Licencia #1430583) con reseñas verificadas y soporte 24/7.",
+            "it": "Operatore diretto a Dubai (Licenza #1430583) con recensioni verificate e supporto 24/7."
         },
-        "priority": 99
+        "priority": 12
     },
     {
         "id": 15,
@@ -382,22 +382,22 @@
     {
         "id": 20,
         "type": "inclusion",
-        "icon": "wind",
+        "icon": "bi-wind",
         "title": {
-            "en": "Shisha Corner",
-            "ar": "ركن الشيشة",
-            "ru": "Кальянная зона (Шиша)",
-            "es": "Rincón de Shisha",
-            "it": "Area Relax Narghilè"
+            "en": "Shisha in Designated Common Area",
+            "ar": "شيشة مجانية في الركن المخصص بالمخيم",
+            "ru": "Кальян в общей лаунж-зоне лагеря",
+            "es": "Shisha en zona común designada",
+            "it": "Shisha nell'area comune dedicata"
         },
         "description": {
-            "en": "Complimentary shisha at the camp",
-            "ar": "جلسات شيشة مجانية في الركن المخصص بالمخيم",
-            "ru": "Кальян в специально отведенной лаундж-зоне лагеря",
-            "es": "Servicio de shisha en la zona habilitada del campamento",
-            "it": "Narghilè a disposizione nell'apposita area del campo"
+            "en": "Complimentary shisha available in the camp's designated common shisha lounge.",
+            "ar": "تتوفر الشيشة المجانية في منطقة الشيشة المشتركة المخصصة داخل المخيم.",
+            "ru": "Бесплатный кальян в специально отведенной общей зоне лагеря.",
+            "es": "Shisha de cortesía disponible en la zona común designada del campamento.",
+            "it": "Shisha inclusa nell'area lounge comune dedicata all'interno del campo."
         },
-        "priority": 13
+        "priority": 11
     },
     {
         "id": 21,
@@ -502,22 +502,22 @@
     {
         "id": 26,
         "type": "inclusion",
-        "icon": "sun",
+        "icon": "bi-sunrise",
         "title": {
-            "en": "Light Breakfast",
-            "ar": "إفطار خفيف",
-            "ru": "Легкий завтрак",
-            "es": "Desayuno Ligero",
-            "it": "Colazione Leggera"
+            "en": "Fresh Morning Bedouin Breakfast",
+            "ar": "إفطار بدوي صباحي طازج",
+            "ru": "Свежий утренний бедуинский завтрак",
+            "es": "Desayuno beduino fresco por la mañana",
+            "it": "Colazione beduina fresca al mattino"
         },
         "description": {
-            "en": "Continental breakfast with Arabic items",
-            "ar": "إفطار صباحي يجمع بين الأطباق القارية والتراثية العربية",
-            "ru": "Континентальный завтрак с арабскими блюдами и напитками",
-            "es": "Desayuno continental con toques y panes tradicionales árabes",
-            "it": "Colazione continentale con prodotti tipici della tradizione araba"
+            "en": "Freshly prepared morning breakfast with eggs, Arabic bread, cheese, jam, fruits, tea, and coffee.",
+            "ar": "إفطار صباحي طازج يشمل البيض والخبز العربي والجبن والمربى والفواكه والشاي والقهوة.",
+            "ru": "Свежеприготовленный завтрак: яйца, арабский хлеб, сыр, джем, фрукты, чай и кофе.",
+            "es": "Desayuno recién preparado con huevos, pan árabe, queso, mermelada, frutas, té y café.",
+            "it": "Colazione preparata al momento con uova, pane arabo, formaggio, marmellata, frutta, tè e caffè."
         },
-        "priority": 19
+        "priority": 14
     },
     {
         "id": 27,
@@ -1191,11 +1191,11 @@
             "it": "Vista sulla Ruota Panoramica Ain Dubai"
         },
         "description": {
-            "en": "See world largest observation wheel",
-            "ar": "رؤية أكبر وأعلى عجلة ترفيهية دوارة في العالم عن قرب",
-            "ru": "Близкий вид на самое высокое в мире колесо обозрения на острове Bluewaters",
-            "es": "Perspectiva cercana de la rueda de observación más grande del mundo",
-            "it": "Visuale ravvicinata della ruota panoramica più grande e alta del mondo"
+            "en": "See the world's largest observation wheel illuminated over Bluewaters Island.",
+            "ar": "مشاهدة أكبر عجلة ترفيهية في العالم مضاءة فوق جزيرة بلوواترز.",
+            "ru": "Вид на самое большое колесо обозрения в мире на острове Bluewaters.",
+            "es": "Contempla la noria de observación más grande del mundo iluminada en Bluewaters Island.",
+            "it": "Ammira la ruota panoramica più grande del mondo illuminata su Bluewaters Island."
         },
         "priority": 53
     },
@@ -1602,22 +1602,22 @@
     {
         "id": 81,
         "type": "exclusion",
-        "icon": "truck",
+        "icon": "bi-car-front",
         "title": {
-            "en": "Hotel Transfers",
-            "ar": "النقل الفندقي للرحلة البحرية",
-            "ru": "Трансфер из отеля на причал",
-            "es": "Traslado al Embarcadero",
-            "it": "Trasferimento all'Imbarco"
+            "en": "Hotel Transfers (Excluded on \"Without Pick & Drop\" Tiers)",
+            "ar": "التوصيل الفندقي (غير مشمول في باقات \"بدون توصيل\")",
+            "ru": "Трансфер из отеля (не входит в тарифы «Без трансфера»)",
+            "es": "Traslados de hotel (excluidos en paquetes \"Sin traslado\")",
+            "it": "Trasferimenti hotel (esclusi nei pacchetti \"Senza Pick & Drop\")"
         },
         "description": {
-            "en": "Self-arrival at boarding point",
-            "ar": "الوصول الذاتي إلى مرسى السفينة ما لم يتم اختيار باقة التوصيل",
-            "ru": "Самостоятельное прибытие к причалу (трансфер доступен как опция)",
-            "es": "Llegada por cuenta propia al muelle (traslado opcional)",
-            "it": "Arrivo autonomo al molo (trasferimento disponibile su richiesta)"
+            "en": "Self-arrival at the Dubai Marina boarding pier applies to \"Without Pick & Drop\" packages; select a \"With Pick & Drop\" tier for hotel transfers.",
+            "ar": "ينطبق الحضور المباشر إلى رصيف دبي مارينا على باقات \"بدون توصيل\"؛ اختر باقة \"شاملة التوصيل\" لإضافة النقل الفندقي.",
+            "ru": "Самостоятельное прибытие на причал Дубай Марины для тарифов «Без трансфера»; выберите тариф «С трансфером» для подачи авто к отелю.",
+            "es": "La llegada directa al muelle de Dubai Marina aplica a paquetes \"Sin traslado\"; selecciona un paquete \"Con traslado\" para incluir recogida.",
+            "it": "L'arrivo diretto al molo di Dubai Marina si applica ai pacchetti \"Senza Pick & Drop\"; scegli \"Con Pick & Drop\" per includere il trasferimento."
         },
-        "priority": 34
+        "priority": 1
     },
     {
         "id": 82,
@@ -1882,22 +1882,22 @@
     {
         "id": 95,
         "type": "highlight",
-        "icon": "home",
+        "icon": "bi-building",
         "title": {
-            "en": "UNESCO Heritage Site",
-            "ar": "صرح تراثي عالمي",
-            "ru": "Памятник мирового значения",
-            "es": "Joya del Patrimonio Mundial",
-            "it": "Patrimonio di Rilevanza Mondiale"
+            "en": "Sheikh Zayed Grand Mosque Masterpiece",
+            "ar": "زيارة تحفة جامع الشيخ زايد الكبير",
+            "ru": "Величественная Мечеть шейха Зайда",
+            "es": "Visita a la Gran Mezquita Sheikh Zayed",
+            "it": "Capolavoro della Grande Moschea Sheikh Zayed"
         },
         "description": {
-            "en": "Visit Grand Mosque masterpiece",
-            "ar": "زيارة الصرح المعماري الفريد لجامع الشيخ زايد الكبير",
-            "ru": "Посещение шедевра исламского зодчества — мечети Шейха Зайда",
-            "es": "Visita la obra maestra arquitectónica de la Gran Mezquita",
-            "it": "Visita il capolavoro d'arte sacra della Grande Moschea"
+            "en": "Explore one of the world's largest architectural marvels with 82 white-marble domes and Swarovski chandeliers.",
+            "ar": "استكشف إحدى أروع التحف المعمارية في العالم بـ 82 قبة رخامية بيضاء وثريات سواروفسكي الفاخرة.",
+            "ru": "Посетите один из крупнейших архитектурных шедевров мира с 82 беломраморными куполами и люстрами Swarovski.",
+            "es": "Explora una de las maravillas arquitectónicas más grandes del mundo con 82 cúpulas de mármol blanco.",
+            "it": "Ammira una delle meraviglie architettoniche più grandi al mondo con 82 cupole in marmo bianco."
         },
-        "priority": 41
+        "priority": 1
     },
     {
         "id": 96,
@@ -2162,22 +2162,22 @@
     {
         "id": 109,
         "type": "not_allowed",
-        "icon": "shirt",
+        "icon": "bi-shield-exclamation",
         "title": {
-            "en": "Inappropriate Clothing",
-            "ar": "الملابس غير المحتشمة في المساجد",
-            "ru": "Неподобающая одежда в мечети",
-            "es": "Vestimenta No Permitida en Mezquitas",
-            "it": "Abbigliamento Non Conforme nei Luoghi Sacri"
+            "en": "Mandatory Sheikh Zayed Grand Mosque Dress Code",
+            "ar": "الالتزام بضوابط لباس جامع الشيخ زايد الكبير",
+            "ru": "Обязательный дресс-код Мечети шейха Зайда",
+            "es": "Código de vestimenta obligatorio en la Gran Mezquita",
+            "it": "Dress code obbligatorio alla Grande Moschea"
         },
         "description": {
-            "en": "Modest dress required at mosque",
-            "ar": "يُشترط ارتداء ملابس محتشمة تغطي الكتفين والركبتين عند زيارة المساجد",
-            "ru": "Для входа в мечеть требуется скромная закрытая одежда",
-            "es": "Se exige vestimenta modesta que cubra hombros y piernas en la mezquita",
-            "it": "È richiesto un abbigliamento sobrio che copra spalle e ginocchia nella moschea"
+            "en": "Loose, opaque clothing covering shoulders, arms, and ankles is required; women must cover hair with a headscarf. The mosque does not lend free abayas — please arrive appropriately dressed (abayas can also be purchased at Souq Al Jami').",
+            "ar": "يجب ارتداء ملابس فضفاضة غير شفافة تغطي الكتفين والذراعين والكاحلين مع غطاء رأس للنساء. لا يوفر المسجد عباءات مجانية للإعارة؛ يُرجى الحضور بلباس مناسب (ويمكن شراء عباءة من سوق الجامع).",
+            "ru": "Обязательна свободная непрозрачная одежда, закрывающая плечи, руки и щиколотки; женщинам нужен платок. Бесплатные абайи в мечети не выдаются — подготовьте одежду заранее (или купите в Souq Al Jami').",
+            "es": "Se exige ropa holgada y opaca que cubra hombros, brazos y tobillos; las mujeres deben cubrirse el cabello. La mezquita no presta abayas gratuitas; llega vestido adecuadamente (puedes comprar una en Souq Al Jami').",
+            "it": "È obbligatorio un abbigliamento ampio e opaco che copra spalle, braccia e caviglie; foulard obbligatorio per le donne. La moschea non presta abaya gratuiti (acquistabili presso Souq Al Jami')."
         },
-        "priority": 26
+        "priority": 1
     },
     {
         "id": 110,
@@ -2202,42 +2202,42 @@
     {
         "id": 111,
         "type": "not_allowed",
-        "icon": "alert-circle",
+        "icon": "bi-clock-history",
         "title": {
-            "en": "Friday Morning Visits",
-            "ar": "زيارات صباح الجمعة",
-            "ru": "Посещение в пятницу утром",
-            "es": "Visitas en Viernes por la Mañana",
-            "it": "Visite del Venerdì Mattina"
+            "en": "Friday Split Mosque Visiting Hours",
+            "ar": "مواعيد زيارة المسجد يوم الجمعة",
+            "ru": "Расписание посещения мечети по пятницам",
+            "es": "Horario partido de la mezquita los viernes",
+            "it": "Orari divisi della moschea il venerdì"
         },
         "description": {
-            "en": "Mosque closed Friday until 4:30 PM",
-            "ar": "تغلق المساجد أمام الزيارات السياحية صباح الجمعة لصلاة الجمعة حتى 4:30 عصراً",
-            "ru": "Мечеть закрыта для туристов в пятницу до 16:30 из-за молитвы",
-            "es": "La Gran Mezquita abre al turismo los viernes después de las 16:30 h",
-            "it": "La moschea è chiusa alle visite turistiche il venerdì mattina fino alle 16:30"
+            "en": "On Fridays, the Grand Mosque closes midday (~11:30 AM – 2:30/3:00 PM) for congregational prayers; our itinerary order adjusts smoothly around prayer timings.",
+            "ar": "في أيام الجمعة، يُغلق المسجد مؤقتاً منتصف النهار (حوالي 11:30 صباحاً – 2:30/3:00 عصراً) لصلاة الجمعة، ويتم تعديل ترتيب المحطات بسلاسة.",
+            "ru": "По пятницам мечеть закрывается в середине дня (~11:30–14:30/15:00) на пятничную молитву; порядок остановок гибко корректируется.",
+            "es": "Los viernes la mezquita cierra al mediodía (~11:30 a 14:30/15:00) para la oración; el orden del itinerario se ajusta sin inconvenientes.",
+            "it": "Il venerdì la moschea chiude a metà giornata (~11:30–14:30/15:00) per la preghiera; l'ordine delle tappe viene adattato di conseguenza."
         },
-        "priority": 28
+        "priority": 2
     },
     {
         "id": 112,
         "type": "not_allowed",
-        "icon": "x-circle",
+        "icon": "bi-x-circle",
         "title": {
-            "en": "Outside Food & Drinks",
-            "ar": "المأكولات والمشروبات الخارجية",
-            "ru": "Еда и напитки с собой",
-            "es": "Comida y Bebidas del Exterior",
-            "it": "Cibi e Bevande dall'Esterno"
+            "en": "No Outside Food or Drinks Onboard",
+            "ar": "يُمنع إحضار الطعام والمشروبات من الخارج",
+            "ru": "Запрещено проносить свою еду и напитки на борт",
+            "es": "No se permite comida ni bebida externa a bordo",
+            "it": "Vietato portare cibi o bevande esterni a bordo"
         },
         "description": {
-            "en": "No external food allowed onboard",
-            "ar": "لا يُسمح بإحضار أطعمة أو مشروبات خارجية على متن السفينة أو المخيم",
-            "ru": "Пронос своих продуктов и напитков на борт или в лагерь запрещен",
-            "es": "No está permitido acceder con comida o bebidas del exterior",
-            "it": "Non è consentito portare a bordo o al campo cibi o bevande esterne"
+            "en": "External food and beverages are not permitted aboard the vessel; buffet dinner and soft drinks are served onboard.",
+            "ar": "لا يُسمح بإدخال الأطعمة أو المشروبات الخارجية إلى القارب؛ حيث يتم تقديم بوفيه العشاء والمشروبات على متن الرحلة.",
+            "ru": "Внешние продукты и напитки на судно не допускаются; на борту подаются ужин-буфет и прохладительные напитки.",
+            "es": "No se permiten alimentos ni bebidas del exterior en la embarcación; la cena buffet y los refrescos se sirven a bordo.",
+            "it": "Non è consentito introdurre cibo o bevande esterni sull'imbarcazione; cena buffet e bevande sono servite a bordo."
         },
-        "priority": 29
+        "priority": 3
     },
     {
         "id": 113,
@@ -2262,22 +2262,22 @@
     {
         "id": 114,
         "type": "not_allowed",
-        "icon": "clock",
+        "icon": "bi-clock",
         "title": {
-            "en": "Late Arrivals",
-            "ar": "التأخر عن موعد الإبحار",
-            "ru": "Опоздание на посадку",
-            "es": "Llegadas Tardías al Embarque",
-            "it": "Ritardi all'Imbarco"
+            "en": "Punctual 8:30 PM Sailing Departure",
+            "ar": "الالتزام بموعد الإبحار الدقيق 8:30 مساءً",
+            "ru": "Строгое отправление в 20:30",
+            "es": "Salida puntual del crucero a las 20:30",
+            "it": "Partenza puntuale della crociera alle 20:30"
         },
         "description": {
-            "en": "Dhow departs on schedule",
-            "ar": "تنطلق السفينة في موعدها المحدد تماماً دون تأخير لضمان جدول الرحلة",
-            "ru": "Судно отходит строго по расписанию, посадка завершается вовремя",
-            "es": "El barco zarpa puntualmente según el itinerario fijado",
-            "it": "L'imbarcazione salpa con puntualità secondo l'orario stabilito"
+            "en": "Boarding opens at 8:00 PM and vessels depart strictly at 8:30 PM. Guests on direct-boarding packages should arrive at the assigned Dubai Marina dock 30 minutes early.",
+            "ar": "يبدأ الصعود الساعة 8:00 مساءً وتنطلق القوارب بدقة الساعة 8:30 مساءً. يُرجى من ضيوف باقات الصعود المباشر الحضور لرصيف دبي مارينا قبل 30 دقيقة.",
+            "ru": "Посадка открывается в 20:00, отправление строго в 20:30. Гостям без трансфера нужно прибыть на причал Дубай Марины за 30 минут.",
+            "es": "El embarque abre a las 20:00 y la salida es puntual a las 20:30. En paquetes sin traslado, llega al muelle de Dubai Marina 30 minutos antes.",
+            "it": "L'imbarco apre alle 20:00 e la partenza è puntuale alle 20:30. Per pacchetti senza trasferimento, arrivare al molo di Dubai Marina 30 minuti prima."
         },
-        "priority": 31
+        "priority": 1
     },
     {
         "id": 115,
@@ -3151,11 +3151,11 @@
             "it": "Vista sulla Ruota Panoramica Ain Dubai"
         },
         "description": {
-            "en": "See world largest observation wheel",
-            "ar": "رؤية أكبر وأعلى عجلة ترفيهية دوارة في العالم عن قرب",
-            "ru": "Близкий вид на самое высокое в мире колесо обозрения на острове Bluewaters",
-            "es": "Perspectiva cercana de la rueda de observación más grande del mundo",
-            "it": "Visuale ravvicinata della ruota panoramica più grande e alta del mondo"
+            "en": "See the world's largest observation wheel illuminated over Bluewaters Island.",
+            "ar": "رؤية أكبر وأعلى عجلة ترفيهية دوارة في العالم مضاءة فوق جزيرة بلوواترز.",
+            "ru": "Вид на самое высокое в мире колесо обозрения на острове Bluewaters.",
+            "es": "Contempla la rueda de observación más grande del mundo sobre Bluewaters Island.",
+            "it": "Ammira la ruota panoramica più grande del mondo su Bluewaters Island."
         },
         "priority": 53
     },
@@ -3844,11 +3844,11 @@
         "type": "highlight",
         "icon": "home",
         "title": {
-            "en": "UNESCO Heritage Site",
-            "ar": "صرح تراثي عالمي",
-            "ru": "Памятник мирового значения",
-            "es": "Joya del Patrimonio Mundial",
-            "it": "Patrimonio di Rilevanza Mondiale"
+            "en": "Sheikh Zayed Grand Mosque Masterpiece",
+            "ar": "تحفة جامع الشيخ زايد الكبير المعمارية",
+            "ru": "Архитектурный шедевр — Мечеть шейха Зайда",
+            "es": "Obra maestra: Gran Mezquita Sheikh Zayed",
+            "it": "Capolavoro della Grande Moschea Sheikh Zayed"
         },
         "description": {
             "en": "Visit Grand Mosque masterpiece",
@@ -4241,8 +4241,8 @@
     },
     {
         "id": 213,
-        "type": "inclusion",
-        "icon": "thermometer",
+        "type": "highlight",
+        "icon": "bi-thermometer-sun",
         "title": {
             "en": "Cool Morning Temperatures",
             "ar": "درجات حرارة صباحية منعشة",
@@ -4257,12 +4257,12 @@
             "es": "Disfruta del desierto en el momento más fresco y placentero del día",
             "it": "Vivi il deserto nel momento più fresco e confortevole della giornata"
         },
-        "priority": 60
+        "priority": 2
     },
     {
         "id": 214,
-        "type": "inclusion",
-        "icon": "camera",
+        "type": "highlight",
+        "icon": "bi-camera",
         "title": {
             "en": "Golden Hour Photography",
             "ar": "تصوير الساعة الذهبية",
@@ -4277,12 +4277,12 @@
             "es": "Captura fotos únicas con la luz cálida matutina y las sombras de las dunas",
             "it": "Scatta foto incantevoli con la luce calda del mattino e i contrasti delle dune"
         },
-        "priority": 61
+        "priority": 4
     },
     {
         "id": 215,
-        "type": "inclusion",
-        "icon": "clock",
+        "type": "highlight",
+        "icon": "bi-clock",
         "title": {
             "en": "Half-Day Format",
             "ar": "جدول نصف يوم مرن",
@@ -4291,13 +4291,13 @@
             "it": "Formula Mezza Giornata"
         },
         "description": {
-            "en": "Back at your hotel by noon — rest of the day free for other Dubai attractions",
-            "ar": "العودة إلى فندقك ظهراً لتستغل بقية اليوم في استكشاف معالم دبي الأخرى",
-            "ru": "Возвращение в отель к 12:00 — день свободен для шопинга и экскурсий",
-            "es": "Regreso a tu hotel al mediodía con toda la tarde libre en la ciudad",
-            "it": "Rientro in hotel per mezzogiorno con il resto della giornata a disposizione"
+            "en": "Return to your Dubai hotel by 10:30–11:00 AM, leaving the afternoon and evening free for other plans.",
+            "ar": "العودة إلى فندقك في دبي بحلول الساعة 10:30 – 11:00 صباحاً ليبقى بقية اليوم متاحاً لبرامجك الأخرى.",
+            "ru": "Возвращение в отель Дубая к 10:30–11:00 утра — весь день и вечер остаются свободными.",
+            "es": "Regreso a tu hotel en Dubái entre las 10:30 y 11:00 AM, dejando libre toda la tarde.",
+            "it": "Rientro in hotel a Dubai entro le 10:30–11:00, lasciando libero il resto della giornata."
         },
-        "priority": 62
+        "priority": 6
     },
     {
         "id": 216,
@@ -4671,11 +4671,11 @@
             "it": "Vertigini o Disturbi dell'Equilibrio"
         },
         "description": {
-            "en": "Quad biking not recommended for guests prone to vertigo or severe dizziness",
-            "ar": "لا يُنصح بالدراجات الرباعية لمن يعانون من دوار الرأس الحاد",
-            "ru": "Катание на квадроцикле не рекомендуется лицам, склонным к головокружению",
-            "es": "No se aconseja conducir quads a personas propensas a episodios de vértigo",
-            "it": "La guida del quad è sconsigliata a persone soggette a vertigini frequenti"
+            "en": "Self-drive off-road riding is not recommended for guests prone to vertigo or severe dizziness.",
+            "ar": "لا يُنصح بالقيادة الصحراوية الذاتية للضيوف الذين يعانون من الدوار أو الدوخة الشديدة.",
+            "ru": "Самостоятельное вождение по бездорожью не рекомендуется гостям со склонностью к головокружению.",
+            "es": "La conducción todoterreno no se recomienda a personas propensas al vértigo o mareos severos.",
+            "it": "La guida fuoristrada autonoma è sconsigliata a chi soffre di vertigini o forti capogiri."
         },
         "priority": 30
     },
@@ -4691,32 +4691,1252 @@
             "it": "Lesioni Recenti a Mani o Braccia"
         },
         "description": {
-            "en": "Quad biking requires full hand and arm control — avoid if recently injured",
-            "ar": "تتطلب قيادة الدراجات تحكماً كاملاً باليدين والذراعين",
-            "ru": "Управление ATV требует крепкого хвата обеими руками — избегайте при травмах",
-            "es": "Pilotar el quad exige pleno control manual; no apto con fracturas o esguinces",
-            "it": "La guida del quad richiede pieno controllo; da evitare in caso di lesioni recenti"
+            "en": "Self-drive off-road riding requires full hand and arm control — avoid if recently injured.",
+            "ar": "تتطلب القيادة الصحراوية الذاتية تحكماً كاملاً باليدين والذراعين؛ يُنصح بتجنبها عند وجود إصابة حديثة.",
+            "ru": "Управление внедорожной техникой требует полного контроля руками — воздержитесь при недавних травмах.",
+            "es": "La conducción todoterreno requiere pleno control de manos y brazos; evítala si tienes una lesión reciente.",
+            "it": "La guida fuoristrada richiede pieno controllo di mani e braccia; evitarla in caso di infortuni recenti."
         },
         "priority": 31
     },
     {
         "id": 236,
         "type": "not_allowed",
-        "icon": "alert-circle",
+        "icon": "bi-person-check",
         "title": {
-            "en": "Children Under 16 Self-Driving",
-            "ar": "قيادة الأطفال دون سن 16 عاماً",
-            "ru": "Самостоятельное вождение детьми до 16 лет",
-            "es": "Conducción Solitaria para Menores de 16",
-            "it": "Guida Autonoma per Minori di 16 Anni"
+            "en": "Minimum Self-Drive Age (16+) & Off-Road Waiver",
+            "ar": "الحد الأدنى للقيادة الذاتية (16+ عاماً) وإقرار السلامة",
+            "ru": "Минимальный возраст вождения (16+) и форма безопасности",
+            "es": "Edad mínima de conducción (16+) y exención todoterreno",
+            "it": "Età minima di guida (16+) e liberatoria fuoristrada"
         },
         "description": {
-            "en": "Quad bike self-driving restricted to ages 16+. Younger riders ride with an instructor.",
-            "ar": "تقتصر القيادة الذاتية على سن 16+؛ ويمكن للأصغر سناً الركوب برفقة مدرب",
-            "ru": "Вождение разрешено с 16 лет; дети младше могут кататься пассажирами",
-            "es": "La conducción autónoma es para mayores de 16 años; los menores van con instructor",
-            "it": "La guida autonoma è riservata ai maggiori di 16 anni; i minori viaggiano con istruttore"
+            "en": "Self-drive quad biking is restricted to guests aged 16+ who sign our standard off-road safety waiver; reckless riding damage is the rider's liability.",
+            "ar": "تقتصر القيادة الذاتية للدراجة الرباعية على الأعمار من 16 عاماً فأكثر بعد توقيع إقرار السلامة، ويتحمل السائق مسؤولية الأضرار الناتجة عن القيادة المتهورة.",
+            "ru": "Самостоятельное вождение квадроцикла разрешено с 16 лет после подписания формы безопасности; ущерб от опасного вождения оплачивается водителем.",
+            "es": "La conducción propia de quad es para mayores de 16 años previa firma del formulario de seguridad; los daños por conducción imprudente corren por cuenta del conductor.",
+            "it": "La guida autonoma del quad è riservata ai maggiori di 16 anni previa firma della liberatoria; eventuali danni da guida spericolata sono a carico del conducente."
         },
-        "priority": 32
+        "priority": 1
+    },
+    {
+        "id": 237,
+        "type": "inclusion",
+        "icon": "bi-truck",
+        "title": {
+            "en": "Private 4x4 AC Land Cruiser / Nissan Patrol Pickup & Drop-Off",
+            "ar": "توصيل خاص بسيارة 4×4 مكيفة (لاند كروزر / نيسان باترول)",
+            "ru": "Индивидуальный трансфер 4x4 Land Cruiser / Nissan Patrol",
+            "es": "Traslado privado en 4x4 Land Cruiser / Nissan Patrol con A/C",
+            "it": "Trasferimento privato in 4x4 Land Cruiser / Nissan Patrol"
+        },
+        "description": {
+            "en": "Dedicated private 4x4 SUV for up to 6 guests with doorstep Dubai hotel pickup and return.",
+            "ar": "سيارة دفع رباعي خاصة لغاية 6 أشخاص مع توصيل من وإلى باب الفندق في دبي.",
+            "ru": "Персональный внедорожник 4x4 (до 6 гостей) с трансфером от двери отеля в Дубае.",
+            "es": "Vehículo 4x4 privado exclusivo (hasta 6 personas) con recogida y regreso en tu hotel de Dubái.",
+            "it": "Fuoristrada 4x4 privato esclusivo (fino a 6 ospiti) con prelievo e rientro in hotel a Dubai."
+        },
+        "priority": 1
+    },
+    {
+        "id": 238,
+        "type": "inclusion",
+        "icon": "bi-cup-hot",
+        "title": {
+            "en": "Desert Staging Base Restroom & Refreshment Stop",
+            "ar": "توقف استراحة ومرطبات في القاعدة الصحراوية",
+            "ru": "Остановка на пустынной базе (уборная и напитки)",
+            "es": "Parada de descanso y refrigerios en la base del desierto",
+            "it": "Sosta ristoro e servizi igienici alla base nel deserto"
+        },
+        "description": {
+            "en": "Brief stop at the desert staging point for tyre preparation, restroom access, and chilled drinks.",
+            "ar": "استراحة قصيرة في نقطة الانطلاق الصحراوية لتجهيز الإطارات واستخدام المرافق وتناول المرطبات.",
+            "ru": "Короткая остановка на точке въезда в пустыню для подготовки шин, отдыха и прохладительных напитков.",
+            "es": "Breve parada en el punto de acceso al desierto para preparar neumáticos, usar aseos y tomar bebidas frías.",
+            "it": "Breve sosta alla base di ingresso nel deserto per preparazione pneumatici, servizi e bevande fresche."
+        },
+        "priority": 7
+    },
+    {
+        "id": 239,
+        "type": "exclusion",
+        "icon": "bi-cup-straw",
+        "title": {
+            "en": "Full Breakfast or BBQ Dinner (Light Refreshments Only)",
+            "ar": "إفطار كامل أو عشاء مشاوي (مرطبات خفيفة فقط)",
+            "ru": "Полноценный завтрак или BBQ-ужин (только легкие угощения)",
+            "es": "Desayuno completo o cena BBQ (solo refrigerios ligeros)",
+            "it": "Colazione completa o cena BBQ (solo rinfreschi leggeri)"
+        },
+        "description": {
+            "en": "Morning Safari includes Arabic coffee, dates, and bottled water — full camp meals are not included.",
+            "ar": "يشمل السفاري الصباحي القهوة العربية والتمور والمياه المعدنية فقط دون وجبات المخيم الكاملة.",
+            "ru": "Утреннее сафари включает арабский кофе, финики и воду — полноценные блюда не входят.",
+            "es": "El safari matutino incluye café árabe, dátiles y agua; las comidas completas no están incluidas.",
+            "it": "Il safari mattutino include caffè arabo, datteri e acqua; i pasti completi non sono inclusi."
+        },
+        "priority": 1
+    },
+    {
+        "id": 240,
+        "type": "exclusion",
+        "icon": "bi-music-note",
+        "title": {
+            "en": "Live Entertainment Shows, Henna & Shisha (Evening Safari Only)",
+            "ar": "العروض الحية والحناء والشيشة (متوفرة في السفاري المسائي فقط)",
+            "ru": "Вечерние шоу, хна и кальян (только на вечернем сафари)",
+            "es": "Espectáculos en vivo, henna y shisha (solo safari vespertino)",
+            "it": "Spettacoli dal vivo, henné e shisha (solo safari serale)"
+        },
+        "description": {
+            "en": "Cultural stage performances, henna painting, and shisha are exclusive to Evening and Overnight safaris.",
+            "ar": "العروض الاستعراضية الحية ونقش الحناء والشيشة حصرية لرحلات السفاري المسائي والمبيت الليلي.",
+            "ru": "Шоу-программа, роспись хной и кальян проводятся только на вечернем и ночном сафари.",
+            "es": "Los espectáculos, el arte con henna y la shisha son exclusivos de los safaris vespertino y nocturno.",
+            "it": "Gli spettacoli serali, l'henné e la shisha sono esclusivi dei safari serali e con pernottamento."
+        },
+        "priority": 2
+    },
+    {
+        "id": 241,
+        "type": "exclusion",
+        "icon": "bi-star",
+        "title": {
+            "en": "VIP Private Table / Private Shisha Service at Table",
+            "ar": "ترقية طاولة VIP الخاصة أو خدمة الشيشة على الطاولة",
+            "ru": "VIP-стол и персональная подача кальяна к столу",
+            "es": "Mesa VIP privada o servicio de shisha en mesa",
+            "it": "Tavolo VIP privato o servizio shisha al tavolo"
+        },
+        "description": {
+            "en": "Optional camp upgrades such as private table waiter service or personal table shisha carry an extra fee.",
+            "ar": "الترقيات الاختيارية في المخيم مثل خدمة الطاولة الخاصة أو الشيشة الشخصية متاحة بتكلفة إضافية.",
+            "ru": "Дополнительные опции в лагере (персональный кальян к столу и VIP-обслуживание) оплачиваются отдельно.",
+            "es": "Las mejoras opcionales como servicio privado en mesa o shisha personal tienen un cargo adicional.",
+            "it": "Gli upgrade opzionali al campo come tavolo VIP privato o shisha al tavolo prevedono un supplemento."
+        },
+        "priority": 6
+    },
+    {
+        "id": 242,
+        "type": "not_allowed",
+        "icon": "bi-moon-stars",
+        "title": {
+            "en": "Ramadan & UAE Dry-Day Policy",
+            "ar": "سياسة شهر رمضان والأيام الدينية في الإمارات",
+            "ru": "Правила в месяц Рамадан и дни тишины в ОАЭ",
+            "es": "Política de Ramadán y días festivos religiosos en EAU",
+            "it": "Regolamento durante il Ramadan e festività religiose"
+        },
+        "description": {
+            "en": "During Ramadan and UAE dry days, belly dance and alcohol sales are paused per UAE regulations while BBQ dinner and other shows continue.",
+            "ar": "خلال شهر رمضان والمناسبات الدينية، يتوقف الرقص الشرقي والمشروبات الكحولية وفق قوانين الإمارات مع استمرار عشاء المشاوي وبقية العروض.",
+            "ru": "В Рамадан и дни траура/религиозных праздников танец живота и алкоголь временно не проводятся согласно законам ОАЭ; BBQ-ужин и другие шоу сохраняются.",
+            "es": "Durante el Ramadán y días secos oficiales se pausan la danza del vientre y el alcohol según la ley de EAU; la cena BBQ y otros espectáculos continúan.",
+            "it": "Durante il Ramadan e le giornate religiose, danza del ventre e alcolici sono sospesi per legge negli EAU; cena BBQ e altri spettacoli proseguono."
+        },
+        "priority": 4
+    },
+    {
+        "id": 243,
+        "type": "not_allowed",
+        "icon": "bi-thermometer-snow",
+        "title": {
+            "en": "Cool Overnight Desert Temperatures & Limited Power",
+            "ar": "برودة الليل في الصحراء ومحدودية الكهرباء والإشارة",
+            "ru": "Прохладные ночи в пустыне, слабая связь и розетки",
+            "es": "Noches frescas en el desierto y energía/señal limitada",
+            "it": "Notti fresche nel deserto, segnale e corrente limitati"
+        },
+        "description": {
+            "en": "Winter desert nights (Nov–Feb) drop to 10–15°C; bring warm layers, basic toiletries, and a portable power bank (no camp WiFi).",
+            "ar": "تنخفض الحرارة ليلاً في الشتاء إلى 10–15°م؛ أحضر ملابس دافئة وأدوات عناية شخصية وشاحناً متنقلاً (لا يتوفر واي فاي في المخيم).",
+            "ru": "Зимние ночи (ноябрь–февраль) остывают до 10–15°C; возьмите теплую одежду, личные принадлежности и пауэрбанк (Wi-Fi в лагере отсутствует).",
+            "es": "En invierno (nov–feb) las noches bajan a 10–15°C; lleva abrigo, aseo personal y batería externa (sin WiFi en el campamento).",
+            "it": "In inverno (nov–feb) le notti scendono a 10–15°C; porta strati caldi, articoli da toilette e power bank (nessun WiFi al campo)."
+        },
+        "priority": 3
+    },
+    {
+        "id": 244,
+        "type": "not_allowed",
+        "icon": "bi-shield-check",
+        "title": {
+            "en": "Mandatory Closed-Toe Footwear",
+            "ar": "الأحذية الرياضية المغلقة إلزامية",
+            "ru": "Обязательна закрытая обувь",
+            "es": "Calzado cerrado obligatorio",
+            "it": "Calzature chiuse obbligatorie"
+        },
+        "description": {
+            "en": "Closed-toe sneakers or boots are strictly required for safe throttle and brake control; open sandals and flip-flops are not allowed.",
+            "ar": "يُشترط ارتداء أحذية رياضية مغلقة أو أحذية بوت للتحكم الآمن بالدواسات؛ يُمنع ارتداء الصنادل المفتوحة أو الشبشب.",
+            "ru": "Для безопасного управления педалями обязательны закрытые кроссовки или ботинки; сандалии и шлепанцы запрещены.",
+            "es": "Se requieren zapatillas cerradas o botas para controlar los pedales con seguridad; no se permiten sandalias ni chanclas.",
+            "it": "Scarpe da ginnastica chiuse o stivali sono obbligatori per il controllo sicuro dei pedali; vietati sandali aperti o infradito."
+        },
+        "priority": 2
+    },
+    {
+        "id": 245,
+        "type": "inclusion",
+        "icon": "bi-house-check",
+        "title": {
+            "en": "Shared Desert Camp Washroom Facilities & Night Security",
+            "ar": "دورات مياه نظيفة بالمخيم وحراسة ليلية وإسعافات أولية",
+            "ru": "Санузлы в лагере, ночная охрана и первая помощь",
+            "es": "Baños en el campamento, seguridad nocturna y primeros auxilios",
+            "it": "Servizi igienici al campo, sicurezza notturna e primo soccorso"
+        },
+        "description": {
+            "en": "Clean shared washrooms, dedicated on-site overnight camp staff, security, and first-aid protocols.",
+            "ar": "مرافق دورات مياه نظيفة وفريق مخيم متواجد طوال الليل مع إجراءات أمن وإسعافات أولية.",
+            "ru": "Чистые общие санузлы, дежурный персонал лагеря всю ночь, охрана и аптечка первой помощи.",
+            "es": "Baños compartidos limpios, personal en el campamento toda la noche, seguridad y primeros auxilios.",
+            "it": "Servizi igienici condivisi puliti, staff presente tutta la notte, sicurezza e primo soccorso."
+        },
+        "priority": 12
+    },
+    {
+        "id": 246,
+        "type": "highlight",
+        "icon": "bi-truck",
+        "title": {
+            "en": "Private 4x4 Toyota Land Cruiser / Nissan Patrol",
+            "ar": "سيارة دفع رباعي خاصة (لاند كروزر / نيسان باترول)",
+            "ru": "Личный внедорожник 4x4 Land Cruiser / Nissan Patrol",
+            "es": "4x4 Privado Toyota Land Cruiser / Nissan Patrol",
+            "it": "4x4 Privato Toyota Land Cruiser / Nissan Patrol"
+        },
+        "description": {
+            "en": "Enjoy a private air-conditioned 4x4 SUV for up to 6 guests with flexible dune-bashing intensity.",
+            "ar": "استمتع بسيارة دفع رباعي مكيفة خاصة لغاية 6 ضيوف مع حرية ضبط وتيرة التطعيس حسب رغبتك.",
+            "ru": "Персональный кондиционированный внедорожник 4x4 до 6 гостей с выбором интенсивности сафари.",
+            "es": "Disfruta de un 4x4 privado con aire acondicionado para hasta 6 personas con ritmo flexible.",
+            "it": "Viaggia su un 4x4 privato climatizzato fino a 6 ospiti con intensità di guida personalizzabile."
+        },
+        "priority": 1
+    },
+    {
+        "id": 247,
+        "type": "highlight",
+        "icon": "bi-geo-alt-fill",
+        "title": {
+            "en": "17 Iconic Old & Modern Dubai Landmarks",
+            "ar": "17 معلماً أيقونياً بين دبي القديمة والحديثة",
+            "ru": "17 знаковых локаций Старого и Современного Дубая",
+            "es": "17 monumentos icónicos del Dubái antiguo y moderno",
+            "it": "17 luoghi iconici tra Dubai Antica e Moderna"
+        },
+        "description": {
+            "en": "Curated route from Bluewaters Island, Ain Dubai & Palm Jumeirah to Museum of the Future, Dubai Frame, Creek & Gold Souk.",
+            "ar": "مسار منسّق يمتد من جزيرة بلوواترز وعين دبي ونخلة جميرا إلى متحف المستقبل وبرواز دبي والخور وسوق الذهب.",
+            "ru": "Продуманный маршрут от острова Блювотерс, Айн-Дубай и Пальмы Джумейра до Музея Будущего, Рамки Дубая и Золотого рынка.",
+            "es": "Ruta curada desde Bluewaters Island, Ain Dubai y Palm Jumeirah hasta Museum of the Future, Dubai Frame, Creek y Gold Souk.",
+            "it": "Itinerario curato da Bluewaters Island, Ain Dubai e Palm Jumeirah fino a Museum of the Future, Dubai Frame, Creek e Gold Souk."
+        },
+        "priority": 1
+    },
+    {
+        "id": 248,
+        "type": "highlight",
+        "icon": "bi-water",
+        "title": {
+            "en": "Bluewaters, Ain Dubai, JBR & Dubai Marina",
+            "ar": "جزيرة بلوواترز وعين دبي وJBR وممشى المارينا",
+            "ru": "Блювотерс, Айн-Дубай, JBR и Дубай Марина",
+            "es": "Bluewaters, Ain Dubai, JBR y Dubai Marina",
+            "it": "Bluewaters, Ain Dubai, JBR e Dubai Marina"
+        },
+        "description": {
+            "en": "Scenic waterfront views of Ain Dubai observation wheel, JBR The Beach, and gleaming Marina skyscrapers.",
+            "ar": "إطلالات بحرية خلابة على عجلة عين دبي وشاطئ JBR وناطحات سحاب مرسى دبي.",
+            "ru": "Панорамные виды на колесо Айн-Дубай, набережную JBR и небоскребы Дубай Марины.",
+            "es": "Vistas costeras de la noria Ain Dubai, la playa de JBR y los rascacielos de Dubai Marina.",
+            "it": "Scorci sul lungomare con Ain Dubai, JBR The Beach e i grattacieli di Dubai Marina."
+        },
+        "priority": 2
+    },
+    {
+        "id": 249,
+        "type": "highlight",
+        "icon": "bi-star-fill",
+        "title": {
+            "en": "Palm Jumeirah, Atlantis The Royal & Burj Al Arab",
+            "ar": "نخلة جميرا وأتلانتس ذا رويال وبرج العرب",
+            "ru": "Пальма Джумейра, Atlantis The Royal и Бурдж-эль-Араб",
+            "es": "Palm Jumeirah, Atlantis The Royal y Burj Al Arab",
+            "it": "Palm Jumeirah, Atlantis The Royal e Burj Al Arab"
+        },
+        "description": {
+            "en": "Dedicated photo stops at Atlantis The Palm, Atlantis The Royal, and Dubai's iconic sail-shaped Burj Al Arab.",
+            "ar": "محطات تصوير مخصصة أمام أتلانتس النخلة وأتلانتس ذا رويال وفندق برج العرب الشهير.",
+            "ru": "Фото-остановки у отелей Atlantis The Palm, Atlantis The Royal и знаменитого «Паруса» Бурдж-эль-Араб.",
+            "es": "Paradas fotográficas en Atlantis The Palm, Atlantis The Royal y el icónico Burj Al Arab.",
+            "it": "Soste fotografiche dedicate ad Atlantis The Palm, Atlantis The Royal e al celebre Burj Al Arab."
+        },
+        "priority": 3
+    },
+    {
+        "id": 250,
+        "type": "highlight",
+        "icon": "bi-building",
+        "title": {
+            "en": "Museum of the Future, Dubai Frame & City Walk",
+            "ar": "متحف المستقبل وبرواز دبي وسيتي ووك وبوكس بارك",
+            "ru": "Музей Будущего, Рамка Дубая, City Walk и Boxpark",
+            "es": "Museum of the Future, Dubai Frame, Boxpark y City Walk",
+            "it": "Museum of the Future, Dubai Frame, Boxpark e City Walk"
+        },
+        "description": {
+            "en": "Discover Dubai's bold urban architecture across Boxpark, City Walk, Museum of the Future, and Dubai Frame.",
+            "ar": "استكشف أحدث الروائع المعمارية والحضرية في بوكس بارك وسيتي ووك ومتحف المستقبل وبرواز دبي.",
+            "ru": "Современная архитектура Дубая: Boxpark, City Walk, футуристичный Музей Будущего и золотая Рамка Дубая.",
+            "es": "Descubre la arquitectura urbana más vanguardista en Boxpark, City Walk, Museum of the Future y Dubai Frame.",
+            "it": "Scopri l'architettura contemporanea di Boxpark, City Walk, Museum of the Future e Dubai Frame."
+        },
+        "priority": 4
+    },
+    {
+        "id": 251,
+        "type": "highlight",
+        "icon": "bi-shop",
+        "title": {
+            "en": "Historic Dubai Creek, Gold Souk & Jumeirah Coast",
+            "ar": "خور دبي التاريخي وسوق الذهب وساحل جميرا 1 و2 و3",
+            "ru": "Исторический Дубай Крик, Золотой рынок и побережье Джумейра",
+            "es": "Dubai Creek histórico, Zoco del Oro y costa de Jumeirah",
+            "it": "Dubai Creek storico, Gold Souk e litorale di Jumeirah"
+        },
+        "description": {
+            "en": "Experience Old Dubai heritage along Dubai Creek and the dazzling Gold Souk, plus Jumeirah 1, 2 & 3 coastal drive.",
+            "ar": "استمتع بأصالة دبي القديمة عند خور دبي وسوق الذهب مع جولة ساحلية عبر جميرا 1 و2 و3.",
+            "ru": "Атмосфера Старого Дубая у бухты Крик и Золотого рынка плюс живописный проезд по Джумейра 1, 2 и 3.",
+            "es": "Vive el patrimonio del antiguo Dubái en Dubai Creek y el Zoco del Oro, más la ruta costera de Jumeirah 1, 2 y 3.",
+            "it": "Vivi il fascino storico di Dubai Creek e del Gold Souk insieme al tratto costiero di Jumeirah 1, 2 e 3."
+        },
+        "priority": 5
+    },
+    {
+        "id": 252,
+        "type": "highlight",
+        "icon": "bi-car-front-fill",
+        "title": {
+            "en": "Shared AC Transfer or Private 4x4 Land Cruiser",
+            "ar": "نقل مشترك مكيف أو لاند كروزر خاصة (حتى 6 أشخاص)",
+            "ru": "Групповой трансфер или личный Land Cruiser (до 6 гостей)",
+            "es": "Traslado compartido con A/C o Land Cruiser privado (hasta 6)",
+            "it": "Trasferimento condiviso o Land Cruiser privato (fino a 6)"
+        },
+        "description": {
+            "en": "Choose budget-friendly Half-Day Shared or upgrade to a Private Half-Day (4h) or Full-Day (8h) 4x4 Toyota Land Cruiser for up to 6 guests.",
+            "ar": "اختر باقة نصف اليوم المشتركة الاقتصادية أو ترقّ إلى لاند كروزر خاصة نصف يوم (4 ساعات) أو يوم كامل (8 ساعات) حتى 6 ضيوف.",
+            "ru": "Выберите групповой полудневный тур или индивидуальный Land Cruiser на полдня (4 ч) или полный день (8 ч) до 6 человек.",
+            "es": "Elige medio día compartido o mejora a un Land Cruiser privado de medio día (4h) o día completo (8h) para hasta 6 personas.",
+            "it": "Scegli mezza giornata condivisa oppure un Land Cruiser privato mezza giornata (4 ore) o intera giornata (8 ore) fino a 6 ospiti."
+        },
+        "priority": 6
+    },
+    {
+        "id": 253,
+        "type": "inclusion",
+        "icon": "bi-person-badge",
+        "title": {
+            "en": "Licensed English-Speaking Dubai Tour Guide",
+            "ar": "مرشد سياحي مرخص في دبي يتحدث الإنجليزية",
+            "ru": "Лицензированный англоязычный гид по Дубаю",
+            "es": "Guía turístico oficial de Dubái de habla inglesa",
+            "it": "Guida turistica autorizzata di Dubai in lingua inglese"
+        },
+        "description": {
+            "en": "Knowledgeable licensed city guide sharing Dubai history, architecture, and local cultural insights.",
+            "ar": "مرشد سياحي مرخص يرافقك بمعلومات شيّقة عن تاريخ دبي ومعالمها المعمارية وثقافتها المحلية.",
+            "ru": "Опытный лицензированный гид с увлекательными рассказами об истории, архитектуре и культуре Дубая.",
+            "es": "Guía oficial experto con comentarios sobre la historia, arquitectura y cultura local de Dubái.",
+            "it": "Guida autorizzata esperta con approfondimenti su storia, architettura e cultura locale di Dubai."
+        },
+        "priority": 2
+    },
+    {
+        "id": 254,
+        "type": "inclusion",
+        "icon": "bi-truck",
+        "title": {
+            "en": "Shared AC Vehicle or Private 4x4 Land Cruiser (Per Selected Tier)",
+            "ar": "مركبة مكيفة مشتركة أو لاند كروزر 4×4 خاصة (حسب الباقة)",
+            "ru": "Кондиционированный трансфер или личный 4x4 Land Cruiser (по тарифу)",
+            "es": "Vehículo con A/C compartido o Land Cruiser 4x4 privado (según tarifa)",
+            "it": "Veicolo climatizzato condiviso o Land Cruiser 4x4 privato (in base al pacchetto)"
+        },
+        "description": {
+            "en": "Modern air-conditioned transfer from any Dubai hotel or residence; private tiers include exclusive 4x4 Land Cruiser up to 6 guests.",
+            "ar": "مركبة حديثة مكيفة من أي فندق أو سكن في دبي؛ وتوفر الباقات الخاصة سيارة لاند كروزر حصرية حتى 6 أشخاص.",
+            "ru": "Современный транспорт с кондиционером из отеля в Дубае; приватные тарифы включают личный Land Cruiser до 6 гостей.",
+            "es": "Transporte moderno con aire acondicionado desde tu hotel; las tarifas privadas incluyen Land Cruiser exclusivo hasta 6 personas.",
+            "it": "Trasporto moderno climatizzato dal tuo hotel; le tariffe private includono Land Cruiser esclusivo fino a 6 ospiti."
+        },
+        "priority": 3
+    },
+    {
+        "id": 255,
+        "type": "inclusion",
+        "icon": "bi-water",
+        "title": {
+            "en": "Bluewaters Island, Ain Dubai, JBR & Dubai Marina Walk",
+            "ar": "جزيرة بلوواترز وعين دبي وJBR وممشى دبي مارينا",
+            "ru": "Остров Блювотерс, Айн-Дубай, JBR и Дубай Марина Уок",
+            "es": "Bluewaters Island, Ain Dubai, JBR y Dubai Marina Walk",
+            "it": "Bluewaters Island, Ain Dubai, JBR e Dubai Marina Walk"
+        },
+        "description": {
+            "en": "Guided sightseeing and waterfront views across Bluewaters Island, Ain Dubai, JBR The Beach, and Marina Walk.",
+            "ar": "جولة وإطلالات مميزة على جزيرة بلوواترز وعجلة عين دبي وشاطئ JBR وممشى مرسى دبي.",
+            "ru": "Обзорная поездка с видами на Блювотерс, колесо Айн-Дубай, пляж JBR и набережную Марина Уок.",
+            "es": "Recorrido panorámico por Bluewaters Island, la noria Ain Dubai, JBR The Beach y Dubai Marina Walk.",
+            "it": "Percorso panoramico tra Bluewaters Island, Ain Dubai, JBR The Beach e Dubai Marina Walk."
+        },
+        "priority": 4
+    },
+    {
+        "id": 256,
+        "type": "inclusion",
+        "icon": "bi-camera",
+        "title": {
+            "en": "Palm Jumeirah, Atlantis The Palm, Atlantis The Royal & Burj Al Arab Stops",
+            "ar": "نخلة جميرا وأتلانتس النخلة وأتلانتس ذا رويال وبرج العرب",
+            "ru": "Пальма Джумейра, Atlantis The Palm, Atlantis The Royal и Бурдж-эль-Араб",
+            "es": "Palm Jumeirah, Atlantis The Palm, Atlantis The Royal y Burj Al Arab",
+            "it": "Palm Jumeirah, Atlantis The Palm, Atlantis The Royal e Burj Al Arab"
+        },
+        "description": {
+            "en": "Scenic Palm Jumeirah crescent drive with exterior photo stops at Atlantis The Palm, Atlantis The Royal, and Burj Al Arab.",
+            "ar": "جولة على هلال نخلة جميرا مع محطات تصوير خارجية لأتلانتس النخلة وأتلانتس ذا رويال وبرج العرب.",
+            "ru": "Поездка по Пальме Джумейра с внешними фото-остановками у Atlantis The Palm, Atlantis The Royal и Бурдж-эль-Араб.",
+            "es": "Recorrido por Palm Jumeirah con paradas fotográficas exteriores en Atlantis The Palm, Atlantis The Royal y Burj Al Arab.",
+            "it": "Percorso su Palm Jumeirah con soste fotografiche esterne ad Atlantis The Palm, Atlantis The Royal e Burj Al Arab."
+        },
+        "priority": 5
+    },
+    {
+        "id": 257,
+        "type": "inclusion",
+        "icon": "bi-building",
+        "title": {
+            "en": "Boxpark, City Walk, Museum of the Future & Dubai Frame Stops",
+            "ar": "بوكس بارك وسيتي ووك ومتحف المستقبل وبرواز دبي",
+            "ru": "Boxpark, City Walk, Музей Будущего и Рамка Дубая",
+            "es": "Boxpark, City Walk, Museum of the Future y Dubai Frame",
+            "it": "Boxpark, City Walk, Museum of the Future e Dubai Frame"
+        },
+        "description": {
+            "en": "Sightseeing drive through Boxpark and City Walk with exterior photo stops at Museum of the Future and Dubai Frame.",
+            "ar": "مرور ببوكس بارك وسيتي ووك مع محطات تصوير خارجية أمام متحف المستقبل وبرواز دبي.",
+            "ru": "Проезд через Boxpark и City Walk с внешними фото-остановками у Музея Будущего и Рамки Дубая.",
+            "es": "Recorrido por Boxpark y City Walk con paradas fotográficas exteriores en Museum of the Future y Dubai Frame.",
+            "it": "Passaggio tra Boxpark e City Walk con soste fotografiche esterne al Museum of the Future e al Dubai Frame."
+        },
+        "priority": 6
+    },
+    {
+        "id": 258,
+        "type": "inclusion",
+        "icon": "bi-compass",
+        "title": {
+            "en": "Dubai Creek, Dubai Gold Souk & Jumeirah 1, 2 & 3 Scenic Drive",
+            "ar": "خور دبي وسوق الذهب وجولة ساحلية عبر جميرا 1 و2 و3",
+            "ru": "Дубай Крик, Золотой рынок и побережье Джумейра 1, 2 и 3",
+            "es": "Dubai Creek, Zoco del Oro y paseo costero por Jumeirah 1, 2 y 3",
+            "it": "Dubai Creek, Gold Souk e litorale di Jumeirah 1, 2 e 3"
+        },
+        "description": {
+            "en": "Explore traditional Dubai Creek and the famous Dubai Gold Souk, plus coastal sightseeing along Jumeirah 1, 2, and 3.",
+            "ar": "استكشف خور دبي العريق وسوق الذهب الشهير إلى جانب القيادة الساحلية عبر مناطق جميرا 1 و2 و3.",
+            "ru": "Посещение бухты Дубай Крик и Золотого рынка, а также живописный маршрут по районам Джумейра 1, 2 и 3.",
+            "es": "Explora Dubai Creek y el famoso Zoco del Oro, más el recorrido costero por Jumeirah 1, 2 y 3.",
+            "it": "Esplora Dubai Creek e il celebre Gold Souk insieme al tragitto panoramico lungo Jumeirah 1, 2 e 3."
+        },
+        "priority": 7
+    },
+    {
+        "id": 259,
+        "type": "inclusion",
+        "icon": "bi-clock-history",
+        "title": {
+            "en": "Extended Old Dubai & Downtown Sightseeing (Full-Day Private Tier)",
+            "ar": "جولة موسّعة في دبي القديمة وداون تاون (لباقة اليوم الكامل الخاصة)",
+            "ru": "Расширенная программа по Старому Дубаю и Даунтауну (полный день)",
+            "es": "Tiempo extendido en Dubái Antiguo y Downtown (tarifa día completo)",
+            "it": "Tempo esteso tra Dubai Antica e Downtown (pacchetto intera giornata)"
+        },
+        "description": {
+            "en": "Full-Day Private (8-hour) bookings enjoy unhurried extended time across Downtown Dubai, Dubai Mall / Burj Khalifa exterior, and Old Dubai souks.",
+            "ar": "تتمتع حجوزات اليوم الكامل الخاصة (8 ساعات) بوقت إضافي مريح في داون تاون دبي ودبي مول وبرج خليفة وأسواق دبي القديمة.",
+            "ru": "Индивидуальный тур на полный день (8 часов) включает дополнительное время в Даунтауне, у Бурдж-Халифа, Dubai Mall и на старых рынках.",
+            "es": "La tarifa privada de día completo (8 horas) incluye tiempo ampliado en Downtown Dubai, Dubai Mall / Burj Khalifa y los zocos históricos.",
+            "it": "Il tour privato di intera giornata (8 ore) include tempo esteso a Downtown Dubai, Dubai Mall / Burj Khalifa e nei souk storici."
+        },
+        "priority": 8
+    },
+    {
+        "id": 260,
+        "type": "exclusion",
+        "icon": "bi-ticket-perforated",
+        "title": {
+            "en": "Interior Attraction Tickets (Museum of the Future, Dubai Frame, Burj Khalifa, Ain Dubai)",
+            "ar": "تذاكر الدخول الداخلية (متحف المستقبل، برواز دبي، برج خليفة، عين دبي)",
+            "ru": "Входные билеты внутрь достопримечательностей (Музей Будущего, Рамка, Бурдж-Халифа, Айн-Дубай)",
+            "es": "Entradas interiores (Museum of the Future, Dubai Frame, Burj Khalifa, Ain Dubai)",
+            "it": "Biglietti d'ingresso interni (Museum of the Future, Dubai Frame, Burj Khalifa, Ain Dubai)"
+        },
+        "description": {
+            "en": "All listed monuments are exterior photo stops and scenic drives unless interior tickets are booked as add-ons.",
+            "ar": "جميع المعالم المذكورة هي محطات تصوير خارجية وجولات بانورامية ما لم يتم حجز تذاكر الدخول كإضافة اختيارية.",
+            "ru": "Все указанные достопримечательности осматриваются снаружи (фото-остановки), если билеты внутрь не добавлены отдельно.",
+            "es": "Todas las paradas son visitas exteriores y fotográficas salvo que se reserven entradas interiores como extra.",
+            "it": "Tutti i monumenti sono tappe fotografiche esterne salvo prenotazione di biglietti interni come extra."
+        },
+        "priority": 1
+    },
+    {
+        "id": 261,
+        "type": "not_allowed",
+        "icon": "bi-ticket",
+        "title": {
+            "en": "Exterior Photo Stops vs Interior Entry Tickets",
+            "ar": "محطات تصوير خارجية مقابل تذاكر الدخول الداخلية",
+            "ru": "Внешние фото-остановки и входные билеты",
+            "es": "Paradas fotográficas exteriores frente a entradas interiores",
+            "it": "Soste fotografiche esterne e biglietti d'ingresso"
+        },
+        "description": {
+            "en": "The 17-landmark sightseeing route covers exterior photo stops, coastal drives, and souk walks; interior museum or observation deck tickets are optional add-ons.",
+            "ar": "يشمل مسار الـ 17 معلماً محطات تصوير خارجية وجولات ساحلية وتجوّلاً في سوق الذهب، بينما تذاكر الدخول الداخلية للمتاحف والمنصات اختيارية.",
+            "ru": "Маршрут по 17 локациям включает внешние фото-остановки, прибрежные проезды и прогулку по рынку; билеты внутрь оплачиваются отдельно.",
+            "es": "La ruta de 17 puntos cubre paradas fotográficas exteriores y recorrido por el zoco; las entradas a museos o miradores son opcionales.",
+            "it": "Il percorso di 17 tappe include soste fotografiche esterne e passeggiata nel souk; i biglietti interni sono extra opzionali."
+        },
+        "priority": 1
+    },
+    {
+        "id": 262,
+        "type": "not_allowed",
+        "icon": "bi-geo-alt",
+        "title": {
+            "en": "Flexible Route Sequence & Traffic Conditions",
+            "ar": "مرونة ترتيب المحطات وفق حركة المرور",
+            "ru": "Гибкий порядок остановок с учетом трафика",
+            "es": "Orden flexible de paradas según el tráfico",
+            "it": "Ordine flessibile delle tappe in base al traffico"
+        },
+        "description": {
+            "en": "Stop order may be optimized based on your hotel district and live Dubai traffic so you comfortably experience all highlights.",
+            "ar": "قد يُعدَّل ترتيب المحطات بحسب موقع فندقك وحركة المرور في دبي لضمان استمتاعك بجميع المعالم بسلاسة.",
+            "ru": "Последовательность остановок может оптимизироваться в зависимости от района отеля и дорожной ситуации в Дубае.",
+            "es": "El orden de las paradas puede optimizarse según la zona de tu hotel y el tráfico en Dubái para aprovechar al máximo el recorrido.",
+            "it": "La sequenza delle tappe può essere ottimizzata in base alla zona del tuo hotel e al traffico di Dubai."
+        },
+        "priority": 2
+    },
+    {
+        "id": 263,
+        "type": "not_allowed",
+        "icon": "bi-person-vcard",
+        "title": {
+            "en": "Walking Shoes, Sun Protection & Photo ID",
+            "ar": "أحذية مشي مريحة وحماية من الشمس وهوية سارية",
+            "ru": "Удобная обувь, защита от солнца и копия ID",
+            "es": "Calzado cómodo, protección solar y documento de identidad",
+            "it": "Scarpe comode, protezione solare e documento d'identità"
+        },
+        "description": {
+            "en": "Wear light smart-casual clothes and comfortable walking shoes for Dubai Creek and Gold Souk, and carry sunscreen, sunglasses, and a passport copy or Emirates ID.",
+            "ar": "ارتدِ ملابس خفيفة وأحذية مشي مريحة لخور دبي وسوق الذهب، وأحضر واقي الشمس والنظارات الشمسية ونسخة جواز السفر أو الهوية.",
+            "ru": "Наденьте легкую одежду и удобную обувь для прогулки по рынку, возьмите очки, солнцезащитный крем и копию паспорта/ID.",
+            "es": "Usa ropa ligera y calzado cómodo para caminar por Creek y Gold Souk, y lleva gafas de sol, protector solar y copia de pasaporte/ID.",
+            "it": "Indossa abiti leggeri e scarpe comode per Creek e Gold Souk; porta occhiali da sole, crema solare e copia del passaporto/ID."
+        },
+        "priority": 3
+    },
+    {
+        "id": 264,
+        "type": "not_allowed",
+        "icon": "bi-people",
+        "title": {
+            "en": "Private Land Cruiser Capacity & Child Seats",
+            "ar": "سعة اللاند كروزر الخاصة ومقاعد الأطفال",
+            "ru": "Вместимость личного Land Cruiser и детские кресла",
+            "es": "Capacidad del Land Cruiser privado y sillas infantiles",
+            "it": "Capienza del Land Cruiser privato e seggiolini"
+        },
+        "description": {
+            "en": "Private 4x4 Land Cruiser packages seat up to 6 guests; please request child booster seats in advance at booking.",
+            "ar": "تتسع باقات اللاند كروزر الخاصة لغاية 6 أشخاص؛ يُرجى طلب مقاعد الأطفال مسبقاً عند الحجز.",
+            "ru": "Приватный Land Cruiser вмещает до 6 гостей; детские кресла предоставляются по предварительному запросу.",
+            "es": "Los paquetes con Land Cruiser privado acomodan hasta 6 personas; solicita sillas infantiles al reservar.",
+            "it": "Il Land Cruiser privato ospita fino a 6 persone; richiedi i seggiolini per bambini al momento della prenotazione."
+        },
+        "priority": 4
+    },
+    {
+        "id": 265,
+        "type": "highlight",
+        "icon": "bi-geo-alt-fill",
+        "title": {
+            "en": "12 Iconic Abu Dhabi Stops in One Full-Day Tour",
+            "ar": "12 محطة أيقونية في أبوظبي في جولة يوم كامل",
+            "ru": "12 знаковых локаций Абу-Даби за один день",
+            "es": "12 paradas icónicas de Abu Dabi en un día completo",
+            "it": "12 tappe iconiche di Abu Dhabi in un'intera giornata"
+        },
+        "description": {
+            "en": "From Last Exit & Aldar Headquarters to Sheikh Zayed Grand Mosque, Emirates Palace, Qasr Al Watan, Heritage Village, Dates Market & Ferrari World.",
+            "ar": "من لاست إكزت ومقر الدار إلى جامع الشيخ زايد وقصر الإمارات وقصر الوطن والقرية التراثية وسوق التمور وعالم فيراري.",
+            "ru": "От Last Exit и здания Aldar до Мечети шейха Зайда, Emirates Palace, Каср аль-Ватан, Деревни наследия, рынка фиников и Ferrari World.",
+            "es": "Desde Last Exit y Aldar HQ hasta la Gran Mezquita, Emirates Palace, Qasr Al Watan, Heritage Village, Mercado de Dátiles y Ferrari World.",
+            "it": "Da Last Exit e Aldar HQ fino a Grande Moschea, Emirates Palace, Qasr Al Watan, Heritage Village, Mercato dei Datteri e Ferrari World."
+        },
+        "priority": 2
+    },
+    {
+        "id": 266,
+        "type": "highlight",
+        "icon": "bi-building-check",
+        "title": {
+            "en": "Architectural Icons: Aldar HQ, Capital Gate & Etihad Towers",
+            "ar": "أيقونات معمارية: مقر الدار وبرج كابيتال غيت وأبراج الاتحاد",
+            "ru": "Архитектурные символы: Aldar HQ, Capital Gate и Etihad Towers",
+            "es": "Íconos arquitectónicos: Aldar HQ, Capital Gate y Etihad Towers",
+            "it": "Icone architettoniche: Aldar HQ, Capital Gate ed Etihad Towers"
+        },
+        "description": {
+            "en": "See the world's first circular skyscraper (\"Football Building\"), the 18-degree leaning Andaz Capital Gate, and Fast & Furious 7's Etihad Towers.",
+            "ar": "شاهد أول ناطحة سحاب دائرية في العالم (مبنى الكرة) وبرج كابيتال غيت المائل بـ 18 درجة وأبراج الاتحاد الشهيرة.",
+            "ru": "Первое в мире круглое здание Aldar, падающая башня Capital Gate (наклон 18°) и башни Etihad Towers из «Форсажа 7».",
+            "es": "Admira el primer rascacielos circular del mundo (Aldar HQ), la torre inclinada Capital Gate (18°) y las Etihad Towers de Fast & Furious 7.",
+            "it": "Ammira il primo grattacielo circolare al mondo (Aldar HQ), la torre pendente Capital Gate (18°) e le Etihad Towers di Fast & Furious 7."
+        },
+        "priority": 3
+    },
+    {
+        "id": 267,
+        "type": "highlight",
+        "icon": "bi-bank",
+        "title": {
+            "en": "Emirates Palace, Qasr Al Watan & Abu Dhabi Corniche",
+            "ar": "قصر الإمارات وقصر الوطن وكورنيش أبوظبي الخلاب",
+            "ru": "Emirates Palace, Каср аль-Ватан и набережная Корниш",
+            "es": "Emirates Palace, Qasr Al Watan y Corniche de Abu Dabi",
+            "it": "Emirates Palace, Qasr Al Watan e Corniche di Abu Dhabi"
+        },
+        "description": {
+            "en": "Exterior photo stops at Abu Dhabi's grand palace hotel and UAE Presidential Palace plus a scenic drive along the turquoise Corniche.",
+            "ar": "محطات تصوير خارجية أمام فندق قصر الإمارات وقصر الوطن الرئاسي مع جولة بانورامية على طول كورنيش أبوظبي.",
+            "ru": "Внешние фото-остановки у роскошного Emirates Palace и Президентского дворца Каср аль-Ватан плюс прогулка по набережной Корниш.",
+            "es": "Paradas fotográficas exteriores en Emirates Palace y el Palacio Presidencial Qasr Al Watan junto al paseo marítimo Corniche.",
+            "it": "Soste fotografiche esterne all'Emirates Palace e al Palazzo Presidenziale Qasr Al Watan con percorso panoramico sulla Corniche."
+        },
+        "priority": 4
+    },
+    {
+        "id": 268,
+        "type": "highlight",
+        "icon": "bi-shop-window",
+        "title": {
+            "en": "Emirati Heritage Village, Dates Market & Yas Island",
+            "ar": "القرية التراثية وسوق تمور أبوظبي وجزيرة ياس",
+            "ru": "Деревня наследия, рынок фиников и остров Яс",
+            "es": "Heritage Village, Mercado de Dátiles e Isla Yas",
+            "it": "Heritage Village, Mercato dei Datteri e Isola di Yas"
+        },
+        "description": {
+            "en": "Discover traditional Emirati crafts at Heritage Village, sample regional varieties at Abu Dhabi Dates Market, and stop at Yas Island & Ferrari World.",
+            "ar": "اكتشف الحرف الإماراتية الأصيلة في القرية التراثية وتذوّق أجود التمور في سوق التمور مع جولة في جزيرة ياس وعالم فيراري.",
+            "ru": "Традиционные ремесла в Деревне наследия, дегустация свежих фиников на местном рынке, остров Яс и фото-стоп у Ferrari World.",
+            "es": "Descubre artesanías en Heritage Village, degusta variedades en el Mercado de Dátiles y recorre Isla Yas con parada en Ferrari World.",
+            "it": "Scopri l'artigianato all'Heritage Village, assaggia datteri locali al Mercato dei Datteri e ammira Yas Island e Ferrari World."
+        },
+        "priority": 5
+    },
+    {
+        "id": 269,
+        "type": "inclusion",
+        "icon": "bi-cup-hot",
+        "title": {
+            "en": "Last Exit Highway Pit Stop En Route to Abu Dhabi",
+            "ar": "محطة استراحة «لاست إكزت» على الطريق إلى أبوظبي",
+            "ru": "Остановка в тематическом парке Last Exit по пути в Абу-Даби",
+            "es": "Parada en Last Exit camino a Abu Dabi",
+            "it": "Sosta a Last Exit lungo il tragitto verso Abu Dhabi"
+        },
+        "description": {
+            "en": "Convenient roadside stop at themed food-truck hub Last Exit along Sheikh Zayed Road before entering Abu Dhabi.",
+            "ar": "توقف مريح في محطة «لاست إكزت» الشهيرة على شارع الشيخ زايد للاستراحة قبل دخول أبوظبي.",
+            "ru": "Удобная остановка на тематической дорожной станции Last Exit по трассе в Абу-Даби.",
+            "es": "Cómoda parada en la estación temática Last Exit durante el trayecto por carretera hacia Abu Dabi.",
+            "it": "Comoda sosta presso l'area a tema Last Exit lungo l'autostrada verso Abu Dhabi."
+        },
+        "priority": 3
+    },
+    {
+        "id": 270,
+        "type": "inclusion",
+        "icon": "bi-building",
+        "title": {
+            "en": "Aldar Headquarters, Andaz Capital Gate & Etihad Towers Views",
+            "ar": "مشاهدة مقر الدار الدائري وبرج كابيتال غيت المائل وأبراج الاتحاد",
+            "ru": "Виды на Aldar HQ, падающую башню Capital Gate и Etihad Towers",
+            "es": "Vistas de Aldar HQ, torre inclinada Capital Gate y Etihad Towers",
+            "it": "Vedute di Aldar HQ, torre pendente Capital Gate ed Etihad Towers"
+        },
+        "description": {
+            "en": "Guided sightseeing views of Abu Dhabi's round \"Football Building\", record-leaning Capital Gate tower, and Fast & Furious 7's Etihad Towers.",
+            "ar": "مشاهدة أبرز المعالم المعمارية: مبنى الدار الدائري الشهير وبرج كابيتال غيت المائل وأبراج الاتحاد.",
+            "ru": "Осмотр знаменитого круглого здания Aldar, башни Capital Gate с наклоном 18° и небоскребов Etihad Towers.",
+            "es": "Vistas guiadas del edificio circular Aldar, la torre inclinada Capital Gate y las torres Etihad de Fast & Furious 7.",
+            "it": "Vedute guidate del grattacielo circolare Aldar, della torre inclinata Capital Gate e delle Etihad Towers."
+        },
+        "priority": 4
+    },
+    {
+        "id": 271,
+        "type": "inclusion",
+        "icon": "bi-bank2",
+        "title": {
+            "en": "Sheikh Zayed Grand Mosque Access & Guided Visit",
+            "ar": "زيارة إرشادية وتصريح دخول جامع الشيخ زايد الكبير",
+            "ru": "Доступ и экскурсия в Мечеть шейха Зайда",
+            "es": "Acceso y visita guiada a la Gran Mezquita Sheikh Zayed",
+            "it": "Accesso e visita guidata alla Grande Moschea Sheikh Zayed"
+        },
+        "description": {
+            "en": "Arranged visitor access and guided cultural tour of the Sheikh Zayed Grand Mosque courtyards and main hall.",
+            "ar": "تنظيم تصريح الزيارة وجولة ثقافية إرشادية داخل ساحات وقاعات جامع الشيخ زايد الكبير.",
+            "ru": "Организованный доступ и культурная экскурсия по дворам и залам Большой мечети шейха Зайда.",
+            "es": "Acceso organizado y recorrido cultural guiado por los patios y salones de la Gran Mezquita Sheikh Zayed.",
+            "it": "Accesso organizzato e visita culturale guidata nei cortili e nelle sale della Grande Moschea Sheikh Zayed."
+        },
+        "priority": 5
+    },
+    {
+        "id": 272,
+        "type": "not_allowed",
+        "icon": "bi-person-vcard",
+        "title": {
+            "en": "Valid Photo ID & Slip-On Footwear Recommended",
+            "ar": "هوية سارية وأحذية سهلة الخلع للمسجد",
+            "ru": "Документ с фото и удобная съемная обувь",
+            "es": "Documento de identidad y calzado fácil de quitar",
+            "it": "Documento valido e scarpe facili da sfilare"
+        },
+        "description": {
+            "en": "Carry a passport copy or Emirates ID for inter-emirate travel and mosque check-in; footwear is removed before entering prayer halls.",
+            "ar": "أحضر نسخة جواز السفر أو الهوية الإماراتية للتنقل بين الإمارات وتسجيل الدخول بالمسجد؛ ويُخلع الحذاء قبل دخول قاعات الصلاة.",
+            "ru": "Возьмите копию паспорта или Emirates ID для поездки и регистрации в мечети; обувь снимается перед входом в зал.",
+            "es": "Lleva copia del pasaporte o Emirates ID para el viaje y registro en la mezquita; el calzado se retira al entrar a la sala de oración.",
+            "it": "Porta una copia del passaporto o Emirates ID; le calzature vanno rimosse prima di accedere alle sale di preghiera."
+        },
+        "priority": 4
+    },
+    {
+        "id": 273,
+        "type": "not_allowed",
+        "icon": "bi-cup-straw",
+        "title": {
+            "en": "No Eating Inside Inter-Emirate Vehicle or Mosque",
+            "ar": "يُمنع الأكل داخل المركبة أو الحرم الداخلي للمسجد",
+            "ru": "Запрещено есть в транспорте и на территории мечети",
+            "es": "No se permite comer dentro del vehículo ni en la mezquita",
+            "it": "Vietato mangiare nel veicolo o all'interno della moschea"
+        },
+        "description": {
+            "en": "Food is not permitted inside the mosque complex or tour vehicle; dedicated stops at Last Exit, Heritage Village/lunch break, and Dates Market are scheduled.",
+            "ar": "لا يُسمح بتناول الطعام داخل المسجد أو المركبة؛ وتتوفر محطات مخصصة في لاست إكزت والغداء وسوق التمور.",
+            "ru": "Прием пищи в транспорте и в мечети запрещен; в программе предусмотрены остановки в Last Exit, на обед и на рынке фиников.",
+            "es": "No está permitido comer en el vehículo ni en la mezquita; el itinerario incluye paradas en Last Exit, almuerzo y Mercado de Dátiles.",
+            "it": "Non è consentito mangiare nel veicolo o nella moschea; sono previste soste a Last Exit, pranzo e Mercato dei Datteri."
+        },
+        "priority": 5
+    },
+    {
+        "id": 274,
+        "type": "highlight",
+        "icon": "bi-water",
+        "title": {
+            "en": "Traditional Wooden Dhow or Luxury Catamaran Choice",
+            "ar": "اختيار بين الداو الخشبي التقليدي أو الكاتاماران الفاخر",
+            "ru": "Выбор судна: традиционная лодка Доу или роскошный катамаран",
+            "es": "Elección entre Dhow de madera tradicional o Catamarán de lujo",
+            "it": "Scelta tra Dhow tradizionale in legno o Catamarano di lusso"
+        },
+        "description": {
+            "en": "Pick the heritage warmth of a classic Wooden Dhow or the sleek panoramic decks of a modern Luxury Catamaran in Dubai Marina.",
+            "ar": "اختر الأجواء التراثية الأصيلة على متن الداو الخشبي أو الإطلالات البانورامية الحديثة على الكاتاماران الفاخر في دبي مارينا.",
+            "ru": "Выберите аутентичную деревянную лодку Доу или современный панорамный катамаран в Дубай Марине.",
+            "es": "Elige el encanto tradicional del Dhow de madera o las cubiertas panorámicas del Catamarán de lujo en Dubai Marina.",
+            "it": "Scegli il fascino autentico del Dhow in legno o i ponti panoramici di un Catamarano di lusso a Dubai Marina."
+        },
+        "priority": 1
+    },
+    {
+        "id": 275,
+        "type": "highlight",
+        "icon": "bi-truck",
+        "title": {
+            "en": "Flexible Direct Boarding or Hotel Pick & Drop",
+            "ar": "مرونة الصعود المباشر أو التوصيل الفندقي ذهاباً وإياباً",
+            "ru": "Прямая посадка на причале или трансфер из отеля",
+            "es": "Embarque directo o traslado hotel ida y vuelta opcional",
+            "it": "Imbarco diretto o trasferimento hotel A/R opzionale"
+        },
+        "description": {
+            "en": "Book direct Marina pier boarding (\"Without Pick & Drop\") or add door-to-door Dubai hotel transfers (\"With Pick & Drop\").",
+            "ar": "احجز باقة الصعود المباشر من رصيف دبي مارينا (بدون توصيل) أو أضف التوصيل الفندقي ذهاباً وإياباً (مع توصيل).",
+            "ru": "Доступны тарифы с прямой посадкой в Дубай Марине (без трансфера) и с трансфером из отеля туда и обратно.",
+            "es": "Elige embarque directo en Dubai Marina (sin traslado) o incluye recogida y regreso desde tu hotel (con traslado).",
+            "it": "Scegli l'imbarco diretto al molo di Dubai Marina (senza trasferimento) o aggiungi il transfer hotel A/R (con trasferimento)."
+        },
+        "priority": 6
+    },
+    {
+        "id": 276,
+        "type": "inclusion",
+        "icon": "bi-truck",
+        "title": {
+            "en": "Shared Hotel Pick & Drop (On \"With Pick & Drop\" Packages Only)",
+            "ar": "توصيل فندقي مشترك (مشمول في باقات «مع توصيل» فقط)",
+            "ru": "Трансфер из отеля и обратно (только в тарифах «With Pick & Drop»)",
+            "es": "Traslado hotel ida y vuelta (solo en paquetes «Con traslado»)",
+            "it": "Trasferimento hotel A/R (solo nei pacchetti «Con trasferimento»)"
+        },
+        "description": {
+            "en": "Door-to-door air-conditioned Dubai hotel transfers are included when you select a \"With Pick & Drop\" tier.",
+            "ar": "يتوفر التوصيل المكيف من وإلى فنادق دبي عند اختيار إحدى باقات «مع توصيل».",
+            "ru": "Кондиционированный трансфер от отеля в Дубае и обратно включен при выборе тарифа с трансфером.",
+            "es": "Recogida y regreso climatizados desde tu hotel en Dubái incluidos al elegir un paquete con traslado.",
+            "it": "Prelievo e rientro climatizzati dal tuo hotel a Dubai inclusi selezionando un pacchetto con trasferimento."
+        },
+        "priority": 10
+    },
+    {
+        "id": 277,
+        "type": "inclusion",
+        "icon": "bi-shield-check",
+        "title": {
+            "en": "Licensed Marine Vessel & Professional Crew",
+            "ar": "قارب بحري مرخص وطاقم ضيافة محترف",
+            "ru": "Лицензированное морское судно и опытный экипаж",
+            "es": "Embarcación marítima con licencia y tripulación profesional",
+            "it": "Imbarcazione autorizzata ed equipaggio professionale"
+        },
+        "description": {
+            "en": "Certified Dubai Marina cruise vessel equipped with marine safety equipment and attentive hospitality crew.",
+            "ar": "سفينة بحرية معتمدة في دبي مارينا مجهزة بكافة معدات السلامة البحرية وطاقم ضيافة محترف.",
+            "ru": "Сертифицированное судно в Дубай Марине со спасательным оборудованием и внимательным персоналом.",
+            "es": "Embarcación certificada en Dubai Marina con equipo de seguridad marítima y atenta tripulación.",
+            "it": "Imbarcazione certificata a Dubai Marina dotata di attrezzature di sicurezza e staff di bordo qualificato."
+        },
+        "priority": 9
+    },
+    {
+        "id": 278,
+        "type": "not_allowed",
+        "icon": "bi-truck",
+        "title": {
+            "en": "Transfer Package Verification (With vs Without Pick & Drop)",
+            "ar": "التحقق من باقة التوصيل (مع توصيل مقابل بدون توصيل)",
+            "ru": "Проверка тарифа с трансфером или без трансфера",
+            "es": "Verificación de traslado (con traslado vs sin traslado)",
+            "it": "Verifica del pacchetto (con o senza trasferimento)"
+        },
+        "description": {
+            "en": "Hotel transfers are NOT included in \"Without Pick & Drop\" tiers; exact Dubai Marina pier location pin is sent on your WhatsApp e-ticket.",
+            "ar": "التوصيل الفندقي غير مشمول في باقات «بدون توصيل»، وسيُرسل موقع رصيف الصعود الدقيق عبر تذكرة الواتساب.",
+            "ru": "Трансфер из отеля не входит в тарифы «Without Pick & Drop»; точная геометка причала приходит в билете WhatsApp.",
+            "es": "Los traslados no están incluidos en paquetes sin traslado; recibirás la ubicación exacta del muelle en tu boleto de WhatsApp.",
+            "it": "I trasferimenti non sono inclusi nei pacchetti senza transfer; la posizione esatta del molo è inviata via WhatsApp."
+        },
+        "priority": 2
+    },
+    {
+        "id": 279,
+        "type": "not_allowed",
+        "icon": "bi-person-check",
+        "title": {
+            "en": "Smart-Casual Dress Code & Deck Safety",
+            "ar": "لباس كاجوال أنيق وأحذية مناسبة لسطح القارب",
+            "ru": "Дресс-код Smart Casual и удобная обувь для палубы",
+            "es": "Vestimenta smart casual y calzado seguro para cubierta",
+            "it": "Dress code smart casual e calzature adatte al ponte"
+        },
+        "description": {
+            "en": "Smart-casual evening attire with flat shoes or secure sandals is recommended; bring a light shawl or jacket for open-air upper deck breezes (Nov–Feb).",
+            "ar": "يُفضل ارتداء ملابس مسائية أنيقة مريحة مع أحذية مسطحة ثابتة، وإحضار شال أو سترة خفيفة لنسيم السطح العلوي شتاءً.",
+            "ru": "Рекомендуется стиль smart casual и обувь на плоской подошве; зимой возьмите легкую накидку для открытой палубы.",
+            "es": "Se recomienda ropa smart casual y calzado plano seguro; lleva un chal o chaqueta ligera para la brisa en invierno.",
+            "it": "Consigliato abbigliamento smart casual con scarpe basse stabili; porta uno scialle o giacca leggera nei mesi invernali."
+        },
+        "priority": 4
+    },
+    {
+        "id": 280,
+        "type": "highlight",
+        "icon": "bi-speedometer2",
+        "title": {
+            "en": "Self-Drive 1000cc Can-Am Maverick X3 / Polaris RZR",
+            "ar": "قيادة ذاتية لبجي 1000cc Can-Am Maverick X3 / Polaris RZR",
+            "ru": "Самостоятельное вождение 1000cc Can-Am Maverick X3 / Polaris RZR",
+            "es": "Conducción propia de 1000cc Can-Am Maverick X3 / Polaris RZR",
+            "it": "Guida autonoma di 1000cc Can-Am Maverick X3 / Polaris RZR"
+        },
+        "description": {
+            "en": "Take the wheel of a high-powered automatic 1000cc off-road dune buggy available in 1-seater, 2-seater, and 4-seater models.",
+            "ar": "تولَّ قيادة بجي صحراوي أوتوماتيك بقوة 1000 سي سي يتوفر بفئات مقعد واحد ومقعدين وأربعة مقاعد.",
+            "ru": "Управляйте мощным автоматическим багги 1000cc (1-, 2- или 4-местные модели) на высоких красных дюнах.",
+            "es": "Ponte al volante de un potente buggy automático de 1000cc disponible en versiones de 1, 2 y 4 plazas.",
+            "it": "Mettiti alla guida di un potente buggy automatico 1000cc disponibile nelle versioni a 1, 2 o 4 posti."
+        },
+        "priority": 1
+    },
+    {
+        "id": 281,
+        "type": "highlight",
+        "icon": "bi-compass-fill",
+        "title": {
+            "en": "Private Lahbab High Red Dunes Off-Road Trails",
+            "ar": "مسارات وعرة خاصة في كثبان لهباب الحمراء الشاهقة",
+            "ru": "Частные внедорожные трассы красных дюн Лахбаб",
+            "es": "Rutas todoterreno privadas en las Dunas Rojas de Lahbab",
+            "it": "Percorsi fuoristrada privati sulle Dune Rosse di Lahbab"
+        },
+        "description": {
+            "en": "Carve towering open red-sand ridges and sweeping bowls across Dubai's premier off-road desert zone.",
+            "ar": "خُض مغامرة استثنائية فوق قمم الكثبان الرملية الحمراء الشاهقة في أبرز منطقة أوف-رود في دبي.",
+            "ru": "Покоряйте высокие красные барханы и песчаные склоны в лучшей внедорожной локации Дубая.",
+            "es": "Recorre imponentes crestas de arena roja en la mejor zona todoterreno del desierto de Dubái.",
+            "it": "Affronta imponenti creste di sabbia rossa nella migliore area fuoristrada del deserto di Dubai."
+        },
+        "priority": 2
+    },
+    {
+        "id": 282,
+        "type": "highlight",
+        "icon": "bi-shield-check",
+        "title": {
+            "en": "FIA Tubular Roll Cage & 4-Point Racing Harness",
+            "ar": "قفص حماية FIA وأحزمة سباق رباعية النقاط",
+            "ru": "Каркас безопасности FIA и 4-точечные ремни",
+            "es": "Jaula antivuelco FIA y arnés de competición de 4 puntos",
+            "it": "Roll-bar tubolare FIA e cinture da corsa a 4 punti"
+        },
+        "description": {
+            "en": "Every buggy is fitted with reinforced roll cages, bucket seats, 4-point harnesses, and GPS convoy tracking.",
+            "ar": "كل بجي مجهز بقفص حماية مقوّى ومقاعد رياضية وأحزمة رباعية النقاط ونظام تتبع GPS للموكب.",
+            "ru": "Каждый багги оснащен усиленным каркасом, спортивными креслами, 4-точечными ремнями и GPS-мониторингом.",
+            "es": "Cada buggy cuenta con jaula reforzada, asientos deportivos, arneses de 4 puntos y rastreo GPS.",
+            "it": "Ogni buggy dispone di roll-bar rinforzato, sedili sportivi, cinture a 4 punti e tracciamento GPS."
+        },
+        "priority": 3
+    },
+    {
+        "id": 283,
+        "type": "highlight",
+        "icon": "bi-person-check-fill",
+        "title": {
+            "en": "Lead Marshal Escort & Full Protective Gear",
+            "ar": "مرافقة مرشد قيادة أمامي ومعدات وقاية كاملة",
+            "ru": "Сопровождение ведущего маршала и полная экипировка",
+            "es": "Guía líder escolta y equipo de protección completo",
+            "it": "Guida apripista ed equipaggiamento protettivo completo"
+        },
+        "description": {
+            "en": "DOT/ECE helmets, desert goggles, thorough pre-ride briefing, practice lap, and mechanical backup included.",
+            "ar": "تشمل خوذات معتمدة ونظارات صحراوية وجلسة إرشاد وتجربة تمهيدية ودعماً ميكانيكياً مرافقاً.",
+            "ru": "Шлемы DOT/ECE, защитные очки, подробный инструктаж, пробный круг и техническое сопровождение включены.",
+            "es": "Incluye cascos DOT/ECE, gafas protectoras, charla de seguridad, vuelta de práctica y asistencia mecánica.",
+            "it": "Include caschi DOT/ECE, occhiali protettivi, briefing completo, giro di prova e supporto meccanico."
+        },
+        "priority": 4
+    },
+    {
+        "id": 284,
+        "type": "highlight",
+        "icon": "bi-clock",
+        "title": {
+            "en": "Morning (7:00 AM) & Afternoon (3:00 PM) Slots",
+            "ar": "مواعيد صباحية (7:00 صباحاً) ومسائية (3:00 عصراً)",
+            "ru": "Утренний (07:00) и дневной (15:00) выезды ежедневно",
+            "es": "Horarios de mañana (7:00 AM) y tarde (3:00 PM)",
+            "it": "Partenze giornaliere al mattino (7:00) e pomeriggio (15:00)"
+        },
+        "description": {
+            "en": "Compact 3-hour door-to-door adventure with complimentary 4x4 hotel pickup and sandboarding included.",
+            "ar": "مغامرة متكاملة مدتها 3 ساعات مع توصيل فندقي مجاني 4×4 وتزلج على الرمال.",
+            "ru": "Насыщенная 3-часовая программа с бесплатным трансфером 4x4 из отеля и сэндбордингом.",
+            "es": "Aventura compacta de 3 horas con traslado gratuito en 4x4 desde el hotel y sandboarding incluido.",
+            "it": "Avventura compatta di 3 ore con trasferimento gratuito 4x4 dall'hotel e sandboarding incluso."
+        },
+        "priority": 5
+    },
+    {
+        "id": 285,
+        "type": "inclusion",
+        "icon": "bi-speedometer2",
+        "title": {
+            "en": "60-Minute Guided Self-Drive 1000cc Buggy Expedition",
+            "ar": "قيادة ذاتية بإشراف مرشد لمدة 60 دقيقة لبجي 1000cc",
+            "ru": "60-минутный самостоятельный заезд на багги 1000cc с гидом",
+            "es": "Expedición guiada de 60 minutos en buggy 1000cc de conducción propia",
+            "it": "Spedizione guidata di 60 minuti in buggy 1000cc a guida autonoma"
+        },
+        "description": {
+            "en": "Full 60-minute guided dune buggy trail across Lahbab Red Dunes in a 1000cc Can-Am Maverick X3 or Polaris RZR.",
+            "ar": "جولة قيادة ذاتية لمدة 60 دقيقة كاملة في كثبان لهباب الحمراء على متن Can-Am Maverick X3 أو Polaris RZR بقوة 1000 سي سي.",
+            "ru": "Полноценные 60 минут за рулем 1000cc Can-Am Maverick X3 или Polaris RZR по красным дюнам Лахбаб.",
+            "es": "Sesión completa de 60 minutos conduciendo un 1000cc Can-Am Maverick X3 o Polaris RZR por las Dunas Rojas de Lahbab.",
+            "it": "Sessione completa di 60 minuti alla guida di un 1000cc Can-Am Maverick X3 o Polaris RZR sulle Dune Rosse di Lahbab."
+        },
+        "priority": 2
+    },
+    {
+        "id": 286,
+        "type": "inclusion",
+        "icon": "bi-shield-check",
+        "title": {
+            "en": "Pre-Ride Safety Briefing, Practice Lap & Lead Marshal",
+            "ar": "إرشادات السلامة وجولة تجريبية ومرافقة المرشد الأمامي",
+            "ru": "Инструктаж по безопасности, пробный круг и ведущий маршал",
+            "es": "Charla de seguridad, vuelta de práctica y guía líder",
+            "it": "Briefing di sicurezza, giro di prova e guida apripista"
+        },
+        "description": {
+            "en": "Hands-on controls briefing, short practice loop on sand, and convoy leadership by a trained off-road marshal.",
+            "ar": "شرح عملي لأدوات التحكم مع جولة تجريبية قصيرة ومرافقة مرشد أوف-رود محترف طوال المسار.",
+            "ru": "Подробный инструктаж по управлению, короткий тренировочный круг и сопровождение опытного маршала.",
+            "es": "Explicación práctica de mandos, vuelta de práctica en arena y acompañamiento constante de guía líder.",
+            "it": "Spiegazione pratica dei comandi, breve giro di prova su sabbia e guida esperta al comando del convoglio."
+        },
+        "priority": 3
+    },
+    {
+        "id": 287,
+        "type": "inclusion",
+        "icon": "bi-eyeglasses",
+        "title": {
+            "en": "DOT/ECE Helmets, Desert Goggles & 4-Point Harness",
+            "ar": "خوذات DOT/ECE ونظارات واقية وأحزمة أمان رباعية",
+            "ru": "Шлемы DOT/ECE, защитные очки и 4-точечные ремни",
+            "es": "Cascos DOT/ECE, gafas protectoras y arnés de 4 puntos",
+            "it": "Caschi DOT/ECE, occhiali da deserto e cinture a 4 punti"
+        },
+        "description": {
+            "en": "Certified off-road helmets, anti-dust goggles, FIA tubular roll cage, and 4-point safety harnesses provided for every seat.",
+            "ar": "تُوفر خوذات أوف-رود معتمدة ونظارات ضد الغبار وقفص FIA وأحزمة أمان رباعية لكل راكب.",
+            "ru": "Сертифицированные шлемы, пылезащитные очки, каркас FIA и 4-точечные ремни выдаются каждому участнику.",
+            "es": "Cascos certificados, gafas antipolvo, jaula FIA y arneses de 4 puntos incluidos para cada ocupante.",
+            "it": "Caschi certificati, occhiali antipolvere, roll-bar FIA e cinture a 4 punti forniti per ogni posto."
+        },
+        "priority": 4
+    },
+    {
+        "id": 288,
+        "type": "inclusion",
+        "icon": "bi-camera",
+        "title": {
+            "en": "High-Dune Scenic Photo Stops & Mechanical Support",
+            "ar": "محطات تصوير فوق قمم الكثبان ودعم ميكانيكي مرافق",
+            "ru": "Фото-остановки на высоких дюнах и техническая поддержка",
+            "es": "Paradas fotográficas en dunas altas y soporte mecánico",
+            "it": "Soste fotografiche sulle dune alte e supporto meccanico"
+        },
+        "description": {
+            "en": "Scheduled stops atop tall red dunes for dramatic photos plus GPS-tracked convoy and backup support vehicle.",
+            "ar": "توقفات مخصصة على قمم الكثبان الحمراء للتصوير مع متابعة GPS ومركبة دعم فني مرافقة.",
+            "ru": "Остановки на вершинах дюн для эффектных фото плюс GPS-контроль и автомобиль техподдержки.",
+            "es": "Paradas en lo alto de las dunas para fotografías inolvidables, además de seguimiento GPS y vehículo de apoyo.",
+            "it": "Soste panoramiche in cima alle dune per foto spettacolari con tracciamento GPS e mezzo di assistenza."
+        },
+        "priority": 5
+    },
+    {
+        "id": 289,
+        "type": "inclusion",
+        "icon": "bi-cup-straw",
+        "title": {
+            "en": "Unlimited Bottled Water & Light Refreshments at Base",
+            "ar": "مياه معدنية غير محدودة ومرطبات خفيفة في القاعدة",
+            "ru": "Безлимитная бутилированная вода и напитки на базе",
+            "es": "Agua embotellada ilimitada y refrigerios en la base",
+            "it": "Acqua in bottiglia illimitata e bevande alla base"
+        },
+        "description": {
+            "en": "Chilled water and refreshing soft drinks served before and after your ride at our Lahbab staging base.",
+            "ar": "مياه مبردة ومشروبات منعشة تُقدَّم قبل وبعد القيادة في قاعدتنا الصحراوية في لهباب.",
+            "ru": "Охлажденная вода и прохладительные напитки до и после заезда на нашей базе в Лахбабе.",
+            "es": "Agua fría y refrescos servidos antes y después de la ruta en nuestra base de Lahbab.",
+            "it": "Acqua fresca e bibite servite prima e dopo la guida presso la nostra base di Lahbab."
+        },
+        "priority": 7
+    },
+    {
+        "id": 290,
+        "type": "exclusion",
+        "icon": "bi-egg-fried",
+        "title": {
+            "en": "Evening Camp BBQ Dinner, Live Shows & Camel Ride",
+            "ar": "عشاء المشاوي المسائي والعروض الحية وركوب الجمال",
+            "ru": "Вечерний BBQ-ужин в лагере, шоу и катание на верблюде",
+            "es": "Cena BBQ en campamento, shows en vivo y paseo en camello",
+            "it": "Cena BBQ al campo, spettacoli serali e giro in cammello"
+        },
+        "description": {
+            "en": "This is a dedicated 3-hour off-road dune buggy adventure; evening desert camp dinner, shows, and camel rides are not included.",
+            "ar": "هذه تجربة قيادة بجي متخصصة لمدة 3 ساعات؛ لا تشمل عشاء المخيم المسائي أو العروض أو ركوب الجمال.",
+            "ru": "Это специализированный 3-часовой внедорожный тур на багги; вечерний ужин в лагере, шоу и верблюды не включены.",
+            "es": "Es una experiencia todoterreno dedicada de 3 horas; no incluye cena BBQ en campamento, espectáculos ni camello.",
+            "it": "Esperienza dedicata di 3 ore in buggy fuoristrada; cena BBQ al campo, spettacoli e cammello non sono inclusi."
+        },
+        "priority": 1
+    },
+    {
+        "id": 291,
+        "type": "exclusion",
+        "icon": "bi-shield-exclamation",
+        "title": {
+            "en": "Damage from Reckless Driving / Optional Waiver Upgrade",
+            "ar": "الأضرار الناتجة عن القيادة المتهورة (وفق إقرار السلامة)",
+            "ru": "Ущерб от опасного вождения (по условиям формы безопасности)",
+            "es": "Daños por conducción imprudente (según exención firmada)",
+            "it": "Danni da guida spericolata (secondo liberatoria firmata)"
+        },
+        "description": {
+            "en": "Drivers sign a standard off-road safety waiver and remain liable for vehicle damage caused by reckless driving or ignoring marshal instructions.",
+            "ar": "يوقّع السائق إقرار السلامة القياسي ويتحمل مسؤولية أي أضرار ناتجة عن القيادة المتهورة أو مخالفة تعليمات المرشد.",
+            "ru": "Водители подписывают форму безопасности и несут ответственность за ущерб при нарушении правил и команд маршала.",
+            "es": "Los conductores firman la exención de seguridad y responden por daños derivados de conducción imprudente o desacato al guía.",
+            "it": "I conducenti firmano la liberatoria fuoristrada e rispondono di danni causati da guida spericolata o mancato rispetto delle indicazioni."
+        },
+        "priority": 4
+    },
+    {
+        "id": 292,
+        "type": "not_allowed",
+        "icon": "bi-person-check",
+        "title": {
+            "en": "Minimum Age: Drivers 16+ · Passengers 6+",
+            "ar": "الحد الأدنى للعمر: السائق 16+ عاماً · الراكب 6+ أعوام",
+            "ru": "Возрастные правила: водители 16+ · пассажиры 6+",
+            "es": "Edad mínima: Conductores 16+ · Pasajeros 6+",
+            "it": "Età minima: Conducenti 16+ · Passeggeri 6+"
+        },
+        "description": {
+            "en": "Self-drive dune buggy operators must be aged 16 or older with valid photo ID; passengers in 2-seater and 4-seater buggies must be aged 6+.",
+            "ar": "يجب أن يبلغ سائق البجي 16 عاماً فأكثر مع إبراز هوية سارية؛ والحد الأدنى للراكب في البجي ذي المقعدين أو الـ 4 مقاعد هو 6 أعوام.",
+            "ru": "Водители багги должны быть старше 16 лет (требуется ID); пассажиры в 2- и 4-местных багги допускаются с 6 лет.",
+            "es": "Los conductores deben tener 16+ años con documento de identidad válido; los pasajeros en buggies de 2 o 4 plazas deben tener 6+ años.",
+            "it": "I conducenti devono avere almeno 16 anni con documento valido; i passeggeri su buggy a 2 o 4 posti devono avere almeno 6 anni."
+        },
+        "priority": 1
+    },
+    {
+        "id": 293,
+        "type": "not_allowed",
+        "icon": "bi-file-earmark-check",
+        "title": {
+            "en": "Mandatory Off-Road Waiver & Convoy Discipline",
+            "ar": "توقيع إقرار السلامة والالتزام بتعليمات المرشد",
+            "ru": "Обязательная форма безопасности и дисциплина в колонне",
+            "es": "Exención todoterreno obligatoria y disciplina de convoy",
+            "it": "Liberatoria obbligatoria e disciplina di convoglio"
+        },
+        "description": {
+            "en": "All riders must sign the off-road safety waiver before departure and maintain safe convoy spacing behind the lead marshal (racing/stunting prohibited).",
+            "ar": "يجب توقيع نموذج إقرار السلامة قبل الانطلاق والحفاظ على مسافة آمنة خلف المرشد الأمامي (يُمنع السباق أو الحركات الخطرة).",
+            "ru": "Все участники подписывают форму безопасности перед стартом и соблюдают дистанцию за ведущим маршалом (гонки и трюки запрещены).",
+            "es": "Todos los participantes firman la exención de seguridad antes de salir y mantienen distancia segura tras el guía (prohibido hacer carreras).",
+            "it": "Tutti i partecipanti firmano la liberatoria prima della partenza e mantengono distanza di sicurezza dietro la guida (vietate gare o acrobazie)."
+        },
+        "priority": 3
+    },
+    {
+        "id": 294,
+        "type": "not_allowed",
+        "icon": "bi-slash-circle",
+        "title": {
+            "en": "Zero Tolerance for Alcohol or Intoxication",
+            "ar": "منع تام للقيادة تحت تأثير الكحول أو الإعياء",
+            "ru": "Нулевая терпимость к алкогольному опьянению",
+            "es": "Tolerancia cero ante alcohol o intoxicación",
+            "it": "Tolleranza zero verso alcol o stato di ebbrezza"
+        },
+        "description": {
+            "en": "Operating a dune buggy under the influence of alcohol or impairing substances is strictly forbidden; intoxicated guests are refused participation without refund.",
+            "ar": "يُمنع منعاً باتاً قيادة البجي تحت تأثير الكحول أو أي مواد مؤثرة، ويُرفض صعود أي ضيف غير مؤهل دون استرداد.",
+            "ru": "Управление багги в состоянии опьянения строго запрещено; гостям в нетрезвом виде отказывают в участии без возврата средств.",
+            "es": "Está estrictamente prohibido conducir bajo efectos del alcohol; se negará la participación sin reembolso a huéspedes intoxicados.",
+            "it": "È severamente vietato guidare sotto l'effetto di alcol; agli ospiti non idonei sarà negata la partecipazione senza rimborso."
+        },
+        "priority": 5
+    },
+    {
+        "id": 295,
+        "type": "inclusion",
+        "icon": "bi-camera",
+        "title": {
+            "en": "Panoramic Morning Dune-Crest Photo Stops",
+            "ar": "محطات تصوير بانورامية على قمم الكثبان الصباحية",
+            "ru": "Панорамные утренние фото-остановки на вершинах дюн",
+            "es": "Paradas fotográficas panorámicas matutinas en las dunas",
+            "it": "Soste fotografiche panoramiche mattutine sulle dune"
+        },
+        "description": {
+            "en": "Scenic morning stops atop untouched Lahbab red dunes for crisp desert photography.",
+            "ar": "توقفات صباحية على قمم كثبان لهباب الحمراء لالتقاط أروع الصور الصحراوية.",
+            "ru": "Остановки на вершинах нетронутых красных дюн Лахбаб для эффектных утренних фото.",
+            "es": "Paradas matutinas en lo alto de las dunas rojas de Lahbab para fotografías nítidas.",
+            "it": "Soste mattutine sulle creste delle dune rosse di Lahbab per fotografie nitide."
+        },
+        "priority": 4
+    },
+    {
+        "id": 296,
+        "type": "exclusion",
+        "icon": "bi-clock",
+        "title": {
+            "en": "Extended Buggy Ride Time (Optional Extra Duration)",
+            "ar": "تمديد مدة قيادة البجي (وقت إضافي اختياري)",
+            "ru": "Продление времени заезда на багги (доп. опция)",
+            "es": "Tiempo extendido de conducción en buggy (extra opcional)",
+            "it": "Estensione durata guida buggy (opzione extra)"
+        },
+        "description": {
+            "en": "Additional riding minutes beyond your booked 60-minute buggy session can be arranged at an extra charge.",
+            "ar": "يمكن تمديد مدة القيادة لأكثر من 60 دقيقة مقابل رسوم إضافية عند الطلب.",
+            "ru": "Дополнительное время за рулем сверх включенных 60 минут оплачивается отдельно.",
+            "es": "Los minutos adicionales más allá de la sesión reservada de 60 minutos tienen un cargo extra.",
+            "it": "Minuti aggiuntivi oltre la sessione prenotata di 60 minuti sono disponibili con supplemento."
+        },
+        "priority": 2
+    },
+    {
+        "id": 297,
+        "type": "not_allowed",
+        "icon": "bi-moon-stars",
+        "title": {
+            "en": "Ramadan Entertainment & Marine Weather Policy",
+            "ar": "سياسة الترفيه في رمضان والأحوال البحرية",
+            "ru": "Правила в Рамадан и морские погодные условия",
+            "es": "Política de Ramadán y condiciones climáticas marinas",
+            "it": "Regolamento Ramadan e condizioni meteo marine"
+        },
+        "description": {
+            "en": "During Ramadan and UAE dry days, live entertainment and alcohol follow local regulations while scenic cruising and buffet dining continue; routes adjust if marine weather requires.",
+            "ar": "خلال شهر رمضان والمناسبات الدينية تخضع العروض والمشروبات لقوانين الإمارات مع استمرار الإبحار وبوفيه العشاء، ويُعدَّل المسار إذا استدعت الأحوال البحرية.",
+            "ru": "В Рамадан развлечения и алкоголь регулируются законами ОАЭ, при этом круиз и ужин-буфет проходят по расписанию; маршрут зависит от погоды на море.",
+            "es": "En Ramadán el entretenimiento y alcohol siguen la normativa local mientras el crucero y buffet continúan; la ruta puede ajustarse según el clima marino.",
+            "it": "Durante il Ramadan intrattenimento e alcolici seguono le norme locali mentre crociera e buffet proseguono; la rotta può variare in base al meteo marino."
+        },
+        "priority": 5
     }
 ]

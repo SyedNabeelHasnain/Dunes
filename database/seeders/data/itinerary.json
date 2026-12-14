@@ -2,64 +2,64 @@
     {
         "id": 1,
         "tour_id": 1,
-        "time": "3:00 PM",
+        "time": "2:30 PM – 3:00 PM",
         "title": {
-            "en": "Hotel Pickup",
-            "ar": "التوصيل من الفندق",
-            "ru": "Трансфер из отеля",
-            "es": "Recogida en el Hotel",
-            "it": "Prelievo dall'Hotel"
+            "en": "Hotel Pickup in 4x4 Land Cruiser",
+            "ar": "الاستقبال من الفندق بسيارة لاند كروزر 4×4",
+            "ru": "Трансфер из отеля на 4x4 Land Cruiser",
+            "es": "Recogida en hotel en Land Cruiser 4x4",
+            "it": "Prelievo in hotel in Land Cruiser 4x4"
         },
         "description": {
-            "en": "Our professional safari captain collects you from your Dubai hotel or residence in a comfortable, air-conditioned Toyota Land Cruiser. Sit back and enjoy the transition from the glittering city to the open desert highway.",
-            "ar": "يصل قائد السفاري المحترف إلى فندقك أو مكان إقامتك في دبي بسيارة تويوتا لاند كروزر حديثة ومكيفة لبدء رحلتك بكل راحة.",
-            "ru": "Профессиональный сафари-капитан заберет вас из отеля в Дубае на комфортабельном внедорожнике Toyota Land Cruiser.",
-            "es": "Nuestro conductor profesional te recoge en tu hotel o residencia en Dubái en un Toyota Land Cruiser 4x4 con aire acondicionado.",
-            "it": "Il nostro capitano safari professionista ti preleva dal tuo hotel a Dubai a bordo di un confortevole fuoristrada Toyota Land Cruiser climatizzato."
+            "en": "Your RTA-licensed safari captain collects you from your Dubai hotel or residence in an air-conditioned Toyota Land Cruiser and heads out toward the red sands of Lahbab.",
+            "ar": "يستقبلك قائد السفاري المرخص من فندقك أو سكنك في دبي بسيارة تويوتا لاند كروزر مكيفة متجهاً نحو رمال لهباب الحمراء.",
+            "ru": "Лицензированный водитель забирает вас из отеля или апартаментов в Дубае на кондиционированном Toyota Land Cruiser и направляется к красным дюнам Лахбаб.",
+            "es": "Tu capitán de safari con licencia RTA te recoge en tu hotel o residencia de Dubái en un Toyota Land Cruiser climatizado rumbo a las dunas rojas de Lahbab.",
+            "it": "Il tuo autista con licenza RTA ti preleva dal tuo hotel o residenza a Dubai in Toyota Land Cruiser climatizzato verso le dune rosse di Lahbab."
         },
         "icon": "bi-truck",
-        "duration": "30-60 mins",
+        "duration": "30-45 mins",
         "priority": 1
     },
     {
         "id": 2,
         "tour_id": 1,
-        "time": "4:00 PM",
+        "time": "3:45 PM",
         "title": {
-            "en": "Desert Drive",
-            "ar": "الطريق إلى الصحراء",
-            "ru": "Поездка к пустыне",
-            "es": "Trayecto hacia el Desierto",
-            "it": "Viaggio verso il Deserto"
+            "en": "Desert Staging Base & Preparation",
+            "ar": "الوصول للصحراء وتجهيز الإطارات",
+            "ru": "Прибытие в пустыню и подготовка авто",
+            "es": "Llegada al desierto y preparación",
+            "it": "Arrivo nel deserto e preparazione 4x4"
         },
         "description": {
-            "en": "As the desert opens up before you, enjoy a scenic drive through the sandy landscape with opportunities to photograph the stunning desert terrain and dune formations.",
-            "ar": "استمتع بمشاهدة الكثبان الرملية الذهبية الممتدة على جانبي الطريق مع إمكانية التقاط صور للمناظر الصحراوية الخلابة.",
-            "ru": "Живописная поездка по шоссе к пустыне с возможностью полюбоваться песчаными ландшафтами.",
-            "es": "Disfruta de un recorrido panorámico mientras la ciudad da paso a las majestuosas dunas del desierto.",
-            "it": "Goditi il tragitto panoramico mentre il paesaggio urbano lascia spazio alle maestose dune dorate."
+            "en": "Arrive at the desert staging point where your driver adjusts tyre pressure for off-road dune driving. Enjoy a quick restroom break and panoramic views of the red dunes.",
+            "ar": "الوصول إلى نقطة الانطلاق الصحراوية حيث يضبط السائق ضغط الإطارات للقيادة الرملية مع استراحة سريعة للمرافق.",
+            "ru": "Остановка у въезда в пустыню: водитель снижает давление в шинах для езды по барханам; короткий отдых и первые фото пустыни.",
+            "es": "Parada en la base del desierto para ajustar la presión de los neumáticos para las dunas, con breve pausa para aseos y fotos.",
+            "it": "Sosta alla base nel deserto per regolare la pressione degli pneumatici per la guida sulle dune, con breve pausa servizi e foto."
         },
-        "icon": "bi-camera",
+        "icon": "bi-geo-alt",
         "duration": "20 mins",
         "priority": 2
     },
     {
         "id": 3,
         "tour_id": 1,
-        "time": "4:30 PM",
+        "time": "4:10 PM",
         "title": {
-            "en": "Dune Bashing",
-            "ar": "تطعيس الكثبان الرملية 4x4",
-            "ru": "Джиппинг по дюнам (Dune Bashing)",
-            "es": "Dune Bashing 4x4 por las Dunas",
-            "it": "Dune Bashing 4x4 sulle Dune"
+            "en": "Lahbab High Red Dunes Bashing",
+            "ar": "تطعيس كثبان لهباب الحمراء الشاهقة",
+            "ru": "Джип-сафари по высоким красным дюнам Лахбаб",
+            "es": "Dune Bashing en las Altas Dunas Rojas de Lahbab",
+            "it": "Dune Bashing sulle Alte Dune Rosse di Lahbab"
         },
         "description": {
-            "en": "Hold tight for the highlight of the journey — an adrenaline-pumping dune bashing ride across the Lahbab Red Dunes. Your expert driver navigates steep climbs, sharp drops, and sweeping slides in the powerful 4x4.",
-            "ar": "استعد لأقوى لحظات الإثارة مع جولة تطعيس حماسية فوق كثبان لهباب الحمراء بقيادة خبير محترف.",
-            "ru": "30–45 минут динамичной езды по гребням высоких красных дюн Лахбаб на мощном внедорожнике.",
-            "es": "Sujétate bien para el momento cumbre: un emocionante recorrido 4x4 subiendo y bajando por las altas dunas rojas de Lahbab.",
-            "it": "Tieniti forte per il clou dell'avventura: un emozionante giro sui crinali delle dune rosse di Lahbab."
+            "en": "Buckle up for an exhilarating 30 to 45-minute 4x4 dune bashing session across Lahbab's towering red dunes, featuring steep climbs, ridge crests, and sweeping sand slides.",
+            "ar": "استعد لـ 30 إلى 45 دقيقة من التشويق والمغامرة في تطعيس كثبان لهباب الحمراء الشاهقة بسيارة الدفع الرباعي.",
+            "ru": "Захватывающие 30–45 минут экстремальной езды по высоким красным дюнам Лахбаб с крутыми подъемами и спусками на 4x4.",
+            "es": "Abróchate el cinturón para 30 a 45 minutos de adrenalina recorriendo las altas dunas rojas de Lahbab en 4x4.",
+            "it": "Allaccia le cinture per 30-45 minuti di emozionante dune bashing 4x4 tra le imponenti creste rosse di Lahbab."
         },
         "icon": "bi-speedometer",
         "duration": "30-45 mins",
@@ -68,23 +68,23 @@
     {
         "id": 4,
         "tour_id": 1,
-        "time": "5:15 PM",
+        "time": "5:00 PM",
         "title": {
-            "en": "Sunset Stop",
-            "ar": "وقفة تصوير غروب الشمس",
-            "ru": "Остановка на закате в дюнах",
-            "es": "Parada Panorámica al Atardecer",
-            "it": "Sosta Fotografica al Tramonto"
+            "en": "Sunset Photo Stop & Sandboarding",
+            "ar": "توقف تصوير الغروب والتزلج على الرمال",
+            "ru": "Фото на закате и сэндбординг",
+            "es": "Parada de atardecer y sandboarding",
+            "it": "Sosta al tramonto e sandboarding"
         },
         "description": {
-            "en": "Pause at the peak of a towering dune to witness the desert sunset in its full glory. Golden, amber, and crimson hues sweep across the endless sands — a perfect moment for photographs and quiet wonder.",
-            "ar": "توقف على قمة أعلى كثيب رملي لمشاهدة غروب الشمس الساحر والتقاط أجمل الصور التذكارية.",
-            "ru": "Остановка на вершине высокой дюны для созерцания заката и великолепных фотографий.",
-            "es": "Pausa en la cresta de una gran duna para contemplar el cielo teñido de tonos dorados y rojizos.",
-            "it": "Sosta sulla cresta di una duna alta per ammirare i caldi riflessi del tramonto sul deserto."
+            "en": "Pause atop a high red dune to watch the Arabian sunset illuminate the desert in gold and crimson, capture timeless photos, and surf down soft slopes on a sandboard.",
+            "ar": "توقف فوق أعلى الكثبان لمشاهدة غروب الشمس الساحر والتقاط أجمل الصور مع تجربة التزلج على الرمال الناعمة.",
+            "ru": "Остановка на вершине высокой дюны для фото на золотом закате и катания по мягким песчаным склонам на сэндборде.",
+            "es": "Detente en la cima de una gran duna para admirar el atardecer árabe, tomar fotografías y deslizarte en sandboard.",
+            "it": "Sosta in cima a un'alta duna per ammirare il tramonto arabo, scattare foto indimenticabili e provare il sandboarding."
         },
         "icon": "bi-sunrise",
-        "duration": "15-20 mins",
+        "duration": "25-30 mins",
         "priority": 4
     },
     {
@@ -92,18 +92,18 @@
         "tour_id": 1,
         "time": "5:30 PM",
         "title": {
-            "en": "Desert Camp",
-            "ar": "أنشطة المخيم البدوي",
-            "ru": "Прибытие в лагерь и вечерняя программа",
-            "es": "Campamento Beduino Tradicional",
-            "it": "Campo Beduino e Serata Tradizionale"
+            "en": "Bedouin Camp, 100% Halal BBQ Dinner & Live Shows",
+            "ar": "المخيم البدوي، بوفيه المشاوي الحلال والعروض الحية",
+            "ru": "Бедуинский лагерь, Халяль BBQ-ужин и шоу-программа",
+            "es": "Campamento beduino, cena BBQ 100% Halal y espectáculos",
+            "it": "Campo beduino, cena BBQ 100% Halal e spettacoli dal vivo"
         },
         "description": {
-            "en": "Arrive at our traditional Bedouin-style desert camp and enjoy a full evening of activities: camel riding, sandboarding, henna painting, Arabic costume photos, falcon display, shisha, a lavish BBQ dinner buffet, and mesmerising live shows including Tanoura dance, belly dance, fire show, and Dabka drumming.",
-            "ar": "الوصول إلى المخيم والاستمتاع بركوب الجمال، التزلج على الرمال، نقش الحناء، الشيشة، عشاء الشواء، وعروض الرقص والنار.",
-            "ru": "Отдых в традиционном лагере: верблюды, сэндбординг, роспись хной, кальян, ужин-барбекю и живые шоу.",
-            "es": "Llegada al campamento con paseos en camello, sandboarding, henna, shisha, cena buffet BBQ y espectáculos en vivo.",
-            "it": "Arrivo al campo con passeggiata in dromedario, sandboard, henné, narghilè, ricco buffet BBQ e spettacoli dal vivo."
+            "en": "Receive a traditional Arabic coffee and dates welcome at our Bedouin-style camp. Enjoy camel riding, henna painting, Arabic costumes, falcon viewing, common shisha area, a 100% Halal BBQ dinner buffet (veg & non-veg), and live Tanoura, Fire, Belly Dance, and Dabka shows.",
+            "ar": "استقبال بالقهوة العربية والتمور في المخيم البدوي مع ركوب الجمال ونقش الحناء والزي العربي والصقر وركن الشيشة وبوفيه مشاوي حلال 100% وعروض التنورة والنار والرقص الشرقي والدبكة.",
+            "ru": "Встреча с арабским кофе и финиками в лагере: катание на верблюде, хна, арабские костюмы, сокол, кальянная зона, 100% Халяль BBQ-буфет и шоу (Танура, огонь, танец живота, дабка).",
+            "es": "Bienvenida con café árabe y dátiles en el campamento: paseo en camello, henna, trajes típicos, halcón, zona de shisha, cena buffet BBQ 100% Halal y shows en vivo (Tanoura, fuego, danza del vientre y dabka).",
+            "it": "Accoglienza con caffè arabo e datteri al campo: giro in cammello, henné, costumi arabi, falco, area shisha, buffet BBQ 100% Halal e spettacoli dal vivo (Tanoura, fuoco, danza del ventre e dabka)."
         },
         "icon": "bi-house",
         "duration": "3-3.5 hours",
@@ -114,681 +114,1231 @@
         "tour_id": 1,
         "time": "9:00 PM",
         "title": {
-            "en": "Return",
-            "ar": "العودة إلى الفندق",
-            "ru": "Возвращение в отель",
-            "es": "Regreso al Hotel",
-            "it": "Rientro in Hotel"
+            "en": "Return Drop-Off to Dubai Hotel",
+            "ar": "العودة والتوصيل إلى فندقك في دبي",
+            "ru": "Возвращение в отель в Дубае",
+            "es": "Regreso a tu hotel en Dubái",
+            "it": "Rientro in hotel a Dubai"
         },
         "description": {
-            "en": "After an unforgettable desert evening, your driver returns you safely to your Dubai hotel or residence. Sit back and relive the memories on the comfortable ride home.",
-            "ar": "بعد ليلة صحراوية لا تُنسى، يُعيدك قائد السفاري بأمان وراحة إلى فندقك في دبي.",
-            "ru": "Комфортный трансфер обратно в ваш отель в Дубае после насыщенного вечера.",
-            "es": "Traslado de vuelta con total comodidad y seguridad directamente a tu hotel en Dubái.",
-            "it": "Rientro comodo e sicuro direttamente al tuo hotel a Dubai dopo una splendida serata."
+            "en": "Board your 4x4 Land Cruiser after the final show for a relaxing return ride back to your Dubai hotel or residence, arriving between 9:00 PM and 9:30 PM.",
+            "ar": "العودة المريحة بسيارة اللاند كروزر إلى فندقك أو سكنك في دبي مع الوصول بين الساعة 9:00 و9:30 مساءً.",
+            "ru": "Комфортное возвращение на 4x4 Land Cruiser к вашему отелю в Дубае с прибытием ориентировочно в 21:00–21:30.",
+            "es": "Cómodo viaje de regreso en 4x4 Land Cruiser hasta tu hotel o residencia en Dubái, llegando entre las 21:00 y 21:30.",
+            "it": "Rientro confortevole in 4x4 Land Cruiser al tuo hotel o residenza a Dubai con arrivo tra le 21:00 e le 21:30."
         },
         "icon": "bi-geo-alt",
-        "duration": "30-60 mins",
+        "duration": "30-45 mins",
         "priority": 6
     },
     {
         "id": 7,
         "tour_id": 2,
-        "time": "8:00 AM",
+        "time": "7:00 AM – 7:30 AM",
         "title": {
-            "en": "Hotel Pickup",
-            "ar": "التوصيل من الفندق",
-            "ru": "Трансфер из отеля",
-            "es": "Recogida en el Hotel",
-            "it": "Prelievo dall'Hotel"
+            "en": "Private 4x4 Hotel Pickup",
+            "ar": "الاستقبال الخاص من الفندق بسيارة 4×4",
+            "ru": "Индивидуальный трансфер 4x4 из отеля",
+            "es": "Recogida privada en hotel en 4x4",
+            "it": "Prelievo privato in hotel in 4x4"
         },
         "description": {
-            "en": "Your morning begins with a prompt pick-up from your Dubai hotel or residence in a comfortable, air-conditioned 4x4 vehicle. Enjoy the peaceful early-morning drive as the city wakes up around you.",
-            "ar": "يصل قائد السفاري المحترف إلى فندقك أو مكان إقامتك في دبي بسيارة تويوتا لاند كروزر حديثة ومكيفة لبدء رحلتك بكل راحة.",
-            "ru": "Профессиональный сафари-капитан заберет вас из отеля в Дубае на комфортабельном внедорожнике Toyota Land Cruiser.",
-            "es": "Nuestro conductor profesional te recoge en tu hotel o residencia en Dubái en un Toyota Land Cruiser 4x4 con aire acondicionado.",
-            "it": "Il nostro capitano safari professionista ti preleva dal tuo hotel a Dubai a bordo di un confortevole fuoristrada Toyota Land Cruiser climatizzato."
+            "en": "Your licensed safari captain picks up your party from your Dubai hotel or residence in a private air-conditioned Land Cruiser or Nissan Patrol as the city wakes.",
+            "ar": "يستقبلك قائد السفاري المرخص من فندقك في دبي بسيارة لاند كروزر أو نيسان باترول خاصة ومكيفة في أجواء الصباح المنعشة.",
+            "ru": "Лицензированный водитель забирает вашу компанию из отеля Дубая на индивидуальном Land Cruiser или Nissan Patrol.",
+            "es": "Tu capitán de safari recoge a tu grupo en tu hotel de Dubái en un Land Cruiser o Nissan Patrol privado con aire acondicionado.",
+            "it": "Il tuo autista autorizzato preleva il tuo gruppo in hotel a Dubai su un Land Cruiser o Nissan Patrol privato climatizzato."
         },
         "icon": "bi-truck",
-        "duration": "30-45 mins",
+        "duration": "35-45 mins",
         "priority": 1
     },
     {
         "id": 8,
         "tour_id": 2,
-        "time": "8:45 AM",
+        "time": "8:00 AM",
         "title": {
-            "en": "Desert Arrival & Preparation",
-            "ar": "الوصول إلى الصحراء والاستعداد",
-            "ru": "Прибытие в пустыню и подготовка",
-            "es": "Llegada al Desierto y Preparación",
-            "it": "Arrivo nel Deserto e Preparativi"
+            "en": "Desert Staging Base & Tyre Preparation",
+            "ar": "الوصول للصحراء وتجهيز الإطارات",
+            "ru": "Прибытие в пустыню и подготовка колес",
+            "es": "Llegada a la base y preparación",
+            "it": "Arrivo alla base e preparazione 4x4"
         },
         "description": {
-            "en": "Arrive at the desert entry point where your driver prepares the vehicle for off-road action. Take a quick restroom break and get ready for the adventure ahead.",
-            "ar": "الوصول إلى نقطة الدخول حيث يقوم السائق بتهيئة إطارات المركبة استعداداً للانطلاق فوق الكثبان.",
-            "ru": "Остановка на въезде в пустыню для стравливания давления в шинах перед выездом на песок.",
-            "es": "Llegada a la entrada del desierto donde el conductor prepara el vehículo para las dunas.",
-            "it": "Arrivo all'ingresso del deserto dove l'autista prepara il veicolo per la guida su sabbia."
-        },
-        "icon": "bi-geo-alt",
-        "duration": "10-15 mins",
-        "priority": 2
-    },
-    {
-        "id": 9,
-        "tour_id": 2,
-        "time": "9:00 AM",
-        "title": {
-            "en": "Dune Bashing",
-            "ar": "تطعيس الكثبان الرملية 4x4",
-            "ru": "Джиппинг по дюнам (Dune Bashing)",
-            "es": "Dune Bashing 4x4 por las Dunas",
-            "it": "Dune Bashing 4x4 sulle Dune"
-        },
-        "description": {
-            "en": "Experience an exhilarating 20-to-30-minute dune bashing ride across the red sand dunes. The cooler morning temperatures make this a supremely comfortable and thrilling experience with incredible visibility across the desert.",
-            "ar": "استعد لأقوى لحظات الإثارة مع جولة تطعيس حماسية فوق كثبان لهباب الحمراء بقيادة خبير محترف.",
-            "ru": "30–45 минут динамичной езды по гребням высоких красных дюн Лахбаб на мощном внедорожнике.",
-            "es": "Sujétate bien para el momento cumbre: un emocionante recorrido 4x4 subiendo y bajando por las altas dunas rojas de Lahbab.",
-            "it": "Tieniti forte per il clou dell'avventura: un emozionante giro sui crinali delle dune rosse di Lahbab."
-        },
-        "icon": "bi-speedometer",
-        "duration": "20-30 mins",
-        "priority": 3
-    },
-    {
-        "id": 10,
-        "tour_id": 2,
-        "time": "9:30 AM",
-        "title": {
-            "en": "Photo Stop & Sandboarding",
-            "ar": "وقفة تصوير وتزلج على الرمال",
-            "ru": "Фотостоп и сэндбординг",
-            "es": "Parada Fotográfica y Sandboarding",
-            "it": "Sosta Fotografica e Sandboarding"
-        },
-        "description": {
-            "en": "Pause at the crest of a panoramic dune to capture the pristine morning desert with its long shadows and untouched ripple patterns. Try sandboarding down the steep slopes for an exciting rush.",
-            "ar": "التوقف لالتقاط صور الصحراء الصباحية الخلابة وتجربة التزلج على المنحدرات الرملية الناعمة.",
-            "ru": "Красивые фотографии утренней пустыни и катание на сэндборде с крутых склонов.",
-            "es": "Fotos del paisaje matinal desértico y descensos en tabla de sandboard por las laderas.",
-            "it": "Foto panoramiche nel deserto mattutino e divertenti discese in sandboard."
-        },
-        "icon": "bi-camera",
-        "duration": "20-30 mins",
-        "priority": 4
-    },
-    {
-        "id": 11,
-        "tour_id": 2,
-        "time": "10:00 AM",
-        "title": {
-            "en": "Camel Ride & Refreshments",
-            "ar": "ركوب الجمال والضيافة العربية",
-            "ru": "Катание на верблюдах и угощения",
-            "es": "Paseo en Camello y Degustación Árabe",
-            "it": "Giro in Cammello e Rinfresco Arabo"
-        },
-        "description": {
-            "en": "Enjoy a short camel ride through the tranquil morning landscape. Afterwards, relax with Arabic coffee, dates, and chilled refreshments while photographing a trained falcon.",
-            "ar": "جولة على ظهور الجمال وتناول القهوة العربية الأصيلة والتمور الفاخرة والمشروبات المنعشة.",
-            "ru": "Прогулка на верблюдах, свежий арабский кофе, сладкие финики и прохладительные напитки.",
-            "es": "Breve paseo en camello acompañado de café árabe tradicional, dátiles y bebidas frescas.",
-            "it": "Passeggiata a dorso di dromedario con caffè arabo tradizionale, datteri e bibite fresche."
-        },
-        "icon": "bi-cup-hot",
-        "duration": "30-40 mins",
-        "priority": 5
-    },
-    {
-        "id": 12,
-        "tour_id": 2,
-        "time": "10:45 AM",
-        "title": {
-            "en": "Free Desert Exploration",
-            "ar": "وقت حر للاستكشاف والتصوير",
-            "ru": "Свободное время в пустыне",
-            "es": "Tiempo Libre para Explorar y Fotos",
-            "it": "Tempo Libero per Foto ed Esplorazione"
-        },
-        "description": {
-            "en": "Take your time to wander the desert, capture final photographs, or simply soak in the serene morning atmosphere before departure.",
-            "ar": "وقت حر للتجول والاستمتاع بسكون الطبيعة الصباحية والتقاط الصور التذكارية الأخيرة.",
-            "ru": "Свободные минуты для прогулки по песку и памятных фото перед отъездом.",
-            "es": "Momento para pasear tranquilamente por la arena y sacar las últimas fotos del safari.",
-            "it": "Momento per passeggiare in tranquillità sulla sabbia e scattare le ultime foto."
-        },
-        "icon": "bi-compass",
-        "duration": "15-20 mins",
-        "priority": 6
-    },
-    {
-        "id": 13,
-        "tour_id": 2,
-        "time": "11:00 AM",
-        "title": {
-            "en": "Return to Dubai",
-            "ar": "العودة إلى دبي",
-            "ru": "Возвращение в Дубай",
-            "es": "Regreso a Dubái",
-            "it": "Rientro a Dubai"
-        },
-        "description": {
-            "en": "Board your 4x4 for the comfortable drive back to the city. You are returned to your hotel by noon, leaving the entire afternoon and evening free for other Dubai experiences.",
-            "ar": "العودة بسيارة الدفع الرباعي المريحة إلى فندقك قبل وقت الغداء للاستمتاع ببقية يومك.",
-            "ru": "Возвращение в отель к полудню: весь остальной день свободен для ваших планов.",
-            "es": "Regreso cómodo a tu hotel antes del mediodía para aprovechar la tarde en Dubái.",
-            "it": "Rientro in hotel per l'ora di pranzo con il resto del giorno a disposizione."
-        },
-        "icon": "bi-geo-alt",
-        "duration": "45-60 mins",
-        "priority": 7
-    },
-    {
-        "id": 14,
-        "tour_id": 3,
-        "time": "3:00 PM",
-        "title": {
-            "en": "Hotel Pickup",
-            "ar": "التوصيل من الفندق",
-            "ru": "Трансфер из отеля",
-            "es": "Recogida en el Hotel",
-            "it": "Prelievo dall'Hotel"
-        },
-        "description": {
-            "en": "Your overnight desert adventure begins with a comfortable pick-up from your Dubai hotel or residence in an air-conditioned Toyota Land Cruiser. Relax as the city skyline gradually gives way to vast desert horizons.",
-            "ar": "يصل قائد السفاري المحترف إلى فندقك أو مكان إقامتك في دبي بسيارة تويوتا لاند كروزر حديثة ومكيفة لبدء رحلتك بكل راحة.",
-            "ru": "Профессиональный сафари-капитан заберет вас из отеля в Дубае на комфортабельном внедорожнике Toyota Land Cruiser.",
-            "es": "Nuestro conductor profesional te recoge en tu hotel o residencia en Dubái en un Toyota Land Cruiser 4x4 con aire acondicionado.",
-            "it": "Il nostro capitano safari professionista ti preleva dal tuo hotel a Dubai a bordo di un confortevole fuoristrada Toyota Land Cruiser climatizzato."
-        },
-        "icon": "bi-truck",
-        "duration": "30-60 mins",
-        "priority": 1
-    },
-    {
-        "id": 15,
-        "tour_id": 3,
-        "time": "4:00 PM",
-        "title": {
-            "en": "Desert Arrival",
-            "ar": "الوصول إلى أطراف الصحراء",
-            "ru": "Прибытие на границу пустыни",
-            "es": "Llegada al Límite del Desierto",
-            "it": "Arrivo ai Margini del Deserto"
-        },
-        "description": {
-            "en": "Arrive at the desert outskirts where your vehicle is prepared for the off-road drive. A brief stop allows restroom use and a first taste of the desert scenery.",
-            "ar": "الوصول إلى مشارف الصحراء وأخذ استراحة قصيرة بينما يتم تجهيز المركبة للقيادة الوعرة.",
-            "ru": "Краткая остановка для подготовки внедорожника к заезду на барханы.",
-            "es": "Breve parada técnica para preparar el 4x4 antes de adentrarse en las arenas.",
-            "it": "Breve sosta tecnica per preparare il fuoristrada alla guida off-road."
+            "en": "Brief stop at the desert staging base for tyre deflation, restroom facilities, and chilled bottled water before heading into the red dunes.",
+            "ar": "استراحة قصيرة في نقطة الانطلاق الصحراوية لضبط ضغط الإطارات واستخدام المرافق وتناول المياه المبردة.",
+            "ru": "Короткая остановка на базе для снижения давления в шинах, посещения уборной и получения охлажденной воды.",
+            "es": "Breve pausa en la base del desierto para ajustar neumáticos, utilizar los aseos y refrescarse con agua fría.",
+            "it": "Breve sosta alla base nel deserto per preparazione pneumatici, servizi igienici e acqua fresca in bottiglia."
         },
         "icon": "bi-geo-alt",
         "duration": "15 mins",
         "priority": 2
     },
     {
-        "id": 16,
-        "tour_id": 3,
-        "time": "4:15 PM",
+        "id": 9,
+        "tour_id": 2,
+        "time": "8:15 AM",
         "title": {
-            "en": "Dune Bashing",
-            "ar": "تطعيس الكثبان الرملية 4x4",
-            "ru": "Джиппинг по дюнам (Dune Bashing)",
-            "es": "Dune Bashing 4x4 por las Dunas",
-            "it": "Dune Bashing 4x4 sulle Dune"
+            "en": "Morning Lahbab Red Dunes Bashing",
+            "ar": "تطعيس صباحي في كثبان لهباب الحمراء",
+            "ru": "Утреннее джип-сафари по красным дюнам",
+            "es": "Dune Bashing matutino en Dunas Rojas",
+            "it": "Dune Bashing mattutino sulle Dune Rosse"
         },
         "description": {
-            "en": "Buckle up for an adrenaline-fuelled dune bashing session across the towering Lahbab Red Dunes. Your skilled driver navigates dramatic crests and valleys for 30 to 45 minutes of pure excitement.",
-            "ar": "استعد لأقوى لحظات الإثارة مع جولة تطعيس حماسية فوق كثبان لهباب الحمراء بقيادة خبير محترف.",
-            "ru": "30–45 минут динамичной езды по гребням высоких красных дюн Лахбаб на мощном внедорожнике.",
-            "es": "Sujétate bien para el momento cumbre: un emocionante recorrido 4x4 subiendo y bajando por las altas dunas rojas de Lahbab.",
-            "it": "Tieniti forte per il clou dell'avventura: un emozionante giro sui crinali delle dune rosse di Lahbab."
+            "en": "Enjoy 25 to 30 minutes of exhilarating red-dune bashing in cool morning temperatures — with intensity easily tailored to your private group's comfort.",
+            "ar": "استمتع بـ 25 إلى 30 دقيقة من تطعيس الكثبان الحمراء في الأجواء الصباحية المعتدلة مع إمكانية تعديل شدة القيادة حسب رغبتك.",
+            "ru": "25–30 минут динамичного катания по красным дюнам в комфортной утренней прохладе с подбором темпа под вашу группу.",
+            "es": "Disfruta de 25 a 30 minutos de emocionante dune bashing en la frescura de la mañana, adaptando la intensidad a tu grupo privado.",
+            "it": "Vivi 25-30 minuti di dune bashing sulle dune rosse nel fresco del mattino, modulando l'intensità secondo le tue preferenze."
+        },
+        "icon": "bi-speedometer",
+        "duration": "25-30 mins",
+        "priority": 3
+    },
+    {
+        "id": 10,
+        "tour_id": 2,
+        "time": "8:45 AM",
+        "title": {
+            "en": "Panoramic Morning Photo Stop & Sandboarding",
+            "ar": "محطة التصوير الصباحي والتزلج على الرمال",
+            "ru": "Утренняя фотосессия и сэндбординг",
+            "es": "Parada fotográfica matutina y sandboarding",
+            "it": "Sosta fotografica mattutina e sandboarding"
+        },
+        "description": {
+            "en": "Pause atop crisp, untouched morning red dunes for bright panoramic photos and glide down smooth sand slopes on a sandboard.",
+            "ar": "توقف على قمم الكثبان الحمراء البكر لالتقاط صور صباحية نقية وتجربة التزلج الممتع على الرمال.",
+            "ru": "Остановка на нетронутых утренних дюнах для ярких панорамных снимков и катания на сэндборде.",
+            "es": "Parada en las dunas vírgenes de la mañana para fotografías nítidas y descensos en sandboard.",
+            "it": "Sosta sulle dune mattutine incontaminate per foto panoramiche e divertenti discese in sandboard."
+        },
+        "icon": "bi-camera",
+        "duration": "30 mins",
+        "priority": 4
+    },
+    {
+        "id": 11,
+        "tour_id": 2,
+        "time": "9:15 AM",
+        "title": {
+            "en": "Short Camel Ride & Arabic Refreshments",
+            "ar": "ركوب الجمال والضيافة العربية الخفيفة",
+            "ru": "Катание на верблюде и арабские угощения",
+            "es": "Paseo en camello y refrigerios árabes",
+            "it": "Giro in cammello e rinfreschi arabi"
+        },
+        "description": {
+            "en": "Experience a traditional short camel ride across the serene desert sands, followed by complimentary Arabic coffee, dates, bottled water, and light refreshments.",
+            "ar": "استمتع بركوب الجمل في أجواء الصباح الهادئة تليها ضيافة القهوة العربية والتمور والمياه المبردة والمرطبات الخفيفة.",
+            "ru": "Традиционная прогулка на верблюде по спокойной утренней пустыне, а затем арабский кофе, финики, вода и легкие угощения.",
+            "es": "Disfruta de un paseo tradicional en camello por el tranquilo paisaje matutino, seguido de café árabe, dátiles y agua fría.",
+            "it": "Prova un tradizionale giro in cammello nella quiete mattutina, seguito da caffè arabo, datteri e acqua fresca."
+        },
+        "icon": "bi-cup-hot",
+        "duration": "45 mins",
+        "priority": 5
+    },
+    {
+        "id": 12,
+        "tour_id": 2,
+        "time": "10:00 AM",
+        "title": {
+            "en": "Return Drop-Off to Dubai Hotel",
+            "ar": "العودة إلى فندقك في دبي",
+            "ru": "Возвращение в отель в Дубае",
+            "es": "Regreso a tu hotel en Dubái",
+            "it": "Rientro in hotel a Dubai"
+        },
+        "description": {
+            "en": "Relax on your private 4x4 drive back to Dubai, arriving at your hotel between 10:30 AM and 11:00 AM with your entire afternoon and evening still free.",
+            "ar": "عودة مريحة بسيارتك الخاصة إلى دبي مع الوصول إلى فندقك بين 10:30 و11:00 صباحاً ليبقى باقي يومك متاحاً بالكامل.",
+            "ru": "Комфортный обратный трансфер в Дубай с прибытием в отель в 10:30–11:00 утра — вся вторая половина дня свободна.",
+            "es": "Regreso relajado en tu 4x4 privado llegando a tu hotel entre las 10:30 y 11:00 AM, con toda la tarde libre.",
+            "it": "Rientro rilassante nel tuo 4x4 privato con arrivo in hotel tra le 10:30 e le 11:00, lasciando libero il resto della giornata."
+        },
+        "icon": "bi-geo-alt",
+        "duration": "45-60 mins",
+        "priority": 6
+    },
+    {
+        "id": 13,
+        "tour_id": 3,
+        "time": "2:45 PM – 3:15 PM",
+        "title": {
+            "en": "Afternoon 4x4 Hotel Pickup",
+            "ar": "الاستقبال العصري من الفندق بسيارة 4×4",
+            "ru": "Дневной трансфер из отеля на 4x4",
+            "es": "Recogida por la tarde en hotel en 4x4",
+            "it": "Prelievo pomeridiano in hotel in 4x4"
+        },
+        "description": {
+            "en": "Your RTA-licensed safari captain picks you up from your Dubai hotel or residence in an air-conditioned Toyota Land Cruiser for your overnight desert escape.",
+            "ar": "يستقبلك سائق السفاري المرخص من فندقك في دبي بسيارة تويوتا لاند كروزر مكيفة لبداية تجربة المبيت الصحراوي.",
+            "ru": "Лицензированный водитель забирает вас из отеля Дубая на Toyota Land Cruiser для ночного приключения в пустыне.",
+            "es": "Tu capitán de safari te recoge en tu hotel de Dubái en un Toyota Land Cruiser climatizado rumbo al campamento nocturno.",
+            "it": "Il tuo autista autorizzato ti preleva in hotel a Dubai su un Toyota Land Cruiser climatizzato per la notte nel deserto."
+        },
+        "icon": "bi-truck",
+        "duration": "35-45 mins",
+        "priority": 1
+    },
+    {
+        "id": 14,
+        "tour_id": 3,
+        "time": "4:00 PM",
+        "title": {
+            "en": "Lahbab High Red Dunes Bashing",
+            "ar": "تطعيس كثبان لهباب الحمراء الشاهقة",
+            "ru": "Джип-сафари по красным дюнам Лахбаб",
+            "es": "Dune Bashing en Dunas Rojas de Lahbab",
+            "it": "Dune Bashing sulle Dune Rosse di Lahbab"
+        },
+        "description": {
+            "en": "After a quick desert tyre preparation stop, enjoy 30 to 45 minutes of thrilling dune bashing across Lahbab's towering red sand ridges.",
+            "ar": "بعد تجهيز الإطارات في مدخل الصحراء، استمتع بـ 30 إلى 45 دقيقة من تطعيس كثبان لهباب الحمراء الشاهقة.",
+            "ru": "После подготовки шин вас ждут 30–45 минут захватывающего джип-сафари по высоким красным дюнам Лахбаб.",
+            "es": "Tras ajustar neumáticos en el acceso al desierto, disfruta de 30 a 45 minutos de dune bashing por las altas dunas rojas.",
+            "it": "Dopo la preparazione degli pneumatici, vivi 30-45 minuti di dune bashing sulle imponenti dune rosse di Lahbab."
         },
         "icon": "bi-speedometer",
         "duration": "30-45 mins",
+        "priority": 2
+    },
+    {
+        "id": 15,
+        "tour_id": 3,
+        "time": "5:00 PM",
+        "title": {
+            "en": "Sunset Photo Stop & Sandboarding",
+            "ar": "تصوير الغروب والتزلج على الرمال",
+            "ru": "Закат в пустыне и сэндбординг",
+            "es": "Atardecer en las dunas y sandboarding",
+            "it": "Tramonto sulle dune e sandboarding"
+        },
+        "description": {
+            "en": "Watch the sun sink behind endless red dunes, capture golden-hour photos, and try sandboarding down the soft desert slopes.",
+            "ar": "شاهد غروب الشمس خلف الكثبان الحمراء اللانهائية والتقط أجمل الصور وجرّب التزلج على الرمال.",
+            "ru": "Насладитесь золотым закатом с вершины дюны, сделайте памятные фото и прокатитесь на сэндборде.",
+            "es": "Contempla la puesta de sol sobre las dunas rojas, toma fotos espectaculares y practica sandboarding.",
+            "it": "Ammira il tramonto sulle dune rosse, scatta fotografie memorabili e prova il sandboarding."
+        },
+        "icon": "bi-sunrise",
+        "duration": "25-30 mins",
         "priority": 3
+    },
+    {
+        "id": 16,
+        "tour_id": 3,
+        "time": "5:30 PM",
+        "title": {
+            "en": "Bedouin Camp Welcome & Tent Check-In",
+            "ar": "الترحيب في المخيم واستلام الخيمة البدوية",
+            "ru": "Встреча в лагере и заселение в шатер",
+            "es": "Bienvenida en el campamento y check-in en tienda",
+            "it": "Accoglienza al campo e check-in in tenda beduina"
+        },
+        "description": {
+            "en": "Arrive at our overnight Bedouin camp with Arabic coffee, dates, and refreshments, then inspect your private tent equipped with clean mattresses, fresh linen, and blankets.",
+            "ar": "استقبال بالقهوة العربية والتمور في مخيم المبيت واستلام خيمتك البدوية الخاصة المجهزة بالمراتب والبطانيات النظيفة.",
+            "ru": "Приветственный арабский кофе с финиками и размещение в личном бедуинском шатре с чистым бельем, подушками и пледами.",
+            "es": "Bienvenida con café árabe y dátiles en el campamento nocturno y acceso a tu tienda beduina privada con ropa de cama limpia.",
+            "it": "Benvenuto con caffè arabo e datteri al campo notturno e sistemazione nella tua tenda beduina privata con biancheria pulita."
+        },
+        "icon": "bi-house",
+        "duration": "30 mins",
+        "priority": 4
     },
     {
         "id": 17,
         "tour_id": 3,
-        "time": "5:00 PM",
+        "time": "6:00 PM",
         "title": {
-            "en": "Sunset Photo Stop",
-            "ar": "وقفة تصوير الغروب والتزلج",
-            "ru": "Закатный фотостоп и сэндбординг",
-            "es": "Foto al Ocaso y Sandboard",
-            "it": "Foto al Tramonto e Sandboard"
+            "en": "Camp Activities: Camel Ride, Henna & Shisha",
+            "ar": "أنشطة المخيم: ركوب الجمال والحناء والشيشة",
+            "ru": "Активности в лагере: верблюд, хна и кальян",
+            "es": "Actividades: paseo en camello, henna y shisha",
+            "it": "Attività al campo: cammello, henné e shisha"
         },
         "description": {
-            "en": "Stop atop a commanding dune to watch the desert sunset — a breathtaking canvas of gold, crimson, and violet stretching to every horizon. Capture this unforgettable moment and try sandboarding on the nearby slopes.",
-            "ar": "مشاهدة ألوان الغروب المتدرجة فوق الكثبان وتجربة التزلج على الرمال الساحرة.",
-            "ru": "Великолепный закат над пустыней и спуск на сэндборде с песчаного склона.",
-            "es": "Contempla los colores del atardecer sobre el desierto y prueba el sandboard.",
-            "it": "Ammira i colori del tramonto sulle dune e prova l'emozione del sandboard."
+            "en": "Enjoy a camel ride, traditional henna painting, Arabic costume photography, falcon viewing, and relaxing shisha in the designated common lounge.",
+            "ar": "استمتع بركوب الجمال ونقش الحناء والتصوير بالزي العربي ومشاهدة الصقور وجلسة الشيشة في الركن المخصص.",
+            "ru": "Катание на верблюде, роспись хной, фото в арабских нарядах, соколиная зона и кальян в общей лаунж-зоне.",
+            "es": "Paseo en camello, tatuaje de henna, fotos con vestimenta árabe, halcón y shisha en la zona común designada.",
+            "it": "Giro in cammello, henné tradizionale, foto in abiti arabi, falco e shisha nell'area comune dedicata."
         },
-        "icon": "bi-sunrise",
-        "duration": "20-30 mins",
-        "priority": 4
+        "icon": "bi-stars",
+        "duration": "60 mins",
+        "priority": 5
     },
     {
         "id": 18,
         "tour_id": 3,
-        "time": "5:30 PM",
+        "time": "7:00 PM",
         "title": {
-            "en": "Desert Camp Arrival",
-            "ar": "الترحيب في المخيم البدوي",
-            "ru": "Встреча в ночном лагере",
-            "es": "Bienvenida al Campamento",
-            "it": "Accoglienza al Campo Beduino"
+            "en": "100% Halal BBQ Dinner Buffet & Live Shows",
+            "ar": "بوفيه عشاء مشاوي حلال 100% وعروض ثقافية حية",
+            "ru": "100% Халяль BBQ-ужин и вечерние шоу",
+            "es": "Cena buffet BBQ 100% Halal y espectáculos en vivo",
+            "it": "Cena buffet BBQ 100% Halal e spettacoli serali"
         },
         "description": {
-            "en": "Arrive at the overnight camp and receive a traditional welcome with Arabic coffee, dates, and tea. Settle into the Bedouin atmosphere and explore the camp at your leisure.",
-            "ar": "استقبال تقليدي بالقهوة والتمور والشاي، مع الاستقرار في أجواء الضيافة البدوية.",
-            "ru": "Традиционное арабское гостеприимство: кофе, финики, чай и размещение в лагере.",
-            "es": "Recepción con café árabe caliente, dátiles frescos y descanso en las jaimas.",
-            "it": "Benvenuto arabo con caffè speziato, datteri e sistemazione nell'accogliente campo."
+            "en": "Feast on a generous 100% Halal BBQ dinner buffet (veg & non-veg) with unlimited soft drinks while enjoying live Tanoura, Fire, Belly Dance, and Dabka performances.",
+            "ar": "تناول بوفيه مشاوي حلال 100% غني بالخيارات النباتية وغير النباتية مع مشروبات غير محدودة وعروض التنورة والنار والرقص الشرقي والدبكة.",
+            "ru": "Обильный 100% Халяль BBQ-ужин (мясные и вегетарианские блюда) с безлимитными напитками и яркой шоу-программой.",
+            "es": "Saborea un generoso buffet BBQ 100% Halal (veg y no veg) con refrescos ilimitados junto a los espectáculos en vivo.",
+            "it": "Gusta un ricco buffet BBQ 100% Halal (veg e non veg) con bibite illimitate e gli spettacoli dal vivo sotto le stelle."
         },
-        "icon": "bi-house",
-        "duration": "30 mins",
-        "priority": 5
+        "icon": "bi-egg-fried",
+        "duration": "2 hours",
+        "priority": 6
     },
     {
         "id": 19,
         "tour_id": 3,
-        "time": "6:00 PM",
+        "time": "9:15 PM",
         "title": {
-            "en": "Camp Activities",
-            "ar": "فعاليات المخيم التراثية",
-            "ru": "Развлечения и традиции лагеря",
-            "es": "Actividades Tradicionales en el Campamento",
-            "it": "Attività Tradizionali al Campo"
+            "en": "Campfire & Zero Light Pollution Stargazing",
+            "ar": "جلسة السمر حول النار وتأمل النجوم",
+            "ru": "Костер и наблюдение за звездами",
+            "es": "Fogata y observación de estrellas",
+            "it": "Falò nel deserto e osservazione delle stelle"
         },
         "description": {
-            "en": "Enjoy a full range of desert activities: take a camel ride, get henna designs painted, dress in Arabic attire for photos, pose with a falcon, or relax with shisha at the dedicated corner.",
-            "ar": "ركوب الجمال، نقش الحناء، صور بالأزياء العربية، الصقور، والاسترخاء مع الشيشة.",
-            "ru": "Катание на верблюдах, роспись хной, арабские костюмы, соколы и кальянная зона.",
-            "es": "Paseos en camello, tatuajes de henna, trajes típicos para fotos y rincón de shisha.",
-            "it": "Passeggiate in cammello, tatuaggi all'henné, abiti arabi per foto e narghilè."
+            "en": "Once evening guests depart, the camp turns tranquil. Gather around the crackling campfire with Arabic coffee and gaze up at constellations unspoiled by city lights.",
+            "ar": "بعد مغادرة ضيوف المساء يعمّ الهدوء أرجاء الصحراء؛ اجلس حول نار المخيم مع القهوة العربية وتأمّل سماء الصحراء المرصّعة بالنجوم.",
+            "ru": "Когда вечерние гости уезжают, лагерь погружается в тишину: теплый костер, арабский кофе и усыпанное звездами ночное небо.",
+            "es": "Al partir los visitantes de la tarde, disfruta del silencio del desierto junto a la fogata contemplando un cielo repleto de estrellas.",
+            "it": "Partiti gli ospiti serali, il campo si immerge nella quiete: falò scoppiettante, caffè arabo e cielo stellato incontaminato."
         },
-        "icon": "bi-stars",
-        "duration": "60 mins",
-        "priority": 6
+        "icon": "bi-moon-stars",
+        "duration": "75 mins",
+        "priority": 7
     },
     {
         "id": 20,
         "tour_id": 3,
-        "time": "7:00 PM",
+        "time": "10:30 PM",
         "title": {
-            "en": "BBQ Dinner Buffet",
-            "ar": "بوفيه عشاء المشويات الفاخر",
-            "ru": "Шведский стол с барбекю",
-            "es": "Cena Buffet BBQ 5 Estrellas",
-            "it": "Cena a Buffet con Barbecue 5 Stelle"
+            "en": "Overnight Rest in Private Bedouin Tent",
+            "ar": "المبيت الهادئ في خيمتك البدوية الخاصة",
+            "ru": "Ночлег в приватном бедуинском шатре",
+            "es": "Descanso nocturno en tienda beduina privada",
+            "it": "Pernottamento in tenda beduina privata"
         },
         "description": {
-            "en": "A lavish BBQ dinner buffet is served under the open sky — grilled meats, kebabs, fresh salads, hummus, Arabic bread, rice dishes, and desserts. Vegetarian options are always available, with unlimited soft drinks, water, and hot beverages.",
-            "ar": "بوفيه غني بأشهى المشويات والكباب والسلطات والمقبلات والأطباق النباتية والمشروبات.",
-            "ru": "Обильный ужин-барбекю на углях: мясо, люля-кебабы, салаты, хумус и сладости.",
-            "es": "Variado buffet de parrillada con carnes a la brasa, ensaladas, platos vegetarianos y postres.",
-            "it": "Ricco buffet barbecue con carni grigliate, insalate fresche, piatti vegetariani e dolci."
+            "en": "Retire to your private Bedouin tent with clean mattresses, pillows, and warm blankets while our on-site overnight camp staff remains on duty all night.",
+            "ar": "استمتع بنوم هادئ في خيمتك البدوية الخاصة مع مراتب وبطانيات نظيفة وتواجد طاقم المخيم والحراسة طوال الليل.",
+            "ru": "Отдых в вашем приватном бедуинском шатре с чистыми матрасами и теплыми одеялами под присмотром дежурного персонала.",
+            "es": "Descansa en tu tienda beduina privada con colchones y mantas limpias mientras el personal del campamento permanece de guardia toda la noche.",
+            "it": "Riposa nella tua tenda beduina privata con materassi e coperte pulite, con lo staff del campo presente per tutta la notte."
         },
-        "icon": "bi-egg-fried",
-        "duration": "60 mins",
-        "priority": 7
+        "icon": "bi-moon",
+        "duration": "Overnight",
+        "priority": 8
     },
     {
         "id": 21,
         "tour_id": 3,
-        "time": "8:00 PM",
+        "time": "5:30 AM – 7:15 AM",
         "title": {
-            "en": "Live Entertainment",
-            "ar": "العروض الفنية والفلكلورية الحية",
-            "ru": "Шоу-программа под открытым небом",
-            "es": "Espectáculos Folclóricos en Vivo",
-            "it": "Spettacoli Folkloristici dal Vivo"
+            "en": "Desert Sunrise, Morning Walk & 6:30 AM Bedouin Breakfast",
+            "ar": "شروق الشمس، جولة صباحية وإفطار بدوي الساعة 6:30 صباحاً",
+            "ru": "Рассвет, утренняя прогулка и бедуинский завтрак в 06:30",
+            "es": "Amanecer en el desierto y desayuno beduino a las 6:30 AM",
+            "it": "Alba nel deserto e colazione beduina alle 6:30"
         },
         "description": {
-            "en": "Sit back for an evening of cultural performances: the mesmerising Tanoura dance, an elegant belly dance, a heart-stopping fire show, and rhythmic Dabka drumming — all staged beneath the starlit desert sky.",
-            "ar": "عروض رقص التنورة المدهش، الرقص الشرقي الراقي، وعرض النار المثير وإيقاعات الطبول.",
-            "ru": "Завораживающий танец Танура, восточные танцы, захватывающее шоу огня и барабаны Дабка.",
-            "es": "Fascinante danza Tanoura, danza del vientre, espectacular show de fuego y tambores árabes.",
-            "it": "Ipnotica danza Tanoura, elegante danza del ventre, suggestivo fire show e tamburi arabi."
+            "en": "Wake to golden desert dawn with an optional guided morning nature walk, followed by a freshly prepared Bedouin breakfast (eggs, Arabic bread, cheese, jam, fruits, tea & coffee) at 6:30 AM.",
+            "ar": "استيقظ على شروق الشمس الذهبي مع جولة صباحية اختيارية لاكتشاف آثار الطبيعة الصحراوية، يليها إفطار بدوي طازج الساعة 6:30 صباحاً.",
+            "ru": "Встретьте рассвет над дюнами и прогуляйтесь по утренней пустыне, а в 06:30 вас ждет свежеприготовленный бедуинский завтрак с горячим кофе и чаем.",
+            "es": "Despierta con el amanecer dorado y una caminata matutina opcional, seguido a las 6:30 AM de un desayuno beduino recién preparado.",
+            "it": "Risveglio all'alba dorata con passeggiata mattutina facoltativa e colazione beduina preparata al momento alle 6:30."
         },
-        "icon": "bi-music-note",
-        "duration": "45-60 mins",
-        "priority": 8
+        "icon": "bi-cup-hot",
+        "duration": "1.5 hours",
+        "priority": 9
     },
     {
         "id": 22,
         "tour_id": 3,
-        "time": "9:00 PM",
+        "time": "7:30 AM",
         "title": {
-            "en": "Campfire & Stargazing",
-            "ar": "جلسة السمر ومراقبة النجوم",
-            "ru": "Вечерний костер и звезды",
-            "es": "Fogata Nocturna y Observación Estelar",
-            "it": "Falò Notturno e Cielo Stellato"
+            "en": "Morning Departure & Dubai Hotel Drop-Off (8:00–8:30 AM)",
+            "ar": "المغادرة الصباحية والعودة لفنادق دبي (8:00 – 8:30 صباحاً)",
+            "ru": "Выезд из лагеря и возвращение в отель (08:00–08:30)",
+            "es": "Salida matutina y regreso al hotel en Dubái (8:00–8:30 AM)",
+            "it": "Partenza mattutina e rientro in hotel a Dubai (8:00–8:30)"
         },
         "description": {
-            "en": "As the entertainment ends, gather around the campfire for a quieter, more intimate experience. Sip Arabic coffee, share stories, and gaze upward — the desert sky, free from city light pollution, reveals thousands of stars and constellations.",
-            "ar": "جلسة هادئة حول نار السمر مع القهوة العربية والاستمتاع بمشاهدة آلاف النجوم اللامعة.",
-            "ru": "Уютные посиделки у костра за чашкой кофе и наблюдение за звездами в ночной тишине.",
-            "es": "Reunión íntima alrededor del fuego con café caliente admirando el cielo estrellado.",
-            "it": "Momento rilassante attorno al falò sorseggiando caffè sotto il cielo stellato."
+            "en": "Board your 4x4 Toyota Land Cruiser at 7:30 AM for a smooth morning drive back to Dubai, arriving at your hotel or residence between 8:00 AM and 8:30 AM.",
+            "ar": "انطلاق مريح بسيارة اللاند كروزر الساعة 7:30 صباحاً للعودة إلى فندقك أو سكنك في دبي مع الوصول بين الساعة 8:00 و8:30 صباحاً.",
+            "ru": "Выезд из лагеря в 07:30 на 4x4 Toyota Land Cruiser с комфортным прибытием в ваш отель в Дубае между 08:00 и 08:30 утра.",
+            "es": "Salida a las 7:30 AM en Toyota Land Cruiser 4x4 con regreso cómodo a tu hotel o residencia en Dubái entre las 8:00 y 8:30 AM.",
+            "it": "Partenza alle 7:30 in Toyota Land Cruiser 4x4 con rientro confortevole al tuo hotel o residenza a Dubai tra le 8:00 e le 8:30."
         },
-        "icon": "bi-moon-stars",
-        "duration": "60-90 mins",
-        "priority": 9
-    },
-    {
-        "id": 23,
-        "tour_id": 3,
-        "time": "10:30 PM",
-        "title": {
-            "en": "Retire to Tent",
-            "ar": "المبيت في الخيمة البدوية",
-            "ru": "Ночлег в бедуинском шатре",
-            "es": "Descanso en la Tienda Beduina",
-            "it": "Pernottamento nella Tenda Beduina"
-        },
-        "description": {
-            "en": "Retreat to your traditional Bedouin tent equipped with clean bedding and blankets. The profound silence of the desert provides an unparalleled sense of peace as you drift off to sleep.",
-            "ar": "النوم في خيمة بدوية مجهزة بفرش وأغطية مريحة مع التمتع بالسكينة التامة لصحراء دبي.",
-            "ru": "Отдых в комфортном бедуинском шатре со свежим постельным бельем в абсолютной тишине.",
-            "es": "Noche de descanso en una jaima beduina tradicional equipada con camas y mantas.",
-            "it": "Sonno ristoratore in tenda beduina fornita di comodi materassi e coperte pulite."
-        },
-        "icon": "bi-moon",
-        "duration": "Overnight",
+        "icon": "bi-geo-alt",
+        "duration": "45-60 mins",
         "priority": 10
     },
     {
-        "id": 24,
-        "tour_id": 3,
-        "time": "5:30 AM",
-        "title": {
-            "en": "Desert Sunrise",
-            "ar": "شروق الشمس الصحراوي الخلاب",
-            "ru": "Рассвет над песчаными дюнами",
-            "es": "Amanecer Mágico en el Desierto",
-            "it": "Alba Spettacolare nel Deserto"
-        },
-        "description": {
-            "en": "Wake gently to the cool desert dawn. An optional early-morning nature walk lets you discover animal tracks and desert flora. Watch the stunning sunrise paint the sand dunes in soft peach, amber, and gold.",
-            "ar": "الاستيقاظ مع نسائم الصباح لمشاهدة شروق الشمس الذهبي يغمر الرمال بالألوان الدافئة.",
-            "ru": "Встреча золотого восхода солнца, окрашивающего бескрайние дюны в нежные оттенки.",
-            "es": "Despierta con la suave brisa del alba para ver salir el sol iluminando el desierto.",
-            "it": "Risveglio alle prime luci del giorno per ammirare il sole sorgere sopra le dune dorate."
-        },
-        "icon": "bi-sunrise",
-        "duration": "30-45 mins",
-        "priority": 11
-    },
-    {
-        "id": 25,
-        "tour_id": 3,
-        "time": "6:30 AM",
-        "title": {
-            "en": "Bedouin Breakfast",
-            "ar": "الإفطار البدوي الطازج",
-            "ru": "Традиционный бедуинский завтрак",
-            "es": "Desayuno Beduino Tradicional",
-            "it": "Colazione Tradizionale Beduina"
-        },
-        "description": {
-            "en": "A hearty traditional breakfast is served: eggs, Arabic bread, cheese, jam, honey, fresh fruits, tea, and Arabic coffee — the perfect fuel for the morning ahead.",
-            "ar": "إفطار شهي يشمل البيض والخبز العربي والأجبان والعسل والمشروبات الساخنة.",
-            "ru": "Свежий утренний завтрак: яйца, арабский хлеб, сыры, джемы, чай и кофе.",
-            "es": "Nutritivo desayuno con huevos, pan caliente, quesos, miel, frutas y café árabe.",
-            "it": "Ricca colazione mattutina con uova, pane caldo, formaggi, miele, frutta e caffè."
-        },
-        "icon": "bi-cup-hot",
-        "duration": "30-45 mins",
-        "priority": 12
-    },
-    {
-        "id": 26,
-        "tour_id": 3,
-        "time": "7:30 AM",
-        "title": {
-            "en": "Free Time & Departure",
-            "ar": "وقت حر والاستعداد للمغادرة",
-            "ru": "Свободное время и отъезд",
-            "es": "Tiempo Libre y Salida",
-            "it": "Tempo Libero e Partenza"
-        },
-        "description": {
-            "en": "Enjoy final moments in the desert — take photographs, explore, or simply absorb the morning calm. Then board your vehicle for the comfortable return journey to your Dubai hotel, arriving between 9:00 and 10:00 AM.",
-            "ar": "الاستمتاع باللحظات الصباحية الأخيرة في هدوء الصحراء والتقاط الصور، ثم ركوب المركبة للعودة المريحة إلى فندقك بدبي بين 6:30 و7:00 صباحاً.",
-            "ru": "Заключительные минуты в тишине утренней пустыни, фотосессия и комфортный трансфер обратно в ваш отель в Дубае.",
-            "es": "Últimos momentos para relajarse en la calma matinal del desierto, sacar fotos y emprender el cómodo viaje de regreso a tu hotel en Dubái.",
-            "it": "Ultimi momenti per assaporare la quiete del deserto all'alba, scattare foto e intraprendere il comodo viaggio di ritorno verso il tuo hotel a Dubai."
-        },
-        "icon": "bi-geo-alt",
-        "duration": "60-90 mins",
-        "priority": 13
-    },
-    {
-        "id": 27,
+        "id": 23,
         "tour_id": 4,
-        "time": "2:30 PM",
+        "time": "2:00 PM – 2:30 PM",
         "title": {
-            "en": "Hotel Pickup",
-            "ar": "التوصيل من الفندق",
-            "ru": "Трансфер из отеля",
-            "es": "Recogida en el Hotel",
-            "it": "Prelievo dall'Hotel"
+            "en": "Early 4x4 Hotel Pickup",
+            "ar": "الاستقبال المبكر من الفندق بسيارة 4×4",
+            "ru": "Ранний трансфер из отеля на 4x4",
+            "es": "Recogida temprana en hotel en 4x4",
+            "it": "Prelievo anticipato in hotel in 4x4"
         },
         "description": {
-            "en": "Your adventure starts with an earlier-than-usual pick-up from your Dubai hotel or residence in an air-conditioned 4x4. The extra time ensures you enjoy both quad biking and the full evening safari programme.",
-            "ar": "يصل قائد السفاري المحترف إلى فندقك أو مكان إقامتك في دبي بسيارة تويوتا لاند كروزر حديثة ومكيفة لبدء رحلتك بكل راحة.",
-            "ru": "Профессиональный сафари-капитан заберет вас из отеля в Дубае на комфортабельном внедорожнике Toyota Land Cruiser.",
-            "es": "Nuestro conductor profesional te recoge en tu hotel o residencia en Dubái en un Toyota Land Cruiser 4x4 con aire acondicionado.",
-            "it": "Il nostro capitano safari professionista ti preleva dal tuo hotel a Dubai a bordo di un confortevole fuoristrada Toyota Land Cruiser climatizzato."
+            "en": "Earlier pickup from your Dubai hotel or residence in an air-conditioned 4x4 ensures generous time for both quad biking and the full evening desert safari.",
+            "ar": "استقبال مبكر من فندقك في دبي بسيارة 4×4 مكيفة لضمان وقت كافٍ لقيادة الدراجة الرباعية وبرنامج السفاري المسائي الكامل.",
+            "ru": "Ранний выезд из отеля Дубая на кондиционированном 4x4 позволяет без спешки совместить квадроциклы и полную вечернюю программу.",
+            "es": "La recogida anticipada en 4x4 desde tu hotel en Dubái te garantiza tiempo suficiente tanto para el quad como para todo el safari vespertino.",
+            "it": "Il prelievo anticipato in 4x4 dal tuo hotel a Dubai garantisce ampio tempo sia per il quad che per l'intero safari serale."
         },
         "icon": "bi-truck",
-        "duration": "30-60 mins",
+        "duration": "35-45 mins",
         "priority": 1
     },
     {
-        "id": 28,
+        "id": 24,
         "tour_id": 4,
-        "time": "3:30 PM",
+        "time": "3:15 PM",
         "title": {
-            "en": "Quad Bike Safety Briefing",
-            "ar": "التدريب على سلامة قيادة الدراجات",
-            "ru": "Инструктаж по безопасности ATV",
-            "es": "Instrucción de Seguridad para Quads",
-            "it": "Briefing di Sicurezza per Quad ATV"
+            "en": "ATV Base Arrival, Gear Fitting & Safety Briefing",
+            "ar": "الوصول لمضمار الدراجات وتجهيز الخوذات وإرشادات السلامة",
+            "ru": "Прибытие на базу ATV, экипировка и инструктаж",
+            "es": "Llegada a base ATV, equipamiento y charla de seguridad",
+            "it": "Arrivo base ATV, attrezzatura e briefing di sicurezza"
         },
         "description": {
-            "en": "Arrive at the desert ATV compound. A professional instructor gives you a thorough safety briefing covering controls, throttle management, braking, and track boundaries. Helmets and safety gear are provided.",
-            "ar": "الوصول إلى محطة الدراجات، حيث يقدم لك المدرب المحترف شرحاً مفصلاً عن أدوات التحكم بالدراجة والفرامل والمسارات الآمنة مع تزويدك بالخوذة والنظارات.",
-            "ru": "Прибытие на базу ATV: подробный инструктаж тренера по управлению газом, тормозами и границами трассы, выдача защитных шлемов и очков.",
-            "es": "Llegada a la base ATV: explicación técnica completa de acelerador, frenado y límites de seguridad, con entrega de cascos y gafas protectoras.",
-            "it": "Arrivo alla base ATV: spiegazione tecnica completa sui comandi, freni e limiti di sicurezza, con consegna di casco e occhiali di protezione."
+            "en": "Arrive at our desert ATV compound, receive your helmet and protective goggles, sign the off-road waiver, and complete an instructor safety briefing on automatic ATV controls.",
+            "ar": "الوصول إلى قاعدة الدراجات الرباعية واستلام الخوذة والنظارات الواقية وتوقيع إقرار السلامة وتلقي شرح عملي لقيادة الدراجة الأوتوماتيك.",
+            "ru": "Прибытие на базу ATV: выдача шлема и защитных очков, подписание формы безопасности и инструктаж по управлению автоматическим квадроциклом.",
+            "es": "Llegada a la base ATV: entrega de casco y gafas protectoras, firma de exención y charla práctica sobre el manejo del quad automático.",
+            "it": "Arrivo alla base ATV: consegna di casco e occhiali protettivi, firma della liberatoria e briefing pratico sul quad automatico."
         },
         "icon": "bi-shield-check",
-        "duration": "10-15 mins",
+        "duration": "15 mins",
         "priority": 2
     },
     {
-        "id": 29,
+        "id": 25,
         "tour_id": 4,
-        "time": "3:45 PM",
+        "time": "3:30 PM",
         "title": {
-            "en": "Quad Biking Adventure",
-            "ar": "مغامرة قيادة الدراجات الرباعية في الرمال",
-            "ru": "Заезд на квадроциклах по барханам",
-            "es": "Aventura en Quad por las Dunas",
-            "it": "Avventura in Quad tra le Dune"
+            "en": "30-Minute Guided Self-Drive Quad Biking",
+            "ar": "قيادة ذاتية للدراجة الرباعية لمدة 30 دقيقة",
+            "ru": "30-минутный самостоятельный заезд на квадроцикле",
+            "es": "30 minutos de conducción propia en Quad",
+            "it": "30 minuti di guida autonoma in Quad"
         },
         "description": {
-            "en": "Mount your powerful automatic ATV and ride freely across the open desert terrain for 30 thrilling minutes. No prior experience needed — the instructor guides you throughout. Accelerate, turn, and explore the sandy landscape at your own pace.",
-            "ar": "انطلق على متن دراجتك الأوتوماتيكية القوية وقد بحرية لمدة 30 دقيقة من الحماس فوق الكثبان الرملية بمرافقة وإشراف المدرب طوال الجولة.",
-            "ru": "30 минут самостоятельной динамичной езды на мощном автоматическом квадроцикле по открытым барханам под присмотром инструктора.",
-            "es": "Conduce libremente tu potente quad automático durante 30 minutos trepidantes por la arena virgen, siempre acompañado por un guía experto.",
-            "it": "Guida in piena libertà il tuo potente quad automatico per 30 minuti di pura emozione sulla sabbia, costantemente seguito dalla guida esperta."
+            "en": "Mount your 250cc–400cc automatic quad bike and carve across designated desert sand tracks for 30 exciting minutes under marshal supervision.",
+            "ar": "انطلق بدراجتك الرباعية الأوتوماتيك (250–400 سي سي) لمدة 30 دقيقة حماسية عبر المسارات الرملية تحت إشراف المرشد.",
+            "ru": "30 увлекательных минут за рулем автоматического квадроцикла 250cc–400cc по песчаным трассам пустыни под присмотром инструктора.",
+            "es": "Conduce tu quad automático de 250cc–400cc durante 30 emocionantes minutos por las pistas de arena bajo supervisión del instructor.",
+            "it": "Guida il tuo quad automatico 250cc–400cc per 30 emozionanti minuti sui percorsi di sabbia sotto la supervisione della guida."
         },
         "icon": "bi-lightning",
         "duration": "30 mins",
         "priority": 3
     },
     {
-        "id": 30,
+        "id": 26,
         "tour_id": 4,
-        "time": "4:15 PM",
+        "time": "4:10 PM",
         "title": {
-            "en": "Dune Bashing",
-            "ar": "تطعيس الكثبان الرملية 4x4",
-            "ru": "Джиппинг по дюнам (Dune Bashing)",
-            "es": "Dune Bashing 4x4 por las Dunas",
-            "it": "Dune Bashing 4x4 sulle Dune"
+            "en": "4x4 Lahbab High Red Dunes Bashing",
+            "ar": "تطعيس كثبان لهباب الحمراء بسيارة 4×4",
+            "ru": "Джип-сафари по высоким красным дюнам Лахбаб",
+            "es": "Dune Bashing 4x4 en las Dunas Rojas de Lahbab",
+            "it": "Dune Bashing 4x4 sulle Dune Rosse di Lahbab"
         },
         "description": {
-            "en": "Switch from handlebars to seatbelts as your expert driver launches into an intense dune bashing session across the towering red dunes. Hold on tight for 30 to 45 minutes of climbs, drops, and exhilarating slides.",
-            "ar": "استعد لأقوى لحظات الإثارة مع جولة تطعيس حماسية فوق كثبان لهباب الحمراء بقيادة خبير محترف.",
-            "ru": "30–45 минут динамичной езды по гребням высоких красных дюн Лахбаб на мощном внедорожнике.",
-            "es": "Sujétate bien para el momento cumbre: un emocionante recorrido 4x4 subiendo y bajando por las altas dunas rojas de Lahbab.",
-            "it": "Tieniti forte per il clou dell'avventura: un emozionante giro sui crinali delle dune rosse di Lahbab."
+            "en": "Switch from handlebars to seatbelts as your RTA-licensed captain takes you deep into Lahbab's towering red dunes for 30 to 45 minutes of 4x4 dune bashing.",
+            "ar": "انتقل من الدراجة الرباعية إلى سيارة الدفع الرباعي لخوض 30 إلى 45 دقيقة من التطعيس الحماسي فوق كثبان لهباب الحمراء.",
+            "ru": "Пересядьте в 4x4 и насладитесь 30–45 минутами адреналинового джип-сафари по высоким красным дюнам Лахбаб.",
+            "es": "Cambia el manillar por el cinturón de seguridad para disfrutar de 30 a 45 minutos de dune bashing 4x4 en las altas dunas rojas.",
+            "it": "Passa dal manubrio alle cinture di sicurezza per 30-45 minuti di dune bashing 4x4 sulle alte dune rosse di Lahbab."
         },
         "icon": "bi-speedometer",
         "duration": "30-45 mins",
         "priority": 4
     },
     {
-        "id": 31,
+        "id": 27,
         "tour_id": 4,
         "time": "5:00 PM",
         "title": {
-            "en": "Sunset Photo Stop",
-            "ar": "وقفة تصوير الغروب والتزلج",
-            "ru": "Закатный фотостоп и сэндбординг",
-            "es": "Foto al Ocaso y Sandboard",
-            "it": "Foto al Tramonto e Sandboard"
+            "en": "Sunset Photo Stop & Sandboarding",
+            "ar": "تصوير الغروب والتزلج على الرمال",
+            "ru": "Фото-стоп на закате и сэндбординг",
+            "es": "Parada al atardecer y sandboarding",
+            "it": "Sosta al tramonto e sandboarding"
         },
         "description": {
-            "en": "Pause at a panoramic dune summit to witness the magical desert sunset. Capture golden-hour photographs of the infinite sand sea and try your hand at sandboarding on the steep slopes.",
-            "ar": "مشاهدة ألوان الغروب المتدرجة فوق الكثبان وتجربة التزلج على الرمال الساحرة.",
-            "ru": "Великолепный закат над пустыней и спуск на сэндборде с песчаного склона.",
-            "es": "Contempla los colores del atardecer sobre el desierto y prueba el sandboard.",
-            "it": "Ammira i colori del tramonto sulle dune e prova l'emozione del sandboard."
+            "en": "Pause on a high red dune ridge to photograph the dramatic desert sunset and try sandboarding down soft sand slopes.",
+            "ar": "توقف على قمة كثيب رملي شاهق لتصوير غروب الشمس الساحر وتجربة التزلج على الرمال الناعمة.",
+            "ru": "Остановка на вершине дюны для фотосессии на закате и спуска на сэндборде по мягким склонам.",
+            "es": "Detente en la cima de una gran duna para fotografiar el atardecer y disfrutar del sandboarding.",
+            "it": "Sosta sulla cresta di una grande duna per immortalare il tramonto e provare il sandboarding."
         },
         "icon": "bi-sunrise",
-        "duration": "15-20 mins",
+        "duration": "25 mins",
         "priority": 5
     },
     {
-        "id": 32,
+        "id": 28,
         "tour_id": 4,
         "time": "5:30 PM",
         "title": {
-            "en": "Desert Camp Arrival",
-            "ar": "الترحيب في المخيم البدوي",
-            "ru": "Встреча в ночном лагере",
-            "es": "Bienvenida al Campamento",
-            "it": "Accoglienza al Campo Beduino"
+            "en": "Bedouin Desert Camp Arrival & Activities",
+            "ar": "الوصول للمخيم البدوي والاستمتاع بالأنشطة",
+            "ru": "Прибытие в бедуинский лагерь и активности",
+            "es": "Llegada al campamento beduino y actividades",
+            "it": "Arrivo al campo beduino e attività serali"
         },
         "description": {
-            "en": "Arrive at the traditional Bedouin-style camp. Receive a warm welcome with Arabic coffee, dates, and tea. Settle in and begin exploring the camp facilities.",
-            "ar": "استقبال تقليدي بالقهوة والتمور والشاي، مع الاستقرار في أجواء الضيافة البدوية.",
-            "ru": "Традиционное арабское гостеприимство: кофе, финики, чай и размещение в лагере.",
-            "es": "Recepción con café árabe caliente, dátiles frescos y descanso en las jaimas.",
-            "it": "Benvenuto arabo con caffè speziato, datteri e sistemazione nell'accogliente campo."
+            "en": "Receive an Arabic coffee and dates welcome at our evening desert camp and enjoy camel riding, henna art, Arabic costume photos, falcon viewing, and the common shisha area.",
+            "ar": "استقبال بالقهوة العربية والتمور في المخيم المسائي مع ركوب الجمال ونقش الحناء والزي العربي والصقر وركن الشيشة.",
+            "ru": "Встреча с арабским кофе и финиками в вечернем лагере: верблюды, роспись хной, фото в костюмах, сокол и кальянная зона.",
+            "es": "Bienvenida con café árabe y dátiles en el campamento vespertino con paseo en camello, henna, trajes típicos, halcón y zona de shisha.",
+            "it": "Accoglienza con caffè arabo e datteri al campo serale con cammello, henné, costumi tradizionali, falco e area shisha."
         },
         "icon": "bi-house",
-        "duration": "15-20 mins",
+        "duration": "90 mins",
         "priority": 6
     },
     {
-        "id": 33,
-        "tour_id": 4,
-        "time": "5:45 PM",
-        "title": {
-            "en": "Camp Activities",
-            "ar": "فعاليات المخيم التراثية",
-            "ru": "Развлечения и традиции лагеря",
-            "es": "Actividades Tradicionales en el Campamento",
-            "it": "Attività Tradizionali al Campo"
-        },
-        "description": {
-            "en": "Enjoy camel riding, henna painting, traditional Arabic costume photos, falcon photography, and shisha at the dedicated corner. Take your time — the evening is yours.",
-            "ar": "ركوب الجمال، نقش الحناء، صور بالأزياء العربية، الصقور، والاسترخاء مع الشيشة.",
-            "ru": "Катание на верблюдах, роспись хной, арабские костюмы, соколы и кальянная зона.",
-            "es": "Paseos en camello, tatuajes de henna, trajes típicos para fotos y rincón de shisha.",
-            "it": "Passeggiate in cammello, tatuaggi all'henné, abiti arabi per foto e narghilè."
-        },
-        "icon": "bi-stars",
-        "duration": "60-75 mins",
-        "priority": 7
-    },
-    {
-        "id": 34,
+        "id": 29,
         "tour_id": 4,
         "time": "7:00 PM",
         "title": {
-            "en": "BBQ Dinner Buffet",
-            "ar": "بوفيه عشاء المشويات الفاخر",
-            "ru": "Шведский стол с барбекю",
-            "es": "Cena Buffet BBQ 5 Estrellas",
-            "it": "Cena a Buffet con Barbecue 5 Stelle"
+            "en": "100% Halal BBQ Dinner Buffet & Live Cultural Shows",
+            "ar": "بوفيه عشاء مشاوي حلال 100% والعروض الثقافية الحية",
+            "ru": "100% Халяль BBQ-ужин и вечерние шоу",
+            "es": "Cena buffet BBQ 100% Halal y espectáculos en vivo",
+            "it": "Cena buffet BBQ 100% Halal e spettacoli dal vivo"
         },
         "description": {
-            "en": "Savour a generous BBQ dinner buffet featuring grilled meats, kebabs, salads, hummus, Arabic bread, rice, and desserts. Vegetarian options and unlimited soft drinks, water, and hot beverages included.",
-            "ar": "بوفيه غني بأشهى المشويات والكباب والسلطات والمقبلات والأطباق النباتية والمشروبات.",
-            "ru": "Обильный ужин-барбекю на углях: мясо, люля-кебабы, салаты, хумус и сладости.",
-            "es": "Variado buffet de parrillada con carnes a la brasa, ensaladas, platos vegetarianos y postres.",
-            "it": "Ricco buffet barbecue con carni grigliate, insalate fresche, piatti vegetariani e dolci."
+            "en": "Enjoy a lavish 100% Halal BBQ dinner buffet (veg & non-veg) with unlimited soft drinks alongside live Tanoura, Fire, Belly Dance, and Dabka stage shows.",
+            "ar": "تناول بوفيه مشاوي حلال 100% (نباتي وغير نباتي) مع مشروبات غازية غير محدودة وعروض التنورة والنار والرقص الشرقي والدبكة.",
+            "ru": "Богатый 100% Халяль BBQ-буфет с безлимитными напитками и захватывающими шоу: Танура, огонь, танец живота и дабка.",
+            "es": "Disfruta de un abundante buffet BBQ 100% Halal con refrescos ilimitados y espectáculos en vivo de Tanoura, fuego, danza del vientre y dabka.",
+            "it": "Gusta un ricco buffet BBQ 100% Halal con bibite illimitate insieme agli spettacoli dal vivo di Tanoura, fuoco, danza del ventre e dabka."
         },
         "icon": "bi-egg-fried",
-        "duration": "45-60 mins",
-        "priority": 8
+        "duration": "2 hours",
+        "priority": 7
     },
     {
-        "id": 35,
-        "tour_id": 4,
-        "time": "8:00 PM",
-        "title": {
-            "en": "Live Entertainment",
-            "ar": "العروض الفنية والفلكلورية الحية",
-            "ru": "Шоу-программа под открытым небом",
-            "es": "Espectáculos Folclóricos en Vivo",
-            "it": "Spettacoli Folkloristici dal Vivo"
-        },
-        "description": {
-            "en": "The evening reaches its peak with spectacular cultural performances: Tanoura dance, belly dance, a daring fire show, and Dabka drumming — all performed under a blanket of desert stars.",
-            "ar": "عروض رقص التنورة المدهش، الرقص الشرقي الراقي، وعرض النار المثير وإيقاعات الطبول.",
-            "ru": "Завораживающий танец Танура, восточные танцы, захватывающее шоу огня и барабаны Дабка.",
-            "es": "Fascinante danza Tanoura, danza del vientre, espectacular show de fuego y tambores árabes.",
-            "it": "Ipnotica danza Tanoura, elegante danza del ventre, suggestivo fire show e tamburi arabi."
-        },
-        "icon": "bi-music-note",
-        "duration": "45-60 mins",
-        "priority": 9
-    },
-    {
-        "id": 36,
+        "id": 30,
         "tour_id": 4,
         "time": "9:00 PM",
         "title": {
-            "en": "Return to Dubai",
-            "ar": "العودة إلى دبي",
-            "ru": "Возвращение в Дубай",
-            "es": "Regreso a Dubái",
-            "it": "Rientro a Dubai"
+            "en": "Evening Return to Dubai Hotel",
+            "ar": "العودة المسائية إلى فندقك في دبي",
+            "ru": "Вечернее возвращение в отель в Дубае",
+            "es": "Regreso nocturno a tu hotel en Dubái",
+            "it": "Rientro serale in hotel a Dubai"
         },
         "description": {
-            "en": "Board your 4x4 for the comfortable return journey. You are dropped off at your Dubai hotel by approximately 9:30 PM, having packed two major adventures into one incredible evening.",
-            "ar": "العودة بسيارة الدفع الرباعي المريحة إلى فندقك قبل وقت الغداء للاستمتاع ببقية يومك.",
-            "ru": "Возвращение в отель к полудню: весь остальной день свободен для ваших планов.",
-            "es": "Regreso cómodo a tu hotel antes del mediodía para aprovechar la tarde en Dubái.",
-            "it": "Rientro in hotel per l'ora di pranzo con il resto del giorno a disposizione."
+            "en": "Board your 4x4 after the evening shows for a comfortable ride back to your Dubai hotel or residence, arriving between 9:00 PM and 9:30 PM.",
+            "ar": "استقل سيارتك المكيفة بعد انتهاء العروض المسائية للعودة المريحة إلى فندقك في دبي مع الوصول بين الساعة 9:00 و9:30 مساءً.",
+            "ru": "После завершения вечерних шоу водитель доставит вас обратно в отель в Дубае ориентировочно с 21:00 до 21:30.",
+            "es": "Tras los espectáculos nocturnos, regresa cómodamente en 4x4 a tu hotel o residencia en Dubái llegando entre las 21:00 y 21:30.",
+            "it": "Al termine degli spettacoli serali, rientro confortevole in 4x4 al tuo hotel o residenza a Dubai con arrivo tra le 21:00 e le 21:30."
         },
         "icon": "bi-geo-alt",
-        "duration": "30-60 mins",
+        "duration": "30-45 mins",
+        "priority": 8
+    },
+    {
+        "id": 31,
+        "tour_id": 5,
+        "time": "Stop 1 · 9:00 AM",
+        "title": {
+            "en": "Dubai Hotel or Residence Pickup",
+            "ar": "الاستقبال من الفندق أو السكن في دبي",
+            "ru": "Трансфер из отеля или резиденции в Дубае",
+            "es": "Recogida en tu hotel o residencia en Dubái",
+            "it": "Prelievo dal tuo hotel o residenza a Dubai"
+        },
+        "description": {
+            "en": "Meet your licensed English-speaking Dubai guide in an air-conditioned shared vehicle or your Private 4x4 Toyota Land Cruiser (up to 6 guests, flexible start time on Private tiers).",
+            "ar": "يلتقي بك مرشدك السياحي المرخص في فندقك أو سكنك بدبي في مركبة مكيفة مشتركة أو لاند كروزر 4×4 خاصة (حتى 6 أشخاص مع مرونة وقت الانطلاق).",
+            "ru": "Встреча с лицензированным англоязычным гидом в отеле Дубая на групповом авто или личном 4x4 Toyota Land Cruiser (до 6 гостей).",
+            "es": "Encuentro con tu guía oficial en tu hotel de Dubái en vehículo compartido con A/C o en tu Toyota Land Cruiser 4x4 privado (hasta 6 personas).",
+            "it": "Incontro con la tua guida autorizzata nel tuo hotel a Dubai in veicolo condiviso o Toyota Land Cruiser 4x4 privato (fino a 6 ospiti)."
+        },
+        "icon": "bi-truck",
+        "duration": "20-30 mins",
+        "priority": 1
+    },
+    {
+        "id": 32,
+        "tour_id": 5,
+        "time": "Stop 2 · Locations 1–3",
+        "title": {
+            "en": "Bluewaters Island, Ain Dubai & JBR The Beach",
+            "ar": "جزيرة بلوواترز، عين دبي وشاطئ JBR (المحطات 1–3)",
+            "ru": "Остров Блювотерс, Айн-Дубай и пляж JBR (локации 1–3)",
+            "es": "Bluewaters Island, Ain Dubai y JBR The Beach (paradas 1–3)",
+            "it": "Bluewaters Island, Ain Dubai e JBR The Beach (tappe 1–3)"
+        },
+        "description": {
+            "en": "Begin along Dubai's glittering new waterfront with scenic views and exterior photo ops of 1. Bluewaters Island, 2. Ain Dubai (world's largest observation wheel), and 3. JBR – Jumeirah Beach Residence.",
+            "ar": "ابدأ الجولة على الواجهة البحرية الساحرة مع إطلالات وتصوير خارجي لـ 1. جزيرة بلوواترز، 2. عين دبي (أكبر عجلة ترفيهية في العالم)، و3. شاطئ جميرا بيتش ريزيدنس (JBR).",
+            "ru": "Начало маршрута на современной набережной: 1. остров Блювотерс, 2. колесо обозрения Айн-Дубай и 3. оживленная набережная JBR (Jumeirah Beach Residence).",
+            "es": "Inicia en el moderno frente marítimo con vistas y fotos de 1. Bluewaters Island, 2. Ain Dubai (la noria más grande del mundo) y 3. JBR – Jumeirah Beach Residence.",
+            "it": "Inizia sul lungomare moderno con vedute e soste fotografiche a 1. Bluewaters Island, 2. Ain Dubai (la ruota panoramica più grande del mondo) e 3. JBR – Jumeirah Beach Residence."
+        },
+        "icon": "bi-water",
+        "duration": "35 mins",
+        "priority": 2
+    },
+    {
+        "id": 33,
+        "tour_id": 5,
+        "time": "Stop 3 · Locations 4–5",
+        "title": {
+            "en": "Dubai Marina Walk & Palm Jumeirah Drive",
+            "ar": "ممشى دبي مارينا ونخلة جميرا (المحطات 4–5)",
+            "ru": "Дубай Марина Уок и Пальма Джумейра (локации 4–5)",
+            "es": "Dubai Marina Walk y recorrido por Palm Jumeirah (paradas 4–5)",
+            "it": "Dubai Marina Walk e percorso su Palm Jumeirah (tappe 4–5)"
+        },
+        "description": {
+            "en": "Pass yacht-lined 4. Dubai Marina Walk surrounded by iconic twisted skyscrapers, then drive along the trunk and crescent of 5. Palm Jumeirah.",
+            "ar": "مرور عبر 4. ممشى دبي مارينا المحاط باليخوت وناطحات السحاب، تليه قيادة بانورامية على طول جذع وهلال 5. نخلة جميرا.",
+            "ru": "Проезд вдоль 4. набережной Дубай Марина с небоскребами и яхтами, а затем поездка по стволу и полумесяцу 5. Пальмы Джумейра.",
+            "es": "Recorre 4. Dubai Marina Walk entre yates y rascacielos icónicos, y adéntrate por el tronco y la media luna de 5. Palm Jumeirah.",
+            "it": "Attraversa 4. Dubai Marina Walk tra yacht e grattacieli iconici, per poi percorrere il tronco e la mezzaluna di 5. Palm Jumeirah."
+        },
+        "icon": "bi-compass",
+        "duration": "35 mins",
+        "priority": 3
+    },
+    {
+        "id": 34,
+        "tour_id": 5,
+        "time": "Stop 4 · Locations 6–8",
+        "title": {
+            "en": "Atlantis The Palm, Atlantis The Royal & Burj Al Arab",
+            "ar": "أتلانتس النخلة، أتلانتس ذا رويال وبرج العرب (المحطات 6–8)",
+            "ru": "Atlantis The Palm, Atlantis The Royal и Бурдж-эль-Араб (локации 6–8)",
+            "es": "Atlantis The Palm, Atlantis The Royal y Burj Al Arab (paradas 6–8)",
+            "it": "Atlantis The Palm, Atlantis The Royal e Burj Al Arab (tappe 6–8)"
+        },
+        "description": {
+            "en": "Dedicated exterior photo stops at 6. Atlantis The Palm, architectural icon 7. Atlantis The Royal, and Dubai's unmistakable sail-shaped landmark 8. Burj Al Arab.",
+            "ar": "محطات تصوير خارجية مخصصة أمام 6. أتلانتس النخلة، و7. أتلانتس ذا رويال المعماري المذهل، و8. برج العرب الأيقوني.",
+            "ru": "Специальные внешние фото-остановки у 6. Atlantis The Palm, ультрасовременного 7. Atlantis The Royal и легендарного «Паруса» 8. Бурдж-эль-Араб.",
+            "es": "Paradas fotográficas exteriores dedicadas en 6. Atlantis The Palm, el icónico 7. Atlantis The Royal y el legendario hotel en forma de vela 8. Burj Al Arab.",
+            "it": "Soste fotografiche esterne dedicate presso 6. Atlantis The Palm, l'avveniristico 7. Atlantis The Royal e l'iconica vela del 8. Burj Al Arab."
+        },
+        "icon": "bi-camera",
+        "duration": "40 mins",
+        "priority": 4
+    },
+    {
+        "id": 35,
+        "tour_id": 5,
+        "time": "Stop 5 · Locations 9–11",
+        "title": {
+            "en": "Boxpark, City Walk & Museum of the Future",
+            "ar": "بوكس بارك، سيتي ووك ومتحف المستقبل (المحطات 9–11)",
+            "ru": "Boxpark, City Walk и Музей Будущего (локации 9–11)",
+            "es": "Boxpark, City Walk y Museum of the Future (paradas 9–11)",
+            "it": "Boxpark, City Walk e Museum of the Future (tappe 9–11)"
+        },
+        "description": {
+            "en": "Cruise through Dubai's contemporary urban boulevards 9. Boxpark and 10. City Walk before stopping for exterior photos at 11. Museum of the Future along Sheikh Zayed Road.",
+            "ar": "جولة عبر الأحياء العصرية 9. بوكس بارك و10. سيتي ووك تليها محطة تصوير خارجية أمام 11. متحف المستقبل على شارع الشيخ زايد.",
+            "ru": "Проезд через стильные городские кварталы 9. Boxpark и 10. City Walk с внешней фото-остановкой у 11. Музея Будущего на шоссе шейха Зайда.",
+            "es": "Recorre los modernos bulevares urbanos 9. Boxpark y 10. City Walk antes de una parada fotográfica exterior en 11. Museum of the Future.",
+            "it": "Attraversa i moderni quartieri urbani 9. Boxpark e 10. City Walk prima della sosta fotografica esterna al 11. Museum of the Future."
+        },
+        "icon": "bi-building",
+        "duration": "35 mins",
+        "priority": 5
+    },
+    {
+        "id": 36,
+        "tour_id": 5,
+        "time": "Stop 6 · Locations 12–14",
+        "title": {
+            "en": "Dubai Frame, Dubai Creek & Dubai Gold Souk",
+            "ar": "برواز دبي، خور دبي وسوق الذهب (المحطات 12–14)",
+            "ru": "Рамка Дубая, Дубай Крик и Золотой рынок (локации 12–14)",
+            "es": "Dubai Frame, Dubai Creek y Zoco del Oro (paradas 12–14)",
+            "it": "Dubai Frame, Dubai Creek e Dubai Gold Souk (tappe 12–14)"
+        },
+        "description": {
+            "en": "Stop for exterior photos at 12. Dubai Frame (bridging Old and New Dubai), then explore heritage 13. Dubai Creek and walk through the glittering alleys of 14. Dubai Gold Souk.",
+            "ar": "توقف للتصوير الخارجي أمام 12. برواز دبي، ثم استكشف أصالة 13. خور دبي وتجوّل في أزقة 14. سوق الذهب الشهير.",
+            "ru": "Внешнее фото у золотой 12. Рамки Дубая, затем знакомство с исторической бухтой 13. Дубай Крик и прогулка по 14. Золотому рынку.",
+            "es": "Foto exterior en 12. Dubai Frame, seguida de la histórica ensenada de 13. Dubai Creek y un recorrido por 14. Dubai Gold Souk.",
+            "it": "Sosta fotografica esterna al 12. Dubai Frame, seguita dallo storico 13. Dubai Creek e da una passeggiata nel 14. Dubai Gold Souk."
+        },
+        "icon": "bi-shop",
+        "duration": "50 mins",
+        "priority": 6
+    },
+    {
+        "id": 37,
+        "tour_id": 5,
+        "time": "Stop 7 · Locations 15–17",
+        "title": {
+            "en": "Jumeirah 1, Jumeirah 2 & Jumeirah 3 Coastal Drive",
+            "ar": "الساحل الجميل: جميرا 1 وجميرا 2 وجميرا 3 (المحطات 15–17)",
+            "ru": "Прибрежный маршрут Джумейра 1, 2 и 3 (локации 15–17)",
+            "es": "Recorrido costero por Jumeirah 1, 2 y 3 (paradas 15–17)",
+            "it": "Litorale panoramico di Jumeirah 1, 2 e 3 (tappe 15–17)"
+        },
+        "description": {
+            "en": "Enjoy a scenic coastal drive along 15. Jumeirah 1 (Jumeirah Mosque exterior), 16. Jumeirah 2 (Jumeirah Bay coastline), and 17. Jumeirah 3 beachfront views. Full-Day Private (8h) tours also add extended Downtown Dubai, Burj Khalifa exterior & Old Dubai souk time.",
+            "ar": "استمتع بقيادة ساحلية عبر 15. جميرا 1 (مسجد جميرا)، و16. جميرا 2 (ساحل خليج جميرا)، و17. جميرا 3. وتضيف باقة اليوم الكامل الخاصة (8 ساعات) وقتاً موسّعاً في داون تاون وبرج خليفة وأسواق دبي القديمة.",
+            "ru": "Живописный проезд вдоль 15. Джумейра 1 (мечеть Джумейра), 16. Джумейра 2 и пляжной линии 17. Джумейра 3. Тур на полный день (8 ч) добавляет время в Даунтауне, у Бурдж-Халифа и в Старом Дубае.",
+            "es": "Paseo costero por 15. Jumeirah 1 (exterior de Mezquita Jumeirah), 16. Jumeirah 2 y playas de 17. Jumeirah 3. El tour privado de día completo (8h) añade tiempo extra en Downtown, Burj Khalifa y zocos históricos.",
+            "it": "Percorso costiero lungo 15. Jumeirah 1 (Moschea di Jumeirah), 16. Jumeirah 2 e spiagge di 17. Jumeirah 3. Il tour privato di intera giornata (8 ore) include tempo esteso a Downtown, Burj Khalifa e souk storici."
+        },
+        "icon": "bi-sun",
+        "duration": "30 mins",
+        "priority": 7
+    },
+    {
+        "id": 38,
+        "tour_id": 5,
+        "time": "Stop 8 · Return",
+        "title": {
+            "en": "Hotel or Residence Drop-Off in Dubai",
+            "ar": "العودة والتوصيل إلى فندقك أو سكنك في دبي",
+            "ru": "Возвращение в отель или апартаменты в Дубае",
+            "es": "Regreso a tu hotel o residencia en Dubái",
+            "it": "Rientro al tuo hotel o residenza a Dubai"
+        },
+        "description": {
+            "en": "Comfortable drop-off back at your Dubai hotel or residence after approximately 4 hours (Half-Day tiers) or 8 hours (Full-Day Private tier).",
+            "ar": "عودة مريحة إلى فندقك أو سكنك في دبي بعد حوالي 4 ساعات (لباقات نصف اليوم) أو 8 ساعات (لباقة اليوم الكامل الخاصة).",
+            "ru": "Комфортный возврат в ваш отель в Дубае примерно через 4 часа (полудневный тур) или 8 часов (полный день).",
+            "es": "Regreso cómodo a tu hotel en Dubái tras unas 4 horas (medio día) o 8 horas (día completo privado).",
+            "it": "Rientro confortevole al tuo hotel a Dubai dopo circa 4 ore (mezza giornata) o 8 ore (intera giornata privata)."
+        },
+        "icon": "bi-geo-alt",
+        "duration": "20-30 mins",
+        "priority": 8
+    },
+    {
+        "id": 39,
+        "tour_id": 6,
+        "time": "Stop 1 · 8:00 AM",
+        "title": {
+            "en": "Dubai Pickup & Last Exit Stop En Route",
+            "ar": "الاستقبال من دبي والتوقف في «لاست إكزت»",
+            "ru": "Выезд из Дубая и остановка в Last Exit",
+            "es": "Recogida en Dubái y parada en Last Exit",
+            "it": "Prelievo da Dubai e sosta a Last Exit"
+        },
+        "description": {
+            "en": "Pickup from your Dubai hotel or residence in an AC shared vehicle or Private 4x4 Land Cruiser (up to 6 guests), with a refreshing pit stop at themed roadside hub Last Exit on the way to Abu Dhabi.",
+            "ar": "الاستقبال من فندقك في دبي بمركبة مكيفة مشتركة أو لاند كروزر خاصة (حتى 6 أشخاص)، مع استراحة في محطة «لاست إكزت» الشهيرة على الطريق إلى أبوظبي.",
+            "ru": "Выезд из отеля Дубая на групповом транспорте или личном Land Cruiser (до 6 гостей) с остановкой на тематической станции Last Exit по пути в Абу-Даби.",
+            "es": "Recogida en tu hotel de Dubái en transporte compartido o Land Cruiser privado (hasta 6 personas), con parada de descanso en Last Exit camino a Abu Dabi.",
+            "it": "Prelievo dal tuo hotel a Dubai in veicolo condiviso o Land Cruiser privato (fino a 6 ospiti) con breve sosta a Last Exit verso Abu Dhabi."
+        },
+        "icon": "bi-cup-hot",
+        "duration": "60 mins",
+        "priority": 1
+    },
+    {
+        "id": 40,
+        "tour_id": 6,
+        "time": "Stop 2 · 9:30 AM",
+        "title": {
+            "en": "Aldar Headquarters (\"Football Building\")",
+            "ar": "مقر شركة الدار العقارية (المبنى الدائري)",
+            "ru": "Штаб-квартира Aldar («Круглое здание»)",
+            "es": "Aldar Headquarters (El edificio circular)",
+            "it": "Aldar Headquarters (Il palazzo circolare)"
+        },
+        "description": {
+            "en": "View and photograph Abu Dhabi's distinctive round \"Football Building\" — recognized as the world's first circular skyscraper at Al Raha Beach.",
+            "ar": "مشاهدة وتصوير المبنى الدائري الفريد لمقر شركة الدار العقارية — أول ناطحة سحاب دائرية في العالم في شاطئ الراحة.",
+            "ru": "Осмотр и фото знаменитого круглого здания Aldar в Аль-Раха — первого в мире сферического небоскреба.",
+            "es": "Contempla y fotografía el inconfundible edificio redondo Aldar Headquarters, el primer rascacielos circular del mundo.",
+            "it": "Ammira e fotografa l'iconico edificio rotondo Aldar Headquarters, il primo grattacielo circolare al mondo."
+        },
+        "icon": "bi-building",
+        "duration": "15 mins",
+        "priority": 2
+    },
+    {
+        "id": 41,
+        "tour_id": 6,
+        "time": "Stop 3 · 10:00 AM",
+        "title": {
+            "en": "Sheikh Zayed Grand Mosque Visit",
+            "ar": "زيارة جامع الشيخ زايد الكبير",
+            "ru": "Посещение Большой мечети шейха Зайда",
+            "es": "Visita a la Gran Mezquita Sheikh Zayed",
+            "it": "Visita alla Grande Moschea Sheikh Zayed"
+        },
+        "description": {
+            "en": "Guided cultural visit inside the breathtaking Sheikh Zayed Grand Mosque, admiring its 82 white-marble domes, reflecting pools, Swarovski chandeliers, and vast hand-knotted carpet. (Modest dress required; order adjusts on Fridays.)",
+            "ar": "زيارة ثقافية إرشادية داخل جامع الشيخ زايد الكبير لمشاهدة قبابه الـ 82 وثريات سواروفسكي وأكبر سجادة منسوجة يدوياً. (يلزم اللباس المحتشم؛ يُعدّل التوقيت يوم الجمعة).",
+            "ru": "Культурная экскурсия по величественной Мечети шейха Зайда: 82 белых купола, хрустальные люстры Swarovski и гигантский ковер ручной работы.",
+            "es": "Visita cultural guiada a la Gran Mezquita Sheikh Zayed con sus 82 cúpulas de mármol blanco, lámparas Swarovski y gran alfombra tejida a mano.",
+            "it": "Visita culturale guidata alla Grande Moschea Sheikh Zayed tra le 82 cupole in marmo bianco, i lampadari Swarovski e il grande tappeto annodato a mano."
+        },
+        "icon": "bi-bank2",
+        "duration": "90 mins",
+        "priority": 3
+    },
+    {
+        "id": 42,
+        "tour_id": 6,
+        "time": "Stop 4 · 11:45 AM",
+        "title": {
+            "en": "Andaz Capital Gate (The Leaning Tower)",
+            "ar": "برج أنداز كابيتال غيت (البرج المائل)",
+            "ru": "Andaz Capital Gate (Падающая башня Абу-Даби)",
+            "es": "Andaz Capital Gate (La torre inclinada)",
+            "it": "Andaz Capital Gate (La torre pendente)"
+        },
+        "description": {
+            "en": "See Abu Dhabi's famous record-breaking leaning skyscraper tilting 18 degrees westward — more than four times the lean of the Leaning Tower of Pisa.",
+            "ar": "شاهد برج كابيتال غيت الشهير المائل بزاوية 18 درجة نحو الغرب — بميل يفوق برج بيزا بأكثر من أربعة أضعاف.",
+            "ru": "Знаменитая падающая башня Абу-Даби с рекордным наклоном 18 градусов — более чем в 4 раза сильнее Пизанской башни.",
+            "es": "Admira la famosa torre inclinada de Abu Dabi con 18 grados de inclinación, más de cuatro veces la Torre de Pisa.",
+            "it": "Osserva la celebre torre pendente di Abu Dhabi inclinata di ben 18 gradi, oltre quattro volte la Torre di Pisa."
+        },
+        "icon": "bi-compass",
+        "duration": "15 mins",
+        "priority": 4
+    },
+    {
+        "id": 43,
+        "tour_id": 6,
+        "time": "Stop 5 · 12:05 PM",
+        "title": {
+            "en": "Etihad Towers (Fast & Furious 7 Landmark)",
+            "ar": "أبراج الاتحاد (معلم فيلم Fast & Furious 7)",
+            "ru": "Башни Etihad Towers (из фильма «Форсаж 7»)",
+            "es": "Etihad Towers (famosas por Fast & Furious 7)",
+            "it": "Etihad Towers (celebre set di Fast & Furious 7)"
+        },
+        "description": {
+            "en": "Marvel at the sleek five-tower glass skyline of Etihad Towers along the Corniche — globally famous from the iconic sky-jump scene in Fast & Furious 7.",
+            "ar": "تأمّل مجمع أبراج الاتحاد الخمسة الشهير على الكورنيش والذي ظهر في المشهد الأيقوني بفيلم Fast & Furious 7.",
+            "ru": "Впечатляющий ансамбль из пяти стеклянных небоскребов Etihad Towers, прославившийся сценой прыжка в фильме «Форсаж 7».",
+            "es": "Admira el complejo de cinco torres de cristal Etihad Towers, mundialmente famoso por la escena de acción de Fast & Furious 7.",
+            "it": "Ammira lo skyline dei cinque grattacieli di vetro Etihad Towers, reso celebre nel mondo da Fast & Furious 7."
+        },
+        "icon": "bi-building-check",
+        "duration": "15 mins",
+        "priority": 5
+    },
+    {
+        "id": 44,
+        "tour_id": 6,
+        "time": "Stop 6 · 12:20 PM",
+        "title": {
+            "en": "Emirates Palace Exterior Photo Stop",
+            "ar": "توقف تصوير خارجي أمام قصر الإمارات",
+            "ru": "Внешняя фото-остановка у Emirates Palace",
+            "es": "Parada fotográfica en Emirates Palace",
+            "it": "Sosta fotografica all'Emirates Palace"
+        },
+        "description": {
+            "en": "Stop for memorable photos of Abu Dhabi's palatial waterfront hotel landmark, famed for its golden domes, grand Arabian arches, and manicured gardens.",
+            "ar": "توقف للتصوير أمام فندق قصر الإمارات الأيقوني بقبابه الذهبية وأقواسه العربية وحدائقه الساحرة المطلة على الخليج.",
+            "ru": "Фото-остановка у легендарного дворца-отеля Emirates Palace с золотыми куполами, арабскими арками и роскошными садами.",
+            "es": "Parada para fotografías ante el emblemático palacio hotel de Abu Dabi, famoso por sus cúpulas doradas y jardines.",
+            "it": "Sosta fotografica davanti al celebre hotel-palazzo simbolo di Abu Dhabi, rinomato per le cupole dorate e i giardini."
+        },
+        "icon": "bi-camera",
+        "duration": "20 mins",
+        "priority": 6
+    },
+    {
+        "id": 45,
+        "tour_id": 6,
+        "time": "Stop 7 · 12:40 PM",
+        "title": {
+            "en": "Qasr Al Watan (UAE Presidential Palace Exterior)",
+            "ar": "قصر الوطن (مشاهدة خارجية للقصر الرئاسي)",
+            "ru": "Каср аль-Ватан (Президентский дворец ОАЭ снаружи)",
+            "es": "Qasr Al Watan (exterior del Palacio Presidencial)",
+            "it": "Qasr Al Watan (vista esterna del Palazzo Presidenziale)"
+        },
+        "description": {
+            "en": "Take in sweeping exterior views and photos of Qasr Al Watan, the monumental white-granite working Presidential Palace of the United Arab Emirates.",
+            "ar": "إطلالة خارجية وتصوير لقصر الوطن — الصرح المعماري الرئاسي المهيب لدولة الإمارات العربية المتحدة.",
+            "ru": "Внешний осмотр и фото величественного Президентского дворца ОАЭ Каср аль-Ватан из белого гранита.",
+            "es": "Vistas exteriores y fotografía de Qasr Al Watan, el majestuoso Palacio Presidencial de los Emiratos Árabes Unidos.",
+            "it": "Vista esterna e foto di Qasr Al Watan, il maestoso Palazzo Presidenziale degli Emirati Arabi Uniti."
+        },
+        "icon": "bi-bank",
+        "duration": "20 mins",
+        "priority": 7
+    },
+    {
+        "id": 46,
+        "tour_id": 6,
+        "time": "Stop 8 · 1:10 PM",
+        "title": {
+            "en": "Heritage Village & Optional Lunch Break",
+            "ar": "القرية التراثية واستراحة الغداء الاختيارية",
+            "ru": "Деревня наследия и перерыв на обед",
+            "es": "Heritage Village y pausa para almuerzo opcional",
+            "it": "Heritage Village e pausa pranzo facoltativa"
+        },
+        "description": {
+            "en": "Explore reconstructed traditional Emirati barasti dwellings, artisan pottery and weaving workshops, and coastal fort views at Heritage Village, paired with an optional lunch stop.",
+            "ar": "اكتشف الحياة الإماراتية التقليدية وورش الحرف اليدوية والبيوت التراثية في القرية التراثية مع استراحة غداء اختيارية.",
+            "ru": "Знакомство с традиционным бытом эмиратов, ремесленными мастерскими и домами из пальмовых листьев в Деревне наследия плюс время на обед.",
+            "es": "Descubre la vida tradicional emiratí, viviendas de palma y talleres artesanales en Heritage Village junto a una pausa opcional para almorzar.",
+            "it": "Scopri la vita tradizionale emiratina, le capanne barasti e i laboratori artigianali all'Heritage Village con pausa pranzo facoltativa."
+        },
+        "icon": "bi-house-heart",
+        "duration": "65 mins",
+        "priority": 8
+    },
+    {
+        "id": 47,
+        "tour_id": 6,
+        "time": "Stop 9 · 2:20 PM",
+        "title": {
+            "en": "Abu Dhabi Corniche Scenic Waterfront Drive",
+            "ar": "قيادة بانورامية على كورنيش أبوظبي",
+            "ru": "Живописная поездка по набережной Корниш",
+            "es": "Recorrido panorámico por la Corniche de Abu Dabi",
+            "it": "Percorso panoramico sulla Corniche di Abu Dhabi"
+        },
+        "description": {
+            "en": "Enjoy a relaxing waterfront drive along Abu Dhabi's pristine 8-kilometer Corniche boulevard overlooking turquoise Gulf waters and skyline towers.",
+            "ar": "جولة بحرية خلابة على طول كورنيش أبوظبي الممتد لمسافة 8 كيلومترات بإطلالات على المياه الفيروزية وأبراج العاصمة.",
+            "ru": "Панорамная поездка вдоль 8-километровой набережной Корниш с бирюзовыми водами залива и небоскребами столицы.",
+            "es": "Disfruta de un paseo panorámico a lo largo de los 8 km de la Corniche con vistas a las aguas turquesas del Golfo.",
+            "it": "Rilassante percorso lungo gli 8 km della Corniche con viste sulle acque turchesi del Golfo e sullo skyline."
+        },
+        "icon": "bi-water",
+        "duration": "25 mins",
+        "priority": 9
+    },
+    {
+        "id": 48,
+        "tour_id": 6,
+        "time": "Stop 10 · 2:55 PM",
+        "title": {
+            "en": "Abu Dhabi Dates Market",
+            "ar": "سوق تمور أبوظبي التقليدي",
+            "ru": "Рынок фиников Абу-Даби",
+            "es": "Mercado de Dátiles de Abu Dabi",
+            "it": "Mercato dei Datteri di Abu Dhabi"
+        },
+        "description": {
+            "en": "Browse dozens of fresh regional date varieties — including Medjool, Khalas, and Ajwa — along with stuffed dates, nuts, and local delicacies at Abu Dhabi's bustling Al Mina Dates Market.",
+            "ar": "تجوّل وتذوّق عشرات الأصناف الطازجة من التمور الإماراتية الفاخرة مثل المجدول والخلاص والعجوة في سوق تمور أبوظبي التقليدي.",
+            "ru": "Дегустация и покупка десятков сортов свежих фиников (Меджул, Халас, Аджва), орехов и восточных сладостей на местном рынке.",
+            "es": "Recorre y degusta decenas de variedades locales de dátiles (Medjool, Khalas, Ajwa) y delicias tradicionales en el mercado local.",
+            "it": "Esplora e assaggia decine di varietà locali di datteri freschi (Medjool, Khalas, Ajwa) e specialità tipiche al mercato di Abu Dhabi."
+        },
+        "icon": "bi-shop-window",
+        "duration": "35 mins",
         "priority": 10
+    },
+    {
+        "id": 49,
+        "tour_id": 6,
+        "time": "Stop 11 · 3:45 PM",
+        "title": {
+            "en": "Yas Island Sightseeing Drive",
+            "ar": "جولة استكشافية في جزيرة ياس",
+            "ru": "Обзорная поездка по острову Яс",
+            "es": "Recorrido panorámico por Isla Yas",
+            "it": "Tour panoramico di Yas Island"
+        },
+        "description": {
+            "en": "Drive across Abu Dhabi's premier leisure and motorsport hub, Yas Island, passing Yas Marina Circuit and waterfront entertainment landmarks.",
+            "ar": "جولة بانورامية في جزيرة ياس — وجهة الترفيه والرياضات العالمية في أبوظبي مروراً بحلبة مرسى ياس.",
+            "ru": "Поездка по главному развлекательному острову Яс мимо трассы Формулы-1 Yas Marina Circuit и прибрежных достопримечательностей.",
+            "es": "Recorre la capital del entretenimiento de Abu Dabi, Isla Yas, pasando junto al circuito de Yas Marina.",
+            "it": "Attraversa l'isola del divertimento di Abu Dhabi, Yas Island, passando accanto al circuito di Yas Marina."
+        },
+        "icon": "bi-compass-fill",
+        "duration": "20 mins",
+        "priority": 11
+    },
+    {
+        "id": 50,
+        "tour_id": 6,
+        "time": "Stop 12 · 4:10 PM – 6:00 PM",
+        "title": {
+            "en": "Ferrari World Exterior Photo Stop & Return to Dubai",
+            "ar": "توقف تصوير خارجي في عالم فيراري والعودة إلى دبي",
+            "ru": "Фото-стоп у Ferrari World и возвращение в Дубай",
+            "es": "Parada fotográfica en Ferrari World y regreso a Dubái",
+            "it": "Sosta fotografica al Ferrari World e rientro a Dubai"
+        },
+        "description": {
+            "en": "Capture exterior photos beneath the iconic red roof of Ferrari World Abu Dhabi before a relaxing inter-emirate return drive back to your Dubai hotel (arriving ~6:00 PM).",
+            "ar": "التقط صوراً خارجية أمام السقف الأحمر الشهير لعالم فيراري أبوظبي قبل العودة المريحة إلى فندقك في دبي (الوصول قرابة 6:00 مساءً).",
+            "ru": "Внешние фото у знаменитой красной крыши Ferrari World Abu Dhabi, затем комфортный возврат в отель в Дубае (прибытие около 18:00).",
+            "es": "Toma fotos exteriores bajo el icónico techo rojo de Ferrari World Abu Dhabi antes del cómodo regreso a tu hotel en Dubái (~18:00).",
+            "it": "Scatta foto esterne davanti all'iconico tetto rosso del Ferrari World Abu Dhabi prima del confortevole rientro al tuo hotel a Dubai (~18:00)."
+        },
+        "icon": "bi-flag-fill",
+        "duration": "1.5-2 hours",
+        "priority": 12
+    },
+    {
+        "id": 51,
+        "tour_id": 7,
+        "time": "7:15 PM – 7:45 PM",
+        "title": {
+            "en": "Optional Hotel Pickup (With Pick & Drop Packages)",
+            "ar": "توصيل فندقي اختياري (لباقات «مع توصيل»)",
+            "ru": "Опциональный трансфер из отеля (тарифы с трансфером)",
+            "es": "Recogida opcional en hotel (paquetes con traslado)",
+            "it": "Prelievo hotel facoltativo (pacchetti con trasferimento)"
+        },
+        "description": {
+            "en": "Guests who selected \"With Pick & Drop\" enjoy air-conditioned Dubai hotel pickup to Dubai Marina Pier. Direct-boarding guests (\"Without Pick & Drop\") proceed straight to the assigned dock by 8:00 PM.",
+            "ar": "يستمتع ضيوف باقات «مع توصيل» بنقل مكيف من فنادق دبي إلى رصيف دبي مارينا، بينما يتوجه ضيوف الصعود المباشر مباشرة للرصيف الساعة 8:00 مساءً.",
+            "ru": "Гости тарифов с трансфером доставляются из отеля Дубая к причалу Дубай Марины; гости без трансфера прибывают прямо на причал к 20:00.",
+            "es": "Los paquetes con traslado incluyen recogida climatizada en hoteles de Dubái hasta el muelle; los paquetes sin traslado llegan directamente a las 20:00.",
+            "it": "I pacchetti con trasferimento includono il transfer climatizzato dagli hotel di Dubai al molo; i pacchetti senza transfer raggiungono il molo alle 20:00."
+        },
+        "icon": "bi-truck",
+        "duration": "30-45 mins",
+        "priority": 1
+    },
+    {
+        "id": 52,
+        "tour_id": 7,
+        "time": "8:00 PM",
+        "title": {
+            "en": "Dubai Marina Pier Check-In & Welcome Drink",
+            "ar": "تسجيل الصعود في مرسى دبي ومشروب الترحيب",
+            "ru": "Посадка в Дубай Марине и приветственный напиток",
+            "es": "Embarque en Dubai Marina y bebida de bienvenida",
+            "it": "Imbarco a Dubai Marina e drink di benvenuto"
+        },
+        "description": {
+            "en": "Board your Traditional Wooden Dhow or Luxury Catamaran at Dubai Marina, receive a chilled welcome drink, and choose between the air-conditioned lower deck or open-air upper deck.",
+            "ar": "اصعد على متن الداو الخشبي التقليدي أو الكاتاماران الفاخر في دبي مارينا مع مشروب ترحيبي واختيارك بين الطابق السفلي المكيف أو السطح العلوي المفتوح.",
+            "ru": "Посадка на традиционную деревянную лодку Доу или роскошный катамаран в Дубай Марине, приветственный напиток и выбор закрытой или открытой палубы.",
+            "es": "Sube a tu Dhow tradicional o Catamarán de lujo en Dubai Marina con bebida de bienvenida y acceso a cubierta inferior climatizada o superior al aire libre.",
+            "it": "Sali a bordo del Dhow in legno o del Catamarano di lusso a Dubai Marina con drink di benvenuto tra ponte inferiore climatizzato e ponte superiore panoramico."
+        },
+        "icon": "bi-ticket-perforated",
+        "duration": "30 mins",
+        "priority": 2
+    },
+    {
+        "id": 53,
+        "tour_id": 7,
+        "time": "8:30 PM",
+        "title": {
+            "en": "2-Hour Dubai Marina, JBR & Ain Dubai Skyline Sailing",
+            "ar": "إبحار مسائي لساعتين عبر دبي مارينا وJBR وعين دبي",
+            "ru": "2-часовой круиз по Дубай Марине, JBR и Айн-Дубай",
+            "es": "Crucero de 2 horas por Dubai Marina, JBR y Ain Dubai",
+            "it": "Crociera di 2 ore tra Dubai Marina, JBR e Ain Dubai"
+        },
+        "description": {
+            "en": "Glide smoothly past glittering Dubai Marina Walk, Pier 7, twisted Cayan Tower, Dubai Harbour, JBR waterfront, Bluewaters Island, and illuminated Ain Dubai.",
+            "ar": "أبحر بسلاسة أمام ممشى دبي مارينا وبيير 7 وبرج كيان وميناء دبي وواجهة JBR وجزيرة بلوواترز وعين دبي المضيئة.",
+            "ru": "Живописное плавание мимо Marina Walk, Pier 7, башни Cayan Tower, Dubai Harbour, набережной JBR, острова Блювотерс и подсвеченного Айн-Дубай.",
+            "es": "Navega suavemente junto a Dubai Marina Walk, Pier 7, Cayan Tower, Dubai Harbour, JBR, Bluewaters Island y la iluminada noria Ain Dubai.",
+            "it": "Naviga lungo Dubai Marina Walk, Pier 7, Cayan Tower, Dubai Harbour, JBR, Bluewaters Island e l'illuminata Ain Dubai."
+        },
+        "icon": "bi-water",
+        "duration": "2 hours",
+        "priority": 3
+    },
+    {
+        "id": 54,
+        "tour_id": 7,
+        "time": "8:45 PM – 10:15 PM",
+        "title": {
+            "en": "International Buffet Dinner & Live Onboard Entertainment",
+            "ar": "بوفيه عشاء دولي فاخر وعروض ترفيهية حية على متن القارب",
+            "ru": "Международный ужин-буфет и живая шоу-программа",
+            "es": "Cena buffet internacional y entretenimiento en vivo a bordo",
+            "it": "Cena buffet internazionale e intrattenimento dal vivo a bordo"
+        },
+        "description": {
+            "en": "Dine on a chef-prepared international buffet dinner (vegetarian & non-vegetarian dishes) with unlimited soft drinks, water, tea & coffee while enjoying live onboard entertainment and ambient music.",
+            "ar": "استمتع ببوفيه عشاء دولي فاخر (نباتي وغير نباتي) مع مشروبات غازية ومياه وشاي وقهوة غير محدودة وعروض ترفيهية حية وموسيقى هادئة.",
+            "ru": "Ужин «шведский стол» с международными вегетарианскими и мясными блюдами, безлимитными напитками, чаем/кофе, живыми выступлениями и музыкой.",
+            "es": "Saborea una cena buffet internacional (platos vegetarianos y no vegetarianos) con refrescos, agua, té y café ilimitados, música ambiental y entretenimiento en vivo.",
+            "it": "Gusta la cena buffet internazionale (piatti vegetariani e non) con bibite, acqua, tè e caffè illimitati, intrattenimento dal vivo e musica di sottofondo."
+        },
+        "icon": "bi-cup-hot",
+        "duration": "90 mins",
+        "priority": 4
+    },
+    {
+        "id": 55,
+        "tour_id": 7,
+        "time": "10:30 PM",
+        "title": {
+            "en": "Dubai Marina Pier Disembarkation & Optional Hotel Drop-Off",
+            "ar": "الرسو في دبي مارينا والعودة الفندقية (لمن اختار التوصيل)",
+            "ru": "Возвращение на причал и трансфер в отель (при выборе)",
+            "es": "Desembarque en Dubai Marina y traslado opcional al hotel",
+            "it": "Sbarco al molo di Dubai Marina e rientro hotel opzionale"
+        },
+        "description": {
+            "en": "Dock back at Dubai Marina Pier at 10:30 PM. Guests with \"With Pick & Drop\" packages meet their waiting transfer for comfortable drop-off back to their Dubai hotel.",
+            "ar": "العودة إلى رصيف دبي مارينا الساعة 10:30 مساءً، حيث يرافق ضيوف باقات «مع توصيل» سائقهم للعودة إلى فنادقهم في دبي.",
+            "ru": "Возвращение на причал Дубай Марины в 22:30; гостей тарифов с трансфером ожидает транспорт для возврата в отель.",
+            "es": "Regreso al muelle de Dubai Marina a las 22:30. Quienes reservaron con traslado regresan cómodamente a su hotel en Dubái.",
+            "it": "Attracco al molo di Dubai Marina alle 22:30. Gli ospiti con trasferimento incluso rientrano comodamente al proprio hotel a Dubai."
+        },
+        "icon": "bi-geo-alt",
+        "duration": "30 mins",
+        "priority": 5
+    },
+    {
+        "id": 56,
+        "tour_id": 8,
+        "time": "7:00 AM / 3:00 PM",
+        "title": {
+            "en": "Complimentary 4x4 Hotel Pickup to Lahbab Base",
+            "ar": "توصيل فندقي مجاني 4×4 إلى قاعدة لهباب الصحراوية",
+            "ru": "Бесплатный трансфер 4x4 из отеля на базу в Лахбаб",
+            "es": "Recogida gratuita en 4x4 desde el hotel a la base de Lahbab",
+            "it": "Prelievo gratuito in 4x4 dall'hotel alla base di Lahbab"
+        },
+        "description": {
+            "en": "Enjoy door-to-door air-conditioned 4x4 pickup from your Dubai hotel or residence (choose the 7:00 AM Morning or 3:00 PM Afternoon departure slot) straight to our Lahbab Red Dunes staging base.",
+            "ar": "توصيل مجاني من باب فندقك في دبي بسيارة 4×4 مكيفة (اختر موعد الصباح 7:00 صباحاً أو العصر 3:00 عصراً) مباشرة إلى قاعدتنا في لهباب.",
+            "ru": "Бесплатный трансфер на 4x4 из вашего отеля в Дубае (утренний выезд в 07:00 или дневной в 15:00) прямо на базу багги в красных дюнах Лахбаб.",
+            "es": "Recogida gratuita en 4x4 desde tu hotel en Dubái (elige horario de mañana 7:00 AM o tarde 3:00 PM) directo a nuestra base en Lahbab.",
+            "it": "Prelievo gratuito in 4x4 dal tuo hotel a Dubai (scegli turno mattutino 7:00 o pomeridiano 15:00) fino alla nostra base a Lahbab."
+        },
+        "icon": "bi-truck",
+        "duration": "40-45 mins",
+        "priority": 1
+    },
+    {
+        "id": 57,
+        "tour_id": 8,
+        "time": "+45 mins",
+        "title": {
+            "en": "Check-In, Off-Road Waiver, Safety Gear & Briefing",
+            "ar": "تسجيل الوصول، إقرار السلامة، الخوذات وشرح القيادة",
+            "ru": "Регистрация, экипировка и подробный инструктаж",
+            "es": "Registro, exención, equipo de seguridad e instrucciones",
+            "it": "Check-in, liberatoria, casco/occhiali e briefing"
+        },
+        "description": {
+            "en": "Complete waiver check-in, gear up with DOT/ECE helmet and desert goggles, and receive a full briefing on your 1000cc Can-Am Maverick X3 or Polaris RZR controls, 4-point harness, and convoy hand signals.",
+            "ar": "أكمل تسجيل إقرار السلامة وارتدِ الخوذة المعتمدة والنظارات الواقية واستمع لشرح التحكم في بجي 1000cc والأحزمة الرباعية وإشارات الموكب.",
+            "ru": "Подписание формы безопасности, подбор шлема DOT/ECE и очков, инструктаж по управлению 1000cc Can-Am Maverick X3 / Polaris RZR и сигналам маршала.",
+            "es": "Firma la exención de seguridad, equípate con casco DOT/ECE y gafas, y recibe la charla técnica sobre tu buggy 1000cc y señales del guía.",
+            "it": "Firma la liberatoria, indossa casco DOT/ECE e occhiali e segui il briefing sui comandi del buggy 1000cc, cinture a 4 punti e segnali del convoglio."
+        },
+        "icon": "bi-shield-check",
+        "duration": "15-20 mins",
+        "priority": 2
+    },
+    {
+        "id": 58,
+        "tour_id": 8,
+        "time": "+65 mins",
+        "title": {
+            "en": "Guided Sand Practice Lap",
+            "ar": "جولة تدريبية تمهيدية على الرمال",
+            "ru": "Тренировочный круг на песке",
+            "es": "Vuelta de práctica guiada sobre arena",
+            "it": "Giro di prova guidato su sabbia"
+        },
+        "description": {
+            "en": "Complete a quick orientation lap with your lead marshal to build comfort with automatic throttle response, braking, and steering on soft desert sand.",
+            "ar": "جولة تدريبية قصيرة برفقة المرشد لاكتساب الثقة في التسارع والفرامل والتوجيه فوق الرمال الناعمة قبل الانطلاق.",
+            "ru": "Короткий тренировочный круг с маршалом для привыкания к автоматической трансмиссии, торможению и управлению на песке.",
+            "es": "Completa una vuelta de orientación con el guía para familiarizarte con el acelerador automático, frenado y dirección en arena.",
+            "it": "Effettua un breve giro di pratica con la guida per prendere confidenza con acceleratore automatico, frenata e sterzo su sabbia."
+        },
+        "icon": "bi-compass",
+        "duration": "10 mins",
+        "priority": 3
+    },
+    {
+        "id": 59,
+        "tour_id": 8,
+        "time": "+75 mins",
+        "title": {
+            "en": "60-Minute Self-Drive 1000cc Buggy Expedition in Lahbab",
+            "ar": "قيادة ذاتية لمدة 60 دقيقة لبجي 1000cc في كثبان لهباب",
+            "ru": "60-минутная экспедиция на багги 1000cc по дюнам Лахбаб",
+            "es": "Expedición de 60 minutos en buggy 1000cc por Lahbab",
+            "it": "Spedizione di 60 minuti in buggy 1000cc sulle Dune di Lahbab"
+        },
+        "description": {
+            "en": "Follow your lead marshal deep into Lahbab's towering red dunes for a full 60-minute self-drive expedition featuring steep climbs, ridge carving, and dramatic dune-crest photo stops.",
+            "ar": "اتبع المرشد الأمامي داخل أعماق كثبان لهباب الحمراء لمدة 60 دقيقة كاملة من صعود القمم والمنحدرات الرملية مع توقفات للتصوير.",
+            "ru": "Полные 60 минут захватывающего самостоятельного вождения за маршалом по высоким красным дюнам с остановками для фото на вершинах.",
+            "es": "Sigue al guía líder por el corazón de las altas dunas rojas de Lahbab durante 60 minutos completos con paradas fotográficas en las crestas.",
+            "it": "Segui la guida apripista nel cuore delle alte dune rosse di Lahbab per 60 minuti pieni con soste fotografiche in vetta."
+        },
+        "icon": "bi-speedometer2",
+        "duration": "60 mins",
+        "priority": 4
+    },
+    {
+        "id": 60,
+        "tour_id": 8,
+        "time": "+135 mins",
+        "title": {
+            "en": "Sandboarding & Base Refreshments",
+            "ar": "التزلج على الرمال ومرطبات في القاعدة الصحراوية",
+            "ru": "Сэндбординг и прохладительные напитки на базе",
+            "es": "Sandboarding y refrigerios en la base",
+            "it": "Sandboarding e bevande fresche alla base"
+        },
+        "description": {
+            "en": "Try sandboarding down nearby red dune slopes and cool off back at the desert staging base with unlimited chilled bottled water and light refreshments.",
+            "ar": "جرّب التزلج على الرمال ثم استرح في القاعدة الصحراوية مع المياه المبردة غير المحدودة والمرطبات الخفيفة.",
+            "ru": "Попробуйте сэндбординг на ближайших склонах и отдохните на базе с безлимитной холодной водой и легкими напитками.",
+            "es": "Prueba el sandboarding en las dunas cercanas y refréscate en la base con agua fría ilimitada y bebidas ligeras.",
+            "it": "Prova il sandboarding sulle dune vicine e rinfrescati alla base con acqua fredda illimitata e bevande leggere."
+        },
+        "icon": "bi-cup-straw",
+        "duration": "20 mins",
+        "priority": 5
+    },
+    {
+        "id": 61,
+        "tour_id": 8,
+        "time": "+155 mins",
+        "title": {
+            "en": "Return 4x4 Hotel Drop-Off (~10:00 AM / ~6:00 PM)",
+            "ar": "العودة للفندق بسيارة 4×4 (~10:00 صباحاً / ~6:00 مساءً)",
+            "ru": "Возвращение в отель на 4x4 (~10:00 / ~18:00)",
+            "es": "Regreso en 4x4 al hotel (~10:00 AM / ~6:00 PM)",
+            "it": "Rientro in 4x4 in hotel (~10:00 / ~18:00)"
+        },
+        "description": {
+            "en": "Board your complimentary air-conditioned 4x4 transfer for a smooth drive back to your Dubai hotel or residence.",
+            "ar": "استقل مركبة الدفع الرباعي المكيفة المجانية للعودة المريحة إلى فندقك أو سكنك في دبي.",
+            "ru": "Комфортный обратный трансфер на кондиционированном 4x4 прямо к вашему отелю в Дубае.",
+            "es": "Sube a tu traslado gratuito en 4x4 climatizado para regresar cómodamente a tu hotel o residencia en Dubái.",
+            "it": "Rientro confortevole nel tuo trasferimento gratuito 4x4 climatizzato fino al tuo hotel o residenza a Dubai."
+        },
+        "icon": "bi-geo-alt",
+        "duration": "35-45 mins",
+        "priority": 6
     }
 ]

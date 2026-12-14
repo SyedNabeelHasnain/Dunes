@@ -236,6 +236,9 @@ class TourController extends Controller
             abort(404);
         }
 
+        // Resolve tour-accurate Glance profile up front (also guides safe FAQ fallback if a tour has 0 tour FAQs)
+        $tourGlance = app(TourGlanceService::class)->forTour($tour);
+
         // Separate content items by type
         $highlights = $tour->contentItems->where('type', 'highlight')->sortBy('priority');
         $inclusions = $tour->contentItems->where('type', 'inclusion')->sortBy('priority');
@@ -251,16 +254,48 @@ class TourController extends Controller
             ->orderBy('priority', 'asc')
             ->get();
 
-        // Fallback to general FAQs if no specific tour FAQs are assigned
+        // Safe fallback to general FAQs if no specific tour FAQs are assigned
         if ($faqs->isEmpty()) {
             $generalFaqIds = FaqAssignment::where('entity_type', 'general')
                 ->pluck('faq_id');
 
-            $faqs = Faq::whereIn('id', $generalFaqIds)
+            $fallbackCandidates = Faq::whereIn('id', $generalFaqIds)
                 ->where('status', 'active')
                 ->orderBy('priority', 'asc')
-                ->limit(6)
                 ->get();
+
+            $profile = (string) ($tourGlance['profile'] ?? '');
+            $isNonDesert = in_array($profile, [
+                TourGlanceService::PROFILE_DUBAI_CITY,
+                TourGlanceService::PROFILE_ABU_DHABI_CITY,
+                TourGlanceService::PROFILE_DINNER_CRUISE,
+            ], true);
+            $isNoBbqDesert = in_array($profile, [
+                TourGlanceService::PROFILE_MORNING_SAFARI,
+                TourGlanceService::PROFILE_DUNE_BUGGY,
+            ], true);
+
+            if ($isNonDesert || $isNoBbqDesert) {
+                $fallbackCandidates = $fallbackCandidates->reject(static function (Faq $faq) use ($isNonDesert, $profile): bool {
+                    $text = strtolower((string) $faq->getTranslation('question', 'en').' '.(string) $faq->getTranslation('answer', 'en'));
+                    if ($isNonDesert && preg_match('/\b(desert safari|dune bashing|bbq dinner|bbq|sandboarding|desert)\b/i', $text)) {
+                        return true;
+                    }
+                    if (in_array($profile, [TourGlanceService::PROFILE_DUBAI_CITY, TourGlanceService::PROFILE_ABU_DHABI_CITY], true) && preg_match('/\b(vegetarian|buffet)\b/i', $text)) {
+                        return true;
+                    }
+                    if ($profile === TourGlanceService::PROFILE_DUNE_BUGGY && preg_match('/\b(bbq dinner|bbq|children aged 3|aged 3\+|standard,\s*premium\s*and\s*vip)\b/i', $text)) {
+                        return true;
+                    }
+                    if ($profile === TourGlanceService::PROFILE_MORNING_SAFARI && preg_match('/\b(bbq dinner|bbq|vegetarian)\b/i', $text)) {
+                        return true;
+                    }
+
+                    return false;
+                })->values();
+            }
+
+            $faqs = $fallbackCandidates->take(6);
         }
 
         // Fetch related tours (same category, excluding current tour)
@@ -286,8 +321,7 @@ class TourController extends Controller
             $relatedTours = $relatedTours->concat($extraTours);
         }
 
-        // Dynamic High-CTR SEO Metadata & Tour-Accurate Glance Profile
-        $tourGlance = app(TourGlanceService::class)->forTour($tour);
+        // Dynamic High-CTR SEO Metadata
         $minPrice = $tour->tiers->min('pivot.price') ?? 0;
         $currentYear = date('Y');
         $currentLocale = app()->getLocale();

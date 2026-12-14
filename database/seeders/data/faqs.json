@@ -129,11 +129,11 @@
             "it": "Quali metodi di pagamento accettate?"
         },
         "answer": {
-            "en": "We accept cash (AED), credit cards, and bank transfers. Payment collected at pickup.",
-            "ar": "نقبل الدفع نقداً بالدرهم الإماراتي (AED)، وبطاقات الائتمان والخصم المباشر (Visa \/ Mastercard)، والدفع الإلكتروني الآمن عند الحجز أو عند الاستلام.",
-            "ru": "Мы принимаем наличные в дирхамах (AED), банковские карты Visa\/Mastercard и безопасные онлайн-платежи при бронировании или при встрече.",
-            "es": "Aceptamos efectivo en dírhams (AED), tarjetas de crédito\/débito y pagos online seguros en el momento de la recogida.",
-            "it": "Accettiamo contanti in dirham (AED), carte di credito\/debito e pagamenti elettronici sicuri al momento del prelievo."
+            "en": "We accept secure online card payments (Visa, Mastercard, Apple Pay via Ziina checkout) when booking, as well as cash in AED or card payment upon pickup.",
+            "ar": "نقبل الدفع الإلكتروني الآمن بالبطاقات (Visa وMastercard وApple Pay) أثناء الحجز عبر الموقع، بالإضافة إلى الدفع نقداً بالدرهم الإماراتي (AED) أو بالبطاقة عند الاستقبال.",
+            "ru": "Мы принимаем безопасную онлайн-оплату картами (Visa, Mastercard, Apple Pay) при бронировании на сайте, а также наличные в дирхамах (AED) или карту при встрече.",
+            "es": "Aceptamos pago seguro online con tarjeta (Visa, Mastercard, Apple Pay) al reservar en la web, así como efectivo en AED o tarjeta en el momento de la recogida.",
+            "it": "Accettiamo pagamenti online sicuri con carta (Visa, Mastercard, Apple Pay) alla prenotazione, oltre a contanti in AED o carta al momento del prelievo."
         },
         "category": "general",
         "priority": 99,
@@ -169,11 +169,11 @@
             "it": "Qual è la differenza tra i pacchetti Classic, Premium e VIP?"
         },
         "answer": {
-            "en": "Standard (Classic) includes shared 4x4 transfers and carpet camp seating. Premium includes shared 4x4 transfers, extended 25-30 min high-dune bashing, and reserved table seating with table service at the camp. VIP or Private 4x4 packages provide a dedicated private Land Cruiser exclusively for your party, VIP majlis seating, and premium table service.",
-            "ar": "تشمل الباقة الكلاسيكية النقل المشترك بمركبات 4x4 والجلوس في المخيم على السجاد البدوي، بينما تتضمن باقة بريميوم جلسات طاولة مخصصة، وتمنحك باقة VIP سيارة خاصة وخدمة الضيافة على الطاولة والجلوس في الصفوف الأولى أمام العروض.",
-            "ru": "Classic включает трансфер на 4x4 и традиционные места на коврах. Premium предлагает удобные столики, а VIP включает приватный джип, премиальные места у сцены и персональное обслуживание официантами.",
-            "es": "El paquete Classic incluye traslado compartido en 4x4 y asientos sobre alfombras. Premium incluye mesa propia, y VIP añade transporte privado, asientos preferentes junto al escenario y servicio de mesa.",
-            "it": "Il pacchetto Classic include trasferimento 4x4 condiviso e sedute su tappeti tradizionali. Premium offre tavoli riservati, mentre VIP include auto privata, posti fronte palco e servizio al tavolo."
+            "en": "On desert safaris, Classic includes shared 4x4 transfers and traditional Bedouin carpet seating, Premium adds reserved camp tables with waiter service, and VIP or Private 4x4 provides an exclusive Land Cruiser for your group with priority majlis seating. City tours offer Shared or Private Land Cruiser (up to 6 guests) options, and Dinner Cruises offer Wooden Dhow or Catamaran vessels with or without hotel transfers.",
+            "ar": "في رحلات السفاري الصحراوية تشمل الباقة الكلاسيكية توصيل 4×4 مشترك وجلسات السجاد البدوي، وتضيف باقة بريميوم طاولات محجوزة مع خدمة ضيافة، بينما توفر باقة VIP أو الخاصة سيارة لاند كروزر خاصة لمجموعتك وجلسات أمامية. كما تتوفر جولات المدن بباقات مشتركة أو خاصة (حتى 6 أشخاص)، ورحلات العشاء على المراكب الخشبية أو الكاتاماران مع أو بدون توصيل.",
+            "ru": "На сафари тариф Classic включает групповой 4x4 и места на коврах, Premium добавляет резервированные столики с обслуживанием, а VIP/Private предоставляет личный Land Cruiser и лучшие места у сцены. Для городских туров доступны групповые и приватные авто (до 6 чел.), а для круизов — деревянный дау или катамаран с трансфером или без.",
+            "es": "En safaris por el desierto, Classic ofrece 4x4 compartido y alfombras beduinas, Premium añade mesas reservadas con servicio, y VIP/Privado incluye Land Cruiser exclusivo y asientos preferentes. Los tours de ciudad tienen opción compartida o privada (hasta 6 personas) y los cruceros ofrecen dhow de madera o catamarán con o sin traslados.",
+            "it": "Nei safari nel deserto, Classic include 4x4 condiviso e tappeti beduini, Premium aggiunge tavoli riservati con servizio e VIP/Privato offre Land Cruiser esclusivo e posti in prima fila. I tour cittadini offrono opzioni condivise o private (fino a 6 ospiti) e le crociere propongono dhow in legno o catamarano con o senza trasferimento."
         },
         "category": "general",
         "priority": 99,
@@ -209,11 +209,11 @@
             "it": "A che ora inizia e termina il safari serale?"
         },
         "answer": {
-            "en": "Our evening desert safari pick-up begins between 3:00 PM and 3:30 PM from your Dubai hotel. The exact time depends on your location and the seasonal sunset schedule. You are dropped back by approximately 9:00 PM to 9:30 PM. The total experience lasts about 6 hours.",
-            "ar": "يبدأ التوصيل للسفاري المسائي بين الساعة 2:30 و3:00 عصراً من فندقك في دبي، وتكون العودة إلى الفندق بين الساعة 9:00 و9:30 مساءً.",
-            "ru": "Сбор гостей на вечернее сафари проходит с 14:30 до 15:00. Возвращение в отель планируется к 21:00–21:30.",
-            "es": "La recogida del safari vespertino se realiza entre las 14:30 y las 15:00 horas, con regreso al hotel hacia las 21:00–21:30 horas.",
-            "it": "Il prelievo per il safari serale avviene tra le 14:30 e le 15:00, con rientro in hotel previsto tra le 21:00 e le 21:30."
+            "en": "Our evening desert safari pick-up begins between 2:30 PM and 3:00 PM from your Dubai hotel or residence, adjusted slightly by season and district. You are dropped back between 9:00 PM and 9:30 PM, for a total experience of approximately 6 hours.",
+            "ar": "يبدأ التوصيل للسفاري المسائي بين الساعة 2:30 و3:00 عصراً من فندقك أو سكنك في دبي (حسب المنطقة والموسم)، وتكون العودة إلى الفندق بين الساعة 9:00 و9:30 مساءً بمدة إجمالية تقارب 6 ساعات.",
+            "ru": "Сбор гостей на вечернее сафари проходит с 14:30 до 15:00 от вашего отеля в Дубае (в зависимости от района и сезона), а возвращение планируется с 21:00 до 21:30 — общая длительность около 6 часов.",
+            "es": "La recogida del safari vespertino se realiza entre las 14:30 y las 15:00 en tu hotel de Dubái (según zona y temporada), con regreso entre las 21:00 y las 21:30 para una experiencia total de unas 6 horas.",
+            "it": "Il prelievo per il safari serale avviene tra le 14:30 e le 15:00 dal tuo hotel a Dubai (in base alla zona e stagione), con rientro tra le 21:00 e le 21:30 per una durata complessiva di circa 6 ore."
         },
         "category": "evening-safari",
         "priority": 1,
@@ -262,18 +262,18 @@
     {
         "id": 14,
         "question": {
-            "en": "Is the BBQ dinner suitable for vegetarians?",
-            "ar": "هل الأطعمة المقدمة حلال في المخيم؟",
-            "ru": "Все ли блюда халяльные (Halal)?",
-            "es": "¿Toda la comida servida es Halal?",
-            "it": "Tutti i piatti serviti sono certificati Halal?"
+            "en": "Is the BBQ dinner 100% Halal and suitable for vegetarians?",
+            "ar": "هل بوفيه عشاء الشواء حلال 100% وهل تتوفر خيارات نباتية؟",
+            "ru": "Является ли ужин-барбекю 100% Халяль и есть ли вегетарианские блюда?",
+            "es": "¿La cena BBQ es 100% Halal y apta para vegetarianos?",
+            "it": "La cena BBQ è 100% Halal e adatta ai vegetariani?"
         },
         "answer": {
-            "en": "Yes. Our BBQ buffet always includes a variety of vegetarian dishes — grilled vegetables, salads, hummus, rice, Arabic bread, and desserts. If you have specific dietary requirements such as vegan, gluten-free, or allergies, please inform us at booking and we will accommodate you.",
-            "ar": "نعم، جميع اللحوم والدواجن والأطعمة المقدمة في بوفيه العشاء حلال 100% ومجهزة وفق أعلى معايير سلامة الأغذية المعتمدة في دبي.",
-            "ru": "Да, абсолютно все мясные блюда и продукты на шведском столе сертифицированы как 100% Халяль и соответствуют строгим стандартам ОАЭ.",
-            "es": "Sí, todas las carnes y platos del buffet son 100% Halal certificados y cumplen con los rigurosos estándares sanitarios de Dubái.",
-            "it": "Sì, tutte le carni e le pietanze del buffet sono certificate 100% Halal e preparate secondo i più rigorosi standard igienici di Dubai."
+            "en": "Yes. All meats and poultry served at our desert camp are 100% Halal certified under UAE food safety standards. Our buffet also features a dedicated vegetarian selection including grilled vegetables, hummus, fresh salads, falafel, rice, Arabic bread, and desserts. Please notify us at booking for vegan or allergy requests.",
+            "ar": "نعم بالتأكيد. جميع اللحوم والدواجن المقدمة في المخيم حلال 100% ومعتمدة وفق معايير سلامة الأغذية في دبي. كما يضم البوفيه تشكيلة نباتية غنية تشمل الخضار المشوية، الحمص، السلطات الطازجة، الفلافل، الأرز والخبز العربي، ويمكننا مراعاة طلبات النباتيين الصرف أو الحساسية عند الإبلاغ المسبق.",
+            "ru": "Да, все мясные блюда и птица в лагере сертифицированы как 100% Халяль по стандартам ОАЭ. Кроме того, шведский стол включает богатый выбор вегетарианских блюд: овощи гриль, хумус, салаты, фалафель, рис и свежие лепешки. Сообщите нам при бронировании о веганских предпочтениях или аллергиях.",
+            "es": "Sí, todas las carnes y aves del campamento están certificadas 100% Halal bajo las normas de Dubái. Además, el buffet ofrece una amplia variedad vegetariana con verduras a la brasa, hummus, ensaladas, falafel, arroz y pan árabe. Avísanos al reservar si requieres menú vegano o tienes alergias.",
+            "it": "Sì, tutte le carni e il pollame serviti al campo sono certificati 100% Halal secondo gli standard di Dubai. Il buffet comprende anche un ricco assortimento vegetariano con verdure grigliate, hummus, insalate, falafel, riso e pane arabo. Segnala eventuali esigenze vegane o allergie alla prenotazione."
         },
         "category": "evening-safari",
         "priority": 4,
@@ -449,11 +449,11 @@
             "it": "Vedrò l'alba durante il safari mattutino?"
         },
         "answer": {
-            "en": "Our standard morning safari departs at 8:00 AM, so you will experience the beautiful morning light but not the actual sunrise. If you specifically want a sunrise experience, ask us about the dedicated Sunrise Safari option with an earlier 4:30 AM to 5:00 AM departure.",
-            "ar": "ينطلق السفاري الصباحي القياسي بين 7:00 و7:30 صباحاً لتستمتع بضوء الصباح الذهبي الخلاب. إذا كنت ترغب في مشاهدة بزوغ الشمس من الأفق، يمكن ترتيب انطلاق خاص عند الفجر.",
-            "ru": "Стандартный тур стартует в 7:00–7:30 утра, когда пустыня озарена мягким утренним светом. Для встречи самого рассвета можно заказать индивидуальный ранний выезд.",
-            "es": "El safari habitual sale entre las 7:00 y las 7:30 AM para disfrutar de la hermosa luz matinal. Para ver el sol nacer en el horizonte, ofrecemos salidas privadas al amanecer.",
-            "it": "Il safari standard parte tra le 7:00 e le 7:30 per godersi la morbida luce mattutina. Per ammirare il sorgere del sole all'orizzonte è possibile richiedere una partenza privata all'alba."
+            "en": "Our standard morning desert safari picks up between 7:00 AM and 7:30 AM, arriving in the Lahbab Red Dunes in crisp golden morning light rather than pre-dawn sunrise. If you specifically want to witness daybreak on the horizon, contact us to arrange a private early Sunrise Safari departure.",
+            "ar": "ينطلق السفاري الصباحي القياسي بين 7:00 و7:30 صباحاً لتصل إلى كثبان لهباب الحمراء وسط ضوء الصباح الذهبي اللطيف. وإذا كنت ترغب في مشاهدة لحظة بزوغ الفجر، يمكنك التواصل معنا لترتيب انطلاق خاص مبكر عند الشروق.",
+            "ru": "Стандартное утреннее сафари стартует с 7:00 до 7:30 утра — вы застанете мягкий золотистый утренний свет на красных дюнах Лахбаб. Если вы хотите увидеть именно момент восхода солнца, свяжитесь с нами для организации раннего приватного выезда.",
+            "es": "Nuestro safari matutino estándar recoge entre las 7:00 y las 7:30 AM, llegando a las dunas rojas con una fresca luz dorada de mañana. Si deseas ver exactamente el alba en el horizonte, consúltanos por una salida privada temprana al amanecer.",
+            "it": "Il nostro safari mattutino standard prevede il prelievo tra le 7:00 e le 7:30, arrivando sulle dune rosse con la fresca luce dorata del mattino. Se desideri assistere proprio al sorgere del sole, contattaci per una partenza privata anticipata all'alba."
         },
         "category": "morning-safari",
         "priority": 5,
@@ -486,7 +486,7 @@
             "ar": "هل تتوفر دورات مياه ومرافق صحية في الصحراء؟",
             "ru": "Есть ли туалеты в пустыне?",
             "es": "¿Hay baños e instalaciones sanitarias en el desierto?",
-            "it": "Ci sono servizi igienici nel desierto?"
+            "it": "Ci sono servizi igienici nel deserto?"
         },
         "answer": {
             "en": "Yes, basic restroom facilities are available at the meeting point before entering the deep desert and at any camp or stop area. We recommend using the facilities before the dune bashing segment begins.",
@@ -589,11 +589,11 @@
             "it": "La colazione del mattino seguente è inclusa?"
         },
         "answer": {
-            "en": "Yes. A hearty Bedouin-style breakfast is included: eggs, Arabic bread, cheese, jam, honey, fresh fruits, tea, and Arabic coffee. It is served after the optional sunrise experience.",
-            "ar": "نعم بالتأكيد! يتضمن سفاري المبيت إفطاراً بدوياً شهياً يشمل البيض، الجبن، الخبز العربي، العسل، الفواكه الطازجة، الشاي والقهوة عند شروق الشمس.",
-            "ru": "Да! В программу ночного сафари входит горячий завтрак: омлет, арабские лепешки, сыры, джемы, фрукты, свежезаваренный чай и кофе.",
-            "es": "¡Sí! Incluye un completo desayuno tradicional con huevos, pan árabe caliente, quesos, miel, fruta fresca, té y café al amanecer.",
-            "it": "Certamente! È inclusa una colazione tradizionale completa con uova, pane caldo, formaggi, miele, frutta fresca, tè e caffè all'alba."
+            "en": "Yes. A freshly prepared Bedouin-style breakfast is served at 6:30 AM after sunrise, featuring eggs, warm Arabic bread, cheese, jam, honey, fresh fruits, tea, and Arabic coffee. Departure back to Dubai is at 7:30 AM, with hotel drop-off between 8:00 AM and 8:30 AM.",
+            "ar": "نعم بالتأكيد! يُقدم إفطار بدوي طازج الساعة 6:30 صباحاً بعد الشروق ويشمل البيض، الجبن، الخبز العربي الدافئ، العسل، المربى، الفواكه الطازجة، الشاي والقهوة العربية، تليه المغادرة الساعة 7:30 صباحاً والوصول لفندقك في دبي بين 8:00 و8:30 صباحاً.",
+            "ru": "Да! В 6:30 утра после рассвета подается свежий бедуинский завтрак: яйца, теплые арабские лепешки, сыр, джем, мед, фрукты, чай и кофе. Выезд из лагеря в 7:30 утра, возвращение в отели Дубая к 8:00–8:30 утра.",
+            "es": "¡Sí! A las 6:30 AM, tras el amanecer, se sirve un desayuno beduino recién hecho con huevos, pan árabe caliente, queso, miel, mermelada, fruta fresca, té y café. La salida hacia Dubái es a las 7:30 AM con llegada al hotel entre las 8:00 y 8:30 AM.",
+            "it": "Certamente! Alle 6:30, dopo l'alba, viene servita una colazione beduina fresca con uova, pane arabo caldo, formaggi, miele, marmellata, frutta fresca, tè e caffè. Partenza alle 7:30 con rientro in hotel a Dubai tra le 8:00 e le 8:30."
         },
         "category": "overnight-safari",
         "priority": 4,
@@ -629,11 +629,11 @@
             "it": "C'è copertura di rete mobile e internet nel deserto?"
         },
         "answer": {
-            "en": "Mobile network signal is generally weak or absent at overnight camp locations deep in the desert. WiFi is available in the vehicles during transit but typically not at the camp itself. We suggest informing family or friends that you may be unreachable until morning.",
-            "ar": "تتوفر شبكة الهاتف المحمول (4G\/5G) لمعظم مزودي الخدمة في الإمارات في معظم أرجاء المخيم، بينما قد تكون الإشارة ضعيفة في بعض المنخفضات العميقة بين الكثبان.",
-            "ru": "Мобильная связь основных операторов ОАЭ (e& и du) стабильно ловит в лагере, но может временно пропадать в глубоких низинах между барханами.",
-            "es": "Hay cobertura móvil de los operadores locales en la mayor parte del campamento, aunque la señal puede debilitarse entre los valles profundos de las dunas.",
-            "it": "La rete cellulare dei principali operatori è presente nella maggior parte del campo, anche se può risultare debole tra le vallate più profonde delle dune."
+            "en": "Mobile signal from UAE networks can be weak or intermittent deep inside the Lahbab dunes, and public WiFi is not provided at the desert camp. We recommend letting family or friends know before evening departure and bringing a portable power bank.",
+            "ar": "قد تكون تغطية شبكات الهاتف المحمول ضعيفة أو متقطعة في أعماق كثبان لهباب الصحراوية، ولا تتوفر خدمة WiFi داخل المخيم البدوي؛ لذا ننصح بإبلاغ العائلة قبل المغادرة المسائية وإحضار شاحن متنقل (Power Bank).",
+            "ru": "Мобильная связь в глубине дюн Лахбаб может быть слабой или нестабильной, а Wi-Fi в пустынном лагере не предоставляется. Рекомендуем заранее предупредить близких перед выездом и взять с собой пауэрбанк.",
+            "es": "La cobertura móvil en lo profundo de las dunas de Lahbab puede ser débil o intermitente y no hay WiFi en el campamento. Recomendamos avisar a familiares antes de salir y llevar una batería externa.",
+            "it": "Il segnale mobile nel cuore delle dune di Lahbab può essere debole o intermittente e il campo non dispone di Wi-Fi. Consigliamo di avvisare i familiari prima della partenza e portare un power bank."
         },
         "category": "overnight-safari",
         "priority": 6,
@@ -869,14 +869,654 @@
             "it": "A chi è sconsigliata la guida del quad?"
         },
         "answer": {
-            "en": "Quad biking is not recommended for pregnant women, guests with severe back or neck problems, those prone to vertigo, or anyone who has recently undergone hand, arm, or shoulder surgery. If you are unsure, please consult with our team before booking.",
-            "ar": "لا يُنصح بها للسيدات الحوامل، أو الأشخاص الذين يعانون من مشاكل حادة في الظهر أو العمود الفقري، أو الذين خضعوا لعمليات جراحية حديثة حفاظاً على سلامتهم.",
-            "ru": "Катание на квадроциклах не рекомендуется беременным женщинам, людям с травмами позвоночника, суставов и недавно перенесшим операции.",
-            "es": "No está recomendado para mujeres embarazadas, personas con dolencias de espalda severas o que hayan sido operadas recientemente.",
-            "it": "L'attività è sconsigliata a donne in gravidanza, persone con gravi patologie alla schiena o convalescenti da interventi chirurgici recenti."
+            "en": "Quad biking is not recommended for pregnant women, guests with severe back, neck, or heart conditions, those prone to vertigo, or anyone with a recent hand, arm, or shoulder injury. Note that total tour timing runs from 2:00 PM – 2:30 PM pickup to 9:00 PM – 9:30 PM hotel drop-off (~7 hours).",
+            "ar": "لا يُنصح بقيادة الدراجات الرباعية للسيدات الحوامل، أو من يعانون من مشاكل حادة في الظهر أو الرقبة أو القلب، أو الدوار، أو إصابات حديثة في اليد أو الذراع. علماً أن مدة الرحلة الإجمالية تمتد من التوصيل 2:00 – 2:30 عصراً حتى العودة 9:00 – 9:30 مساءً (حوالي 7 ساعات).",
+            "ru": "Катание на квадроциклах не рекомендуется беременным, гостям с проблемами спины, шеи или сердца, склонностью к головокружению или недавними травмами рук. Общее время тура — с 14:00–14:30 до возвращения в отель к 21:00–21:30 (около 7 часов).",
+            "es": "No se recomienda conducir quads a mujeres embarazadas, personas con problemas de espalda, cuello o corazón, vértigo o lesiones recientes en brazos o manos. El tour completo va de la recogida (14:00–14:30) al regreso al hotel (21:00–21:30, unas 7 horas).",
+            "it": "Il quad è sconsigliato a donne in gravidanza, persone con problemi a schiena, collo o cuore, vertigini o infortuni recenti a mani o braccia. Il tour dura complessivamente circa 7 ore, con prelievo alle 14:00–14:30 e rientro in hotel alle 21:00–21:30."
         },
         "category": "quad-biking-safari",
         "priority": 9,
+        "status": "active"
+    },
+    {
+        "id": 45,
+        "question": {
+            "en": "What is the difference between the Half-Day Shared, Half-Day Private, and Full-Day Private Dubai City Tour?",
+            "ar": "ما الفرق بين جولة دبي نصف يوم المشتركة ونصف يوم الخاصة واليوم الكامل الخاصة؟",
+            "ru": "В чем разница между групповым туром на полдня и приватными турами на полдня и целый день?",
+            "es": "¿Cuál es la diferencia entre el tour compartido de medio día y los tours privados de medio día y día completo?",
+            "it": "Qual è la differenza tra il tour condiviso di mezza giornata e i tour privati di mezza giornata e giornata intera?"
+        },
+        "answer": {
+            "en": "The Half-Day Dubai City Tour (AED 100 per person, ~4 hours) uses a comfortable shared air-conditioned vehicle covering our curated Dubai highlights. Half-Day Dubai City Tour Private (AED 400 per vehicle, up to 6 guests, ~4 hours) provides an exclusive 4x4 Toyota Land Cruiser with a dedicated guide across all 17 landmarks. Full-Day Dubai City Tour Private (AED 700 per vehicle, up to 6 guests, ~8 hours) gives your private group unhurried pace plus extended sightseeing time in Old Dubai and Downtown Dubai.",
+            "ar": "جولة دبي نصف يوم المشتركة (100 درهم/فرد، حوالي 4 ساعات) تُقدَّم بمركبة مكيفة مشتركة. أما جولة نصف يوم الخاصة (400 درهم للسيارة حتى 6 أشخاص، حوالي 4 ساعات) فتوفر سيارة تويوتا لاند كروزر 4×4 خاصة مع مرشد عبر المعالم الـ 17 بالكامل. بينما تمنحك جولة اليوم الكامل الخاصة (700 درهم للسيارة حتى 6 أشخاص، حوالي 8 ساعات) وتيرة مريحة ووقتاً إضافياً ممتداً في دبي القديمة ووسط مدينة دبي.",
+            "ru": "Групповой тур на полдня (100 AED/чел., ~4 часа) проходит в комфортабельном общем транспорте. Приватный тур на полдня (400 AED за авто до 6 гостей, ~4 часа) включает личный Toyota Land Cruiser 4x4 с гидом по всем 17 локациям. Приватный тур на целый день (700 AED за авто до 6 гостей, ~8 часов) дарит спокойный темп и дополнительное время в Старом Дубае и районе Даунтаун.",
+            "es": "El Tour Compartido de Medio Día (100 AED/persona, ~4 h) se realiza en vehículo climatizado compartido. El Privado de Medio Día (400 AED/vehículo, hasta 6 personas, ~4 h) incluye Toyota Land Cruiser 4x4 exclusivo con guía por los 17 puntos. El Privado de Día Completo (700 AED/vehículo, hasta 6 personas, ~8 h) ofrece ritmo relajado y tiempo extra en el Viejo Dubái y Downtown.",
+            "it": "Il Tour Condiviso di Mezza Giornata (100 AED/persona, ~4 ore) prevede veicolo condiviso climatizzato. Il Privato di Mezza Giornata (400 AED/veicolo, fino a 6 ospiti, ~4 ore) include Toyota Land Cruiser 4x4 esclusivo con guida lungo tutte le 17 tappe. Il Privato Giornata Intera (700 AED/veicolo, fino a 6 ospiti, ~8 ore) aggiunge tempo esteso nella Vecchia Dubai e a Downtown."
+        },
+        "category": "dubai-city-tour",
+        "priority": 1,
+        "status": "active"
+    },
+    {
+        "id": 46,
+        "question": {
+            "en": "Which 17 landmarks are covered on the Dubai City Tour route?",
+            "ar": "ما هي المعالم الـ 17 المشمولة في مسار جولة مدينة دبي؟",
+            "ru": "Какие 17 достопримечательностей входят в маршрут обзорного тура по Дубаю?",
+            "es": "¿Qué 17 lugares emblemáticos incluye la ruta del Tour por Dubái?",
+            "it": "Quali 17 punti di interesse sono inclusi nel percorso del Tour di Dubai?"
+        },
+        "answer": {
+            "en": "Our route covers all 17 signature locations: 1. Bluewaters Island, 2. Ain Dubai, 3. JBR – Jumeirah Beach Residence, 4. Dubai Marina Walk, 5. Palm Jumeirah, 6. Atlantis The Palm, 7. Atlantis The Royal, 8. Burj Al Arab, 9. Boxpark, 10. City Walk, 11. Museum of the Future, 12. Dubai Frame, 13. Dubai Creek, 14. Dubai Gold Souk, and coastal drives along 15. Jumeirah 1, 16. Jumeirah 2, and 17. Jumeirah 3.",
+            "ar": "يغطي مسارنا المعالم الـ 17 بالكامل: 1. جزيرة بلوواترز، 2. عين دبي، 3. ممشى JBR، 4. ممشى دبي مارينا، 5. نخلة جميرا، 6. أتلانتس النخلة، 7. أتلانتس ذا رويال، 8. برج العرب، 9. بوكس بارك، 10. سيتي ووك، 11. متحف المستقبل، 12. برواز دبي، 13. خور دبي، 14. سوق الذهب، وجولة ساحلية عبر 15. جميرا 1، 16. جميرا 2، و17. جميرا 3.",
+            "ru": "Маршрут охватывает все 17 знаковых точек: 1. Bluewaters Island, 2. Ain Dubai, 3. JBR, 4. Dubai Marina Walk, 5. Palm Jumeirah, 6. Atlantis The Palm, 7. Atlantis The Royal, 8. Burj Al Arab, 9. Boxpark, 10. City Walk, 11. Музей Будущего, 12. Dubai Frame, 13. Дубай-Крик, 14. Золотой рынок (Gold Souk), а также побережье 15. Джумейра 1, 16. Джумейра 2 и 17. Джумейра 3.",
+            "es": "La ruta recorre los 17 lugares icónicos: 1. Bluewaters Island, 2. Ain Dubai, 3. JBR, 4. Dubai Marina Walk, 5. Palm Jumeirah, 6. Atlantis The Palm, 7. Atlantis The Royal, 8. Burj Al Arab, 9. Boxpark, 10. City Walk, 11. Museo del Futuro, 12. Dubai Frame, 13. Dubai Creek, 14. Zoco del Oro (Gold Souk) y el recorrido costero por 15. Jumeirah 1, 16. Jumeirah 2 y 17. Jumeirah 3.",
+            "it": "Il percorso tocca tutti i 17 luoghi iconici: 1. Bluewaters Island, 2. Ain Dubai, 3. JBR, 4. Dubai Marina Walk, 5. Palm Jumeirah, 6. Atlantis The Palm, 7. Atlantis The Royal, 8. Burj Al Arab, 9. Boxpark, 10. City Walk, 11. Museo del Futuro, 12. Dubai Frame, 13. Dubai Creek, 14. Gold Souk e la litoranea 15. Jumeirah 1, 16. Jumeirah 2 e 17. Jumeirah 3."
+        },
+        "category": "dubai-city-tour",
+        "priority": 2,
+        "status": "active"
+    },
+    {
+        "id": 47,
+        "question": {
+            "en": "Are interior entrance tickets (Museum of the Future, Dubai Frame, Burj Khalifa) included?",
+            "ar": "هل تذاكر الدخول الداخلية (متحف المستقبل، برواز دبي، برج خليفة) مشمولة؟",
+            "ru": "Включены ли входные билеты внутрь Музея Будущего, Dubai Frame и Бурдж-Халифа?",
+            "es": "¿Están incluidas las entradas interiores (Museo del Futuro, Dubai Frame, Burj Khalifa)?",
+            "it": "I biglietti d'ingresso interni (Museo del Futuro, Dubai Frame, Burj Khalifa) sono inclusi?"
+        },
+        "answer": {
+            "en": "No. The Dubai City Tour is a guided sightseeing experience featuring exterior photo stops, panoramic drives, and walking time at Dubai Creek and Gold Souk. Interior attraction tickets (such as Museum of the Future, Dubai Frame, Burj Khalifa, or Ain Dubai) are excluded from the base fare and can be arranged separately as add-ons.",
+            "ar": "لا، جولة مدينة دبي هي جولة معالم بمرشد تشمل التوقف للتصوير الخارجي والجولات البانورامية والمشي في خور دبي وسوق الذهب. تذاكر الدخول الداخلية (مثل متحف المستقبل أو برواز دبي أو برج خليفة أو عين دبي) غير مشمولة ويمكن ترتيبها كإضافات اختيارية.",
+            "ru": "Нет. Обзорная экскурсия включает внешние фотостопы, панорамные проезды и прогулку у Дубай-Крик и Золотого рынка. Билеты внутрь достопримечательностей (Музей Будущего, Dubai Frame, Бурдж-Халифа, Ain Dubai) не входят в базовую стоимость и оформляются отдельно.",
+            "es": "No. El tour por Dubái consiste en paradas fotográficas exteriores, recorridos panorámicos y paseo por Dubai Creek y el Zoco del Oro. Las entradas interiores (Museo del Futuro, Dubai Frame, Burj Khalifa o Ain Dubai) no están incluidas y pueden añadirse opcionalmente.",
+            "it": "No. Il tour prevede soste fotografiche esterne, percorsi panoramici e passeggiata a Dubai Creek e Gold Souk. I biglietti d'ingresso interni (Museo del Futuro, Dubai Frame, Burj Khalifa o Ain Dubai) sono esclusi e prenotabili come extra."
+        },
+        "category": "dubai-city-tour",
+        "priority": 3,
+        "status": "active"
+    },
+    {
+        "id": 48,
+        "question": {
+            "en": "What are the pickup and drop-off timings for Half-Day vs Full-Day Dubai City Tours?",
+            "ar": "ما هي مواعيد الاستقبال والعودة لجولة نصف اليوم مقابل اليوم الكامل في دبي؟",
+            "ru": "Во сколько проходит трансфер для туров по Дубаю на полдня и на целый день?",
+            "es": "¿Cuáles son los horarios de recogida y regreso para los tours de medio día y día completo?",
+            "it": "Quali sono gli orari di prelievo e rientro per i tour di mezza giornata e giornata intera?"
+        },
+        "answer": {
+            "en": "Standard pickup starts around 9:00 AM from your Dubai hotel or residence. Half-Day tours conclude with hotel drop-off around 1:00 PM (approximately 4 hours). Full-Day Private tours run roughly 8 hours, returning around 5:00 PM with flexible pacing and extra Old Dubai and Downtown exploration. Private bookings can also request a custom departure time.",
+            "ar": "يبدأ الاستقبال القياسي حوالي الساعة 9:00 صباحاً من فندقك أو سكنك في دبي. تنتهي جولات نصف اليوم بالعودة نحو الساعة 1:00 ظهراً (حوالي 4 ساعات)، بينما تمتد جولة اليوم الكامل الخاصة نحو 8 ساعات مع العودة قرابة 5:00 عصراً، ويمكن للباقات الخاصة طلب وقت انطلاق مرن.",
+            "ru": "Стандартный выезд из отеля в Дубае — около 9:00 утра. Тур на полдня завершается около 13:00 (~4 часа), а приватный тур на целый день длится около 8 часов с возвращением к 17:00. Для приватных групп время старта можно согласовать индивидуально.",
+            "es": "La recogida estándar comienza hacia las 9:00 AM desde tu hotel en Dubái. Los tours de medio día finalizan sobre la 1:00 PM (~4 horas) y el tour privado de día completo dura unas 8 horas con regreso hacia las 5:00 PM. En tours privados puedes solicitar horario personalizado.",
+            "it": "Il prelievo standard inizia intorno alle 9:00 dal tuo hotel a Dubai. I tour di mezza giornata terminano verso le 13:00 (~4 ore), mentre il privato di giornata intera dura circa 8 ore con rientro verso le 17:00. Sui tour privati è possibile concordare un orario flessibile."
+        },
+        "category": "dubai-city-tour",
+        "priority": 4,
+        "status": "active"
+    },
+    {
+        "id": 49,
+        "question": {
+            "en": "Is hotel pickup included from all areas of Dubai and cruise ports?",
+            "ar": "هل التوصيل مشمول من جميع مناطق دبي وموانئ السفن السياحية؟",
+            "ru": "Включен ли трансфер из всех районов Дубая и круизных портов?",
+            "es": "¿Se incluye recogida en todas las zonas de Dubái y puertos de cruceros?",
+            "it": "Il prelievo è incluso da tutte le zone di Dubai e dai porti crocieristici?"
+        },
+        "answer": {
+            "en": "Yes. Door-to-door pickup and drop-off are included from any hotel, residence, or apartment across Dubai — including Marina, JBR, Palm Jumeirah, Downtown, Business Bay, Bur Dubai, and Deira — as well as Port Rashid and Dubai Harbour cruise terminals on advance notice.",
+            "ar": "نعم، يشمل الحجز التوصيل من وإلى أي فندق أو مسكن في جميع مناطق دبي (بما في ذلك المارينا وJBR ونخلة جميرا وداون تاون وبر دبي وديرة) وكذلك محطات السفن السياحية في ميناء راشد ودبي هاربر عند الإبلاغ المسبق.",
+            "ru": "Да, трансфер от дверей до дверей включен из любых отелей и апартаментов Дубая (Марина, JBR, Пальма Джумейра, Даунтаун, Дейра, Бар-Дубай), а также из круизных терминалов Port Rashid и Dubai Harbour по предварительному уведомлению.",
+            "es": "Sí, la recogida y regreso puerta a puerta están incluidos desde cualquier hotel o residencia de Dubái (Marina, JBR, Palm Jumeirah, Downtown, Deira, Bur Dubai) y desde las terminales de cruceros de Port Rashid y Dubai Harbour con aviso previo.",
+            "it": "Sì, il prelievo e il rientro porta a porta sono inclusi da qualsiasi hotel o residenza a Dubai (Marina, JBR, Palm Jumeirah, Downtown, Bur Dubai, Deira) e dai terminal crociere di Port Rashid e Dubai Harbour su preavviso."
+        },
+        "category": "dubai-city-tour",
+        "priority": 5,
+        "status": "active"
+    },
+    {
+        "id": 50,
+        "question": {
+            "en": "Are water and meals included during the Dubai City Tour?",
+            "ar": "هل المياه والوجبات مشمولة خلال جولة مدينة دبي؟",
+            "ru": "Включены ли вода и питание во время экскурсии по Дубаю?",
+            "es": "¿Se incluyen agua y comidas durante el Tour por Dubái?",
+            "it": "Acqua e pasti sono inclusi durante il Tour di Dubai?"
+        },
+        "answer": {
+            "en": "Chilled bottled water is provided complimentary throughout the tour. Lunch and café snacks are not included in the tour rate; on Full-Day Private tours, your guide is happy to recommend and stop at authentic Emirati, waterfront, or Downtown restaurants at your preference.",
+            "ar": "تُقدم المياه المعبأة الباردة مجاناً طوال الجولة. أما وجبة الغداء والمشروبات في المقاهي فغير مشمولة؛ وفي جولة اليوم الكامل الخاصة يسعد مرشدك باقتراح مطاعم مميزة والتوقف للغداء حسب رغبتك.",
+            "ru": "Охлажденная бутилированная вода предоставляется бесплатно на протяжении всей поездки. Обед и перекусы не включены; во время приватного тура на целый день гид с радостью порекомендует ресторан и сделает остановку на обед.",
+            "es": "El agua embotellada fría está incluida de cortesía durante todo el recorrido. El almuerzo no está incluido; en el tour privado de día completo, tu guía hará una parada para comer en la zona o restaurante que prefieras.",
+            "it": "Acqua in bottiglia fresca è offerta gratuitamente per tutta la durata del tour. Il pranzo non è incluso; nel tour privato di giornata intera la guida sarà lieta di consigliare e programmare una sosta pranzo a tua scelta."
+        },
+        "category": "dubai-city-tour",
+        "priority": 6,
+        "status": "active"
+    },
+    {
+        "id": 51,
+        "question": {
+            "en": "Is the Dubai City Tour suitable for families with children and seniors?",
+            "ar": "هل جولة مدينة دبي مناسبة للعائلات مع الأطفال وكبار السن؟",
+            "ru": "Подходит ли обзорный тур по Дубаю для семей с детьми и пожилых туристов?",
+            "es": "¿Es adecuado el Tour por Dubái para familias con niños y personas mayores?",
+            "it": "Il Tour di Dubai è adatto a famiglie con bambini e ospiti anziani?"
+        },
+        "answer": {
+            "en": "Yes — it is ideal for all ages. Most sights are enjoyed from the air-conditioned vehicle with gentle, accessible photo stops and short flat walks at Dubai Creek and Gold Souk. Child or booster seats are available on request when booking, and Private 4x4 Land Cruiser tiers comfortably seat up to 6 guests.",
+            "ar": "نعم، الجولة مثالية لجميع الأعمار؛ حيث تُشاهد معظم المعالم براحة المركبة المكيفة مع توقفات قصيرة ميسرة للتصوير ومشي خفيف في خور دبي وسوق الذهب. وتتوفر مقاعد الأطفال عند الطلب المسبق، وتتسع سيارة اللاند كروزر الخاصة حتى 6 ضيوف براحة تامة.",
+            "ru": "Да, маршрут идеально подходит для всех возрастов: поездки в кондиционированном авто сочетаются с удобными фотостопами и легкой прогулкой у Золотого рынка. Детские кресла предоставляются по запросу, а приватный Land Cruiser вмещает до 6 гостей.",
+            "es": "Sí, es ideal para todas las edades: desplazamientos en vehículo climatizado con paradas accesibles para fotos y breves paseos llanos en Dubai Creek y Gold Souk. Hay sillas infantiles bajo petición y el Land Cruiser privado acomoda hasta 6 personas.",
+            "it": "Sì, è ideale per tutte le età: spostamenti in auto climatizzata con comode soste fotografiche e brevi passeggiate pianeggianti a Dubai Creek e Gold Souk. Seggiolini disponibili su richiesta; il Land Cruiser privato ospita fino a 6 persone."
+        },
+        "category": "dubai-city-tour",
+        "priority": 7,
+        "status": "active"
+    },
+    {
+        "id": 52,
+        "question": {
+            "en": "What should I wear and what is the cancellation policy for the Dubai City Tour?",
+            "ar": "ماذا يُنصح بارتدائه وما هي سياسة الإلغاء لجولة مدينة دبي؟",
+            "ru": "Что надеть на экскурсию по Дубаю и какие условия отмены?",
+            "es": "¿Qué ropa llevar y cuál es la política de cancelación del Tour por Dubái?",
+            "it": "Come vestirsi e qual è la politica di cancellazione del Tour di Dubai?"
+        },
+        "answer": {
+            "en": "Wear light, breathable smart-casual clothing, comfortable walking shoes for the Gold Souk and Dubai Creek, sunglasses, and sunscreen, and carry a photo ID copy. You enjoy 100% free cancellation or rescheduling up to 24 hours prior to your scheduled pickup.",
+            "ar": "يُنصح بارتداء ملابس كاجوال أنيقة وخفيفة وأحذية مريحة للمشي في سوق الذهب وخور دبي مع نظارات شمسية وواقي شمس وحمل صورة الهوية. كما نوفر إلغاءً أو تعديلاً مجانياً بنسبة 100% حتى 24 ساعة قبل الموعد.",
+            "ru": "Рекомендуется легкая удобная одежда в стиле smart-casual, комфортная обувь для прогулки по Золотому рынку, очки, SPF-крем и копия паспорта/ID. Бесплатная отмена или перенос возможны за 24 часа до начала тура.",
+            "es": "Lleva ropa ligera smart-casual, calzado cómodo para caminar por el Zoco del Oro y Dubai Creek, gafas de sol, protector solar y copia de tu ID. Ofrecemos cancelación o cambio gratuito hasta 24 horas antes de la recogida.",
+            "it": "Consigliamo abiti leggeri smart-casual, scarpe comode per Gold Souk e Dubai Creek, occhiali da sole, crema solare e copia del documento. Cancellazione o modifica 100% gratuita fino a 24 ore prima del prelievo."
+        },
+        "category": "dubai-city-tour",
+        "priority": 8,
+        "status": "active"
+    },
+    {
+        "id": 53,
+        "question": {
+            "en": "What is the dress code for Sheikh Zayed Grand Mosque, and are free abayas provided?",
+            "ar": "ما هو نظام اللباس في جامع الشيخ زايد الكبير وهل تتوفر عباءات مجانية؟",
+            "ru": "Какой дресс-код в Мечети шейха Зайда и выдают ли бесплатные абайи?",
+            "es": "¿Cuál es el código de vestimenta en la Gran Mezquita Sheikh Zayed y prestan abayas gratis?",
+            "it": "Qual è il dress code per la Grande Moschea Sheikh Zayed e vengono forniti abaya gratuiti?"
+        },
+        "answer": {
+            "en": "Strict modest attire is mandatory for all visitors: loose, non-transparent clothing covering shoulders, arms, and ankles, with no tight garments, shorts, or offensive prints. Women must also cover their hair with a headscarf/shawl. Please note the mosque no longer provides free abaya loans — guests should arrive dressed appropriately, or affordable abayas and scarves can be purchased at Souq Al Jami' underground mall before entering.",
+            "ar": "يلتزم جميع الزوار بلباس محتشم فضفاض وغير شفاف يغطي الكتفين والذراعين والكاحلين دون ملابس ضيقة أو شورتات، ويجب على النساء تغطية الشعر بشال أو حجاب. يُرجى العلم أن المسجد لا يوفر عباءات مجانية للإعارة؛ لذا يُرجى الحضور بلباس مناسب أو شراء عباءة وشال من سوق الجامع قبل الدخول.",
+            "ru": "Для всех гостей обязательна свободная непрозрачная одежда, закрывающая плечи, руки и щиколотки (без шорт и облегающих вещей), а женщинам необходим платок на голову. Бесплатные абайи в мечети больше не выдаются — подготовьте одежду заранее или приобретите абайю в подземном центре Souq Al Jami' перед входом.",
+            "es": "Es obligatoria la vestimenta modesta, holgada y opaca que cubra hombros, brazos y tobillos (sin pantalones cortos ni ropa ceñida); las mujeres deben cubrirse el cabello con un pañuelo. La mezquita ya no presta abayas gratuitas: acude vestido adecuadamente o compra una abaya en el centro comercial Souq Al Jami' antes de entrar.",
+            "it": "È obbligatorio un abbigliamento ampio, modesto e opaco che copra spalle, braccia e caviglie (niente pantaloncini o capi aderenti); le donne devono coprire i capelli con un foulard. La moschea non presta più abaya gratuiti: arriva già vestito in modo adeguato oppure acquista un abaya al centro Souq Al Jami' prima dell'ingresso."
+        },
+        "category": "abu-dhabi-city-tour",
+        "priority": 1,
+        "status": "active"
+    },
+    {
+        "id": 54,
+        "question": {
+            "en": "Is Sheikh Zayed Grand Mosque access and guided visit included?",
+            "ar": "هل يشمل البرنامج الدخول والزيارة الإرشادية لجامع الشيخ زايد الكبير؟",
+            "ru": "Включены ли вход и экскурсия в Мечеть шейха Зайда?",
+            "es": "¿Están incluidos el acceso y la visita guiada a la Gran Mezquita Sheikh Zayed?",
+            "it": "L'accesso e la visita guidata alla Grande Moschea Sheikh Zayed sono inclusi?"
+        },
+        "answer": {
+            "en": "Yes. Arranged visitor access to Sheikh Zayed Grand Mosque and a guided walk through its marble courtyards, reflective pools, Swarovski chandelier halls, and viewing vantage of the world's largest hand-knotted carpet are fully included in your tour.",
+            "ar": "نعم، يشمل البرنامج ترتيب تصريح الدخول وزيارة إرشادية لجامع الشيخ زايد الكبير تشمل الساحات الرخامية والبرك العاكسة وثريات الكريستال وأكبر سجادة منسوجة يدوياً في العالم.",
+            "ru": "Да, организация входа в Мечеть шейха Зайда и экскурсия по мраморным дворикам, отражающим бассейнам, залам с люстрами Swarovski и самому большому ковру ручной работы полностью включены в тур.",
+            "es": "Sí, el acceso gestionado y la visita guiada por los patios de mármol, estanques, arañas de cristal Swarovski y la alfombra tejida a mano más grande del mundo están totalmente incluidos.",
+            "it": "Sì, l'accesso organizzato e la visita guidata ai cortili in marmo, alle piscine riflettenti, ai lampadari Swarovski e al tappeto annodato a mano più grande del mondo sono interamente inclusi."
+        },
+        "category": "abu-dhabi-city-tour",
+        "priority": 2,
+        "status": "active"
+    },
+    {
+        "id": 55,
+        "question": {
+            "en": "Can I visit Sheikh Zayed Grand Mosque on a Friday?",
+            "ar": "هل يمكن زيارة جامع الشيخ زايد الكبير يوم الجمعة؟",
+            "ru": "Можно ли посетить Мечеть шейха Зайда в пятницу?",
+            "es": "¿Se puede visitar la Gran Mezquita Sheikh Zayed un viernes?",
+            "it": "È possibile visitare la Grande Moschea Sheikh Zayed di venerdì?"
+        },
+        "answer": {
+            "en": "Yes. On Fridays the Grand Mosque operates split visiting hours (typically open 9:00 AM – 11:30 AM and reopening around 2:30 PM – 3:00 PM after Friday congregational prayers). Our licensed Abu Dhabi guide smoothly sequences the 12 stops around prayer timings so you never miss the mosque visit.",
+            "ar": "نعم، يعمل المسجد يوم الجمعة على فترتين (عادة 9:00 – 11:30 صباحاً ويعاد فتحه حوالي 2:30 – 3:00 عصراً بعد صلاة الجمعة)، ويقوم مرشدنا بترتيب المحطات الـ 12 بسلاسة حول وقت الصلاة لضمان إتمام الزيارة.",
+            "ru": "Да. По пятницам мечеть работает по раздельному графику (обычно 9:00–11:30 и повторно открывается около 14:30–15:00 после пятничной молитвы). Наш гид гибко выстраивает порядок 12 остановок, чтобы визит состоялся полностью.",
+            "es": "Sí. Los viernes la mezquita tiene horario partido (generalmente 9:00–11:30 AM y reapertura sobre 2:30–3:00 PM tras la oración). Nuestro guía organiza las 12 paradas alrededor de ese horario para que disfrutes la visita sin contratiempos.",
+            "it": "Sì. Il venerdì la moschea osserva orario diviso (in genere 9:00–11:30 e riapertura verso le 14:30–15:00 dopo la preghiera). La nostra guida organizza le 12 tappe intorno agli orari di preghiera per garantire la visita completa."
+        },
+        "category": "abu-dhabi-city-tour",
+        "priority": 3,
+        "status": "active"
+    },
+    {
+        "id": 56,
+        "question": {
+            "en": "What are all 12 stops on the Abu Dhabi City Tour from Dubai?",
+            "ar": "ما هي المحطات الـ 12 الكاملة في جولة أبوظبي من دبي؟",
+            "ru": "Какие 12 остановок входят в экскурсию по Абу-Даби из Дубая?",
+            "es": "¿Cuáles son las 12 paradas del Tour por Abu Dabi desde Dubái?",
+            "it": "Quali sono tutte le 12 tappe del Tour di Abu Dhabi da Dubai?"
+        },
+        "answer": {
+            "en": "Our full-day route covers all 12 highlights: 1. Last Exit highway stop, 2. Aldar Headquarters (\"Football Building\"), 3. Sheikh Zayed Grand Mosque visit, 4. Andaz Capital Gate (leaning tower), 5. Etihad Towers (Fast & Furious 7), 6. Emirates Palace, 7. Qasr Al Watan exterior, 8. Heritage Village, 9. Abu Dhabi Corniche drive, 10. Abu Dhabi Dates Market, 11. Yas Island sightseeing, and 12. Ferrari World Abu Dhabi exterior photo stop.",
+            "ar": "تشمل الجولة المحطات الـ 12 الكاملة: 1. لاست إكزت، 2. مبنى الدار الدائري، 3. زيارة جامع الشيخ زايد الكبير، 4. برج كابيتال جيت المائل، 5. أبراج الاتحاد، 6. قصر الإمارات، 7. قصر الوطن (إطلالة خارجية)، 8. القرية التراثية، 9. كورنيش أبوظبي، 10. سوق التمور، 11. جزيرة ياس، و12. توقف تصوير خارجي في عالم فيراري أبوظبي.",
+            "ru": "Маршрут включает все 12 точек: 1. Last Exit, 2. штаб-квартира Aldar («Здание-мяч»), 3. Мечеть шейха Зайда, 4. падающая башня Andaz Capital Gate, 5. башни Etihad Towers, 6. Emirates Palace, 7. Президентский дворец Каср Аль-Ватан (снаружи), 8. Heritage Village, 9. набережная Корниш, 10. Рынок фиников, 11. остров Яс и 12. внешний фотостоп у Ferrari World.",
+            "es": "La ruta cubre las 12 paradas exactas: 1. Last Exit, 2. Sede de Aldar (\"Edificio Balón\"), 3. Gran Mezquita Sheikh Zayed, 4. Andaz Capital Gate (torre inclinada), 5. Etihad Towers, 6. Emirates Palace, 7. Qasr Al Watan (exterior), 8. Heritage Village, 9. Corniche de Abu Dabi, 10. Mercado de Dátiles, 11. Isla Yas y 12. parada exterior en Ferrari World.",
+            "it": "L'itinerario copre tutte le 12 tappe: 1. Last Exit, 2. Sede Aldar (\"Edificio Pallone\"), 3. Grande Moschea Sheikh Zayed, 4. Andaz Capital Gate (torre pendente), 5. Etihad Towers, 6. Emirates Palace, 7. Qasr Al Watan (esterno), 8. Heritage Village, 9. Corniche di Abu Dhabi, 10. Mercato dei Datteri, 11. Yas Island e 12. sosta fotografica esterna a Ferrari World."
+        },
+        "category": "abu-dhabi-city-tour",
+        "priority": 4,
+        "status": "active"
+    },
+    {
+        "id": 57,
+        "question": {
+            "en": "What is the difference between the Shared Abu Dhabi City Tour and the Abu Dhabi Private Tour?",
+            "ar": "ما الفرق بين جولة أبوظبي المشتركة وجولة أبوظبي الخاصة؟",
+            "ru": "Чем отличается групповой тур в Абу-Даби от приватного тура?",
+            "es": "¿Cuál es la diferencia entre el Tour Compartido y el Tour Privado a Abu Dabi?",
+            "it": "Qual è la differenza tra il Tour Condiviso e il Tour Privato di Abu Dhabi?"
+        },
+        "answer": {
+            "en": "The Abu Dhabi City Tour (AED 130 per person) offers shared air-conditioned coach or minivan transport with a licensed guide across all 12 stops. The Abu Dhabi Private Tour (AED 750 per vehicle, up to 6 guests) provides an exclusive 4x4 Toyota Land Cruiser solely for your family or group, direct hotel pickup with no extra stops, and personalized pacing at every landmark.",
+            "ar": "توفر جولة أبوظبي المشتركة (130 درهم/فرد) نقلاً مكيفاً مشتركاً مع مرشد مرخص عبر المحطات الـ 12، بينما تمنحك جولة أبوظبي الخاصة (750 درهم للسيارة حتى 6 أشخاص) سيارة تويوتا لاند كروزر 4×4 حصرية لعائلتك أو مجموعتك مع انطلاق مباشر ومرونة كاملة في التوقيت.",
+            "ru": "Групповой тур в Абу-Даби (130 AED/чел.) проходит в общем кондиционированном транспорте с лицензированным гидом по всем 12 точкам. Приватный тур (750 AED за авто до 6 гостей) предоставляет личный Toyota Land Cruiser 4x4 без лишних заездов в другие отели и с индивидуальным темпом.",
+            "es": "El Tour Compartido a Abu Dabi (130 AED/persona) incluye vehículo compartido climatizado con guía licenciado por las 12 paradas. El Tour Privado (750 AED/vehículo, hasta 6 personas) ofrece Toyota Land Cruiser 4x4 exclusivo para tu grupo, recogida directa y ritmo personalizado.",
+            "it": "Il Tour Condiviso di Abu Dhabi (130 AED/persona) prevede trasporto climatizzato condiviso con guida abilitata per tutte le 12 tappe. Il Tour Privato (750 AED/veicolo, fino a 6 ospiti) offre un Toyota Land Cruiser 4x4 esclusivo con prelievo diretto e tempi su misura."
+        },
+        "category": "abu-dhabi-city-tour",
+        "priority": 5,
+        "status": "active"
+    },
+    {
+        "id": 58,
+        "question": {
+            "en": "Are Ferrari World, Qasr Al Watan interior, or Louvre Abu Dhabi tickets included?",
+            "ar": "هل تذاكر دخول عالم فيراري أو قصر الوطن من الداخل أو اللوفر أبوظبي مشمولة؟",
+            "ru": "Включены ли билеты в Ferrari World, внутрь Каср Аль-Ватан или Лувр Абу-Даби?",
+            "es": "¿Están incluidas las entradas a Ferrari World, interior de Qasr Al Watan o Louvre Abu Dabi?",
+            "it": "Sono inclusi i biglietti per Ferrari World, interno di Qasr Al Watan o Louvre Abu Dhabi?"
+        },
+        "answer": {
+            "en": "No. Ferrari World Abu Dhabi and Qasr Al Watan are included as exterior photo stops, while Sheikh Zayed Grand Mosque and Heritage Village include visitor entry. Paid attraction tickets (Ferrari World rides, Qasr Al Watan interior, or Louvre Abu Dhabi) are excluded and can be added separately on private itineraries.",
+            "ar": "لا، يُعد عالم فيراري وقصر الوطن محطتي تصوير خارجي بينما يشمل البرنامج الدخول لجامع الشيخ زايد والقرية التراثية. وتُستثنى تذاكر المعالم المدفوعة (عالم فيراري، داخل قصر الوطن، اللوفر أبوظبي) ويمكن إضافتها للرحلات الخاصة.",
+            "ru": "Нет. Ferrari World и Каср Аль-Ватан предусмотрены как внешние фотостопы, тогда как посещение Мечети шейха Зайда и Heritage Village включено. Билеты на платные аттракционы (Ferrari World, залы Каср Аль-Ватан, Лувр) не входят и оплачиваются дополнительно.",
+            "es": "No. Ferrari World y Qasr Al Watan se visitan como paradas fotográficas exteriores, mientras que la Gran Mezquita y Heritage Village sí incluyen acceso. Las entradas de pago (Ferrari World, interior de Qasr Al Watan o Louvre) se excluyen y pueden contratarse aparte.",
+            "it": "No. Ferrari World e Qasr Al Watan sono soste fotografiche esterne, mentre Grande Moschea e Heritage Village includono l'accesso. I biglietti d'ingresso a pagamento (Ferrari World, interno Qasr Al Watan, Louvre) sono esclusi e aggiungibili su richiesta."
+        },
+        "category": "abu-dhabi-city-tour",
+        "priority": 6,
+        "status": "active"
+    },
+    {
+        "id": 59,
+        "question": {
+            "en": "Is lunch included during the Abu Dhabi day trip?",
+            "ar": "هل وجبة الغداء مشمولة في رحلة أبوظبي اليومية؟",
+            "ru": "Включен ли обед во время однодневного тура в Абу-Даби?",
+            "es": "¿Está incluido el almuerzo durante la excursión a Abu Dabi?",
+            "it": "Il pranzo è incluso durante l'escursione giornaliera ad Abu Dhabi?"
+        },
+        "answer": {
+            "en": "Lunch is not included in the base tour price so you have complete freedom to choose your preferred cuisine and budget. Your guide schedules a morning coffee/snack stop at Last Exit and a comfortable lunch break at Marina Mall or Abu Dhabi Corniche, with diverse international and Arabic dining choices.",
+            "ar": "وجبة الغداء غير مشمولة في السعر الأساسي لتتمتع بحرية اختيار مطعمك المفضل، ويتوقف المرشد في لاست إكزت للقهوة الصباحية كما يخصص استراحة غداء مريحة في مارينا مول أو قرب كورنيش أبوظبي.",
+            "ru": "Обед не входит в базовую цену, чтобы вы могли выбрать кухню по своему вкусу. Гид предусматривает утреннюю остановку в Last Exit и комфортный перерыв на обед в Marina Mall или у набережной Корниш.",
+            "es": "El almuerzo no está incluido para que elijas libremente tu cocina preferida. Tu guía hace una pausa matinal en Last Exit y una parada cómoda para almorzar en Marina Mall o en la zona de Corniche.",
+            "it": "Il pranzo non è incluso nella tariffa base per lasciarti piena libertà di scelta. La guida prevede una sosta caffè a Last Exit e una comoda pausa pranzo presso Marina Mall o lungo la Corniche."
+        },
+        "category": "abu-dhabi-city-tour",
+        "priority": 7,
+        "status": "active"
+    },
+    {
+        "id": 60,
+        "question": {
+            "en": "What are the timings, ID requirements, and cancellation terms for the Abu Dhabi tour?",
+            "ar": "ما هي مواعيد جولة أبوظبي ومتطلبات الهوية وسياسة الإلغاء؟",
+            "ru": "Каково расписание, требования к документам и условия отмены тура в Абу-Даби?",
+            "es": "¿Cuáles son los horarios, documentos requeridos y condiciones de cancelación?",
+            "it": "Quali sono orari, documenti richiesti e politica di cancellazione per il tour di Abu Dhabi?"
+        },
+        "answer": {
+            "en": "Dubai hotel pickup starts at 8:00 AM with return drop-off around 6:00 PM (~10 hours total, ~90 minutes each way along Sheikh Zayed Road). Please carry a passport copy or Emirates ID for inter-emirate travel and mosque check-in. Free cancellation and rescheduling apply up to 24 hours before pickup.",
+            "ar": "يبدأ الاستقبال من فنادق دبي الساعة 8:00 صباحاً وتكون العودة نحو 6:00 مساءً (حوالي 10 ساعات إجمالاً). يُرجى حمل صورة جواز السفر أو الهوية الإماراتية للسفر بين الإمارات وتسجيل دخول المسجد، مع إلغاء مجاني حتى 24 ساعة قبل الموعد.",
+            "ru": "Выезд из отелей Дубая в 8:00 утра, возвращение около 18:00 (всего ~10 часов). Возьмите с собой копию паспорта или Emirates ID для поездки между эмиратами и входа в мечеть. Бесплатная отмена доступна за 24 часа до начала.",
+            "es": "La recogida en Dubái es a las 8:00 AM con regreso hacia las 6:00 PM (~10 horas en total). Lleva copia de tu pasaporte o Emirates ID para el trayecto entre emiratos y el registro de la mezquita. Cancelación gratuita hasta 24 horas antes.",
+            "it": "Il prelievo a Dubai è alle 8:00 con rientro verso le 18:00 (~10 ore totali). Porta una copia del passaporto o Emirates ID per il viaggio tra emirati e l'accesso alla moschea. Cancellazione gratuita fino a 24 ore prima."
+        },
+        "category": "abu-dhabi-city-tour",
+        "priority": 8,
+        "status": "active"
+    },
+    {
+        "id": 61,
+        "question": {
+            "en": "What is the difference between the Wooden Dhow Cruise and the Catamaran Cruise?",
+            "ar": "ما الفرق بين رحلة المركب الخشبي التقليدي (الداو) ورحلة الكاتاماران؟",
+            "ru": "Чем отличается круиз на деревянном дау от круиза на катамаране?",
+            "es": "¿Cuál es la diferencia entre el Crucero en Dhow de Madera y el Catamarán?",
+            "it": "Qual è la differenza tra la Crociera su Dhow in Legno e quella in Catamarano?"
+        },
+        "answer": {
+            "en": "The Wooden Dhow Cruise (AED 130 without transfer / AED 180 with pick & drop) sails on an authentic, heritage-style double-deck Arabian wooden boat with warm lantern lighting. The Luxury Catamaran Cruise (AED 200 without transfer / AED 300 with pick & drop) features a contemporary twin-hull glass-walled yacht with ultra-smooth sailing and expansive skyline views. Both include a 2-hour Dubai Marina cruise, international buffet dinner, soft drinks, and live entertainment.",
+            "ar": "تُبحر رحلة المركب الخشبي (130 درهم بدون توصيل / 180 درهم مع التوصيل) على متن سفينة داو خشبية عربية تراثية بطابقين وأجواء دافئة. أما رحلة الكاتاماران الفاخرة (200 درهم بدون توصيل / 300 درهم مع التوصيل) فتُقدم على يخت زجاجي حديث ثنائي البدن بإبحار بالغ السلاسة وإطلالات بانورامية واسعة. وتشمل كلتاهما ساعتين إبحار في دبي مارينا وبوفيه عشاء عالمي وعرضاً حياً.",
+            "ru": "Деревянный дау (130 AED без трансфера / 180 AED с трансфером) — это аутентичная двухпалубная арабская лодка с уютной традиционной атмосферой. Современный катамаран (200 AED без трансфера / 300 AED с трансфером) предлагает панорамное остекление, максимальную плавность хода и современный интерьер. Обе опции включают 2 часа круиза по Марине, шведский стол и живую программу.",
+            "es": "El Dhow de Madera (130 AED sin traslado / 180 AED con traslado) es un barco árabe tradicional de dos cubiertas con encanto clásico. El Catamarán de Lujo (200 AED sin traslado / 300 AED con traslado) es una embarcación moderna acristalada de navegación ultrasuave. Ambos incluyen 2 horas por Dubai Marina, cena buffet internacional y entretenimiento en vivo.",
+            "it": "Il Dhow in Legno (130 AED senza trasferimento / 180 AED con trasferimento) è una tradizionale imbarcazione araba a due ponti dall'atmosfera autentica. Il Catamarano di Lusso (200 AED senza trasferimento / 300 AED con trasferimento) è uno yacht moderno con ampie vetrate e navigazione stabile. Entrambi includono 2 ore a Dubai Marina, buffet internazionale e spettacolo dal vivo."
+        },
+        "category": "dhow-cruise-dinner",
+        "priority": 1,
+        "status": "active"
+    },
+    {
+        "id": 62,
+        "question": {
+            "en": "How do \"Without Pick & Drop\" vs \"With Pick & Drop\" packages work?",
+            "ar": "كيف تعمل باقات \"بدون توصيل\" مقابل باقات \"شاملة التوصيل\"؟",
+            "ru": "Как работают тарифы «Без трансфера» и «С трансфером»?",
+            "es": "¿Cómo funcionan los paquetes \"Sin traslado\" frente a \"Con traslado\"?",
+            "it": "Come funzionano i pacchetti \"Senza Pick & Drop\" e \"Con Pick & Drop\"?"
+        },
+        "answer": {
+            "en": "If you book a \"Without Pick & Drop\" package, you make your own way directly to the assigned Dubai Marina boarding pier — we send the exact Google Maps pier pin, vessel name, and boarding instructions via WhatsApp and email immediately upon confirmation. If you choose \"With Pick & Drop\", our shared air-conditioned vehicle collects you from your Dubai hotel around 7:00–7:30 PM and returns you after disembarkation.",
+            "ar": "عند اختيار باقة \"بدون توصيل\" تتوجه بنفسك مباشرة إلى رصيف دبي مارينا المحدد، وسنرسل لك فور التأكيد رابط الموقع الدقيق على خرائط Google واسم القارب وتعليمات الصعود عبر واتساب والبريد. أما باقة \"شاملة التوصيل\" فتتضمن استقبالاً من فندقك في دبي حوالي 7:00 – 7:30 مساءً والعودة بعد انتهاء الرحلة.",
+            "ru": "В тарифах «Без трансфера» вы самостоятельно прибываете на указанный причал в Дубай Марине — сразу после подтверждения мы высылаем точную геометку Google Maps и название судна в WhatsApp и на email. В тарифах «С трансфером» наш кондиционированный транспорт забирает вас из отеля около 19:00–19:30 и доставляет обратно.",
+            "es": "En los paquetes \"Sin traslado\", acudes directamente al muelle de Dubai Marina: tras confirmar te enviamos la ubicación exacta en Google Maps y el nombre del barco por WhatsApp y correo. Con \"Con traslado\", nuestro vehículo climatizado te recoge en tu hotel entre 19:00 y 19:30 y te devuelve al terminar.",
+            "it": "Con \"Senza Pick & Drop\" raggiungi autonomamente il molo assegnato a Dubai Marina: alla conferma riceverai il pin esatto Google Maps e il nome dell'imbarcazione via WhatsApp ed email. Con \"Con Pick & Drop\", il nostro trasferimento condiviso passa in hotel verso le 19:00–19:30 e ti riaccompagna al termine."
+        },
+        "category": "dhow-cruise-dinner",
+        "priority": 2,
+        "status": "active"
+    },
+    {
+        "id": 63,
+        "question": {
+            "en": "What time does boarding start and when does the cruise depart?",
+            "ar": "متى يبدأ الصعود إلى القارب ومتى ينطلق الإبحار؟",
+            "ru": "Во сколько начинается посадка и отправление круиза?",
+            "es": "¿A qué hora abre el embarque y a qué hora zarpa el crucero?",
+            "it": "A che ora inizia l'imbarco e quando parte la crociera?"
+        },
+        "answer": {
+            "en": "Boarding opens at 8:00 PM with a red-carpet welcome and refreshing welcome drink. Both Wooden Dhow and Catamaran vessels depart promptly at 8:30 PM and cruise for 2 full hours until returning to the pier at 10:30 PM. Direct-boarding guests should arrive by 8:00 PM to avoid missing departure.",
+            "ar": "يبدأ الصعود الساعة 8:00 مساءً مع استقبال بالسجادة الحمراء ومشروب ترحيبي. وتنطلق رحلات المركب الخشبي والكاتاماران بدقة الساعة 8:30 مساءً لمدة ساعتين كاملتين حتى العودة للرصيف الساعة 10:30 مساءً؛ يُرجى الحضور بحلول 8:00 مساءً لضيوف الصعود المباشر.",
+            "ru": "Посадка открывается в 20:00 с приветственным напитком. И деревянный дау, и катамаран отправляются строго в 20:30 и возвращаются на причал в 22:30 (2 часа плавания). Гостям без трансфера важно прибыть к 20:00.",
+            "es": "El embarque abre a las 20:00 con bebida de bienvenida. Tanto el dhow como el catamarán zarpan puntualmente a las 20:30 para un recorrido de 2 horas hasta las 22:30. Si vas por tu cuenta, llega a las 20:00 para embarcar con tranquilidad.",
+            "it": "L'imbarco apre alle 20:00 con drink di benvenuto. Sia il dhow sia il catamarano salpano puntualmente alle 20:30 per 2 ore di navigazione fino al rientro alle 22:30. Per l'arrivo autonomo, presentarsi alle 20:00."
+        },
+        "category": "dhow-cruise-dinner",
+        "priority": 3,
+        "status": "active"
+    },
+    {
+        "id": 64,
+        "question": {
+            "en": "Which Dubai Marina landmarks will we see along the cruise route?",
+            "ar": "ما هي أبرز معالم دبي مارينا التي سنشاهدها أثناء الإبحار؟",
+            "ru": "Какие достопримечательности Дубай Марины мы увидим во время круиза?",
+            "es": "¿Qué lugares de Dubai Marina veremos durante la navegación?",
+            "it": "Quali punti panoramici di Dubai Marina si vedono durante la crociera?"
+        },
+        "answer": {
+            "en": "The 2-hour cruise glides through the illuminated Dubai Marina Canal past luxury superyachts, Pier 7, Marina Mall, twisted Cayan Tower, Dubai Marina Yacht Club, JBR – Jumeirah Beach Residence waterfront, and out toward Bluewaters Island for clear views of Ain Dubai (exact outer-lagoon turn depends on calm sea conditions).",
+            "ar": "تنساب الرحلة لمدة ساعتين عبر قناة دبي مارينا المضاءة بمحاذاة اليخوت الفاخرة وبيير 7 ومارينا مول وبرج كيان الملتوي وممشى JBR البحري وصولاً لإطلالات جزيرة بلوواترز وعين دبي (بحسب هدوء حالة البحر).",
+            "ru": "За 2 часа судно проходит по подсвеченному каналу Дубай Марина мимо суперъяхт, Pier 7, башни Cayan Tower, променада JBR и выходит к острову Bluewaters с видом на колесо обозрения Ain Dubai (в зависимости от морских условий).",
+            "es": "Durante 2 horas navegarás por el canal iluminado de Dubai Marina junto a yates de lujo, Pier 7, la torre Cayan, el paseo de JBR y hacia Bluewaters Island con vistas a Ain Dubai (según condiciones marítimas).",
+            "it": "In 2 ore si naviga lungo il canale illuminato di Dubai Marina tra superyacht, Pier 7, Cayan Tower, il lungomare di JBR e verso Bluewaters Island con vista su Ain Dubai (in base alle condizioni del mare)."
+        },
+        "category": "dhow-cruise-dinner",
+        "priority": 4,
+        "status": "active"
+    },
+    {
+        "id": 65,
+        "question": {
+            "en": "What is included in the buffet dinner and are Halal and vegetarian options available?",
+            "ar": "ماذا يشمل بوفيه العشاء وهل تتوفر خيارات حلال ونباتية؟",
+            "ru": "Что входит в шведский стол и есть ли халяльные и вегетарианские блюда?",
+            "es": "¿Qué incluye el buffet de cena y hay opciones Halal y vegetarianas?",
+            "it": "Cosa comprende il buffet della cena e ci sono opzioni Halal e vegetariane?"
+        },
+        "answer": {
+            "en": "The 100% Halal international buffet features freshly prepared starters, crisp salads, Arabic mezze, grilled meats, international main courses, a dedicated vegetarian spread, pastries, and fresh seasonal fruits — accompanied by a welcome drink, unlimited mineral water, soft drinks, tea, and coffee. Alcoholic beverages are optional and available for purchase onboard (except dry days).",
+            "ar": "يضم البوفيه الدولي الحلال 100% مقبلات وسلطات طازجة ومقبلات عربية ومشويات وأطباقاً رئيسية عالمية وتشكيلة نباتية مخصصة وحلويات وفواكه موسمية، مع مشروب ترحيبي ومياه ومشروبات غازية وشاي وقهوة غير محدودة. وتتوفر المشروبات الكحولية للشراء الاختياري على متن القارب (عدا الأيام الرسمية).",
+            "ru": "Шведский стол (100% Халяль) включает закуски, свежие салаты, арабские мезе, блюда на гриле, горячие международные блюда, отдельный вегетарианский выбор, десерты и фрукты, а также приветственный напиток, воду, безалкогольные напитки, чай и кофе. Алкоголь оплачивается отдельно на борту.",
+            "es": "El buffet internacional 100% Halal incluye entrantes, ensaladas, mezze árabe, carnes a la parrilla, platos internacionales, sección vegetariana, postres y fruta, junto con bebida de bienvenida, agua, refrescos, té y café ilimitados. Las bebidas alcohólicas se adquieren aparte a bordo.",
+            "it": "Il buffet internazionale 100% Halal offre antipasti, insalate, mezze arabi, carni alla griglia, piatti internazionali, ampia scelta vegetariana, dolci e frutta, oltre a drink di benvenuto, acqua, bibite, tè e caffè illimitati. Gli alcolici sono acquistabili a parte a bordo."
+        },
+        "category": "dhow-cruise-dinner",
+        "priority": 5,
+        "status": "active"
+    },
+    {
+        "id": 66,
+        "question": {
+            "en": "Can I choose between the air-conditioned lower deck and open-air upper deck?",
+            "ar": "هل يمكنني الجلوس في الطابق السفلي المكيف أو الطابق العلوي المفتوح؟",
+            "ru": "Можно ли выбрать кондиционированную нижнюю палубу или открытую верхнюю?",
+            "es": "¿Puedo elegir entre la cubierta inferior climatizada y la cubierta superior al aire libre?",
+            "it": "Posso scegliere tra il ponte inferiore climatizzato e il ponte superiore all'aperto?"
+        },
+        "answer": {
+            "en": "Yes. Both Wooden Dhow and Catamaran cruises feature a panoramic climate-controlled lower deck and an open-air upper deck. Guests are welcome to move between decks for skyline photography, and guaranteed private table upgrades can be requested as an add-on.",
+            "ar": "نعم، تتوفر في كل من المركب الخشبي والكاتاماران قاعة سفلية مكيفة بنوافذ بانورامية وطابق علوي مفتوح للهواء الطلق، ويمكن للضيوف التنقل بين الطابقين للتصوير أو طلب ترقية لطاولة خاصة محجوزة.",
+            "ru": "Да, на обоих типах судов есть нижняя кондиционированная палуба с панорамными окнами и открытая верхняя палуба. Гости могут свободно выходить на верхнюю палубу для фото, а приватный столик доступен как опция.",
+            "es": "Sí, tanto el dhow como el catamarán disponen de cubierta inferior climatizada acristalada y cubierta superior al aire libre. Puedes desplazarte entre cubiertas para fotos y reservar mesa privada como complemento.",
+            "it": "Sì, sia il dhow sia il catamarano dispongono di ponte inferiore climatizzato panoramico e ponte superiore aperto. Gli ospiti possono salire sul ponte superiore per scattare foto; il tavolo privato è prenotabile come extra."
+        },
+        "category": "dhow-cruise-dinner",
+        "priority": 6,
+        "status": "active"
+    },
+    {
+        "id": 67,
+        "question": {
+            "en": "Is live entertainment included on both Wooden Dhow and Catamaran cruises?",
+            "ar": "هل العروض الترفيهية الحية مشمولة على متن المركب الخشبي والكاتاماران؟",
+            "ru": "Включена ли живая развлекательная программа на деревянном дау и катамаране?",
+            "es": "¿Está incluido el entretenimiento en vivo tanto en el dhow como en el catamarán?",
+            "it": "L'intrattenimento dal vivo è incluso sia sul dhow in legno sia sul catamarano?"
+        },
+        "answer": {
+            "en": "Yes. Both our Wooden Dhow and Luxury Catamaran dinner cruises include live onboard cultural entertainment (traditional Tanoura whirling show) alongside curated ambient background music throughout the evening. During the Holy Month of Ramadan and UAE official dry days, live performances and alcohol service follow local UAE regulations while scenic cruising and buffet dining continue as normal.",
+            "ar": "نعم، تشمل رحلات المركب الخشبي والكاتاماران عروضاً فلكلورية حية على متن القارب (مثل رقص التنورة التراثي) مع موسيقى هادئة طوال الأمسية. وخلال شهر رمضان والأيام الدينية الرسمية تخضع العروض والمشروبات الكحولية للوائح الإمارات مع استمرار الإبحار وبوفيه العشاء كالمعتاد.",
+            "ru": "Да, на обоих судах — и на деревянном дау, и на катамаране — проходит живое шоу (традиционный танец Танура) и звучит фоновая музыка. В месяц Рамадан и дни сухого закона программа и подача алкоголя регулируются правилами ОАЭ, при этом круиз и ужин проводятся в полном объеме.",
+            "es": "Sí, tanto el dhow de madera como el catamarán incluyen espectáculo en vivo a bordo (danza tradicional Tanoura) y música ambiental durante toda la velada. En Ramadán y días secos oficiales, el entretenimiento y alcohol se ajustan a la normativa local mientras el crucero y la cena continúan.",
+            "it": "Sì, sia il dhow in legno sia il catamarano includono intrattenimento culturale dal vivo a bordo (danza tradizionale Tanoura) e musica di sottofondo. Durante il Ramadan e le festività religiose, spettacoli e alcolici seguono le norme locali mentre crociera e buffet proseguono regolarmente."
+        },
+        "category": "dhow-cruise-dinner",
+        "priority": 7,
+        "status": "active"
+    },
+    {
+        "id": 68,
+        "question": {
+            "en": "What is the dress code, outside food policy, and cancellation policy?",
+            "ar": "ما هو نظام اللباس وسياسة إحضار الطعام الخارجي وسياسة الإلغاء للرحلة البحرية؟",
+            "ru": "Каков дресс-код, правила проноса еды и условия отмены круиза?",
+            "es": "¿Cuál es el código de vestimenta, política de comida externa y cancelación?",
+            "it": "Quali sono dress code, regole su cibi esterni e politica di cancellazione?"
+        },
+        "answer": {
+            "en": "Smart-casual evening attire with flat shoes or secure sandals is recommended; a light shawl or jacket is helpful on the breezy upper deck during winter months. External food and beverages are not permitted onboard. Free cancellation or rescheduling is available up to 24 hours before sailing.",
+            "ar": "يُنصح بارتداء ملابس مسائية أنيقة (سمارت كاجوال) مع أحذية مسطحة مريحة، وإحضار شال أو سترة خفيفة لنسيم الطابق العلوي في الشتاء. يُمنع إدخال الطعام والمشروبات الخارجية للقارب، مع إلغاء مجاني حتى 24 ساعة قبل الإبحار.",
+            "ru": "Рекомендуется одежда в стиле smart-casual и удобная обувь без высоких каблуков; зимой пригодится легкая накидка для открытой палубы. Проносить свою еду и напитки на борт запрещено. Бесплатная отмена — за 24 часа до отправления.",
+            "es": "Se recomienda vestimenta smart-casual con calzado plano cómodo y un chal ligero en invierno para la cubierta superior. No se permite comida ni bebida externa a bordo. Cancelación gratuita hasta 24 horas antes de zarpar.",
+            "it": "Consigliamo abbigliamento smart-casual con scarpe comode e uno scialle leggero d'inverno per il ponte superiore. Non è consentito portare cibi o bevande esterni a bordo. Cancellazione gratuita fino a 24 ore prima della partenza."
+        },
+        "category": "dhow-cruise-dinner",
+        "priority": 8,
+        "status": "active"
+    },
+    {
+        "id": 69,
+        "question": {
+            "en": "Which dune buggy models and seating capacities are available?",
+            "ar": "ما هي موديلات عربات الدون باجي وسعات المقاعد المتوفرة؟",
+            "ru": "Какие модели багги и варианты вместимости доступны для аренды?",
+            "es": "¿Qué modelos de dune buggy y capacidades de asientos están disponibles?",
+            "it": "Quali modelli di dune buggy e posti a sedere sono disponibili?"
+        },
+        "answer": {
+            "en": "We operate high-performance 1000cc Can-Am Maverick X3 and Polaris RZR automatic off-road dune buggies across 1-seater (solo), 2-seater (couples or friends), and 4-seater (family or group) configurations. All buggies are maintained daily and built specifically for Dubai's Lahbab High Red Dunes.",
+            "ar": "نشغّل عربات دون باجي صحراوية أوتوماتيكية قوية سعة 1000 سي سي من طراز Can-Am Maverick X3 وPolaris RZR بفئات مقعد واحد (فردي)، مقعدين (للأزواج أو الأصدقاء)، و4 مقاعد (للعائلات والمجموعات)، وجميعها مجهزة وصيانتها يومية لرمال لهباب الحمراء.",
+            "ru": "Наш автопарк состоит из мощных автоматических багги 1000cc Can-Am Maverick X3 и Polaris RZR в версиях на 1 место (соло), 2 места (для пар и друзей) и 4 места (для семей и компаний). Все машины проходят ежедневное техобслуживание перед выездом на красные дюны Лахбаб.",
+            "es": "Operamos potentes dune buggies automáticos de 1000cc Can-Am Maverick X3 y Polaris RZR en configuraciones de 1 plaza (individual), 2 plazas (parejas/amigos) y 4 plazas (familias/grupos), revisados a diario para las dunas rojas de Lahbab.",
+            "it": "Disponiamo di potenti dune buggy automatici da 1000cc Can-Am Maverick X3 e Polaris RZR nelle versioni 1 posto (singolo), 2 posti (coppie/amici) e 4 posti (famiglie/gruppi), controllati ogni giorno per le dune rosse di Lahbab."
+        },
+        "category": "dune-buggy-rental",
+        "priority": 1,
+        "status": "active"
+    },
+    {
+        "id": 70,
+        "question": {
+            "en": "What are the minimum age requirements for drivers and passengers?",
+            "ar": "ما هو الحد الأدنى للعمر للسائقين والركاب في الدون باجي؟",
+            "ru": "Каков минимальный возраст для водителей и пассажиров багги?",
+            "es": "¿Cuál es la edad mínima para conductores y pasajeros en el dune buggy?",
+            "it": "Qual è l'età minima per guidatori e passeggeri sul dune buggy?"
+        },
+        "answer": {
+            "en": "Self-drive dune buggy operators must be at least 16 years old and present a valid photo ID (passport copy or Emirates ID). Children aged 6 years and above may ride safely as passengers in 2-seater or 4-seater buggies when accompanied by a parent or guardian.",
+            "ar": "يجب ألا يقل عمر السائق عن 16 عاماً مع إبراز هوية رسمية سارية (صورة جواز السفر أو الهوية الإماراتية). ويمكن للأطفال من عمر 6 سنوات فما فوق الركوب كمرافقين بأمان في عربات المقعدين أو الـ 4 مقاعد برفقة ولي الأمر.",
+            "ru": "Самостоятельное управление багги разрешено с 16 лет при наличии удостоверения личности с фото (паспорт или Emirates ID). Дети от 6 лет допускаются в качестве пассажиров в 2- и 4-местных багги в сопровождении родителей.",
+            "es": "Los conductores deben tener al menos 16 años y presentar un documento oficial con foto (copia de pasaporte o Emirates ID). Los niños a partir de 6 años pueden viajar como pasajeros en buggies de 2 o 4 plazas acompañados de un adulto.",
+            "it": "I guidatori devono avere almeno 16 anni e mostrare un documento d'identità con foto (copia passaporto o Emirates ID). I bambini dai 6 anni in su possono partecipare come passeggeri sui buggy a 2 o 4 posti accompagnati da un adulto."
+        },
+        "category": "dune-buggy-rental",
+        "priority": 2,
+        "status": "active"
+    },
+    {
+        "id": 71,
+        "question": {
+            "en": "Do I need prior off-road experience to drive a 1000cc dune buggy?",
+            "ar": "هل أحتاج إلى خبرة سابقة في الطرق الوعرة لقيادة باجي 1000 سي سي؟",
+            "ru": "Нужен ли опыт вождения по бездорожью для управления багги 1000cc?",
+            "es": "¿Necesito experiencia previa todoterreno para conducir un dune buggy de 1000cc?",
+            "it": "Serve esperienza fuoristrada per guidare un dune buggy da 1000cc?"
+        },
+        "answer": {
+            "en": "No prior desert driving experience is required. All buggies feature automatic transmission with simple steering wheel, accelerator, and brake pedals. Before entering the dunes, our certified off-road marshal conducts a full controls briefing and a supervised sand practice lap, then leads the convoy at a pace tailored to your comfort.",
+            "ar": "لا يلزم وجود خبرة صحراوية مسبقة؛ فجميع العربات بناقل حركة أوتوماتيكي ومقود ودواسات قيادة سلسة. وقبل دخول الكثبان يقدم المدرب المعتمد شرحاً كاملاً وجولة تجريبية قصيرة ثم يقود القافلة بسرعة تناسب مستواك.",
+            "ru": "Опыт вождения по пустыне не требуется: все багги оснащены автоматической коробкой передач, стандартным рулем и педалями. Перед выездом инструктор проводит подробный инструктаж и пробный круг, а затем ведет колонну в комфортном темпе.",
+            "es": "No se necesita experiencia previa en arena: todos los buggies son automáticos con volante y pedales intuitivos. Antes de salir, nuestro instructor realiza una charla de seguridad y una vuelta de práctica supervisada, liderando siempre el convoy.",
+            "it": "Non è richiesta esperienza precedente: tutti i buggy hanno cambio automatico con volante e pedali intuitivi. Prima di entrare sulle dune l'istruttore tiene un briefing completo e un giro di prova, guidando poi il convoglio al ritmo più adatto."
+        },
+        "category": "dune-buggy-rental",
+        "priority": 3,
+        "status": "active"
+    },
+    {
+        "id": 72,
+        "question": {
+            "en": "What safety equipment is provided and what footwear must I wear?",
+            "ar": "ما هي تجهيزات السلامة المتوفرة وما نوع الحذاء المطلوب ارتداؤه؟",
+            "ru": "Какая экипировка безопасности выдается и какая обувь обязательна?",
+            "es": "¿Qué equipo de seguridad se incluye y qué calzado es obligatorio?",
+            "it": "Quale equipaggiamento di sicurezza viene fornito e che scarpe devo indossare?"
+        },
+        "answer": {
+            "en": "Every buggy is built with an FIA-grade tubular roll cage, bucket seats, 4-point racing harnesses, and GPS convoy tracking backed by a mechanical support vehicle. We provide sanitized DOT/ECE helmets and anti-dust goggles. Mandatory rule: all drivers and passengers must wear closed-toe sneakers or boots (no flip-flops or open sandals).",
+            "ar": "تأتي كل عربة بقفص حماية أنبوبي بمعيار FIA ومقاعد سباق وأحزمة أمان رباعية النقاط وتتبع GPS مع مركبة دعم فني. ونوفر خوذات DOT/ECE معقمة ونظارات واقية من الغبار. شرط إلزامي: يجب ارتداء أحذية رياضية مغلقة بالكامل ويُمنع ارتداء الصنادل المفتوحة.",
+            "ru": "Каждый багги оборудован трубчатым каркасом безопасности FIA, ковшеобразными креслами, 4-точечными ремнями и GPS-трекингом при поддержке техпомощи. Выдаются сертифицированные шлемы DOT/ECE и защитные очки. Обязательно: только закрытая спортивная обувь (сандалии и шлепанцы запрещены).",
+            "es": "Cada buggy cuenta con jaula antivuelco tubular FIA, asientos deportivos, arneses de 4 puntos y rastreo GPS con vehículo de apoyo. Incluimos cascos DOT/ECE higienizados y gafas antipolvo. Obligatorio: calzado cerrado (zapatillas o botas; no se permiten sandalias).",
+            "it": "Ogni buggy dispone di roll-bar tubolare FIA, sedili avvolgenti, cinture a 4 punti e tracciamento GPS con mezzo di supporto. Forniamo caschi omologati DOT/ECE e occhiali antipolvere. Obbligatorio: scarpe chiuse da ginnastica o scarponcini (vietati sandali o infradito)."
+        },
+        "category": "dune-buggy-rental",
+        "priority": 4,
+        "status": "active"
+    },
+    {
+        "id": 73,
+        "question": {
+            "en": "What are the daily departure slots and how long is the total experience?",
+            "ar": "ما هي أوقات الانطلاق اليومية وكم تبلغ المدة الإجمالية للتجربة؟",
+            "ru": "В какое время проходят выезды и сколько длится вся программа?",
+            "es": "¿Cuáles son los horarios de salida diarios y cuánto dura la experiencia total?",
+            "it": "Quali sono gli orari di partenza giornalieri e quanto dura l'esperienza?"
+        },
+        "answer": {
+            "en": "We offer two daily sessions: Morning (7:00 AM pickup, returning around 10:00 AM) and Afternoon (3:00 PM pickup, returning around 6:00 PM). The complete door-to-door outing takes approximately 3 hours, including complimentary round-trip 4x4 hotel pickup in Dubai, safety briefing, 60 minutes of guided dune buggy riding, photo stops, and sandboarding.",
+            "ar": "نوفر فترتين يومياً: الصباحية (الاستقبال 7:00 صباحاً والعودة نحو 10:00 صباحاً) والمسائية (الاستقبال 3:00 عصراً والعودة نحو 6:00 مساءً). وتستغرق التجربة كاملة نحو 3 ساعات شاملة التوصيل المجاني بسيارة 4×4 والتدريب و60 دقيقة قيادة باجي والتصوير والتزلج على الرمال.",
+            "ru": "Доступны два ежедневных слота: утренний (выезд в 7:00, возвращение к 10:00) и дневной (выезд в 15:00, возвращение к 18:00). Вся программа от отеля до отеля занимает около 3 часов, включая бесплатный трансфер 4x4, инструктаж, 60 минут езды на багги, фотостопы и сэндбординг.",
+            "es": "Ofrecemos dos turnos diarios: Mañana (recogida 7:00 AM, regreso ~10:00 AM) y Tarde (recogida 3:00 PM, regreso ~6:00 PM). La salida completa dura unas 3 horas puerta a puerta, incluyendo traslado 4x4 gratuito, briefing, 60 minutos de conducción, fotos y sandboarding.",
+            "it": "Offriamo due turni giornalieri: Mattina (prelievo 7:00, rientro ~10:00) e Pomeriggio (prelievo 15:00, rientro ~18:00). L'uscita completa dura circa 3 ore porta a porta, inclusi trasferimento 4x4 gratuito, briefing, 60 minuti di guida buggy, soste foto e sandboarding."
+        },
+        "category": "dune-buggy-rental",
+        "priority": 5,
+        "status": "active"
+    },
+    {
+        "id": 74,
+        "question": {
+            "en": "Does the Dune Buggy Rental include a camel ride, desert camp, or BBQ dinner?",
+            "ar": "هل تشمل تجربة الدون باجي ركوب الجمال أو المخيم الصحراوي أو عشاء الشواء؟",
+            "ru": "Включены ли в аренду багги катание на верблюдах, лагерь или ужин-барбекю?",
+            "es": "¿El alquiler de Dune Buggy incluye paseo en camello, campamento o cena BBQ?",
+            "it": "Il noleggio Dune Buggy include giro in cammello, campo beduino o cena BBQ?"
+        },
+        "answer": {
+            "en": "No. Dune Buggy Rental Dubai is a dedicated 3-hour high-adrenaline off-road expedition focused on your 60-minute guided 1000cc buggy drive, high-dune photo stops, complimentary sandboarding, and chilled water/refreshments at our Lahbab staging base. Camel rides, evening Bedouin camp access, live shows, and BBQ dinner are not included — if you want the full camp evening with BBQ dinner, book our Evening Desert Safari or Desert Safari with Quad Biking.",
+            "ar": "لا، تجربة استئجار الدون باجي هي مغامرة قيادة صحراوية مركّزة لمدة 3 ساعات تشمل 60 دقيقة قيادة باجي 1000 سي سي مع مرشد، توقفات تصوير فوق الكثبان، التزلج على الرمال، والمياه والمرطبات الباردة في محطة لهباب. ولا تشمل ركوب الجمال أو المخيم المسائي أو عشاء الشواء أو العروض الحية.",
+            "ru": "Нет. Аренда багги — это специализированный 3-часовой внедорожный тур, включающий 60 минут езды на багги 1000cc, фотостопы на дюнах, сэндбординг и прохладительные напитки на базе Лахбаб. Катание на верблюдах, бедуинский лагерь, шоу и ужин-барбекю не входят в этот пакет.",
+            "es": "No. El Alquiler de Dune Buggy es una expedición todoterreno dedicada de 3 horas centrada en 60 minutos de conducción en buggy de 1000cc, fotos en las dunas, sandboarding y agua/refrescos en la base de Lahbab. No incluye paseo en camello, campamento nocturno, shows ni cena BBQ.",
+            "it": "No. Il Noleggio Dune Buggy è una spedizione fuoristrada dedicata di 3 ore incentrata su 60 minuti di guida su buggy 1000cc, soste fotografiche, sandboarding e acqua/bibite fresche alla base di Lahbab. Giri in cammello, campo serale, spettacoli e cena BBQ non sono inclusi."
+        },
+        "category": "dune-buggy-rental",
+        "priority": 6,
+        "status": "active"
+    },
+    {
+        "id": 75,
+        "question": {
+            "en": "Can we switch drivers on a 2-seater or 4-seater dune buggy?",
+            "ar": "هل يمكن تبديل السائق في عربات الباجي ذات المقعدين أو الـ 4 مقاعد؟",
+            "ru": "Можно ли меняться за рулем в 2-местном или 4-местном багги?",
+            "es": "¿Podemos turnarnos para conducir en un buggy de 2 o 4 plazas?",
+            "it": "Possiamo darci il cambio alla guida su un buggy a 2 o 4 posti?"
+        },
+        "answer": {
+            "en": "Yes! Any guest in your 2-seater or 4-seater buggy who is aged 16 or older, attends the pre-ride safety briefing, wears closed-toe shoes, and signs the off-road safety waiver may swap driving turns during scheduled high-dune photo stops.",
+            "ar": "نعم بالتأكيد! يمكن لأي مشارك في عربة المقعدين أو الـ 4 مقاعد يبلغ 16 عاماً فأكثر وحضر جلسة السلامة ووقع الإقرار ويرتدي حذاءً مغلقاً التبديل في القيادة خلال التوقفات المجدولة فوق الكثبان.",
+            "ru": "Да! Любой участник в 2- или 4-местном багги старше 16 лет, прошедший инструктаж, подписавший форму безопасности и одетый в закрытую обувь, может сменить водителя во время плановых остановок на дюнах.",
+            "es": "¡Sí! Cualquier acompañante de un buggy de 2 o 4 plazas mayor de 16 años que asista al briefing, lleve calzado cerrado y firme la exención de seguridad puede turnarse al volante en las paradas panorámicas.",
+            "it": "Sì! Qualsiasi partecipante su un buggy a 2 o 4 posti con almeno 16 anni che partecipi al briefing, indossi scarpe chiuse e firmi la liberatoria può alternarsi alla guida durante le soste sulle dune."
+        },
+        "category": "dune-buggy-rental",
+        "priority": 7,
+        "status": "active"
+    },
+    {
+        "id": 76,
+        "question": {
+            "en": "What is the off-road safety waiver, weather policy, and cancellation policy?",
+            "ar": "ما هي شروط إقرار السلامة وسياسة الطقس والإلغاء للدون باجي؟",
+            "ru": "Каковы условия формы безопасности, погодной политики и отмены?",
+            "es": "¿En qué consiste la exención de seguridad, política climática y cancelación?",
+            "it": "Come funzionano liberatoria fuoristrada, meteo e cancellazione?"
+        },
+        "answer": {
+            "en": "All riders sign a standard off-road safety waiver at our Lahbab staging base and agree to follow the lead marshal's convoy spacing; drivers remain responsible for damage caused by reckless driving or ignoring instructions. Zero alcohol tolerance applies. In extreme sandstorms or heavy rain, we reschedule or issue a full refund, and 100% free cancellation applies up to 24 hours before pickup.",
+            "ar": "يوقع جميع المشاركين إقرار السلامة الصحراوي في محطة لهباب مع الالتزام بمسافات القافلة وتعليمات المدرب، ويتحمل السائق مسؤولية الأضرار الناتجة عن القيادة المتهورة، مع منع تام للكحول. وفي حالات العواصف الشديدة نعيد الجدولة أو نسترد المبلغ بالكامل، مع إلغاء مجاني حتى 24 ساعة قبل الموعد.",
+            "ru": "Перед стартом все участники подписывают стандартную форму безопасности и обязуются соблюдать дистанцию за инструктором; ущерб от опасного вождения ложится на водителя. Действует нулевая терпимость к алкоголю. При песчаной буре тур переносится или возвращается 100% оплаты; бесплатная отмена — за 24 часа.",
+            "es": "Todos los participantes firman una exención todoterreno en Lahbab y siguen las indicaciones del guía; los daños por conducción imprudente corren a cargo del conductor, con tolerancia cero al alcohol. Ante tormentas de arena reprogramamos o reembolsamos el 100%; cancelación gratuita hasta 24 horas antes.",
+            "it": "Tutti i partecipanti firmano la liberatoria fuoristrada a Lahbab impegnandosi a seguire le istruzioni del capoconvoglio; eventuali danni da guida spericolata sono a carico del conducente, con tolleranza zero per l'alcol. In caso di tempesta di sabbia riprogrammiamo o rimborsiamo al 100%; cancellazione gratuita fino a 24 ore prima."
+        },
+        "category": "dune-buggy-rental",
+        "priority": 8,
         "status": "active"
     }
 ]

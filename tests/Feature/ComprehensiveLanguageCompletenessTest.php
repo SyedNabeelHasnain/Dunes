@@ -168,7 +168,7 @@ class ComprehensiveLanguageCompletenessTest extends TestCase
     {
         // Content items
         $content = json_decode(File::get(database_path('seeders/data/content_items.json')), true);
-        $this->assertCount(236, $content);
+        $this->assertCount(297, $content);
         foreach ($content as $item) {
             foreach (['title', 'description'] as $field) {
                 $this->assertArrayHasKey($field, $item);
@@ -182,7 +182,7 @@ class ComprehensiveLanguageCompletenessTest extends TestCase
 
         // Itineraries
         $itineraries = json_decode(File::get(database_path('seeders/data/itinerary.json')), true);
-        $this->assertCount(36, $itineraries);
+        $this->assertCount(61, $itineraries);
         foreach ($itineraries as $it) {
             foreach (['title', 'description'] as $field) {
                 $this->assertArrayHasKey($field, $it);
@@ -196,7 +196,7 @@ class ComprehensiveLanguageCompletenessTest extends TestCase
 
         // FAQs
         $faqs = json_decode(File::get(database_path('seeders/data/faqs.json')), true);
-        $this->assertCount(44, $faqs);
+        $this->assertCount(76, $faqs);
         foreach ($faqs as $faq) {
             foreach (['question', 'answer'] as $field) {
                 $this->assertArrayHasKey($field, $faq);
