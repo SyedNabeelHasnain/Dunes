@@ -2,14 +2,15 @@
     if (!function_exists('try_get_compare_tours')) {
         function try_get_compare_tours() {
             try {
-                return \App\Models\Tour::where('status', 'active')->with(['tiers'])->orderBy('priority', 'asc')->get();
+                return \App\Models\Tour::where('status', 'active')->with(['tiers', 'category'])->orderBy('priority', 'asc')->get();
             } catch (\Throwable $e) {
                 return collect();
             }
         }
     }
     $sourceTours = (isset($allTours) && count($allTours)) ? $allTours : try_get_compare_tours();
-    $compareToursData = $sourceTours->map(function($t) {
+    $glanceService = app(\App\Services\TourGlanceService::class);
+    $compareToursData = $sourceTours->map(function($t) use ($glanceService) {
         $computedMinPrice = $t->getAttribute('computed_min_price');
         if ($computedMinPrice !== null && (float)$computedMinPrice > 0) {
             $minPrice = (float)$computedMinPrice;
@@ -19,49 +20,8 @@
                 : ($t->tiers ? $t->tiers->pluck('pivot.price')->filter(fn($p) => (float)$p > 0)->min() : 99);
             $minPrice = $minPrice ? (float)$minPrice : 99;
         }
-        
-        $nameLower = strtolower($t->name);
-        $slugLower = strtolower($t->slug);
 
-        // Vehicle type inference
-        if (str_contains($slugLower, 'buggy') || str_contains($nameLower, 'buggy')) {
-            $vehicle = '1000cc Can-Am / Polaris Buggy + 4x4 Transfer';
-            $duneBashing = 'Self-Drive Guided High Dunes (1-2 Hours)';
-            $dining = 'Cold Water & Soft Drinks (Buffet Optional)';
-            $shows = 'Optional Camp Addon';
-            $inclusions = 'Safety Helmet, Goggles, Sandboarding, Desert Guide';
-        } elseif (str_contains($slugLower, 'quad') || str_contains($nameLower, 'quad')) {
-            $vehicle = '4x4 Land Cruiser Pickup + 350cc/400cc Quad Bike';
-            $duneBashing = '30-60 Mins Quad Track + 4x4 Dune Bashing';
-            $dining = '5-Star Live BBQ Buffet (Veg, Non-Veg & Jain)';
-            $shows = 'Live Tanoura, Fire Dance & Belly Dance';
-            $inclusions = 'Quad Bike, Camel Ride, Sandboarding, Henna, BBQ Dinner';
-        } elseif (str_contains($slugLower, 'vip') || str_contains($nameLower, 'vip') || str_contains($nameLower, 'luxury')) {
-            $vehicle = 'Luxury 4x4 Toyota Land Cruiser (Doorstep Pickup)';
-            $duneBashing = '45 Mins Extreme High Red Dunes (Lahbab)';
-            $dining = 'VIP Raised Table with Private Waiter & 5-Star Live BBQ';
-            $shows = 'Priority Front-Row Live Shows (Tanoura, Fire, Belly)';
-            $inclusions = 'VIP Table Service, Camel Ride, Sandboarding, Henna, Shisha';
-        } elseif (str_contains($slugLower, 'morning') || str_contains($nameLower, 'morning')) {
-            $vehicle = '4x4 Toyota Land Cruiser (Doorstep Hotel Pickup)';
-            $duneBashing = '40 Mins Morning High Red Dunes';
-            $dining = 'Light Arabic Breakfast & Refreshments';
-            $shows = 'Not Applicable (Morning Safari)';
-            $inclusions = 'Camel Riding, Sandboarding, Arabic Coffee & Photography';
-        } elseif (str_contains($slugLower, 'overnight') || str_contains($nameLower, 'overnight')) {
-            $vehicle = '4x4 Toyota Land Cruiser (Doorstep Hotel Pickup)';
-            $duneBashing = '45 Mins Sunset High Red Dunes';
-            $dining = 'Live BBQ Dinner + Fresh Morning Bedouin Breakfast';
-            $shows = 'Full Evening Cultural Shows + Stargazing by Campfire';
-            $inclusions = 'Overnight Bedouin Tent, Sleeping Bag, Sunrise Watch, BBQ';
-        } else {
-            $vehicle = '4x4 Toyota Land Cruiser (Doorstep Hotel Pickup)';
-            $duneBashing = '40-45 Mins High Red Dunes (Lahbab Desert)';
-            $dining = '5-Star Live BBQ Buffet (Veg, Non-Veg & Jain options)';
-            $shows = '3 Live Cultural Shows (Tanoura, Fire & Belly Dance)';
-            $inclusions = 'Camel Riding, Sandboarding, Henna, Arabic Coffee, BBQ';
-        }
-
+        $cmp = $glanceService->forComparison($t);
         $thumb = $t->getAttribute('computed_thumb') ?: resolve_tour_image($t->thumb_image ?: $t->hero_image);
 
         return [
@@ -69,15 +29,15 @@
             'name' => $t->name,
             'slug' => $t->slug,
             'thumb' => $thumb,
-            'duration' => $t->duration ?: '6-7 Hours',
+            'duration' => $cmp['duration'],
             'rating' => (float)($t->rating ?: 4.9),
             'min_price' => $minPrice,
             'is_bestseller' => (bool)$t->is_bestseller,
-            'vehicle' => $vehicle,
-            'dune_bashing' => $duneBashing,
-            'dining' => $dining,
-            'shows' => $shows,
-            'inclusions' => $inclusions,
+            'vehicle' => $cmp['vehicle'],
+            'dune_bashing' => $cmp['dune_bashing'],
+            'dining' => $cmp['dining'],
+            'shows' => $cmp['shows'],
+            'inclusions' => $cmp['inclusions'],
         ];
     });
 @endphp

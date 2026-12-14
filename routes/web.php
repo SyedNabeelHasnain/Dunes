@@ -30,6 +30,7 @@ use App\Http\Controllers\Admin\AdminSpotlightController;
 use App\Http\Controllers\Admin\AdminSubscriberController;
 use App\Http\Controllers\Admin\AdminSubscriberGroupController;
 use App\Http\Controllers\Admin\AdminSyntheticTestController;
+use App\Http\Controllers\Admin\AdminTourBadgeController;
 use App\Http\Controllers\Admin\AdminTourController;
 use App\Http\Controllers\Admin\AdminTranslationApiController;
 use App\Http\Controllers\Admin\AdminTranslationSettingController;
@@ -209,6 +210,13 @@ Route::middleware(['auth', AdminNoCacheMiddleware::class])->prefix('admin')->nam
     Route::post('/tiers', [AdminTourController::class, 'storeTier'])->name('tiers.store');
     Route::match(['post', 'put'], '/tiers/{id}/update', [AdminTourController::class, 'updateTier'])->name('tiers.update');
     Route::delete('/tiers/{id}', [AdminTourController::class, 'deleteTier'])->name('tiers.destroy');
+
+    // Experience at a Glance Trust Badges CRUD
+    Route::get('/tour-badges', [AdminTourBadgeController::class, 'index'])->name('tour-badges.index');
+    Route::post('/tour-badges', [AdminTourBadgeController::class, 'store'])->name('tour-badges.store');
+    Route::put('/tour-badges/{id}', [AdminTourBadgeController::class, 'update'])->name('tour-badges.update');
+    Route::delete('/tour-badges/{id}', [AdminTourBadgeController::class, 'destroy'])->name('tour-badges.destroy');
+    Route::post('/tour-badges/{id}/toggle-status', [AdminTourBadgeController::class, 'toggleStatus'])->name('tour-badges.toggle-status');
 
     Route::get('/addons', [AdminTourController::class, 'addons'])->name('addons.index');
     Route::post('/addons', [AdminTourController::class, 'storeAddon'])->name('addons.store');

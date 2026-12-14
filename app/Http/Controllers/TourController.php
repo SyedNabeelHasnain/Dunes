@@ -12,6 +12,7 @@ use App\Models\SearchLog;
 use App\Models\Tour;
 use App\Services\ReviewMediaGalleryService;
 use App\Services\SettingsService;
+use App\Services\TourGlanceService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -285,7 +286,8 @@ class TourController extends Controller
             $relatedTours = $relatedTours->concat($extraTours);
         }
 
-        // Dynamic High-CTR SEO Metadata
+        // Dynamic High-CTR SEO Metadata & Tour-Accurate Glance Profile
+        $tourGlance = app(TourGlanceService::class)->forTour($tour);
         $minPrice = $tour->tiers->min('pivot.price') ?? 0;
         $currentYear = date('Y');
         $currentLocale = app()->getLocale();
@@ -304,7 +306,7 @@ class TourController extends Controller
         } else {
             $enPriceText = $minPrice > 0 ? 'From AED '.number_format($minPrice) : 'Best Rates';
             $pageTitle = $tour->meta_title ?: "{$tour->name} Dubai {$currentYear}: {$enPriceText} | Dunes Discovery";
-            $defaultDesc = "Book {$tour->name} in Dubai. Luxury 4x4 Land Cruiser transfers, live BBQ dining, thrilling dune bashing, and 24/7 WhatsApp assistance. Instant confirmation {$enPriceText}.";
+            $defaultDesc = trim($tourGlance['default_meta_desc'].' '.$enPriceText.'.');
             $pageDesc = $tour->meta_desc ?: (strlen($tour->short_desc ?? '') > 50 ? strip_tags($tour->short_desc) : $defaultDesc);
         }
 
@@ -338,7 +340,7 @@ class TourController extends Controller
             $tourVideoReviews = [];
         }
 
-        return view('tours.show', compact('tour', 'highlights', 'inclusions', 'exclusions', 'faqs', 'relatedTours', 'pageTitle', 'pageDesc', 'pageKeys', 'canonical', 'pageRobots', 'ogImage', 'minPrice', 'approvedReviews', 'tourReviewSummary', 'tourGalleryItems', 'tourVideoReviews'));
+        return view('tours.show', compact('tour', 'tourGlance', 'highlights', 'inclusions', 'exclusions', 'faqs', 'relatedTours', 'pageTitle', 'pageDesc', 'pageKeys', 'canonical', 'pageRobots', 'ogImage', 'minPrice', 'approvedReviews', 'tourReviewSummary', 'tourGalleryItems', 'tourVideoReviews'));
     }
 
     /**
@@ -730,10 +732,10 @@ class TourController extends Controller
                 'icon' => 'bi-speedometer2',
                 'pills' => ['250cc Quad', '350cc Raptor', 'Quad + Evening BBQ', 'Lahbab Red Dunes', 'Under AED 250'],
                 'ai_title' => 'Quad Biking Safaris in Dubai: Key Highlights & Rates',
-                'summary' => 'Quad biking safaris in Dubai feature high-performance 250cc-400cc automatic ATVs in the open high red dunes of Lahbab. No driver\'s license is required for ages 16+. Packages include full protective gear (helmet, goggles), professional guide marshals, and optional 4x4 Land Cruiser hotel pickup.',
+                'summary' => 'Quad biking safaris in Dubai feature high-performance 250cc-400cc automatic ATVs in the open high red dunes of Lahbab. Riders aged 16+ receive a full safety briefing before riding on designated desert tracks. Packages include full protective gear (helmet, goggles), professional guide marshals, and 4x4 Land Cruiser hotel pickup.',
                 'specs' => [
                     'Engine Sizes' => '250cc – 400cc Automatic',
-                    'License Required' => 'No (Age 16+)',
+                    'Minimum Age' => 'Age 16+ (Safety Briefing)',
                     'Location' => 'Lahbab Red Dunes',
                     'Safety Gear' => 'Helmets & Goggles Included',
                 ],
@@ -746,13 +748,13 @@ class TourController extends Controller
                 'type' => 'dune_buggy',
                 'badge' => 'High-Power 1000cc Dune Buggies',
                 'icon' => 'bi-ev-front',
-                'pills' => ['1000cc Can-Am Maverick', 'Polaris RZR XP', '2-Seater Buggy', '4-Seater Buggy', 'Buggy + Dinner Show'],
+                'pills' => ['1000cc Can-Am Maverick', 'Polaris RZR XP', '2-Seater Buggy', '4-Seater Buggy', 'Lahbab Red Dunes'],
                 'ai_title' => 'Dubai Dune Buggy Rentals: Specifications & Experience Guide',
-                'summary' => 'Dune buggy tours in Dubai provide high-octane 1000cc Can-Am Maverick X3 Turbo and Polaris RZR XP self-drive expeditions across Lahbab Desert. Equipped with full tubular roll cages, 4-point racing harnesses, automatic transmission, and sandboarding.',
+                'summary' => 'Dune buggy tours in Dubai provide high-octane 1000cc Can-Am Maverick X3 Turbo and Polaris RZR XP self-drive expeditions across Lahbab Desert. Equipped with full tubular roll cages, 4-point racing harnesses, automatic transmission, lead marshal escort, and sandboarding.',
                 'specs' => [
                     'Engine Power' => '1000cc Turbo (195-200 HP)',
                     'Seater Capacity' => '1, 2, or 4 Passengers',
-                    'License Required' => 'No (Age 16+)',
+                    'Minimum Age' => 'Drivers 16+ · Passengers 6+',
                     'Terrain' => 'High Lahbab Desert Dunes',
                 ],
             ];
@@ -813,19 +815,37 @@ class TourController extends Controller
         }
 
         // Dhow Cruise & Water
-        if (preg_match('/\b(dhow|cruise|boat|marina cruise|creek cruise|yacht)\b/i', $q)) {
+        if (preg_match('/\b(dhow|cruise|boat|marina cruise|creek cruise|yacht|catamaran)\b/i', $q)) {
             return [
                 'type' => 'dhow_cruise',
-                'badge' => 'Dubai Marina & Creek Dinner Cruises',
+                'badge' => 'Dubai Marina Dinner Cruises',
                 'icon' => 'bi-water',
-                'pills' => ['Dubai Marina 5-Star', 'Dubai Creek Classic', 'Upper Deck Seating', 'Live Tanoura Show'],
-                'ai_title' => 'Dubai Marina & Creek Dhow Cruise: Dinner & Skyline Sights',
-                'summary' => 'Dhow cruise dinners glide past Dubai Marina\'s skyscrapers or historic Dubai Creek. Enjoy 2 hours of scenic cruising, a 5-star international buffet dinner with vegetarian & non-vegetarian dishes, soft beverages, and live Tanoura dancing.',
+                'pills' => ['Wooden Cruise', 'Catamaran Cruise', 'With Pick & Drop', 'Without Pick & Drop'],
+                'ai_title' => 'Dubai Marina Wooden Dhow & Catamaran Dinner Cruise: Sights & Rates',
+                'summary' => 'Dubai Marina dinner cruises sail past JBR, Bluewaters Island, and Ain Dubai aboard traditional wooden dhows or luxury catamarans. Enjoy 2 hours of scenic evening cruising, an international buffet dinner (veg & non-veg), unlimited soft beverages, and flexible direct boarding or hotel pick & drop.',
                 'specs' => [
                     'Cruising Time' => '8:30 PM – 10:30 PM (2 Hours)',
-                    'Dining' => '5-Star International Buffet',
-                    'Atmosphere' => 'Open-Air Upper Deck & AC Lower Deck',
-                    'Entertainment' => 'Traditional Live Tanoura Dance',
+                    'Vessel Options' => 'Wooden Dhow or Luxury Catamaran',
+                    'Dining' => 'International Buffet & Soft Drinks',
+                    'Transfers' => 'Direct Boarding or Hotel Pick & Drop',
+                ],
+            ];
+        }
+
+        // City Sightseeing (Dubai & Abu Dhabi)
+        if (preg_match('/\b(city tour|sightseeing|abu dhabi|mosque|sheikh zayed|burj khalifa|palm jumeirah|emirates palace|gold souk)\b/i', $q)) {
+            return [
+                'type' => 'city_tour',
+                'badge' => 'Dubai & Abu Dhabi Guided City Tours',
+                'icon' => 'bi-compass-fill',
+                'pills' => ['Half Day Dubai City', 'Full Day Private Dubai', 'Abu Dhabi Day Trip', 'Private Land Cruiser (Up to 6)'],
+                'ai_title' => 'Dubai & Abu Dhabi City Tours: Landmarks, Shared & Private Options',
+                'summary' => 'Guided UAE city tours cover Old & Modern Dubai landmarks (Burj Khalifa, Palm Jumeirah, Burj Al Arab, Dubai Creek & Gold Souk) as well as full-day Abu Dhabi trips to Sheikh Zayed Grand Mosque and Emirates Palace. Choose per-person shared AC transfers or private Land Cruiser vehicles for up to 6 guests.',
+                'specs' => [
+                    'Duration Options' => 'Half Day (4h) · Full Day (8h–10h)',
+                    'Transfer Options' => 'Shared AC or Private Land Cruiser (Up to 6)',
+                    'Key Landmarks' => 'Burj Khalifa, Palm & Grand Mosque',
+                    'Guides' => 'Licensed Multilingual UAE Guides',
                 ],
             ];
         }

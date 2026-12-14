@@ -164,6 +164,10 @@
                 ['label' => 'Tour Catalog', 'url' => route('admin.tours.index')],
                 ['label' => 'Pricing Tiers'],
             ],
+            'admin.tour-badges.index' => [
+                ['label' => 'Tour Catalog', 'url' => route('admin.tours.index')],
+                ['label' => 'Glance Trust Badges'],
+            ],
 
             // Customer Communications & Leads
             'admin.inquiries.index' => [

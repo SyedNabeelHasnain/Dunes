@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @php
+    $tourGlance = $tourGlance ?? app(\App\Services\TourGlanceService::class)->forTour($tour);
     $tourImages = $tour->getImageList();
     $heroAvifUrl = $tourImages[0] ?? resolve_tour_image($tour->hero_image);
     $heroExt = strtolower(pathinfo((string) parse_url((string) $heroAvifUrl, PHP_URL_PATH), PATHINFO_EXTENSION));
@@ -264,35 +265,19 @@
         ,
         {
           "@type": "HowTo",
-          "@id": {!! json_encode($canonical . '#howto-prep', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-          "name": {!! json_encode("How to Prepare for " . $tour->name, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-          "description": {!! json_encode("Essential traveler preparation checklist for " . $tour->name . " in Dubai's Lahbab Red Dunes.", JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+          "@id": {!! json_encode($canonical . '#howto-prep', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+          "name": {!! json_encode($tourGlance['howto']['name'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+          "description": {!! json_encode($tourGlance['howto']['description'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
           "totalTime": "PT15M",
           "step": [
+            @foreach($tourGlance['howto']['steps'] as $hStep)
             {
               "@type": "HowToStep",
-              "position": 1,
-              "name": "Wear Comfortable Breathable Clothing",
-              "text": "Dress in loose-fitting cotton clothing and closed-toe sneakers or sandals suited for walking across soft desert dunes."
-            },
-            {
-              "@type": "HowToStep",
-              "position": 2,
-              "name": "Pack Desert Sun & Sand Protection",
-              "text": "Bring UV-protection sunglasses, sunscreen (SPF 50+), and a light scarf or keffiyeh for sand breeze protection."
-            },
-            {
-              "@type": "HowToStep",
-              "position": 3,
-              "name": "Keep Mobile Voucher Ready",
-              "text": "Have your digital booking voucher and WhatsApp contact ready on your phone for chauffeur pickup coordination."
-            },
-            {
-              "@type": "HowToStep",
-              "position": 4,
-              "name": "Board Licensed 4x4 Land Cruiser",
-              "text": "Meet your licensed DTCM desert safari captain at your hotel lobby and buckle up for red dunes bashing and dinner."
-            }
+              "position": {{ (int) $hStep['position'] }},
+              "name": {!! json_encode($hStep['name'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+              "text": {!! json_encode($hStep['text'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}
+            }@if(!$loop->last),@endif
+            @endforeach
           ]
         }
       ]
@@ -374,7 +359,7 @@ if(window.fbq){
     <div class="absolute inset-0 z-1 overflow-hidden pointer-events-none">
         @if($totalHeroImages > 0)
             <img src="{{ $tourImages[0] }}"
-                 alt="{{ $tour->name }} Dubai Desert Safari photo 1"
+                 alt="{{ $tour->name }} {{ $tourGlance['hero_alt_suffix'] }} photo 1"
                  width="1920" height="1080"
                  loading="eager"
                  fetchpriority="high"
@@ -392,7 +377,7 @@ if(window.fbq){
                     @foreach(array_slice($tourImages, 1) as $offset => $imgUrl)
                         @php $idx = $offset + 1; @endphp
                         <img src="{{ $imgUrl }}"
-                             alt="{{ $tour->name }} Dubai Desert Safari photo {{ $idx + 1 }}"
+                             alt="{{ $tour->name }} {{ $tourGlance['hero_alt_suffix'] }} photo {{ $idx + 1 }}"
                              width="1920" height="1080"
                              loading="lazy"
                              decoding="async"
@@ -464,7 +449,7 @@ if(window.fbq){
                     <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs">
                         <i class="bi bi-clock-fill" aria-hidden="true"></i>
                     </div>
-                    <span class="font-medium">{{ $tour->duration }}</span>
+                    <span class="font-medium">{{ $tourGlance['duration_display'] }}</span>
                 </div>
                 @if(($tourReviewSummary?->review_count ?? 0) > 0)
                 <div class="flex items-center gap-2 sm:border-s sm:border-white/25 sm:ps-6">
@@ -473,8 +458,8 @@ if(window.fbq){
                 </div>
                 @endif
                 <div class="hidden md:flex items-center gap-2 border-s border-white/25 ps-6">
-                    <i class="bi bi-geo-alt-fill text-primary" aria-hidden="true"></i>
-                    <span class="font-medium">{{ __('ui.trust_strip.hotel_pickup') }}</span>
+                    <i class="bi {{ $tourGlance['hero_pickup']['icon'] }} text-primary" aria-hidden="true"></i>
+                    <span class="font-medium">{{ $tourGlance['hero_pickup']['text'] }}</span>
                 </div>
             </div>
 
@@ -515,10 +500,10 @@ if(window.fbq){
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
-                <i class="bi bi-award-fill text-amber-500 text-xl shrink-0" aria-hidden="true"></i>
+                <i class="bi {{ $tourGlance['trust_bar_slot3']['icon'] }} text-amber-500 text-xl shrink-0" aria-hidden="true"></i>
                 <div>
-                    <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">{{ __('ui.trust_strip.halal_food') }}</div>
-                    <div class="text-slate-500 text-[11px]">{{ __('ui.trust_strip.halal_food_desc') }}</div>
+                    <div class="font-bold text-slate-900 text-xs sm:text-sm leading-snug">{{ $tourGlance['trust_bar_slot3']['title'] }}</div>
+                    <div class="text-slate-500 text-[11px]">{{ $tourGlance['trust_bar_slot3']['desc'] }}</div>
                 </div>
             </div>
             <div class="flex items-center gap-2.5">
@@ -583,7 +568,7 @@ if(window.fbq){
                             </span>
                             <div>
                                 <h2 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">Tour Visual Showcase</h2>
-                                <p class="text-slate-500 text-[11px]">{{ $showcaseVideoCount > 0 ? 'Explore photos & videos from this experience' : 'Explore photos from this desert safari & tour' }}</p>
+                                <p class="text-slate-500 text-[11px]">{{ $tourGlance['showcase_subtitle'] }}</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
@@ -684,76 +669,31 @@ if(window.fbq){
 
                 <!-- GEO & AI Search "Tour at a Glance" Quick Facts Card -->
                 <div class="bg-primary/5 rounded-2xl p-6 mb-8 border-s-4 border-primary shadow-xs page-summary">
-                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
                         <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
                             <i class="bi bi-lightning-charge-fill text-primary" aria-hidden="true"></i>{{ __('ui.tour_glance.title') }}
                         </h2>
+                        @if(!empty($tourGlance['badges']))
                         <div class="flex flex-wrap gap-2">
-                            <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-3 py-1 text-xs font-bold inline-flex items-center gap-1">
-                                <i class="bi bi-patch-check-fill text-emerald-500" aria-hidden="true"></i>{{ __('ui.tour_glance.dtcm_badge') }}
+                            @foreach($tourGlance['badges'] as $glanceBadge)
+                            <span class="{{ $glanceBadge['pill_class'] }} rounded-full px-3 py-1 text-xs font-bold inline-flex items-center gap-1.5">
+                                <i class="bi {{ $glanceBadge['icon'] }} {{ $glanceBadge['icon_class'] }}" aria-hidden="true"></i>
+                                <span>{{ $glanceBadge['label'] }}</span>
                             </span>
-                            <span class="bg-primary/10 text-primary border border-primary/20 rounded-full px-3 py-1 text-xs font-bold inline-flex items-center gap-1">
-                                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>{{ __('ui.tour_glance.no_license_badge') }}
-                            </span>
+                            @endforeach
                         </div>
+                        @endif
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        @foreach($tourGlance['facts'] as $fact)
                         <div class="flex items-start gap-2.5">
-                            <i class="bi bi-clock text-primary mt-0.5 text-base shrink-0" aria-hidden="true"></i>
+                            <i class="bi {{ $fact['icon'] }} text-primary mt-0.5 text-base shrink-0" aria-hidden="true"></i>
                             <div>
-                                <strong class="block text-slate-900 text-xs sm:text-sm">{{ __('ui.tour_glance.duration') }}</strong>
-                                <span class="text-slate-600 text-xs sm:text-sm">{{ $tour->duration ?: '6 - 7 Hours' }}</span>
+                                <strong class="block text-slate-900 text-xs sm:text-sm">{{ $fact['label'] }}</strong>
+                                <span class="text-slate-600 text-xs sm:text-sm">{{ $fact['value'] }}</span>
                             </div>
                         </div>
-                        <div class="flex items-start gap-2.5">
-                            <i class="bi bi-truck text-primary mt-0.5 text-base shrink-0" aria-hidden="true"></i>
-                            <div>
-                                <strong class="block text-slate-900 text-xs sm:text-sm">{{ __('ui.tour_glance.transfer_vehicle') }}</strong>
-                                <span class="text-slate-600 text-xs sm:text-sm">{{ __('ui.tour_glance.vehicle_val') }}</span>
-                            </div>
-                        </div>
-                        <div class="flex items-start gap-2.5">
-                            <i class="bi bi-geo-alt text-primary mt-0.5 text-base shrink-0" aria-hidden="true"></i>
-                            <div>
-                                <strong class="block text-slate-900 text-xs sm:text-sm">{{ __('ui.tour_glance.destination') }}</strong>
-                                <span class="text-slate-600 text-xs sm:text-sm">{{ __('ui.tour_glance.destination_val') }}</span>
-                            </div>
-                        </div>
-                        <div class="flex items-start gap-2.5">
-                            <i class="bi bi-cup-hot text-primary mt-0.5 text-base shrink-0" aria-hidden="true"></i>
-                            <div>
-                                <strong class="block text-slate-900 text-xs sm:text-sm">{{ __('ui.tour_glance.dining_beverages') }}</strong>
-                                <span class="text-slate-600 text-xs sm:text-sm">{{ __('ui.tour_glance.dining_val') }}</span>
-                            </div>
-                        </div>
-                        <div class="flex items-start gap-2.5">
-                            <i class="bi bi-arrow-repeat text-primary mt-0.5 text-base shrink-0" aria-hidden="true"></i>
-                            <div>
-                                <strong class="block text-slate-900 text-xs sm:text-sm">{{ __('ui.tour_glance.cancellation') }}</strong>
-                                <span class="text-slate-600 text-xs sm:text-sm">{{ __('ui.tour_glance.cancellation_val') }}</span>
-                            </div>
-                        </div>
-                        <div class="flex items-start gap-2.5">
-                            <i class="bi bi-ticket-perforated text-primary mt-0.5 text-base shrink-0" aria-hidden="true"></i>
-                            <div>
-                                <strong class="block text-slate-900 text-xs sm:text-sm">{{ __('ui.tour_glance.instant_confirmation') }}</strong>
-                                <span class="text-slate-600 text-xs sm:text-sm">{{ __('ui.tour_glance.instant_confirm_val') }}</span>
-                            </div>
-                        </div>
-                        <div class="flex items-start gap-2.5">
-                            <i class="bi bi-shield-check text-primary mt-0.5 text-base shrink-0" aria-hidden="true"></i>
-                            <div>
-                                <strong class="block text-slate-900 text-xs sm:text-sm">{{ __('ui.tour_glance.safety_insurance') }}</strong>
-                                <span class="text-slate-600 text-xs sm:text-sm">{{ __('ui.tour_glance.safety_val') }}</span>
-                            </div>
-                        </div>
-                        <div class="flex items-start gap-2.5">
-                            <i class="bi bi-chat-dots text-primary mt-0.5 text-base shrink-0" aria-hidden="true"></i>
-                            <div>
-                                <strong class="block text-slate-900 text-xs sm:text-sm">{{ __('ui.tour_glance.languages') }}</strong>
-                                <span class="text-slate-600 text-xs sm:text-sm">{{ $tour->languages ?: __('ui.tour_glance.languages_val') }}</span>
-                            </div>
-                        </div>
+                        @endforeach
                     </div>
                 </div>
 
@@ -935,34 +875,15 @@ if(window.fbq){
                         <i class="bi bi-info-square-fill text-primary" aria-hidden="true"></i>{{ __('ui.tour_glance.essential_tips') }}
                     </h2>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        @foreach($tourGlance['tips'] as $tip)
                         <div class="flex items-start gap-2.5">
                             <i class="bi bi-check2-circle text-emerald-600 mt-0.5 text-base shrink-0" aria-hidden="true"></i>
                             <div>
-                                <strong class="block text-slate-900 text-xs sm:text-sm">{{ __('ui.tour_glance.recommended_attire') }}</strong>
-                                <span class="text-slate-600 text-xs sm:text-sm">{{ __('ui.tour_glance.recommended_attire_val') }}</span>
+                                <strong class="block text-slate-900 text-xs sm:text-sm">{{ $tip['label'] }}</strong>
+                                <span class="text-slate-600 text-xs sm:text-sm">{{ $tip['value'] }}</span>
                             </div>
                         </div>
-                        <div class="flex items-start gap-2.5">
-                            <i class="bi bi-check2-circle text-emerald-600 mt-0.5 text-base shrink-0" aria-hidden="true"></i>
-                            <div>
-                                <strong class="block text-slate-900 text-xs sm:text-sm">{{ __('ui.tour_glance.footwear') }}</strong>
-                                <span class="text-slate-600 text-xs sm:text-sm">{{ __('ui.tour_glance.footwear_val') }}</span>
-                            </div>
-                        </div>
-                        <div class="flex items-start gap-2.5">
-                            <i class="bi bi-check2-circle text-emerald-600 mt-0.5 text-base shrink-0" aria-hidden="true"></i>
-                            <div>
-                                <strong class="block text-slate-900 text-xs sm:text-sm">{{ __('ui.tour_glance.sun_protection') }}</strong>
-                                <span class="text-slate-600 text-xs sm:text-sm">{{ __('ui.tour_glance.sun_protection_val') }}</span>
-                            </div>
-                        </div>
-                        <div class="flex items-start gap-2.5">
-                            <i class="bi bi-check2-circle text-emerald-600 mt-0.5 text-base shrink-0" aria-hidden="true"></i>
-                            <div>
-                                <strong class="block text-slate-900 text-xs sm:text-sm">{{ __('ui.tour_glance.family_seniors') }}</strong>
-                                <span class="text-slate-600 text-xs sm:text-sm">{{ __('ui.tour_glance.family_seniors_val') }}</span>
-                            </div>
-                        </div>
+                        @endforeach
                     </div>
                 </div>
 
@@ -1075,6 +996,40 @@ if(window.fbq){
                                 <li class="flex items-center gap-2">
                                     <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
                                     <span>Iconic Landmarks &amp; Guided Photo Stops</span>
+                                </li>
+                                @elseif($tourGlance['is_buggy'])
+                                <li class="flex items-center gap-2">
+                                    <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
+                                    <span>{{ $tour->duration ?: '3 Hours' }} {{ __('ui.tour_glance.buggy_experience') }}</span>
+                                </li>
+                                <li class="flex items-center gap-2">
+                                    <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
+                                    <span>{{ __('ui.tour_glance.buggy_transfers') }}</span>
+                                </li>
+                                <li class="flex items-center gap-2 font-semibold text-primary">
+                                    <i class="bi bi-shield-check text-primary" aria-hidden="true"></i>
+                                    <span>{{ __('ui.tour_glance.buggy_safety_gear') }}</span>
+                                </li>
+                                <li class="flex items-center gap-2">
+                                    <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
+                                    <span>{{ __('ui.tour_glance.buggy_refreshments') }}</span>
+                                </li>
+                                @elseif($tourGlance['is_morning'])
+                                <li class="flex items-center gap-2">
+                                    <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
+                                    <span>{{ $tour->duration ?: '4 Hours' }} {{ __('ui.tour_glance.morning_experience') }}</span>
+                                </li>
+                                <li class="flex items-center gap-2">
+                                    <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
+                                    <span>{{ __('ui.tour_glance.morning_transfers') }}</span>
+                                </li>
+                                <li class="flex items-center gap-2">
+                                    <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
+                                    <span>{{ __('ui.tour_glance.morning_activities') }}</span>
+                                </li>
+                                <li class="flex items-center gap-2">
+                                    <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>
+                                    <span>{{ __('ui.tour_glance.morning_refreshments') }}</span>
                                 </li>
                                 @else
                                 <li class="flex items-center gap-2">

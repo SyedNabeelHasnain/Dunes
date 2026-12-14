@@ -565,6 +565,10 @@
                                 <span class="flex items-center gap-2"><i class="bi bi-layers-fill text-sky-500" aria-hidden="true"></i> Pricing Tiers</span>
                                 <span class="text-[10px] text-slate-400 font-mono">/admin/tiers</span>
                             </a>
+                            <a href="{{ route('admin.tour-badges.index') }}" class="cmd-entry flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 text-xs font-medium text-slate-700 transition" data-category="navigation" data-keywords="badges trust glance dtcm operator whatsapp guarantee pills tours">
+                                <span class="flex items-center gap-2"><i class="bi bi-patch-check-fill text-emerald-500" aria-hidden="true"></i> Glance Trust Badges</span>
+                                <span class="text-[10px] text-slate-400 font-mono">/admin/tour-badges</span>
+                            </a>
                             <a href="{{ route('admin.pricing.index') }}" class="cmd-entry flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 text-xs font-medium text-slate-700 transition" data-category="navigation" data-keywords="pricing matrix bulk calendar rates seasonal">
                                 <span class="flex items-center gap-2"><i class="bi bi-cash-stack text-emerald-600" aria-hidden="true"></i> Pricing Matrix</span>
                                 <span class="text-[10px] text-slate-400 font-mono">/admin/pricing</span>

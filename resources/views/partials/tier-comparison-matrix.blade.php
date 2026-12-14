@@ -139,11 +139,11 @@
                 </tr>
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-card-checklist text-primary" aria-hidden="true"></i> Driving Licence
+                        <i class="bi bi-person-check-fill text-primary" aria-hidden="true"></i> {{ __('ui.tour_glance.driver_age_label') }}
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
-                        <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">Not Required (Private Track)</span>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">{{ __('ui.tour_glance.driver_age_val') }}</span>
                     </td>
                     @endforeach
                 </tr>

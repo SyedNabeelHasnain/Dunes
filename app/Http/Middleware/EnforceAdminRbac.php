@@ -112,6 +112,7 @@ class EnforceAdminRbac
             'admin/coupons*' => ['commerce.manage'],
             'admin/tiers*' => ['commerce.manage', 'content.edit'],
             'admin/addons*' => ['commerce.manage', 'content.edit'],
+            'admin/tour-badges*' => $isMutation ? ['content.edit', 'content.publish', 'commerce.manage'] : ['content.edit', 'seo.view', 'commerce.manage'],
             'admin/pricing*' => ['commerce.manage'],
             'admin/reports*' => ['analytics.view', 'bookings.view'],
             'admin/cro*' => $isMutation ? ['cro.manage', 'seo.manage'] : ['cro.manage', 'analytics.view', 'seo.view'],

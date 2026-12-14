@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             WikiKnowledgeSeeder::class,
             FleetAndDriverSeeder::class,
+            TourGlanceBadgeSeeder::class,
         ]);
     }
 }
