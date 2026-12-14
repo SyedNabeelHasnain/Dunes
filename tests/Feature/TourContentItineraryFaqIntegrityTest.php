@@ -130,15 +130,17 @@ class TourContentItineraryFaqIntegrityTest extends TestCase
             ],
             'dhow-cruise-catamaran-cruise-dinner-dubai' => [
                 'mustContain' => [
-                    'Traditional Wooden Dhow or Luxury Catamaran Choice',
+                    'Wooden Cruise Dinner or Yacht Dinner Choice',
                     '8:00 PM',
                     '8:30 PM',
                     '10:30 PM',
                     'Ain Dubai',
                     'Punctual 8:30 PM Sailing Departure',
-                    'What is the difference between the Wooden Dhow Cruise and the Catamaran Cruise?',
+                    'What is the difference between the Wooden Cruise Dinner and the Yacht Dinner?',
                 ],
                 'mustNotContain' => [
+                    'Catamaran',
+                    'Wooden Cruise (',
                     'Sandboarding',
                     'Dates Market',
                     'Abaya',
@@ -210,7 +212,7 @@ class TourContentItineraryFaqIntegrityTest extends TestCase
         $localeChecks = [
             '/ar/dubai-city-tour' => ['dir="rtl"', 'جزيرة بلوواترز', 'متحف المستقبل', 'سوق الذهب'],
             '/ar/abu-dhabi-city-tour-from-dubai' => ['dir="rtl"', 'جامع الشيخ زايد الكبير', 'قصر الوطن', 'سوق التمور'],
-            '/ru/dhow-cruise-catamaran-cruise-dinner-dubai' => ['Дубай Марина', 'катамаран'],
+            '/ru/dhow-cruise-catamaran-cruise-dinner-dubai' => ['Дубай Марина', 'яхте'],
             '/es/dune-buggy-rental-dubai' => ['1000cc', 'Lahbab'],
             '/it/dubai-city-tour' => ['Bluewaters Island', 'Museo del Futuro'],
             '/it/morning-desert-safari-dubai' => ['nel deserto'],
@@ -381,5 +383,51 @@ class TourContentItineraryFaqIntegrityTest extends TestCase
         $this->assertSame($countItinAfterFirst, DB::table('itineraries')->count());
         $this->assertSame($countTcAfterFirst, DB::table('tour_content')->count());
         $this->assertSame($countFaAfterFirst, DB::table('faq_assignments')->count());
+    }
+
+    public function test_cruise_vessel_rename_migration_is_idempotent_and_clears_all_catamaran_copy_on_tour_page(): void
+    {
+        $renameMigration = require database_path('migrations/2026_12_14_000004_rename_cruise_vessels_to_wooden_cruise_dinner_and_yacht_dinner.php');
+
+        // 1. Complete NO-OP on empty DB
+        $this->assertSame(0, DB::table('tours')->count());
+        $renameMigration->up();
+        $this->assertSame(0, DB::table('tours')->count());
+
+        // 2. Seed DB and simulate legacy Catamaran/Wooden Cruise values in DB
+        $this->seed(DatabaseSeeder::class);
+        $cruise = Tour::where('slug', 'dhow-cruise-catamaran-cruise-dinner-dubai')->firstOrFail();
+        DB::table('tours')->where('id', $cruise->id)->update([
+            'name' => json_encode(['en' => 'Dhow and Catamaran Cruise Dubai']),
+        ]);
+        DB::table('tiers')->where('slug', 'catamaran-cruise-with-transfer')->update([
+            'name' => json_encode(['en' => 'Catamaran Cruise (With Pick & Drop)']),
+        ]);
+        DB::table('tiers')->where('slug', 'wooden-cruise-with-transfer')->update([
+            'name' => json_encode(['en' => 'Wooden Cruise (With Pick & Drop)']),
+        ]);
+
+        // Run rename migration twice (verify idempotency)
+        $renameMigration->up();
+        $renameMigration->up();
+
+        $cruise->refresh();
+        $this->assertSame('Wooden Cruise & Yacht Dinner Dubai', $cruise->getTranslation('name', 'en'));
+
+        $resp = $this->get('/dhow-cruise-catamaran-cruise-dinner-dubai')->assertOk();
+        // Strip script/style/URLs to verify zero user-visible "Catamaran" or bare "Wooden Cruise (" text
+        $visible = html_entity_decode(
+            strip_tags((string) preg_replace('/<(script|style)\b[^>]*>.*?<\/\1>/si', ' ', $resp->getContent())),
+            ENT_QUOTES | ENT_HTML5,
+            'UTF-8'
+        );
+
+        $this->assertStringContainsString('Wooden Cruise & Yacht Dinner Dubai', $visible);
+        $this->assertStringContainsString('Wooden Cruise Dinner (Without Pick & Drop)', $visible);
+        $this->assertStringContainsString('Wooden Cruise Dinner (With Pick & Drop)', $visible);
+        $this->assertStringContainsString('Yacht Dinner (Without Pick & Drop)', $visible);
+        $this->assertStringContainsString('Yacht Dinner (With Pick & Drop)', $visible);
+        $this->assertStringNotContainsString('Catamaran', $visible);
+        $this->assertStringNotContainsString('Wooden Cruise (', $visible);
     }
 }

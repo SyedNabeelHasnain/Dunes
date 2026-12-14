@@ -433,7 +433,7 @@ class TourGlanceService
                     [
                         'position' => 2,
                         'name' => 'Confirm Direct Boarding or Hotel Pick & Drop',
-                        'text' => 'Check whether your selected Wooden Dhow or Catamaran package includes hotel transfers or direct boarding at the Dubai Marina pier.',
+                        'text' => 'Check whether your selected Wooden Cruise Dinner or Yacht Dinner package includes hotel transfers or direct boarding at the Dubai Marina pier.',
                     ],
                     [
                         'position' => 3,
@@ -601,7 +601,7 @@ class TourGlanceService
         return match ($profile) {
             self::PROFILE_DUBAI_CITY => "Book {$tourName} with licensed guides, shared AC or private Land Cruiser options, and 24/7 WhatsApp support. Instant confirmation.",
             self::PROFILE_ABU_DHABI_CITY => "Book {$tourName} visiting Sheikh Zayed Grand Mosque, Emirates Palace, and Abu Dhabi Corniche with shared or private Land Cruiser transfers.",
-            self::PROFILE_DINNER_CRUISE => "Book {$tourName} in Dubai Marina aboard a Wooden Dhow or Luxury Catamaran with international buffet dinner and optional hotel transfers.",
+            self::PROFILE_DINNER_CRUISE => "Book {$tourName} in Dubai Marina aboard a Wooden Cruise Dinner or Yacht Dinner with international buffet dinner and optional hotel transfers.",
             self::PROFILE_DUNE_BUGGY => "Book {$tourName} in Lahbab Red Dunes aboard a 1000cc Can-Am Maverick X3 or Polaris RZR with complimentary 4x4 hotel pickup and safety gear.",
             self::PROFILE_MORNING_SAFARI => "Book {$tourName} in Lahbab Red Dunes with private 4x4 Land Cruiser pickup, red dune bashing, sandboarding, camel ride, and Arabic refreshments.",
             default => "Book {$tourName} in Dubai with RTA-licensed 4x4 Land Cruiser transfers, Lahbab red dunes adventure, and 24/7 WhatsApp assistance. Instant confirmation.",

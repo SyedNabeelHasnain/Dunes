@@ -300,7 +300,7 @@
                     <i class="bi bi-star-fill text-amber-500 text-xl" aria-hidden="true"></i>
                     <h3 class="text-base font-bold text-slate-900">Best for Luxury & VIPs</h3>
                 </div>
-                <p class="text-slate-600 text-sm leading-relaxed">Book the <strong>VIP Chalet Desert Safari</strong> or <strong>Marina Catamaran Dinner Cruise</strong> featuring private air-conditioned seating, dedicated waiter service, and gourmet cuisine.</p>
+                <p class="text-slate-600 text-sm leading-relaxed">Book the <strong>VIP Chalet Desert Safari</strong> or <strong>Dubai Marina Yacht Dinner</strong> featuring private air-conditioned seating, dedicated waiter service, and gourmet cuisine.</p>
             </div>
         </div>
     </div>

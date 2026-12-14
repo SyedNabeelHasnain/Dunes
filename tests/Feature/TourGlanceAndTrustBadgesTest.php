@@ -128,11 +128,11 @@ class TourGlanceAndTrustBadgesTest extends TestCase
             ['name' => 'Abu Dhabi City Tour', 'slug' => 'abudhabi-shared', 'price' => 130, 'price_type' => 'per person', 'guest_count' => 1],
             ['name' => 'Abu Dhabi Private Tour', 'slug' => 'abudhabi-priv', 'price' => 750, 'price_type' => 'per vehicle', 'guest_count' => 6],
         ]);
-        $this->createTour('dhow-cruise-catamaran-cruise-dinner-dubai', 'Dhow and Catamaran Cruise Dubai', $this->waterCat, '2 Hours', [
-            ['name' => 'Wooden Cruise (Without Pick & Drop)', 'slug' => 'wooden-without', 'price' => 130, 'price_type' => 'per person', 'guest_count' => 1],
-            ['name' => 'Wooden Cruise (With Pick & Drop)', 'slug' => 'wooden-with', 'price' => 180, 'price_type' => 'per person', 'guest_count' => 1],
-            ['name' => 'Catamaran Cruise (Without Pick & Drop)', 'slug' => 'cat-without', 'price' => 200, 'price_type' => 'per person', 'guest_count' => 1],
-            ['name' => 'Catamaran Cruise (With Pick & Drop)', 'slug' => 'cat-with', 'price' => 300, 'price_type' => 'per person', 'guest_count' => 1],
+        $this->createTour('dhow-cruise-catamaran-cruise-dinner-dubai', 'Wooden Cruise & Yacht Dinner Dubai', $this->waterCat, '2 Hours', [
+            ['name' => 'Wooden Cruise Dinner (Without Pick & Drop)', 'slug' => 'wooden-without', 'price' => 130, 'price_type' => 'per person', 'guest_count' => 1],
+            ['name' => 'Wooden Cruise Dinner (With Pick & Drop)', 'slug' => 'wooden-with', 'price' => 180, 'price_type' => 'per person', 'guest_count' => 1],
+            ['name' => 'Yacht Dinner (Without Pick & Drop)', 'slug' => 'cat-without', 'price' => 200, 'price_type' => 'per person', 'guest_count' => 1],
+            ['name' => 'Yacht Dinner (With Pick & Drop)', 'slug' => 'cat-with', 'price' => 300, 'price_type' => 'per person', 'guest_count' => 1],
         ]);
         $this->createTour('dune-buggy-rental-dubai', 'Dune Buggy Rental Dubai', $this->desertCat, '3 Hours', [
             ['name' => '2-Seater 1000cc Can-Am Maverick X3', 'slug' => 'canam-2', 'price' => 650, 'price_type' => 'per buggy', 'guest_count' => 2],
@@ -203,13 +203,14 @@ class TourGlanceAndTrustBadgesTest extends TestCase
         $this->assertStringNotContainsString('Lahbab High Red Dunes', $res6Body);
         $this->assertStringNotContainsString('100% Halal BBQ Buffet', $res6Body);
 
-        // 7. Dhow & Catamaran Dinner Cruise (Vessel & Transfers, Direct Boarding or Optional Pick & Drop, NO Lahbab/Land Cruiser!)
+        // 7. Wooden Cruise & Yacht Dinner Dubai (Vessel & Transfers, Direct Boarding or Optional Pick & Drop, NO Lahbab/Land Cruiser!)
         $res7 = $this->get('/dhow-cruise-catamaran-cruise-dinner-dubai')->assertOk();
         $res7->assertSee('Vessel &amp; Transfers:', false)
-            ->assertSee('Traditional Wooden Dhow or Luxury Catamaran')
+            ->assertSee('Wooden Cruise Dinner or Yacht Dinner')
             ->assertSee('Dubai Marina, JBR Waterfront')
             ->assertSee('International Buffet Dinner')
             ->assertSee('Direct Boarding or Optional Hotel Pick &amp; Drop', false)
+            ->assertDontSee('Luxury Catamaran', false)
             ->assertDontSee('4x4 Luxury Toyota Land Cruiser', false)
             ->assertDontSee('Hotel Pickup &amp; Drop Included', false)
             ->assertDontSee("No Driver's License Required", false);

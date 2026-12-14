@@ -169,11 +169,11 @@
             "it": "Qual è la differenza tra i pacchetti Classic, Premium e VIP?"
         },
         "answer": {
-            "en": "On desert safaris, Classic includes shared 4x4 transfers and traditional Bedouin carpet seating, Premium adds reserved camp tables with waiter service, and VIP or Private 4x4 provides an exclusive Land Cruiser for your group with priority majlis seating. City tours offer Shared or Private Land Cruiser (up to 6 guests) options, and Dinner Cruises offer Wooden Dhow or Catamaran vessels with or without hotel transfers.",
-            "ar": "في رحلات السفاري الصحراوية تشمل الباقة الكلاسيكية توصيل 4×4 مشترك وجلسات السجاد البدوي، وتضيف باقة بريميوم طاولات محجوزة مع خدمة ضيافة، بينما توفر باقة VIP أو الخاصة سيارة لاند كروزر خاصة لمجموعتك وجلسات أمامية. كما تتوفر جولات المدن بباقات مشتركة أو خاصة (حتى 6 أشخاص)، ورحلات العشاء على المراكب الخشبية أو الكاتاماران مع أو بدون توصيل.",
-            "ru": "На сафари тариф Classic включает групповой 4x4 и места на коврах, Premium добавляет резервированные столики с обслуживанием, а VIP/Private предоставляет личный Land Cruiser и лучшие места у сцены. Для городских туров доступны групповые и приватные авто (до 6 чел.), а для круизов — деревянный дау или катамаран с трансфером или без.",
-            "es": "En safaris por el desierto, Classic ofrece 4x4 compartido y alfombras beduinas, Premium añade mesas reservadas con servicio, y VIP/Privado incluye Land Cruiser exclusivo y asientos preferentes. Los tours de ciudad tienen opción compartida o privada (hasta 6 personas) y los cruceros ofrecen dhow de madera o catamarán con o sin traslados.",
-            "it": "Nei safari nel deserto, Classic include 4x4 condiviso e tappeti beduini, Premium aggiunge tavoli riservati con servizio e VIP/Privato offre Land Cruiser esclusivo e posti in prima fila. I tour cittadini offrono opzioni condivise o private (fino a 6 ospiti) e le crociere propongono dhow in legno o catamarano con o senza trasferimento."
+            "en": "On desert safaris, Classic includes shared 4x4 transfers and traditional Bedouin carpet seating, Premium adds reserved camp tables with waiter service, and VIP or Private 4x4 provides an exclusive Land Cruiser for your group with priority majlis seating. City tours offer Shared or Private Land Cruiser (up to 6 guests) options, and Dinner Cruises offer Wooden Cruise Dinner or Yacht Dinner vessels with or without hotel transfers.",
+            "ar": "في رحلات السفاري الصحراوية تشمل الباقة الكلاسيكية توصيل 4×4 مشترك وجلسات السجاد البدوي، وتضيف باقة بريميوم طاولات محجوزة مع خدمة ضيافة، بينما توفر باقة VIP أو الخاصة سيارة لاند كروزر خاصة لمجموعتك وجلسات أمامية. كما تتوفر جولات المدن بباقات مشتركة أو خاصة (حتى 6 أشخاص)، ورحلات العشاء على عشاء المركب الخشبي أو عشاء اليخت مع أو بدون توصيل.",
+            "ru": "На сафари тариф Classic включает групповой 4x4 и места на коврах, Premium добавляет резервированные столики с обслуживанием, а VIP/Private предоставляет личный Land Cruiser и лучшие места у сцены. Для городских туров доступны групповые и приватные авто (до 6 чел.), а для ужинов на воде — деревянный круиз с ужином или ужин на яхте с трансфером или без.",
+            "es": "En safaris por el desierto, Classic ofrece 4x4 compartido y alfombras beduinas, Premium añade mesas reservadas con servicio, y VIP/Privado incluye Land Cruiser exclusivo y asientos preferentes. Los tours de ciudad tienen opción compartida o privada (hasta 6 personas) y las cenas en Dubai Marina ofrecen Crucero con Cena en Barco de Madera o Cena en Yate con o sin traslados.",
+            "it": "Nei safari nel deserto, Classic include 4x4 condiviso e tappeti beduini, Premium aggiunge tavoli riservati con servizio e VIP/Privato offre Land Cruiser esclusivo e posti in prima fila. I tour cittadini offrono opzioni condivise o private (fino a 6 ospiti) e le crociere propongono Crociera con Cena in Barca di Legno o Cena su Yacht con o senza trasferimento."
         },
         "category": "general",
         "priority": 99,
@@ -1202,18 +1202,18 @@
     {
         "id": 61,
         "question": {
-            "en": "What is the difference between the Wooden Dhow Cruise and the Catamaran Cruise?",
-            "ar": "ما الفرق بين رحلة المركب الخشبي التقليدي (الداو) ورحلة الكاتاماران؟",
-            "ru": "Чем отличается круиз на деревянном дау от круиза на катамаране?",
-            "es": "¿Cuál es la diferencia entre el Crucero en Dhow de Madera y el Catamarán?",
-            "it": "Qual è la differenza tra la Crociera su Dhow in Legno e quella in Catamarano?"
+            "en": "What is the difference between the Wooden Cruise Dinner and the Yacht Dinner?",
+            "ar": "ما الفرق بين عشاء المركب الخشبي وعشاء اليخت؟",
+            "ru": "Чем отличается ужин на деревянном круизе от ужина на яхте?",
+            "es": "¿Cuál es la diferencia entre el Crucero con Cena en Barco de Madera y la Cena en Yate?",
+            "it": "Qual è la differenza tra la Crociera con Cena in Barca di Legno e la Cena su Yacht?"
         },
         "answer": {
-            "en": "The Wooden Dhow Cruise (AED 130 without transfer / AED 180 with pick & drop) sails on an authentic, heritage-style double-deck Arabian wooden boat with warm lantern lighting. The Luxury Catamaran Cruise (AED 200 without transfer / AED 300 with pick & drop) features a contemporary twin-hull glass-walled yacht with ultra-smooth sailing and expansive skyline views. Both include a 2-hour Dubai Marina cruise, international buffet dinner, soft drinks, and live entertainment.",
-            "ar": "تُبحر رحلة المركب الخشبي (130 درهم بدون توصيل / 180 درهم مع التوصيل) على متن سفينة داو خشبية عربية تراثية بطابقين وأجواء دافئة. أما رحلة الكاتاماران الفاخرة (200 درهم بدون توصيل / 300 درهم مع التوصيل) فتُقدم على يخت زجاجي حديث ثنائي البدن بإبحار بالغ السلاسة وإطلالات بانورامية واسعة. وتشمل كلتاهما ساعتين إبحار في دبي مارينا وبوفيه عشاء عالمي وعرضاً حياً.",
-            "ru": "Деревянный дау (130 AED без трансфера / 180 AED с трансфером) — это аутентичная двухпалубная арабская лодка с уютной традиционной атмосферой. Современный катамаран (200 AED без трансфера / 300 AED с трансфером) предлагает панорамное остекление, максимальную плавность хода и современный интерьер. Обе опции включают 2 часа круиза по Марине, шведский стол и живую программу.",
-            "es": "El Dhow de Madera (130 AED sin traslado / 180 AED con traslado) es un barco árabe tradicional de dos cubiertas con encanto clásico. El Catamarán de Lujo (200 AED sin traslado / 300 AED con traslado) es una embarcación moderna acristalada de navegación ultrasuave. Ambos incluyen 2 horas por Dubai Marina, cena buffet internacional y entretenimiento en vivo.",
-            "it": "Il Dhow in Legno (130 AED senza trasferimento / 180 AED con trasferimento) è una tradizionale imbarcazione araba a due ponti dall'atmosfera autentica. Il Catamarano di Lusso (200 AED senza trasferimento / 300 AED con trasferimento) è uno yacht moderno con ampie vetrate e navigazione stabile. Entrambi includono 2 ore a Dubai Marina, buffet internazionale e spettacolo dal vivo."
+            "en": "The Wooden Cruise Dinner (AED 130 without transfer / AED 180 with pick & drop) sails on an authentic, heritage-style double-deck Arabian wooden boat with warm lantern lighting. The Yacht Dinner (AED 200 without transfer / AED 300 with pick & drop) features a contemporary panoramic glass-walled luxury yacht with ultra-smooth sailing and expansive skyline views. Both include a 2-hour Dubai Marina cruise, international buffet dinner, soft drinks, and live entertainment.",
+            "ar": "يُبحر عشاء المركب الخشبي (130 درهم بدون توصيل / 180 درهم مع التوصيل) على متن مركب خشبي عربي تراثي بطابقين وأجواء دافئة. أما عشاء اليخت الفاخر (200 درهم بدون توصيل / 300 درهم مع التوصيل) فيُقدم على يخت زجاجي حديث بإبحار بالغ السلاسة وإطلالات بانورامية واسعة. وتشمل كلتاهما ساعتين إبحار في دبي مارينا وبوفيه عشاء عالمي وعرضاً حياً.",
+            "ru": "Ужин на деревянном круизе (130 AED без трансфера / 180 AED с трансфером) проходит на аутентичном двухпалубном арабском деревянном судне с уютной традиционной атмосферой. Ужин на яхте (200 AED без трансфера / 300 AED с трансфером) предлагает современную панорамную яхту с плавным ходом и стильным интерьером. Обе опции включают 2 часа круиза по Марине, шведский стол и живую программу.",
+            "es": "El Crucero con Cena en Barco de Madera (130 AED sin traslado / 180 AED con traslado) navega en una embarcación árabe tradicional de dos cubiertas con encanto clásico. La Cena en Yate (200 AED sin traslado / 300 AED con traslado) ofrece un yate moderno acristalado de navegación ultrasuave y vistas panorámicas. Ambos incluyen 2 horas por Dubai Marina, cena buffet internacional y entretenimiento en vivo.",
+            "it": "La Crociera con Cena in Barca di Legno (130 AED senza trasferimento / 180 AED con trasferimento) si svolge su una tradizionale imbarcazione araba a due ponti dall'atmosfera autentica. La Cena su Yacht (200 AED senza trasferimento / 300 AED con trasferimento) è a bordo di uno yacht moderno con ampie vetrate e navigazione fluida. Entrambe includono 2 ore a Dubai Marina, buffet internazionale e spettacolo dal vivo."
         },
         "category": "dhow-cruise-dinner",
         "priority": 1,
@@ -1249,11 +1249,11 @@
             "it": "A che ora inizia l'imbarco e quando parte la crociera?"
         },
         "answer": {
-            "en": "Boarding opens at 8:00 PM with a red-carpet welcome and refreshing welcome drink. Both Wooden Dhow and Catamaran vessels depart promptly at 8:30 PM and cruise for 2 full hours until returning to the pier at 10:30 PM. Direct-boarding guests should arrive by 8:00 PM to avoid missing departure.",
-            "ar": "يبدأ الصعود الساعة 8:00 مساءً مع استقبال بالسجادة الحمراء ومشروب ترحيبي. وتنطلق رحلات المركب الخشبي والكاتاماران بدقة الساعة 8:30 مساءً لمدة ساعتين كاملتين حتى العودة للرصيف الساعة 10:30 مساءً؛ يُرجى الحضور بحلول 8:00 مساءً لضيوف الصعود المباشر.",
-            "ru": "Посадка открывается в 20:00 с приветственным напитком. И деревянный дау, и катамаран отправляются строго в 20:30 и возвращаются на причал в 22:30 (2 часа плавания). Гостям без трансфера важно прибыть к 20:00.",
-            "es": "El embarque abre a las 20:00 con bebida de bienvenida. Tanto el dhow como el catamarán zarpan puntualmente a las 20:30 para un recorrido de 2 horas hasta las 22:30. Si vas por tu cuenta, llega a las 20:00 para embarcar con tranquilidad.",
-            "it": "L'imbarco apre alle 20:00 con drink di benvenuto. Sia il dhow sia il catamarano salpano puntualmente alle 20:30 per 2 ore di navigazione fino al rientro alle 22:30. Per l'arrivo autonomo, presentarsi alle 20:00."
+            "en": "Boarding opens at 8:00 PM with a red-carpet welcome and refreshing welcome drink. Both Wooden Cruise Dinner and Yacht Dinner vessels depart promptly at 8:30 PM and cruise for 2 full hours until returning to the pier at 10:30 PM. Direct-boarding guests should arrive by 8:00 PM to avoid missing departure.",
+            "ar": "يبدأ الصعود الساعة 8:00 مساءً مع استقبال بالسجادة الحمراء ومشروب ترحيبي. وتنطلق رحلات عشاء المركب الخشبي وعشاء اليخت بدقة الساعة 8:30 مساءً لمدة ساعتين كاملتين حتى العودة للرصيف الساعة 10:30 مساءً؛ يُرجى الحضور بحلول 8:00 مساءً لضيوف الصعود المباشر.",
+            "ru": "Посадка открывается в 20:00 с приветственным напитком. И деревянный круиз, и яхта отправляются строго в 20:30 и возвращаются на причал в 22:30 (2 часа плавания). Гостям без трансфера важно прибыть к 20:00.",
+            "es": "El embarque abre a las 20:00 con bebida de bienvenida. Tanto el Crucero de Madera como el Yate zarpan puntualmente a las 20:30 para un recorrido de 2 horas hasta las 22:30. Si vas por tu cuenta, llega a las 20:00 para embarcar con tranquilidad.",
+            "it": "L'imbarco apre alle 20:00 con drink di benvenuto. Sia la Crociera in Legno sia lo Yacht salpano puntualmente alle 20:30 per 2 ore di navigazione fino al rientro alle 22:30. Per l'arrivo autonomo, presentarsi alle 20:00."
         },
         "category": "dhow-cruise-dinner",
         "priority": 3,
@@ -1309,11 +1309,11 @@
             "it": "Posso scegliere tra il ponte inferiore climatizzato e il ponte superiore all'aperto?"
         },
         "answer": {
-            "en": "Yes. Both Wooden Dhow and Catamaran cruises feature a panoramic climate-controlled lower deck and an open-air upper deck. Guests are welcome to move between decks for skyline photography, and guaranteed private table upgrades can be requested as an add-on.",
-            "ar": "نعم، تتوفر في كل من المركب الخشبي والكاتاماران قاعة سفلية مكيفة بنوافذ بانورامية وطابق علوي مفتوح للهواء الطلق، ويمكن للضيوف التنقل بين الطابقين للتصوير أو طلب ترقية لطاولة خاصة محجوزة.",
-            "ru": "Да, на обоих типах судов есть нижняя кондиционированная палуба с панорамными окнами и открытая верхняя палуба. Гости могут свободно выходить на верхнюю палубу для фото, а приватный столик доступен как опция.",
-            "es": "Sí, tanto el dhow como el catamarán disponen de cubierta inferior climatizada acristalada y cubierta superior al aire libre. Puedes desplazarte entre cubiertas para fotos y reservar mesa privada como complemento.",
-            "it": "Sì, sia il dhow sia il catamarano dispongono di ponte inferiore climatizzato panoramico e ponte superiore aperto. Gli ospiti possono salire sul ponte superiore per scattare foto; il tavolo privato è prenotabile come extra."
+            "en": "Yes. Both Wooden Cruise Dinner and Yacht Dinner vessels feature a panoramic climate-controlled lower deck and an open-air upper deck. Guests are welcome to move between decks for skyline photography, and guaranteed private table upgrades can be requested as an add-on.",
+            "ar": "نعم، تتوفر في كل من عشاء المركب الخشبي وعشاء اليخت قاعة سفلية مكيفة بنوافذ بانورامية وطابق علوي مفتوح للهواء الطلق، ويمكن للضيوف التنقل بين الطابقين للتصوير أو طلب ترقية لطاولة خاصة محجوزة.",
+            "ru": "Да, на обоих судах — деревянном круизе и яхте — есть нижняя кондиционированная палуба с панорамными окнами и открытая верхняя палуба. Гости могут свободно выходить на верхнюю палубу для фото, а приватный столик доступен как опция.",
+            "es": "Sí, tanto el Crucero de Madera como el Yate disponen de cubierta inferior climatizada acristalada y cubierta superior al aire libre. Puedes desplazarte entre cubiertas para fotos y reservar mesa privada como complemento.",
+            "it": "Sì, sia la Crociera in Legno sia lo Yacht dispongono di ponte inferiore climatizzato panoramico e ponte superiore aperto. Gli ospiti possono salire sul ponte superiore per scattare foto; il tavolo privato è prenotabile come extra."
         },
         "category": "dhow-cruise-dinner",
         "priority": 6,
@@ -1322,18 +1322,18 @@
     {
         "id": 67,
         "question": {
-            "en": "Is live entertainment included on both Wooden Dhow and Catamaran cruises?",
-            "ar": "هل العروض الترفيهية الحية مشمولة على متن المركب الخشبي والكاتاماران؟",
-            "ru": "Включена ли живая развлекательная программа на деревянном дау и катамаране?",
-            "es": "¿Está incluido el entretenimiento en vivo tanto en el dhow como en el catamarán?",
-            "it": "L'intrattenimento dal vivo è incluso sia sul dhow in legno sia sul catamarano?"
+            "en": "Is live entertainment included on both Wooden Cruise Dinner and Yacht Dinner?",
+            "ar": "هل العروض الترفيهية الحية مشمولة على متن عشاء المركب الخشبي وعشاء اليخت؟",
+            "ru": "Включена ли живая развлекательная программа на деревянном круизе и на яхте?",
+            "es": "¿Está incluido el entretenimiento en vivo tanto en el Crucero de Madera como en la Cena en Yate?",
+            "it": "L'intrattenimento dal vivo è incluso sia nella Crociera in Legno sia nella Cena su Yacht?"
         },
         "answer": {
-            "en": "Yes. Both our Wooden Dhow and Luxury Catamaran dinner cruises include live onboard cultural entertainment (traditional Tanoura whirling show) alongside curated ambient background music throughout the evening. During the Holy Month of Ramadan and UAE official dry days, live performances and alcohol service follow local UAE regulations while scenic cruising and buffet dining continue as normal.",
-            "ar": "نعم، تشمل رحلات المركب الخشبي والكاتاماران عروضاً فلكلورية حية على متن القارب (مثل رقص التنورة التراثي) مع موسيقى هادئة طوال الأمسية. وخلال شهر رمضان والأيام الدينية الرسمية تخضع العروض والمشروبات الكحولية للوائح الإمارات مع استمرار الإبحار وبوفيه العشاء كالمعتاد.",
-            "ru": "Да, на обоих судах — и на деревянном дау, и на катамаране — проходит живое шоу (традиционный танец Танура) и звучит фоновая музыка. В месяц Рамадан и дни сухого закона программа и подача алкоголя регулируются правилами ОАЭ, при этом круиз и ужин проводятся в полном объеме.",
-            "es": "Sí, tanto el dhow de madera como el catamarán incluyen espectáculo en vivo a bordo (danza tradicional Tanoura) y música ambiental durante toda la velada. En Ramadán y días secos oficiales, el entretenimiento y alcohol se ajustan a la normativa local mientras el crucero y la cena continúan.",
-            "it": "Sì, sia il dhow in legno sia il catamarano includono intrattenimento culturale dal vivo a bordo (danza tradizionale Tanoura) e musica di sottofondo. Durante il Ramadan e le festività religiose, spettacoli e alcolici seguono le norme locali mentre crociera e buffet proseguono regolarmente."
+            "en": "Yes. Both our Wooden Cruise Dinner and Yacht Dinner cruises include live onboard cultural entertainment (traditional Tanoura whirling show) alongside curated ambient background music throughout the evening. During the Holy Month of Ramadan and UAE official dry days, live performances and alcohol service follow local UAE regulations while scenic cruising and buffet dining continue as normal.",
+            "ar": "نعم، تشمل رحلات عشاء المركب الخشبي وعشاء اليخت عروضاً فلكلورية حية على متن القارب (مثل رقص التنورة التراثي) مع موسيقى هادئة طوال الأمسية. وخلال شهر رمضان والأيام الدينية الرسمية تخضع العروض والمشروبات الكحولية للوائح الإمارات مع استمرار الإبحار وبوفيه العشاء كالمعتاد.",
+            "ru": "Да, на обоих судах — деревянном круизе и яхте — проходит живое шоу (традиционный танец Танура) и звучит фоновая музыка. В месяц Рамадан и дни сухого закона программа и подача алкоголя регулируются правилами ОАЭ, при этом круиз и ужин проводятся в полном объеме.",
+            "es": "Sí, tanto nuestro Crucero con Cena en Barco de Madera como la Cena en Yate incluyen espectáculo en vivo a bordo (danza tradicional Tanoura) y música ambiental durante toda la velada. En Ramadán y días secos oficiales, el entretenimiento y alcohol se ajustan a la normativa local mientras el crucero y la cena continúan.",
+            "it": "Sì, sia la Crociera con Cena in Barca di Legno sia la Cena su Yacht includono intrattenimento culturale dal vivo a bordo (danza tradizionale Tanoura) e musica di sottofondo. Durante il Ramadan e le festività religiose, spettacoli e alcolici seguono le norme locali mentre crociera e buffet proseguono regolarmente."
         },
         "category": "dhow-cruise-dinner",
         "priority": 7,

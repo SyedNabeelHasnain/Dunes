@@ -219,11 +219,17 @@
                         <i class="bi bi-water text-primary" aria-hidden="true"></i> Vessel Type
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
+                    @php
+                        $isYachtDinnerTier = stripos((string) $tier->name, 'yacht') !== false
+                            || stripos((string) $tier->name, 'catamaran') !== false
+                            || str_contains(strtolower((string) $tier->slug), 'catamaran')
+                            || str_contains(strtolower((string) $tier->slug), 'yacht');
+                    @endphp
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
-                        @if(stripos((string) $tier->name, 'catamaran') !== false)
-                            <span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 font-bold text-xs">Luxury Catamaran</span>
+                        @if($isYachtDinnerTier)
+                            <span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 font-bold text-xs">Yacht Dinner</span>
                         @else
-                            <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 font-bold text-xs">Traditional Wooden Dhow</span>
+                            <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 font-bold text-xs">Wooden Cruise Dinner</span>
                         @endif
                     </td>
                     @endforeach

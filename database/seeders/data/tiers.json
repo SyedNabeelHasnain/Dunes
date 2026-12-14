@@ -75,13 +75,13 @@
         },
         "display_name": {
             "en": "Private",
-            "ar": "باقة الجيب الخاص (لاند كروزر \/ نيسان باترول)",
-            "ru": "Приватный тур (Land Cruiser \/ Nissan Patrol)",
-            "es": "Tour Privado (Land Cruiser \/ Nissan Patrol)",
-            "it": "Tour Privato (Land Cruiser \/ Nissan Patrol)"
+            "ar": "باقة الجيب الخاص (لاند كروزر / نيسان باترول)",
+            "ru": "Приватный тур (Land Cruiser / Nissan Patrol)",
+            "es": "Tour Privado (Land Cruiser / Nissan Patrol)",
+            "it": "Tour Privato (Land Cruiser / Nissan Patrol)"
         },
         "description": {
-            "en": "Land Cruiser \/ Nissan petrol - Latest Model",
+            "en": "Land Cruiser / Nissan petrol - Latest Model",
             "ar": "سيارة لاند كروزر أو نيسان باترول حصرية لمجموعتك فقط — أحدث موديل.",
             "ru": "Эксклюзивный внедорожник Land Cruiser или Nissan Patrol новейшей модели только для вашей компании.",
             "es": "Vehículo exclusivo Land Cruiser o Nissan Patrol último modelo solo para tu grupo.",
@@ -257,25 +257,25 @@
         "id": 10,
         "slug": "catamaran-cruise-dubai-marina",
         "name": {
-            "en": "Catamaran (Dubai Marina)",
-            "ar": "كاتاماران زجاجي (دبي مارينا)",
-            "ru": "Катамаран (Дубай Марина)",
-            "es": "Catamarán (Dubai Marina)",
-            "it": "Catamarano (Dubai Marina)"
+            "en": "Yacht Dinner (Dubai Marina)",
+            "ar": "عشاء اليخت (دبي مارينا)",
+            "ru": "Ужин на яхте (Дубай Марина)",
+            "es": "Cena en Yate (Dubai Marina)",
+            "it": "Cena su Yacht (Dubai Marina)"
         },
         "display_name": {
-            "en": "Catamaran (Dubai Marina)",
-            "ar": "رحلة عشاء الكاتاماران الفاخر - دبي مارينا",
-            "ru": "Премиум круиз на катамаране — Дубай Марина",
-            "es": "Crucero Premium en Catamarán — Dubai Marina",
-            "it": "Crociera Premium in Catamarano — Dubai Marina"
+            "en": "Yacht Dinner (Dubai Marina)",
+            "ar": "رحلة عشاء اليخت الفاخر - دبي مارينا",
+            "ru": "Премиум ужин на яхте — Дубай Марина",
+            "es": "Cena Premium en Yate — Dubai Marina",
+            "it": "Cena Premium su Yacht — Dubai Marina"
         },
         "description": {
-            "en": "Catamaran Cruise (Dubai Marina)",
-            "ar": "أرقى رحلة عشاء على متن يخت كاتاماران زجاجي عصري في دبي مارينا وعين دبي.",
-            "ru": "Современный стеклянный катамаран с панорамными видами на Дубай Марину и колесо Ain Dubai.",
-            "es": "Crucero de lujo en moderno catamarán acristalado con vistas panorámicas de Dubai Marina y Ain Dubai.",
-            "it": "Lussuoso catamarano panoramico con vista mozzafiato su Dubai Marina e la ruota Ain Dubai."
+            "en": "Yacht Dinner (Dubai Marina)",
+            "ar": "أرقى رحلة عشاء على متن يخت فاخر عصري في دبي مارينا وعين دبي.",
+            "ru": "Современная панорамная яхта с видами на Дубай Марину и колесо Ain Dubai.",
+            "es": "Cena de lujo en moderno yate acristalado con vistas panorámicas de Dubai Marina y Ain Dubai.",
+            "it": "Lussuosa cena su yacht panoramico con vista mozzafiato su Dubai Marina e la ruota Ain Dubai."
         },
         "icon": "star",
         "badge": null,
@@ -480,25 +480,25 @@
         "id": 17,
         "slug": "wooden-cruise-without-transfer",
         "name": {
-            "en": "Wooden Cruise (Without Pick & Drop)",
-            "ar": "رحلة المركب الخشبي (بدون توصيل)",
-            "ru": "Деревянный круиз (без трансфера)",
-            "es": "Crucero en Barco de Madera (Sin Traslado)",
-            "it": "Crociera in Dhow di Legno (Senza Trasferimento)"
+            "en": "Wooden Cruise Dinner (Without Pick & Drop)",
+            "ar": "عشاء المركب الخشبي (بدون توصيل)",
+            "ru": "Ужин на деревянном круизе (без трансфера)",
+            "es": "Crucero con Cena en Barco de Madera (Sin Traslado)",
+            "it": "Crociera con Cena in Barca di Legno (Senza Trasferimento)"
         },
         "display_name": {
-            "en": "Wooden Cruise (Without Pick & Drop)",
+            "en": "Wooden Cruise Dinner (Without Pick & Drop)",
             "ar": "رحلة عشاء المركب الخشبي التقليدي (بدون توصيل)",
-            "ru": "Ужин-круиз на деревянной лодке дау (без трансфера)",
-            "es": "Crucero con Cena en Dhow de Madera (Sin Recogida ni Traslado)",
-            "it": "Crociera con Cena in Dhow di Legno (Senza Pick & Drop)"
+            "ru": "Ужин на деревянном круизе (без трансфера)",
+            "es": "Crucero con Cena en Barco de Madera (Sin Recogida ni Traslado)",
+            "it": "Crociera con Cena in Barca di Legno (Senza Pick & Drop)"
         },
         "description": {
-            "en": "Wooden Dhow Dinner Cruise • Without Pick & Drop",
+            "en": "Wooden Cruise Dinner • Without Pick & Drop",
             "ar": "رحلة عشاء على المركب الخشبي التقليدي بدون خدمة التوصيل.",
-            "ru": "Круиз с ужином на традиционной деревянной лодке дау без трансфера.",
-            "es": "Crucero con cena en dhow tradicional de madera sin traslado.",
-            "it": "Crociera con cena su dhow tradizionale in legno senza trasferimento."
+            "ru": "Ужин на традиционном деревянном круизе без трансфера.",
+            "es": "Crucero con cena en barco tradicional de madera sin traslado.",
+            "it": "Crociera con cena su barca tradizionale in legno senza trasferimento."
         },
         "guest_count": 1,
         "icon": "star",
@@ -512,25 +512,25 @@
         "id": 18,
         "slug": "wooden-cruise-with-transfer",
         "name": {
-            "en": "Wooden Cruise (With Pick & Drop)",
-            "ar": "رحلة المركب الخشبي (شاملة التوصيل)",
-            "ru": "Деревянный круиз (с трансфером)",
-            "es": "Crucero en Barco de Madera (Con Traslado)",
-            "it": "Crociera in Dhow di Legno (Con Trasferimento)"
+            "en": "Wooden Cruise Dinner (With Pick & Drop)",
+            "ar": "عشاء المركب الخشبي (شاملة التوصيل)",
+            "ru": "Ужин на деревянном круизе (с трансфером)",
+            "es": "Crucero con Cena en Barco de Madera (Con Traslado)",
+            "it": "Crociera con Cena in Barca di Legno (Con Trasferimento)"
         },
         "display_name": {
-            "en": "Wooden Cruise (With Pick & Drop)",
+            "en": "Wooden Cruise Dinner (With Pick & Drop)",
             "ar": "رحلة عشاء المركب الخشبي التقليدي (مع التوصيل ذهاباً وإياباً)",
-            "ru": "Ужин-круиз на деревянной лодке дау (трансфер включён)",
-            "es": "Crucero con Cena en Dhow de Madera (Recogida y Traslado Incluidos)",
-            "it": "Crociera con Cena in Dhow di Legno (Pick & Drop Incluso)"
+            "ru": "Ужин на деревянном круизе (трансфер включён)",
+            "es": "Crucero con Cena en Barco de Madera (Recogida y Traslado Incluidos)",
+            "it": "Crociera con Cena in Barca di Legno (Pick & Drop Incluso)"
         },
         "description": {
-            "en": "Wooden Dhow Dinner Cruise • Pick & Drop Included",
+            "en": "Wooden Cruise Dinner • Pick & Drop Included",
             "ar": "رحلة عشاء على المركب الخشبي التقليدي مع خدمة التوصيل ذهاباً وإياباً.",
-            "ru": "Круиз с ужином на деревянной лодке дау с трансфером из отеля и обратно.",
-            "es": "Crucero con cena en dhow de madera con recogida y regreso al hotel incluidos.",
-            "it": "Crociera con cena su dhow in legno con servizio pick & drop incluso."
+            "ru": "Ужин на традиционном деревянном круизе с трансфером из отеля и обратно.",
+            "es": "Crucero con cena en barco de madera con recogida y regreso al hotel incluidos.",
+            "it": "Crociera con cena su barca in legno con servizio pick & drop incluso."
         },
         "guest_count": 1,
         "icon": "star",
@@ -544,25 +544,25 @@
         "id": 19,
         "slug": "catamaran-cruise-without-transfer",
         "name": {
-            "en": "Catamaran Cruise (Without Pick & Drop)",
-            "ar": "رحلة الكاتاماران (بدون توصيل)",
-            "ru": "Круиз на катамаране (без трансфера)",
-            "es": "Crucero en Catamarán (Sin Traslado)",
-            "it": "Crociera in Catamarano (Senza Trasferimento)"
+            "en": "Yacht Dinner (Without Pick & Drop)",
+            "ar": "عشاء اليخت (بدون توصيل)",
+            "ru": "Ужин на яхте (без трансфера)",
+            "es": "Cena en Yate (Sin Traslado)",
+            "it": "Cena su Yacht (Senza Trasferimento)"
         },
         "display_name": {
-            "en": "Catamaran Cruise (Without Pick & Drop)",
-            "ar": "رحلة عشاء الكاتاماران الفاخر (بدون توصيل)",
-            "ru": "Премиум ужин-круиз на катамаране (без трансфера)",
-            "es": "Crucero con Cena en Catamarán (Sin Recogida ni Traslado)",
-            "it": "Crociera con Cena in Catamarano (Senza Pick & Drop)"
+            "en": "Yacht Dinner (Without Pick & Drop)",
+            "ar": "رحلة عشاء اليخت الفاخر (بدون توصيل)",
+            "ru": "Премиум ужин на яхте (без трансфера)",
+            "es": "Cena en Yate de Lujo (Sin Recogida ni Traslado)",
+            "it": "Cena su Yacht di Lusso (Senza Pick & Drop)"
         },
         "description": {
-            "en": "Catamaran Dinner Cruise • Without Pick & Drop",
-            "ar": "رحلة عشاء فاخرة على متن الكاتاماران بدون خدمة التوصيل.",
-            "ru": "Круиз с ужином на современном катамаране без трансфера.",
-            "es": "Crucero con cena en catamarán moderno sin traslado.",
-            "it": "Crociera con cena su catamarano moderno senza trasferimento."
+            "en": "Yacht Dinner • Without Pick & Drop",
+            "ar": "رحلة عشاء فاخرة على متن اليخت بدون خدمة التوصيل.",
+            "ru": "Ужин на современной панорамной яхте без трансфера.",
+            "es": "Cena buffet a bordo de un yate moderno sin traslado.",
+            "it": "Cena a buffet a bordo di uno yacht moderno senza trasferimento."
         },
         "guest_count": 1,
         "icon": "star",
@@ -576,25 +576,25 @@
         "id": 20,
         "slug": "catamaran-cruise-with-transfer",
         "name": {
-            "en": "Catamaran Cruise (With Pick & Drop)",
-            "ar": "رحلة الكاتاماران (شاملة التوصيل)",
-            "ru": "Круиз на катамаране (с трансфером)",
-            "es": "Crucero en Catamarán (Con Traslado)",
-            "it": "Crociera in Catamarano (Con Trasferimento)"
+            "en": "Yacht Dinner (With Pick & Drop)",
+            "ar": "عشاء اليخت (شاملة التوصيل)",
+            "ru": "Ужин на яхте (с трансфером)",
+            "es": "Cena en Yate (Con Traslado)",
+            "it": "Cena su Yacht (Con Trasferimento)"
         },
         "display_name": {
-            "en": "Catamaran Cruise (With Pick & Drop)",
-            "ar": "رحلة عشاء الكاتاماران الفاخر (مع التوصيل ذهاباً وإياباً)",
-            "ru": "Премиум ужин-круиз на катамаране (трансфер включён)",
-            "es": "Crucero con Cena en Catamarán (Recogida y Traslado Incluidos)",
-            "it": "Crociera con Cena in Catamarano (Pick & Drop Incluso)"
+            "en": "Yacht Dinner (With Pick & Drop)",
+            "ar": "رحلة عشاء اليخت الفاخر (مع التوصيل ذهاباً وإياباً)",
+            "ru": "Премиум ужин на яхте (трансфер включён)",
+            "es": "Cena en Yate de Lujo (Recogida y Traslado Incluidos)",
+            "it": "Cena su Yacht di Lusso (Pick & Drop Incluso)"
         },
         "description": {
-            "en": "Catamaran Dinner Cruise • Pick & Drop Included",
-            "ar": "رحلة عشاء فاخرة على متن الكاتاماران مع خدمة التوصيل ذهاباً وإياباً.",
-            "ru": "Круиз с ужином на катамаране с трансфером из отеля и обратно.",
-            "es": "Crucero con cena en catamarán con recogida y regreso al hotel incluidos.",
-            "it": "Crociera con cena su catamarano con servizio pick & drop incluso."
+            "en": "Yacht Dinner • Pick & Drop Included",
+            "ar": "رحلة عشاء فاخرة على متن اليخت مع خدمة التوصيل ذهاباً وإياباً.",
+            "ru": "Ужин на современной яхте с трансфером из отеля и обратно.",
+            "es": "Cena a bordo de un yate moderno con recogida y regreso al hotel incluidos.",
+            "it": "Cena a bordo di uno yacht moderno con servizio pick & drop incluso."
         },
         "guest_count": 1,
         "icon": "star",

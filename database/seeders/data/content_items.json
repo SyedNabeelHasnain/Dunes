@@ -5464,18 +5464,18 @@
         "type": "highlight",
         "icon": "bi-water",
         "title": {
-            "en": "Traditional Wooden Dhow or Luxury Catamaran Choice",
-            "ar": "اختيار بين الداو الخشبي التقليدي أو الكاتاماران الفاخر",
-            "ru": "Выбор судна: традиционная лодка Доу или роскошный катамаран",
-            "es": "Elección entre Dhow de madera tradicional o Catamarán de lujo",
-            "it": "Scelta tra Dhow tradizionale in legno o Catamarano di lusso"
+            "en": "Wooden Cruise Dinner or Yacht Dinner Choice",
+            "ar": "اختيار بين عشاء المركب الخشبي أو عشاء اليخت",
+            "ru": "Выбор судна: ужин на деревянном круизе или ужин на яхте",
+            "es": "Elección entre Crucero con Cena en Barco de Madera o Cena en Yate",
+            "it": "Scelta tra Crociera con Cena in Barca di Legno o Cena su Yacht"
         },
         "description": {
-            "en": "Pick the heritage warmth of a classic Wooden Dhow or the sleek panoramic decks of a modern Luxury Catamaran in Dubai Marina.",
-            "ar": "اختر الأجواء التراثية الأصيلة على متن الداو الخشبي أو الإطلالات البانورامية الحديثة على الكاتاماران الفاخر في دبي مارينا.",
-            "ru": "Выберите аутентичную деревянную лодку Доу или современный панорамный катамаран в Дубай Марине.",
-            "es": "Elige el encanto tradicional del Dhow de madera o las cubiertas panorámicas del Catamarán de lujo en Dubai Marina.",
-            "it": "Scegli il fascino autentico del Dhow in legno o i ponti panoramici di un Catamarano di lusso a Dubai Marina."
+            "en": "Pick the heritage warmth of a classic Wooden Cruise Dinner or the sleek panoramic decks of a luxury Yacht Dinner in Dubai Marina.",
+            "ar": "اختر الأجواء التراثية الأصيلة على متن عشاء المركب الخشبي أو الإطلالات البانورامية الحديثة على عشاء اليخت الفاخر في دبي مارينا.",
+            "ru": "Выберите уютный традиционный деревянный круиз с ужином или современную панорамную яхту в Дубай Марине.",
+            "es": "Elige el encanto clásico de un Crucero con Cena en Barco de Madera o las cubiertas panorámicas de una Cena en Yate en Dubai Marina.",
+            "it": "Scegli il fascino autentico della Crociera con Cena in Barca di Legno o i ponti panoramici di una Cena su Yacht a Dubai Marina."
         },
         "priority": 1
     },

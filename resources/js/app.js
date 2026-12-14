@@ -5884,7 +5884,7 @@ const App = {
                 if (answers.style === 'thrill') {
                     if (haystack.includes('quad') || haystack.includes('buggy') || haystack.includes('bashing') || haystack.includes('extreme')) score += 40;
                 } else if (answers.style === 'luxury') {
-                    if (haystack.includes('vip') || haystack.includes('luxury') || haystack.includes('private') || haystack.includes('abu dhabi') || haystack.includes('catamaran')) score += 40;
+                    if (haystack.includes('vip') || haystack.includes('luxury') || haystack.includes('private') || haystack.includes('abu dhabi') || haystack.includes('yacht') || haystack.includes('catamaran')) score += 40;
                 } else if (answers.style === 'family') {
                     if (haystack.includes('city') || haystack.includes('evening') || haystack.includes('cruise') || haystack.includes('family') || t.is_bestseller) score += 30;
                 }
@@ -6452,12 +6452,12 @@ Alpine.data('safariMatcherQuiz', (config = {}) => ({
         } else if (this.answers.type === 'water') {
             const resolved = this.resolveTourBySlug('dhow-cruise-catamaran-cruise-dinner-dubai', '7');
             this.matchedTour = {
-                title: resolved.title || 'Dubai Marina Luxury Dhow Cruise Dinner',
+                title: resolved.title || 'Wooden Cruise & Yacht Dinner Dubai',
                 category: 'Cruises',
-                duration: resolved.duration || '3 Hours',
+                duration: resolved.duration || '2 Hours',
                 rating: '4.8 (640+ Reviews)',
-                desc: 'Glide past illuminated skyscrapers of Dubai Marina and JBR on a glass-enclosed luxury catamaran with 5-star international buffet.',
-                price: resolved.price || 'AED 150',
+                desc: 'Glide past illuminated skyscrapers of Dubai Marina and JBR on a Wooden Cruise Dinner or luxury Yacht Dinner with 5-star international buffet.',
+                price: resolved.price || 'AED 130',
                 tourId: resolved.tourId
             };
         } else if (this.answers.time === 'morning') {

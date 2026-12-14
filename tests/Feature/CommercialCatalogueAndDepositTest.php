@@ -366,6 +366,8 @@ class CommercialCatalogueAndDepositTest extends TestCase
 
         $migration = require database_path('migrations/2026_12_14_000001_update_city_tour_and_cruise_package_tiers.php');
         $migration->up();
+        $renameMigration = require database_path('migrations/2026_12_14_000004_rename_cruise_vessels_to_wooden_cruise_dinner_and_yacht_dinner.php');
+        $renameMigration->up();
 
         // Legacy tiers remain preserved in tiers table so historical booking FKs never break
         foreach ([8, 9, 10, 12] as $legacyTierId) {
@@ -394,13 +396,13 @@ class CommercialCatalogueAndDepositTest extends TestCase
         $this->assertSame([1, 6], $tour6->tiers->map(fn ($t) => (int) $t->pivot->guest_count)->all());
         $this->assertSame([null, null], $tour6->tiers->map(fn ($t) => $t->pivot->old_price)->all());
 
-        // Tour #7: Dhow and Catamaran Cruise Dubai
+        // Tour #7: Wooden Cruise & Yacht Dinner Dubai
         $tour7 = Tour::with('tiers')->where('slug', 'dhow-cruise-catamaran-cruise-dinner-dubai')->firstOrFail();
         $this->assertSame([
-            'Wooden Cruise (Without Pick & Drop)',
-            'Wooden Cruise (With Pick & Drop)',
-            'Catamaran Cruise (Without Pick & Drop)',
-            'Catamaran Cruise (With Pick & Drop)',
+            'Wooden Cruise Dinner (Without Pick & Drop)',
+            'Wooden Cruise Dinner (With Pick & Drop)',
+            'Yacht Dinner (Without Pick & Drop)',
+            'Yacht Dinner (With Pick & Drop)',
         ], $tour7->tiers->pluck('name')->all());
         $this->assertSame([130.0, 180.0, 200.0, 300.0], $tour7->tiers->map(fn ($t) => (float) $t->pivot->price)->all());
         $this->assertSame(['per person', 'per person', 'per person', 'per person'], $tour7->tiers->map(fn ($t) => $t->pivot->price_type)->all());
@@ -508,10 +510,11 @@ class CommercialCatalogueAndDepositTest extends TestCase
 
         $this->get('/dhow-cruise-catamaran-cruise-dinner-dubai')
             ->assertOk()
-            ->assertSee('Wooden Cruise (Without Pick &amp; Drop)', false)
-            ->assertSee('Wooden Cruise (With Pick &amp; Drop)', false)
-            ->assertSee('Catamaran Cruise (Without Pick &amp; Drop)', false)
-            ->assertSee('Catamaran Cruise (With Pick &amp; Drop)', false)
+            ->assertSee('Wooden Cruise Dinner (Without Pick &amp; Drop)', false)
+            ->assertSee('Wooden Cruise Dinner (With Pick &amp; Drop)', false)
+            ->assertSee('Yacht Dinner (Without Pick &amp; Drop)', false)
+            ->assertSee('Yacht Dinner (With Pick &amp; Drop)', false)
+            ->assertDontSee('Catamaran Cruise')
             ->assertDontSee('Dhow (Al-Jaddaf)');
     }
 }
