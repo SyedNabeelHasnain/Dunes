@@ -417,7 +417,7 @@ $cmsSvc = app(\App\Services\CmsContentService::class);
                     $category = $categories->firstWhere('id', $t->category_id);
                 @endphp
                 <article class="bg-white rounded-2xl overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 border border-slate-200 hover:border-slate-300 flex flex-col h-full group">
-                    <a href="{{ localized_route('tours.show', $t->slug) }}" class="flex flex-col h-full text-inherit">
+                    <a href="{{ localized_route('tours.show', $t->slug) }}" class="flex flex-col h-full text-inherit" data-track-tour-id="{{ $t->id }}" data-track-tour-name="{{ $t->name }}" data-track-tour-price="{{ (float) $minPrice }}" data-track-tour-category="{{ $category ? $category->slug : 'tours' }}" data-track-list-name="Homepage Featured Tours" data-track-index="{{ $loop->iteration }}">
                         @include('partials.tour-card-slider', ['tour' => $t, 'categoryName' => $category ? $category->name : 'Tours'])
                         <div class="p-5 flex flex-col flex-grow">
                             <div class="flex justify-between items-center text-xs mb-2">
@@ -463,6 +463,25 @@ $cmsSvc = app(\App\Services\CmsContentService::class);
                 <i class="bi bi-arrow-right rtl:rotate-180" aria-hidden="true"></i>
             </a>
         </div>
+        @if($bestsellers->count() > 0)
+        <script>
+        (function() {
+            if (!window.DunesTracker || typeof window.DunesTracker.track !== 'function') return;
+            window.DunesTracker.track('view_item_list', {
+                item_list_id: 'home_featured_tours',
+                item_list_name: 'Homepage Featured Tours',
+                currency: 'AED',
+                items: {!! json_encode($bestsellers->values()->map(fn ($bt, $idx) => [
+                    'item_id' => 'TOUR-' . $bt->id,
+                    'item_name' => (string) $bt->name,
+                    'item_category' => optional($categories->firstWhere('id', $bt->category_id))->slug ?: 'tours',
+                    'price' => (float) ($bt->tiers->min('pivot.price') ?? 0),
+                    'index' => $idx + 1,
+                ])->all(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}
+            });
+        })();
+        </script>
+        @endif
     </div>
 </section>
 @endif

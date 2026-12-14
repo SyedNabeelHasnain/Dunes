@@ -434,9 +434,11 @@ Route::middleware(['auth', AdminNoCacheMiddleware::class])->prefix('admin')->nam
     Route::post('/settings/indexnow/ping', [AdminSettingController::class, 'pingIndexNow'])->name('settings.indexnow.ping');
     Route::get('/settings/marketing', [AdminSettingController::class, 'marketing'])->name('settings.marketing');
     Route::get('/settings/google', [AdminSettingController::class, 'google'])->name('settings.google');
+    Route::post('/settings/google/test-event', [AdminSettingController::class, 'sendGoogleTestEvent'])->name('settings.google.test-event');
     Route::get('/settings/gttd', [AdminSettingController::class, 'gttd'])->name('settings.gttd');
     Route::post('/settings/gttd/flush-cache', [AdminSettingController::class, 'flushGttdCache'])->name('settings.gttd.flush-cache');
     Route::get('/settings/meta', [AdminSettingController::class, 'meta'])->name('settings.meta');
+    Route::post('/settings/meta/test-event', [AdminSettingController::class, 'sendMetaTestEvent'])->name('settings.meta.test-event');
     Route::get('/settings/currency', [AdminSettingController::class, 'currency'])->name('settings.currency');
     Route::get('/settings/notifications', [AdminSettingController::class, 'notifications'])->name('settings.notifications');
     Route::post('/settings/notifications', [AdminSettingController::class, 'updateNotifications'])->name('settings.notifications.update');

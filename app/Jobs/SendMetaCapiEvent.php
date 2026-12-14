@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\PrivacyConsent;
+use App\Models\TrackingEventLog;
 use App\Services\MetaCapiService;
 use App\Services\SettingsService;
 use Illuminate\Bus\Queueable;
@@ -61,8 +62,9 @@ class SendMetaCapiEvent implements ShouldQueue
      */
     public function handle(): void
     {
+        $capiService = app(MetaCapiService::class);
         if ($this->marketingConsentRecordId === null || $this->eventTime < now()->timestamp - 7 * 86400
-            || ! app(MetaCapiService::class)->isActive()) {
+            || ! $capiService->isActive()) {
             return;
         }
 
@@ -74,29 +76,85 @@ class SendMetaCapiEvent implements ShouldQueue
             return;
         }
 
-        $graphVersion = config('services.meta.graph_version', 'v21.0') ?: 'v21.0';
+        $graphVersion = $capiService->resolveGraphVersion();
         $endpoint = "https://graph.facebook.com/{$graphVersion}/{$pixelId}/events";
 
         $userData = [];
+        $emqSignals = [];
 
-        // Add cookies (_fbp, _fbc)
+        // Browser & Click IDs (unhashed per Meta spec)
         if (! empty($this->cookies['fbp'])) {
-            $userData['fbp'] = $this->cookies['fbp'];
+            $userData['fbp'] = (string) $this->cookies['fbp'];
+            $emqSignals[] = 'fbp';
         }
         if (! empty($this->cookies['fbc'])) {
-            $userData['fbc'] = $this->cookies['fbc'];
+            $userData['fbc'] = (string) $this->cookies['fbc'];
+            $emqSignals[] = 'fbc';
         }
 
-        // Add hashed email if present
+        // SHA-256 hashed Email (em)
         if (! empty($this->data['email'])) {
-            $userData['em'] = [hash('sha256', strtolower(trim($this->data['email'])))];
+            $normalizedEmail = strtolower(trim((string) $this->data['email']));
+            if ($normalizedEmail !== '') {
+                $userData['em'] = [hash('sha256', $normalizedEmail)];
+                $emqSignals[] = 'em';
+            }
         }
 
-        // Add hashed phone if present
+        // SHA-256 hashed Phone (ph — digits only, E.164 stripped of symbols/leading zeros)
         if (! empty($this->data['phone'])) {
-            $phoneDigits = preg_replace('/[^0-9]/', '', $this->data['phone']);
-            if (! empty($phoneDigits)) {
+            $phoneDigits = ltrim((string) preg_replace('/[^0-9]/', '', (string) $this->data['phone']), '0');
+            if ($phoneDigits !== '') {
                 $userData['ph'] = [hash('sha256', $phoneDigits)];
+                $emqSignals[] = 'ph';
+            }
+        }
+
+        // SHA-256 hashed First Name (fn) & Last Name (ln)
+        $firstName = trim((string) ($this->data['first_name'] ?? ''));
+        $lastName = trim((string) ($this->data['last_name'] ?? ''));
+        if ($firstName === '' && ! empty($this->data['name'])) {
+            $nameParts = preg_split('/\s+/', trim((string) $this->data['name']), 2);
+            $firstName = (string) ($nameParts[0] ?? '');
+            if ($lastName === '' && isset($nameParts[1])) {
+                $lastName = (string) $nameParts[1];
+            }
+        }
+        $normFn = preg_replace('/[^\p{L}\p{N}]/u', '', mb_strtolower($firstName, 'UTF-8'));
+        if ($normFn !== '') {
+            $userData['fn'] = [hash('sha256', $normFn)];
+            $emqSignals[] = 'fn';
+        }
+        $normLn = preg_replace('/[^\p{L}\p{N}]/u', '', mb_strtolower($lastName, 'UTF-8'));
+        if ($normLn !== '') {
+            $userData['ln'] = [hash('sha256', $normLn)];
+            $emqSignals[] = 'ln';
+        }
+
+        // SHA-256 hashed City (ct)
+        if (! empty($this->data['city'])) {
+            $normCity = preg_replace('/[^\p{L}\p{N}]/u', '', mb_strtolower(trim((string) $this->data['city']), 'UTF-8'));
+            if ($normCity !== '') {
+                $userData['ct'] = [hash('sha256', $normCity)];
+                $emqSignals[] = 'ct';
+            }
+        }
+
+        // SHA-256 hashed 2-letter ISO Country (country)
+        if (! empty($this->data['country'])) {
+            $normCountry = strtolower(trim((string) $this->data['country']));
+            if (preg_match('/^[a-z]{2}$/', $normCountry)) {
+                $userData['country'] = [hash('sha256', $normCountry)];
+                $emqSignals[] = 'country';
+            }
+        }
+
+        // SHA-256 hashed External ID (external_id) for cross-device stitching
+        if (! empty($this->data['external_id'])) {
+            $ext = trim((string) $this->data['external_id']);
+            if ($ext !== '') {
+                $userData['external_id'] = [hash('sha256', $ext)];
+                $emqSignals[] = 'external_id';
             }
         }
 
@@ -107,9 +165,11 @@ class SendMetaCapiEvent implements ShouldQueue
         if ($sendIpUa) {
             if (! empty($this->clientIp)) {
                 $userData['client_ip_address'] = $this->clientIp;
+                $emqSignals[] = 'client_ip_address';
             }
             if (! empty($this->userAgent)) {
                 $userData['client_user_agent'] = $this->userAgent;
+                $emqSignals[] = 'client_user_agent';
             }
         }
 
@@ -125,8 +185,9 @@ class SendMetaCapiEvent implements ShouldQueue
             'custom_data' => $customData,
         ];
 
-        if (! empty($this->data['event_id'])) {
-            $eventPayload['event_id'] = $this->data['event_id'];
+        $eventId = ! empty($this->data['event_id']) ? (string) $this->data['event_id'] : null;
+        if ($eventId !== null) {
+            $eventPayload['event_id'] = $eventId;
         }
 
         $payload = [
@@ -136,7 +197,7 @@ class SendMetaCapiEvent implements ShouldQueue
 
         // Test event code config
         $testCode = trim((string) $settings->get('meta_test_event_code', ''));
-        if (! empty($testCode)) {
+        if ($testCode !== '') {
             $payload['test_event_code'] = $testCode;
         }
 
@@ -149,18 +210,36 @@ class SendMetaCapiEvent implements ShouldQueue
 
             if ($response->failed()) {
                 $status = $response->status();
+                $body = $response->json();
+                $errSummary = is_array($body) ? (string) ($body['error']['message'] ?? json_encode($body)) : (string) $response->body();
+
                 Log::error("Meta CAPI Error ({$this->eventName})", [
                     'status' => $status,
-                    'body' => $response->json(),
+                    'body' => $body,
                 ]);
+                TrackingEventLog::record('meta_capi', (string) $this->eventName, $eventId, 'failed', $status, $emqSignals, $testCode !== '', $errSummary);
 
                 if (($status === 429 || $status >= 500) && $this->job && $this->job->getConnectionName() !== 'sync') {
                     $delay = $this->backoff[max(0, $this->attempts() - 1)] ?? 180;
                     $this->release($delay);
                 }
+            } else {
+                $json = $response->json() ?? [];
+                $received = (int) ($json['events_received'] ?? 1);
+                TrackingEventLog::record(
+                    'meta_capi',
+                    (string) $this->eventName,
+                    $eventId,
+                    'dispatched',
+                    $response->status(),
+                    $emqSignals,
+                    $testCode !== '',
+                    "events_received={$received} ({$graphVersion})"
+                );
             }
         } catch (\Throwable $e) {
             Log::warning("Meta CAPI Exception ({$this->eventName}): ".$e->getMessage());
+            TrackingEventLog::record('meta_capi', (string) $this->eventName, $eventId, 'failed', null, $emqSignals, $testCode !== '', $e->getMessage());
 
             if ($this->job && $this->job->getConnectionName() !== 'sync') {
                 $delay = $this->backoff[max(0, $this->attempts() - 1)] ?? 180;
@@ -175,5 +254,15 @@ class SendMetaCapiEvent implements ShouldQueue
             'event_id' => $this->data['event_id'] ?? null,
             'error' => $exception?->getMessage(),
         ]);
+        TrackingEventLog::record(
+            'meta_capi',
+            (string) $this->eventName,
+            isset($this->data['event_id']) ? (string) $this->data['event_id'] : null,
+            'failed',
+            null,
+            [],
+            false,
+            'Permanent failure: '.($exception?->getMessage() ?: 'Unknown error')
+        );
     }
 }

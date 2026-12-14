@@ -190,7 +190,7 @@
                 @endphp
                 <div class="tour-item flex flex-col h-full" data-category="{{ $tourCatSlug }}" data-name="{{ strtolower($t->name) }}" @if($selectedCategorySlug && $tourCatSlug !== $selectedCategorySlug) style="display: none;" @endif>
                     <article class="bg-white rounded-2xl overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 border border-slate-200 hover:border-slate-300 flex flex-col h-full group">
-                        <a href="{{ localized_route('tours.show', $t->slug) }}" class="flex flex-col h-full text-inherit">
+                        <a href="{{ localized_route('tours.show', $t->slug) }}" class="flex flex-col h-full text-inherit" data-track-tour-id="{{ $t->id }}" data-track-tour-name="{{ $t->name }}" data-track-tour-price="{{ (float) $minPrice }}" data-track-tour-category="{{ $tourCatSlug ?: 'tours' }}" data-track-list-name="All Tours Catalog" data-track-index="{{ $loop->iteration }}">
                         @include('partials.tour-card-slider', ['tour' => $t, 'categoryName' => $tourCat ? $tourCat->name : 'Tours'])
                             <div class="p-5 flex flex-col flex-grow">
                                 <div class="flex justify-between items-center text-xs mb-2">
@@ -245,6 +245,23 @@
                 </div>
             @endforeach
         </div>
+        <script>
+        (function() {
+            if (!window.DunesTracker || typeof window.DunesTracker.track !== 'function') return;
+            window.DunesTracker.track('view_item_list', {
+                item_list_id: 'all_tours_catalog',
+                item_list_name: 'All Tours Catalog',
+                currency: 'AED',
+                items: {!! json_encode($tours->values()->map(fn ($ct, $idx) => [
+                    'item_id' => 'TOUR-' . $ct->id,
+                    'item_name' => (string) $ct->name,
+                    'item_category' => optional($categories->firstWhere('id', $ct->category_id))->slug ?: 'tours',
+                    'price' => (float) ($ct->tiers->min('pivot.price') ?? 0),
+                    'index' => $idx + 1,
+                ])->all(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}
+            });
+        })();
+        </script>
 
         <div id="no-tours-message" class="text-center py-12" style="display: none;">
             <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl text-slate-500">

@@ -560,26 +560,49 @@ class BookingController extends Controller
                 $this->sendEmailNotification('booking_cash', $booking);
 
                 // Trigger instant purchase conversion API (since cash completes without payment step)
+                $eventId = 'BOOK-'.$booking->reference;
                 $custom = [
                     'value' => (float) $booking->total,
                     'currency' => 'AED',
+                    'content_name' => (string) $booking->tour_name,
                     'content_ids' => ['TOUR-'.$booking->tour_id],
                     'content_type' => 'product',
-                    'contents' => [['id' => 'TOUR-'.$booking->tour_id, 'quantity' => 1]],
+                    'contents' => [['id' => 'TOUR-'.$booking->tour_id, 'quantity' => max(1, (int) ($booking->adults + $booking->children)), 'item_price' => (float) $booking->total]],
+                    'num_items' => max(1, (int) ($booking->adults + $booking->children)),
                     'coupon' => $booking->coupon_code,
                     'discount_amount' => (float) $booking->discount_amount,
                 ];
                 $this->metaCapi->dispatchEvent('Purchase', [
-                    'event_id' => 'BOOK-'.$booking->reference,
+                    'event_id' => $eventId,
                     'email' => $booking->email,
                     'phone' => $booking->phone,
+                    'name' => $booking->name,
+                    'city' => 'Dubai',
+                    'country' => strtolower((string) ($request->header('CF-IPCountry') ?: 'ae')),
+                    'external_id' => 'BOOK-'.$booking->reference,
+                    'fbclid' => $booking->fbclid,
                     'custom_data' => $custom,
                 ]);
+                app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('purchase', [
+                    'transaction_id' => $booking->reference,
+                    'value' => (float) $booking->total,
+                    'currency' => 'AED',
+                    'coupon' => (string) ($booking->coupon_code ?? ''),
+                    'payment_type' => 'cash',
+                    'items' => [[
+                        'item_id' => 'TOUR-'.$booking->tour_id,
+                        'item_name' => (string) $booking->tour_name,
+                        'item_category' => 'Tours',
+                        'price' => (float) $booking->total,
+                        'quantity' => 1,
+                    ]],
+                ], $eventId);
 
                 return response()->json([
                     'success' => true,
                     'message' => 'Thank you! Your booking has been received.',
                     'reference' => $booking->reference,
+                    'event_id' => $eventId,
                     'redirect_url' => localized_route('booking.thankyou', ['ref' => $booking->reference]),
                 ]);
             }
@@ -625,23 +648,45 @@ class BookingController extends Controller
             ]);
             $this->metaCapi->capturePaymentConsent($payment);
 
-            // Dispatch InitiateCheckout event to Conversions API
+            // Dispatch InitiateCheckout event to Conversions API + GA4 MP
+            $initEventId = 'INIT-'.$booking->reference;
             $custom = [
                 'value' => (float) $booking->total,
                 'currency' => 'AED',
+                'content_name' => (string) $booking->tour_name,
                 'content_ids' => ['TOUR-'.$booking->tour_id],
                 'content_type' => 'product',
-                'contents' => [['id' => 'TOUR-'.$booking->tour_id, 'quantity' => 1]],
+                'contents' => [['id' => 'TOUR-'.$booking->tour_id, 'quantity' => max(1, (int) ($booking->adults + $booking->children)), 'item_price' => (float) $booking->total]],
+                'num_items' => max(1, (int) ($booking->adults + $booking->children)),
             ];
             $this->metaCapi->dispatchEvent('InitiateCheckout', [
-                'event_id' => 'INIT-'.$booking->reference,
+                'event_id' => $initEventId,
                 'email' => $booking->email,
                 'phone' => $booking->phone,
+                'name' => $booking->name,
+                'city' => 'Dubai',
+                'country' => strtolower((string) ($request->header('CF-IPCountry') ?: 'ae')),
+                'external_id' => 'BOOK-'.$booking->reference,
+                'fbclid' => $booking->fbclid,
                 'custom_data' => $custom,
             ]);
+            app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('begin_checkout', [
+                'value' => (float) $booking->total,
+                'currency' => 'AED',
+                'coupon' => (string) ($booking->coupon_code ?? ''),
+                'items' => [[
+                    'item_id' => 'TOUR-'.$booking->tour_id,
+                    'item_name' => (string) $booking->tour_name,
+                    'item_category' => 'Tours',
+                    'price' => (float) $booking->total,
+                    'quantity' => 1,
+                ]],
+            ], $initEventId);
 
             return response()->json([
                 'success' => true,
+                'reference' => $booking->reference,
+                'event_id' => $initEventId,
                 'redirect_url' => $intent['redirect_url'],
             ]);
 
@@ -1357,27 +1402,51 @@ class BookingController extends Controller
         if ($paymentMethod === 'cash') {
             $this->sendEmailNotification('booking_cash', $booking);
 
+            $eventId = 'BOOK-'.$booking->reference;
             $custom = [
                 'value' => (float) $booking->total,
                 'currency' => 'AED',
+                'content_name' => (string) $booking->tour_name,
                 'content_ids' => ['TOUR-'.$booking->tour_id],
                 'content_type' => 'product',
-                'contents' => [['id' => 'TOUR-'.$booking->tour_id, 'quantity' => 1]],
+                'contents' => [['id' => 'TOUR-'.$booking->tour_id, 'quantity' => max(1, (int) ($booking->adults + $booking->children)), 'item_price' => (float) $booking->total]],
+                'num_items' => max(1, (int) ($booking->adults + $booking->children)),
                 'coupon' => $booking->coupon_code,
                 'discount_amount' => (float) $booking->discount_amount,
             ];
             $this->metaCapi->dispatchEvent('Purchase', [
-                'event_id' => 'BOOK-'.$booking->reference,
+                'event_id' => $eventId,
                 'email' => $booking->email,
                 'phone' => $booking->phone,
+                'name' => $booking->name,
+                'city' => 'Dubai',
+                'country' => strtolower((string) ($request->header('CF-IPCountry') ?: 'ae')),
+                'external_id' => 'BOOK-'.$booking->reference,
+                'fbclid' => $booking->fbclid,
                 'custom_data' => $custom,
             ]);
+            app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('purchase', [
+                'transaction_id' => $booking->reference,
+                'value' => (float) $booking->total,
+                'currency' => 'AED',
+                'coupon' => (string) ($booking->coupon_code ?? ''),
+                'payment_type' => 'cash',
+                'items' => [[
+                    'item_id' => 'TOUR-'.$booking->tour_id,
+                    'item_name' => (string) $booking->tour_name,
+                    'item_category' => 'Tours',
+                    'price' => (float) $booking->total,
+                    'quantity' => 1,
+                ]],
+            ], $eventId);
 
             $redirectUrl = localized_route('booking.thankyou', ['ref' => $booking->reference]);
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Thank you! Your reservation has been confirmed.',
+                    'reference' => $booking->reference,
+                    'event_id' => $eventId,
                     'redirect_url' => $redirectUrl,
                 ]);
             }
@@ -1435,23 +1504,45 @@ class BookingController extends Controller
         ]);
         $this->metaCapi->capturePaymentConsent($payment);
 
+        $initEventId = 'INIT-'.$booking->reference;
         $custom = [
             'value' => (float) $booking->total,
             'currency' => 'AED',
+            'content_name' => (string) $booking->tour_name,
             'content_ids' => ['TOUR-'.$booking->tour_id],
             'content_type' => 'product',
-            'contents' => [['id' => 'TOUR-'.$booking->tour_id, 'quantity' => 1]],
+            'contents' => [['id' => 'TOUR-'.$booking->tour_id, 'quantity' => max(1, (int) ($booking->adults + $booking->children)), 'item_price' => (float) $booking->total]],
+            'num_items' => max(1, (int) ($booking->adults + $booking->children)),
         ];
         $this->metaCapi->dispatchEvent('InitiateCheckout', [
-            'event_id' => 'INIT-'.$booking->reference,
+            'event_id' => $initEventId,
             'email' => $booking->email,
             'phone' => $booking->phone,
+            'name' => $booking->name,
+            'city' => 'Dubai',
+            'country' => strtolower((string) ($request->header('CF-IPCountry') ?: 'ae')),
+            'external_id' => 'BOOK-'.$booking->reference,
+            'fbclid' => $booking->fbclid,
             'custom_data' => $custom,
         ]);
+        app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('begin_checkout', [
+            'value' => (float) $booking->total,
+            'currency' => 'AED',
+            'coupon' => (string) ($booking->coupon_code ?? ''),
+            'items' => [[
+                'item_id' => 'TOUR-'.$booking->tour_id,
+                'item_name' => (string) $booking->tour_name,
+                'item_category' => 'Tours',
+                'price' => (float) $booking->total,
+                'quantity' => 1,
+            ]],
+        ], $initEventId);
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
+                'reference' => $booking->reference,
+                'event_id' => $initEventId,
                 'redirect_url' => $intent['redirect_url'],
             ]);
         }

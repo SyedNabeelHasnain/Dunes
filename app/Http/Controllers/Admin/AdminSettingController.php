@@ -7,7 +7,10 @@ use App\Http\Controllers\GoogleThingsToDoFeedController;
 use App\Models\Coupon;
 use App\Models\Setting;
 use App\Models\Tour;
+use App\Models\TrackingEventLog;
+use App\Services\Analytics\Ga4MeasurementProtocolService;
 use App\Services\IndexNowService;
+use App\Services\MetaCapiService;
 use App\Services\Seo\SeoResolverService;
 use App\Services\SettingsService;
 use App\Services\SocialProfileService;
@@ -16,6 +19,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class AdminSettingController extends Controller
 {
@@ -99,6 +103,9 @@ class AdminSettingController extends Controller
             ->orWhere('setting_key', 'like', 'antispam_%')
             ->orWhereIn('setting_key', [
                 'contact_email_otp_required',
+                'ga4_measurement_protocol_secret',
+                'gtm_server_url',
+                'privacy_strict_consent_gating',
                 'site_latitude', 'site_longitude', 'site_postal_code',
                 'company_license_number', 'site_address', 'site_name', 'site_phone',
                 'google_place_id', 'google_cid', 'google_review_url',
@@ -108,8 +115,12 @@ class AdminSettingController extends Controller
             ->pluck('setting_value', 'setting_key');
 
         $spamTelemetry = app(\App\Services\Security\ContactSpamGuardService::class)->getTelemetrySummary();
+        $googleDiagnostics = app(Ga4MeasurementProtocolService::class)->getDiagnostics();
+        $recentGa4Logs = Schema::hasTable('tracking_event_logs')
+            ? TrackingEventLog::where('platform', 'ga4_mp')->latest('id')->limit(15)->get()
+            : collect();
 
-        return view('admin.settings.google', compact('settings', 'spamTelemetry'));
+        return view('admin.settings.google', compact('settings', 'spamTelemetry', 'googleDiagnostics', 'recentGa4Logs'));
     }
 
     /**
@@ -158,10 +169,60 @@ class AdminSettingController extends Controller
     public function meta()
     {
         $settings = Setting::where('setting_key', 'like', 'meta_%')
+            ->orWhereIn('setting_key', ['privacy_strict_consent_gating'])
             ->get()
             ->pluck('setting_value', 'setting_key');
 
-        return view('admin.settings.meta', compact('settings'));
+        $metaDiagnostics = app(MetaCapiService::class)->getDiagnostics();
+        $recentMetaLogs = Schema::hasTable('tracking_event_logs')
+            ? TrackingEventLog::where('platform', 'meta_capi')->latest('id')->limit(15)->get()
+            : collect();
+
+        return view('admin.settings.meta', compact('settings', 'metaDiagnostics', 'recentMetaLogs'));
+    }
+
+    /**
+     * Send a live diagnostic test event to Meta Graph Conversions API.
+     */
+    public function sendMetaTestEvent(Request $request)
+    {
+        $actor = $request->user();
+        if ($actor && method_exists($actor, 'hasAnyPermission') && ! $actor->hasAnyPermission(['security.manage', 'seo.manage', '*'])) {
+            abort(403, 'Insufficient permissions to execute Meta CAPI diagnostics.');
+        }
+
+        $validated = $request->validate([
+            'event_name' => 'nullable|string|in:PageView,ViewContent,Lead,InitiateCheckout,Purchase',
+            'test_event_code' => 'nullable|string|max:64',
+        ]);
+
+        $result = app(MetaCapiService::class)->sendTestEvent(
+            $validated['test_event_code'] ?? null,
+            $validated['event_name'] ?? 'PageView'
+        );
+
+        return response()->json($result, ($result['success'] ?? false) ? 200 : 422);
+    }
+
+    /**
+     * Validate GA4 Measurement Protocol credentials and schema against Google's debug endpoint.
+     */
+    public function sendGoogleTestEvent(Request $request)
+    {
+        $actor = $request->user();
+        if ($actor && method_exists($actor, 'hasAnyPermission') && ! $actor->hasAnyPermission(['security.manage', 'seo.manage', '*'])) {
+            abort(403, 'Insufficient permissions to execute GA4 Measurement Protocol diagnostics.');
+        }
+
+        $validated = $request->validate([
+            'event_name' => 'nullable|string|in:generate_lead,begin_checkout,purchase,sign_up',
+        ]);
+
+        $result = app(Ga4MeasurementProtocolService::class)->sendTestEvent(
+            $validated['event_name'] ?? 'generate_lead'
+        );
+
+        return response()->json($result, ($result['success'] ?? false) ? 200 : 422);
     }
 
     /**
@@ -385,7 +446,11 @@ class AdminSettingController extends Controller
 
             // Google Integrations & Business Profile (Local SEO)
             'google_active', 'google_gtm_id', 'google_ga4_id',
-            'google_ads_id', 'google_conversion_label', 'google_site_verification', 'bing_site_verification', 'yandex_site_verification', 'baidu_site_verification', 'clarity_id', 'clarity_active', 'google_maps_api_key', 'google_places_api_key',
+            'google_consent_mode', 'google_tracking_mode', 'google_enhanced_conversions_enabled',
+            'ga4_measurement_protocol_secret', 'gtm_server_url',
+            'google_ads_id', 'google_conversion_label',
+            'google_ads_label_lead', 'google_ads_label_whatsapp', 'google_ads_label_phone', 'google_ads_label_checkout',
+            'google_site_verification', 'bing_site_verification', 'yandex_site_verification', 'baidu_site_verification', 'clarity_id', 'clarity_active', 'google_maps_api_key', 'google_places_api_key',
             'recaptcha_site_key', 'recaptcha_secret_key',
             'turnstile_enabled', 'turnstile_site_key', 'turnstile_secret_key',
             'antispam_enabled', 'antispam_mode', 'antispam_recaptcha_enabled', 'antispam_recaptcha_min_score',
@@ -404,6 +469,7 @@ class AdminSettingController extends Controller
 
             // Meta Integrations
             'meta_active', 'meta_pixel_id', 'meta_access_token', 'meta_capi_token', 'meta_capi_enabled', 'meta_send_ip_ua', 'meta_test_event_code',
+            'meta_pixel_consent_mode', 'meta_advanced_matching_enabled', 'meta_graph_version',
 
             // Email & Payment Settings
             'admin_email', 'admin_email_cc', 'admin_email_bcc',
@@ -449,6 +515,18 @@ class AdminSettingController extends Controller
             'gtm_server_url' => ['nullable', 'url', 'max:255'],
             'google_gtm_id' => ['nullable', 'string', 'max:32', 'regex:/^GTM-[A-Z0-9]+$/i'],
             'google_ga4_id' => ['nullable', 'string', 'max:32', 'regex:/^G-[A-Z0-9]+$/i'],
+            'google_consent_mode' => ['nullable', 'string', 'in:advanced,basic'],
+            'google_tracking_mode' => ['nullable', 'string', 'in:direct_gtag,gtm_managed,hybrid'],
+            'google_enhanced_conversions_enabled' => ['nullable', 'in:0,1'],
+            'ga4_measurement_protocol_secret' => ['nullable', 'string', 'max:255'],
+            'google_ads_label_lead' => ['nullable', 'string', 'max:64'],
+            'google_ads_label_whatsapp' => ['nullable', 'string', 'max:64'],
+            'google_ads_label_phone' => ['nullable', 'string', 'max:64'],
+            'google_ads_label_checkout' => ['nullable', 'string', 'max:64'],
+            'meta_pixel_id' => ['nullable', 'string', 'max:32', 'regex:/^\s*\d{5,25}\s*$/'],
+            'meta_pixel_consent_mode' => ['nullable', 'string', 'in:consent_aware,default_granted,strict_block'],
+            'meta_advanced_matching_enabled' => ['nullable', 'in:0,1'],
+            'meta_graph_version' => ['nullable', 'string', 'max:12', 'regex:/^v\d+\.\d+$/'],
             'site_hero_poster_file' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif|max:8192',
             'site_default_image_file' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif|max:8192',
             'seo_default_og_image_file' => 'nullable|file|mimes:jpeg,png,jpg,webp,avif|max:8192',
@@ -460,6 +538,9 @@ class AdminSettingController extends Controller
 
         if (isset($settings['google_ads_id'])) {
             $settings['google_ads_id'] = normalize_google_ads_id($settings['google_ads_id']);
+        }
+        if (isset($settings['meta_pixel_id'])) {
+            $settings['meta_pixel_id'] = preg_replace('/[^0-9]/', '', (string) $settings['meta_pixel_id']);
         }
 
         if ($request->hasFile('site_hero_poster_file')) {
@@ -530,6 +611,9 @@ class AdminSettingController extends Controller
         // Handle boolean switches that are omitted when unchecked
         if ($request->has('google_gtm_id') || $request->has('google_ga4_id') || $request->has('google_ads_id') || $request->has('google_active')) {
             $settings['google_active'] = $request->boolean('google_active') ? '1' : '0';
+            if ($request->has('google_enhanced_conversions_enabled')) {
+                $settings['google_enhanced_conversions_enabled'] = $request->boolean('google_enhanced_conversions_enabled') ? '1' : '0';
+            }
         }
 
         if ($request->has('meta_pixel_id') || $request->has('meta_access_token') || $request->has('meta_capi_token') || $request->has('meta_form_submitted')) {
@@ -538,6 +622,9 @@ class AdminSettingController extends Controller
                 $settings['meta_capi_enabled'] = $request->boolean('meta_capi_enabled') ? '1' : '0';
                 if ($request->has('meta_send_ip_ua')) {
                     $settings['meta_send_ip_ua'] = $request->boolean('meta_send_ip_ua') ? '1' : '0';
+                }
+                if ($request->has('meta_advanced_matching_enabled')) {
+                    $settings['meta_advanced_matching_enabled'] = $request->boolean('meta_advanced_matching_enabled') ? '1' : '0';
                 }
             }
         }
@@ -560,7 +647,7 @@ class AdminSettingController extends Controller
         $actor = $request->user();
         $settingKeys = array_keys($settings);
         $securitySensitivePrefixes = ['security_', 'ziina_', 'antispam_', 'recaptcha_', 'turnstile_', 'notification_webhook_', 'admin_email'];
-        $securitySensitiveExact = ['meta_access_token', 'meta_capi_token', 'tripadvisor_api_key', 'email_verification_required'];
+        $securitySensitiveExact = ['meta_access_token', 'meta_capi_token', 'ga4_measurement_protocol_secret', 'tripadvisor_api_key', 'email_verification_required'];
         $hasSecurityKeys = collect($settingKeys)->contains(function ($k) use ($securitySensitivePrefixes, $securitySensitiveExact) {
             if (in_array($k, $securitySensitiveExact, true)) {
                 return true;
@@ -614,6 +701,7 @@ class AdminSettingController extends Controller
                     'google_gtm_id',
                     'google_ga4_id',
                     'google_ads_id',
+                    'ga4_measurement_protocol_secret',
                     'gtm_server_url',
                     'meta_pixel_id',
                     'meta_access_token',
@@ -650,6 +738,7 @@ class AdminSettingController extends Controller
             'ziina_access_token', 'ziina_webhook_secret', 'tripadvisor_api_key',
             'google_places_api_key', 'google_maps_api_key', 'recaptcha_secret_key',
             'turnstile_secret_key', 'gsc_oauth_access_token', 'bing_webmaster_api_key',
+            'ga4_measurement_protocol_secret',
             'meta_access_token', 'meta_capi_token', 'notification_webhook_secret',
         ];
         \Illuminate\Support\Facades\DB::transaction(function () use ($settings, $existingValues, $secretKeys, $request, $audit, $actor): void {

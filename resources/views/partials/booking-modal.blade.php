@@ -675,6 +675,15 @@
                 } else if (window.DunesApp && typeof window.DunesApp.updateTotal === 'function') {
                     window.DunesApp.updateTotal();
                 }
+
+                if (!isSilent && window.DunesTracker && typeof window.DunesTracker.track === 'function') {
+                    window.DunesTracker.track('apply_coupon', {
+                        coupon: body.coupon.code,
+                        value: parseFloat(body.coupon.discount_amount) || 0,
+                        currency: 'AED',
+                        content_name: 'Promo Code ' + body.coupon.code
+                    });
+                }
             } else {
                 if (isSilent) {
                     const oldCode = window.appliedPromoCoupon ? window.appliedPromoCoupon.code : code;

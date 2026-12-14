@@ -215,22 +215,49 @@ class ZiinaPaymentReconciliationService
         }
 
         if ($payment) {
+            $eventId = 'BOOK-'.$booking->reference;
             $this->metaCapi->dispatchPaymentPurchase($payment, [
-                'event_id' => 'BOOK-'.$booking->reference,
+                'event_id' => $eventId,
                 'email' => $booking->email,
                 'phone' => $booking->phone,
+                'name' => $booking->name,
+                'city' => 'Dubai',
+                'country' => 'ae',
+                'external_id' => $eventId,
+                'fbclid' => $booking->fbclid,
                 'client_ip' => $booking->ip_address,
                 'user_agent' => $booking->user_agent,
                 'custom_data' => [
                     'value' => (float) $booking->total,
                     'currency' => 'AED',
+                    'content_name' => (string) $booking->tour_name,
                     'content_ids' => ['TOUR-'.$booking->tour_id],
                     'content_type' => 'product',
-                    'contents' => [['id' => 'TOUR-'.$booking->tour_id, 'quantity' => 1]],
+                    'contents' => [['id' => 'TOUR-'.$booking->tour_id, 'quantity' => max(1, (int) ($booking->adults + $booking->children)), 'item_price' => (float) $booking->total]],
+                    'num_items' => max(1, (int) ($booking->adults + $booking->children)),
                     'coupon' => $booking->coupon_code,
                     'discount_amount' => (float) $booking->discount_amount,
                 ],
             ]);
+
+            $analyticsConsented = $payment->marketing_consent_record_id
+                ? \App\Models\PrivacyConsent::isCurrentMarketingDecision((int) $payment->marketing_consent_record_id)
+                : false;
+
+            app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('purchase', [
+                'transaction_id' => $booking->reference,
+                'value' => (float) $booking->total,
+                'currency' => 'AED',
+                'coupon' => (string) ($booking->coupon_code ?? ''),
+                'payment_type' => (string) ($booking->payment_method ?: 'online'),
+                'items' => [[
+                    'item_id' => 'TOUR-'.$booking->tour_id,
+                    'item_name' => (string) $booking->tour_name,
+                    'item_category' => 'Tours',
+                    'price' => (float) $booking->total,
+                    'quantity' => 1,
+                ]],
+            ], $eventId, $analyticsConsented);
         }
     }
 

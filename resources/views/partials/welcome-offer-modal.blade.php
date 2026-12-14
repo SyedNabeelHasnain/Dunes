@@ -413,7 +413,21 @@
                             localStorage.removeItem('dunes_welcome_dismissed_until');
                         } catch (e) {}
 
-                        if (typeof gtag === 'function') {
+                        if (window.DunesTracker && typeof window.DunesTracker.track === 'function') {
+                            window.DunesTracker.setUserData({ name: name, email: email, phone: phone, city: 'Dubai', country: 'AE' });
+                            window.DunesTracker.track('generate_lead', {
+                                form_name: 'welcome_offer',
+                                event_category: 'Welcome Offer',
+                                event_label: code,
+                                coupon: code,
+                                content_name: 'Welcome Offer Voucher',
+                                value: 0,
+                                currency: 'AED'
+                            }, {
+                                eventId: body.event_id || undefined,
+                                adsAction: 'lead'
+                            });
+                        } else if (typeof gtag === 'function') {
                             gtag('event', 'generate_lead', {
                                 'event_category': 'Welcome Offer',
                                 'event_label': code
@@ -448,6 +462,13 @@
             btn.addEventListener('click', function(e) {
                 e.preventDefault();
                 const code = this.dataset.code || 'FIRST25';
+                if (window.DunesTracker && typeof window.DunesTracker.track === 'function') {
+                    window.DunesTracker.track('select_promotion', {
+                        promotion_id: code,
+                        promotion_name: 'Top Promo Banner',
+                        creative_name: code
+                    });
+                }
                 navigator.clipboard.writeText(code).then(() => {
                     const orig = btn.innerHTML;
                     btn.innerHTML = '<span class="text-emerald-400 font-bold">COPIED!</span> <i class="bi bi-check-lg text-emerald-400" aria-hidden="true"></i>';

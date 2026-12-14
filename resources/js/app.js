@@ -832,10 +832,13 @@ window.unlockBodyScroll = unlockBodyScroll;
  */
 const FOCUSABLE_SELECTOR = 'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [role="button"]:not([aria-disabled="true"])';
 const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const trackAnalyticsEvent = (eventName, params = {}) => {
+const trackAnalyticsEvent = (eventName, params = {}, options = {}) => {
     try {
+        if (window.DunesTracker && typeof window.DunesTracker.track === 'function') {
+            return window.DunesTracker.track(eventName, params, options);
+        }
         if (window.DunesConsent && typeof window.DunesConsent.has === 'function' && !window.DunesConsent.has('analytics')) {
-            return;
+            return null;
         }
         if (typeof window.gtag === 'function') {
             window.gtag('event', eventName, params);
@@ -843,6 +846,7 @@ const trackAnalyticsEvent = (eventName, params = {}) => {
             window.dataLayer.push(Object.assign({ event: eventName }, params));
         }
     } catch (e) {}
+    return null;
 };
 
 function attachDialogFocusTrap(container, onEscape) {
@@ -3303,21 +3307,102 @@ const App = {
     },
 
     initTracking() {
+        if (this._trackingInitialized) return;
+        this._trackingInitialized = true;
+
         document.addEventListener('click', e => {
+            const compareBtn = e.target.closest('.btn-toggle-compare');
+            if (compareBtn) {
+                trackAnalyticsEvent('select_content', {
+                    content_type: 'tour_compare',
+                    item_id: compareBtn.dataset.tourId ? ('TOUR-' + compareBtn.dataset.tourId) : ''
+                });
+                return;
+            }
+
+            const bookingTrigger = e.target.closest('[data-action="open-booking"]');
+            if (bookingTrigger) {
+                const tId = bookingTrigger.dataset.tour || bookingTrigger.dataset.tourId || '';
+                const tName = bookingTrigger.dataset.tourName || bookingTrigger.textContent?.trim()?.slice(0, 80) || 'Book Online CTA';
+                const tPrice = parseFloat(bookingTrigger.dataset.price || '0') || 0;
+                trackAnalyticsEvent('add_to_cart', {
+                    currency: 'AED',
+                    value: tPrice,
+                    items: [{
+                        item_id: tId ? ('TOUR-' + tId) : 'BOOKING-CTA',
+                        item_name: tName,
+                        item_category: 'tours',
+                        price: tPrice,
+                        quantity: 1
+                    }]
+                });
+                return;
+            }
+
             const link = e.target.closest('a');
             if (!link) return;
             const href = link.getAttribute('href');
             if (!href) return;
 
+            if (link.dataset.trackTourId) {
+                const price = parseFloat(link.dataset.trackTourPrice || '0') || 0;
+                trackAnalyticsEvent('select_item', {
+                    item_list_name: link.dataset.trackListName || 'Tour Catalog',
+                    currency: 'AED',
+                    value: price,
+                    items: [{
+                        item_id: 'TOUR-' + link.dataset.trackTourId,
+                        item_name: link.dataset.trackTourName || link.textContent?.trim()?.slice(0, 100) || 'Tour',
+                        item_category: link.dataset.trackTourCategory || 'tours',
+                        price: price,
+                        index: parseInt(link.dataset.trackIndex || '1', 10) || 1
+                    }]
+                });
+                return;
+            }
+
             if (href.startsWith('tel:')) {
-                if (window.dataLayer) window.dataLayer.push({ event: 'contact', method: 'phone' });
-                if (typeof window.gtag === 'function') window.gtag('event', 'contact', { method: 'phone' });
-                if (typeof window.fbq === 'function') window.fbq('track', 'Contact');
+                trackAnalyticsEvent('contact', {
+                    method: 'phone',
+                    content_name: 'Phone Call Click',
+                    link_url: href
+                }, { adsAction: 'phone' });
             } else if (href.startsWith('mailto:')) {
-                if (window.dataLayer) window.dataLayer.push({ event: 'contact', method: 'email' });
-                if (typeof window.gtag === 'function') window.gtag('event', 'contact', { method: 'email' });
+                trackAnalyticsEvent('contact', {
+                    method: 'email',
+                    content_name: 'Email Click',
+                    link_url: href
+                });
+            } else if (/^https?:\/\/(www\.)?(instagram\.com|facebook\.com|fb\.com|tiktok\.com|youtube\.com|youtu\.be|tripadvisor\.|g\.page|search\.google\.com|x\.com|twitter\.com|linkedin\.com)/i.test(href)) {
+                trackAnalyticsEvent('select_content', {
+                    content_type: 'social_outbound',
+                    item_id: href.slice(0, 180)
+                });
             }
         });
+
+        // Throttled Scroll Depth Milestones (25%, 50%, 75%, 90% — GA4 only, zero Meta noise)
+        const firedMilestones = new Set();
+        let scrollTicking = false;
+        window.addEventListener('scroll', () => {
+            if (scrollTicking || firedMilestones.size >= 4) return;
+            scrollTicking = true;
+            window.requestAnimationFrame(() => {
+                scrollTicking = false;
+                const docEl = document.documentElement;
+                const scrollable = Math.max(1, (docEl.scrollHeight || 0) - window.innerHeight);
+                const pct = Math.min(100, Math.round((window.scrollY / scrollable) * 100));
+                [25, 50, 75, 90].forEach(m => {
+                    if (pct >= m && !firedMilestones.has(m)) {
+                        firedMilestones.add(m);
+                        trackAnalyticsEvent('scroll_depth', {
+                            percent_scrolled: m,
+                            page_path: window.location.pathname || '/'
+                        }, { skipMeta: true });
+                    }
+                });
+            });
+        }, { passive: true });
     },
 
     initDateCards() {
@@ -3773,9 +3858,11 @@ const App = {
                 window.DunesJourneyTracker.injectIntoFormData(fd);
             }
 
-            // Unique correlation reference for this click
+            // Unique correlation reference for this click (shared 1:1 with server CAPI/GA4 MP for deduplication)
             const refCode = 'WA-' + Math.floor(1000 + Math.random() * 9000);
+            const waClickEventId = 'LEAD-WA-' + refCode + '-' + Date.now().toString(36);
             fd.append('ref_code', refCode);
+            fd.append('event_id', waClickEventId);
 
             let trackedMsg = prefillMsg;
             if (!trackedMsg.includes('[Ref:')) {
@@ -3787,21 +3874,14 @@ const App = {
                 ? (directHref.includes('?') ? (directHref.includes('text=') ? directHref : directHref + '&text=' + encodeURIComponent(trackedMsg)) : directHref + '?text=' + encodeURIComponent(trackedMsg))
                 : `https://wa.me/${defaultNum}?text=${encodeURIComponent(trackedMsg)}`;
 
-            if (typeof window.gtag === 'function') {
-                window.gtag('event', 'contact', {
-                    method: 'whatsapp',
-                    tour_name: tourName || 'General Inquiry'
-                });
-            }
-            if (window.dataLayer) {
-                window.dataLayer.push({
-                    event: 'whatsapp_click',
-                    tour_name: tourName || 'General Inquiry'
-                });
-            }
-            if (typeof window.fbq === 'function') {
-                window.fbq('track', 'Contact', { content_name: 'WhatsApp Click' });
-            }
+            trackAnalyticsEvent('contact', {
+                method: 'whatsapp',
+                tour_name: tourName || 'General Inquiry',
+                content_name: 'WhatsApp Click'
+            }, {
+                eventId: waClickEventId,
+                adsAction: 'whatsapp'
+            });
 
             // Open WhatsApp synchronously inside user click gesture to prevent popup blockers
             window.open(trackedFallbackUrl, '_blank', 'noopener,noreferrer');
@@ -4435,7 +4515,7 @@ const App = {
         container.dataset.paymentBound = 'true';
         const options = container.querySelectorAll('.payment-option');
         const methodInput = document.getElementById('paymentMethod');
-        const select = (val) => {
+        const select = (val, isUserAction = false) => {
             options.forEach(o => {
                 const isSelected = o.dataset.value === val;
                 o.classList.toggle('selected', isSelected);
@@ -4460,18 +4540,37 @@ const App = {
             });
             if (methodInput) methodInput.value = val;
             this.updateTotal();
+            if (isUserAction) {
+                const tourSel = document.getElementById('bookingTour');
+                const tourIdVal = tourSel?.value || '';
+                const tourNameVal = tourSel ? (tourSel.options[tourSel.selectedIndex]?.text || 'Safari Tour') : 'Safari Tour';
+                const totalVal = this.calculateBaseTotal();
+                trackAnalyticsEvent('add_payment_info', {
+                    currency: 'AED',
+                    value: totalVal,
+                    payment_type: val,
+                    coupon: window.appliedPromoCoupon?.code || undefined,
+                    items: [{
+                        item_id: tourIdVal ? ('TOUR-' + tourIdVal) : ('TIER-' + (this.selectedTier || '')),
+                        item_name: tourNameVal,
+                        item_category: 'Tours',
+                        price: totalVal,
+                        quantity: Math.max(1, (parseInt(document.getElementById('bookingAdults')?.value, 10) || 1) + (parseInt(document.getElementById('bookingChildren')?.value, 10) || 0))
+                    }]
+                });
+            }
         };
         this.selectPaymentOption = select;
         options.forEach(o => {
-            o.addEventListener('click', () => select(o.dataset.value));
+            o.addEventListener('click', () => select(o.dataset.value, true));
             o.addEventListener('keydown', (e) => {
                 if (e.key === ' ' || e.key === 'Enter') {
                     e.preventDefault();
-                    select(o.dataset.value);
+                    select(o.dataset.value, true);
                 }
             });
         });
-        select(methodInput?.value || options[0]?.dataset.value || 'cash');
+        select(methodInput?.value || options[0]?.dataset.value || 'cash', false);
     },
 
     syncTourGuestRules(tourId) {
@@ -4731,10 +4830,21 @@ const App = {
         });
         card.classList.add('selected');
         card.setAttribute('aria-pressed', 'true');
-        trackAnalyticsEvent('select_item', {
+        const activeTourId = document.getElementById('bookingTour')?.value || '';
+        const activeTourName = document.getElementById('bookingTour')?.options[document.getElementById('bookingTour')?.selectedIndex || 0]?.text || '';
+        const tierPrice = parseFloat(card.dataset.price) || 0;
+        const tierLabel = card.dataset.name || 'Safari Package';
+        trackAnalyticsEvent('add_to_cart', {
             currency: 'AED',
-            value: parseFloat(card.dataset.price) || 0,
-            items: [{ item_id: card.dataset.tier, item_name: card.dataset.name || 'Safari Package' }]
+            value: tierPrice,
+            items: [{
+                item_id: activeTourId ? ('TOUR-' + activeTourId) : ('TIER-' + (card.dataset.tier || '')),
+                item_name: activeTourName ? (activeTourName + ' - ' + tierLabel) : tierLabel,
+                item_variant: tierLabel,
+                item_category: 'Tours',
+                price: tierPrice,
+                quantity: 1
+            }]
         });
         const tierInput = document.getElementById('selectedTier');
         if (tierInput) {
@@ -4941,33 +5051,30 @@ const App = {
     nextStep() {
         if (!this.validateStep(this.currentStep)) return;
         if (this.currentStep < 2) {
-            if (window.dataLayer) {
-                const tourSel = document.getElementById('bookingTour');
-                const tourName = tourSel ? tourSel.options[tourSel.selectedIndex]?.text : '-';
-                const tierCard = document.querySelector('.tier-card.selected');
-                const tierName = tierCard ? tierCard.dataset.name : '-';
-                const adults = parseInt(document.getElementById('bookingAdults')?.value) || 1;
-                const children = parseInt(document.getElementById('bookingChildren')?.value) || 0;
+            const tourSel = document.getElementById('bookingTour');
+            const tourIdVal = tourSel?.value || '';
+            const tourName = tourSel ? tourSel.options[tourSel.selectedIndex]?.text : 'Safari Tour';
+            const tierCard = document.querySelector('.tier-card.selected');
+            const tierName = tierCard ? tierCard.dataset.name : 'Standard';
+            const adults = parseInt(document.getElementById('bookingAdults')?.value) || 1;
+            const children = parseInt(document.getElementById('bookingChildren')?.value) || 0;
+            const total = this.calculateBaseTotal();
 
-                let total = this.calculateBaseTotal();
-
-                window.dataLayer.push({ ecommerce: null });
-                window.dataLayer.push({
-                    event: 'begin_checkout',
-                    ecommerce: {
-                        currency: 'AED',
-                        value: total,
-                        items: [{
-                            item_id: this.selectedTier,
-                            item_name: tourName + ' - ' + tierName,
-                            price: this.selectedPrice,
-                            quantity: adults + children,
-                            item_category: 'Tours',
-                            item_variant: tierName
-                        }]
-                    }
-                });
-            }
+            trackAnalyticsEvent('begin_checkout', {
+                currency: 'AED',
+                value: total,
+                coupon: window.appliedPromoCoupon?.code || undefined,
+                items: [{
+                    item_id: tourIdVal ? ('TOUR-' + tourIdVal) : ('TIER-' + (this.selectedTier || '')),
+                    item_name: tourName + ' - ' + tierName,
+                    price: this.selectedPrice || total,
+                    quantity: Math.max(1, adults + children),
+                    item_category: 'Tours',
+                    item_variant: tierName
+                }]
+            }, {
+                adsAction: 'checkout'
+            });
 
             this.currentStep++;
             this.updateStep();
@@ -5546,33 +5653,55 @@ const App = {
                     if (data.success) {
                         const targetUrl = data.redirect_url || (data.reference ? ('/thankyou?ref=' + encodeURIComponent(data.reference)) : null);
 
-                        // Engagement & Lead tracking for contact / lead forms (NEVER Google Ads booking conversion)
+                        // Enhanced Conversions + Meta Advanced Matching User Context + Deduplicated Lead/Checkout Events
+                        if (window.DunesTracker && typeof window.DunesTracker.setUserData === 'function') {
+                            window.DunesTracker.setUserData({
+                                name: String(fd.get('name') || ''),
+                                email: String(fd.get('email') || ''),
+                                phone: String(fd.get('phone') || ''),
+                                city: 'Dubai',
+                                country: 'AE'
+                            });
+                        }
+
                         if (action === 'logWhatsApp') {
-                            if (typeof window.gtag === 'function') {
-                                window.gtag('event', 'generate_lead', { form_name: 'whatsapp_lead_form' });
-                            }
-                            if (window.dataLayer) {
-                                window.dataLayer.push({
-                                    event: 'generate_lead',
-                                    form_name: 'whatsapp_lead_form'
-                                });
-                            }
-                            if (typeof window.fbq === 'function') {
-                                window.fbq('track', 'Lead', { content_name: 'WhatsApp Lead Form' });
-                            }
+                            trackAnalyticsEvent('contact', {
+                                method: 'whatsapp',
+                                form_name: 'whatsapp_lead_form',
+                                tour_name: String(fd.get('tour_name') || 'General Inquiry'),
+                                content_name: 'WhatsApp Lead Form'
+                            }, {
+                                eventId: data.event_id || undefined,
+                                adsAction: 'whatsapp'
+                            });
                         } else if (action === 'contact' || action === 'submit_contact') {
-                            if (typeof window.gtag === 'function') {
-                                window.gtag('event', 'generate_lead', { form_name: 'contact_form' });
-                            }
-                            if (window.dataLayer) {
-                                window.dataLayer.push({
-                                    event: 'generate_lead',
-                                    form_name: 'contact_form'
-                                });
-                            }
-                            if (typeof window.fbq === 'function') {
-                                window.fbq('track', 'Lead', { content_name: 'Contact Form' });
-                            }
+                            trackAnalyticsEvent('generate_lead', {
+                                form_name: 'contact_form',
+                                content_name: 'Contact Form',
+                                currency: 'AED',
+                                value: 0
+                            }, {
+                                eventId: data.event_id || undefined,
+                                adsAction: 'lead'
+                            });
+                        } else if (action === 'booking' && data.event_id && data.redirect_url && !String(data.redirect_url).includes('/thankyou')) {
+                            // Deduplicated Meta InitiateCheckout matching BookingController server CAPI event_id before online payment redirect
+                            const bTourId = String(fd.get('tour_id') || '');
+                            const bTotal = this.calculateBaseTotal();
+                            trackAnalyticsEvent('begin_checkout', {
+                                currency: 'AED',
+                                value: bTotal,
+                                items: [{
+                                    item_id: bTourId ? ('TOUR-' + bTourId) : 'BOOKING',
+                                    item_name: document.getElementById('bookingTour')?.options[document.getElementById('bookingTour')?.selectedIndex || 0]?.text || 'Safari Tour',
+                                    item_category: 'Tours',
+                                    price: bTotal,
+                                    quantity: Math.max(1, (parseInt(fd.get('adults'), 10) || 1) + (parseInt(fd.get('children'), 10) || 0))
+                                }]
+                            }, {
+                                eventId: data.event_id,
+                                skipGoogle: true
+                            });
                         }
 
                         if (targetUrl) {

@@ -17,6 +17,24 @@
 @endphp
 
 @if($isBookingConfirmed)
+    @php
+        $bookingGuestCount = max(1, (int) ($booking->adults ?? 1) + (int) ($booking->children ?? 0));
+    @endphp
+    <!-- Enhanced Conversions + Meta Advanced Matching User Context (Consent-Gated) -->
+    <script>
+    (function() {
+        if (window.DunesTracker && typeof window.DunesTracker.setUserData === 'function') {
+            window.DunesTracker.setUserData({
+                email: @json((string) ($booking->email ?? ''), JSON_HEX_TAG),
+                phone: @json((string) ($booking->phone ?? ''), JSON_HEX_TAG),
+                name: @json((string) ($booking->name ?? ''), JSON_HEX_TAG),
+                city: 'Dubai',
+                country: 'AE'
+            });
+        }
+    })();
+    </script>
+
     <!-- Google Ads Conversion Tag: ONLY for verified, successful bookings with client-side deduplication -->
     <script>
     (function() {
@@ -37,7 +55,7 @@
     })();
     </script>
 
-    <!-- Google Ecommerce Purchase Conversion (Deduplicated) -->
+    <!-- Google Ecommerce Purchase Conversion (Deduplicated & Routing-Mode Aware) -->
     @if($googleActive)
     <script>
     (function() {
@@ -45,29 +63,37 @@
         var storageKey = 'dunes_ga4_purch_' + txnId;
         if (!sessionStorage.getItem(storageKey)) {
             sessionStorage.setItem(storageKey, '1');
-            window.dataLayer = window.dataLayer || [];
-            window.dataLayer.push({ ecommerce: null });
-            window.dataLayer.push({
-                event: 'purchase',
-                ecommerce: {
-                    transaction_id: txnId,
-                    value: {{ (float)$booking->total }},
-                    currency: 'AED',
-                    items: [{
-                        item_name: @json($booking->tour_name, JSON_HEX_TAG),
-                        item_id: @json((string) $booking->tour_id, JSON_HEX_TAG),
-                        price: {{ (float)$booking->total }},
-                        item_category: 'Tours',
-                        quantity: 1
-                    }]
-                }
-            });
+            var purchasePayload = {
+                transaction_id: txnId,
+                value: {{ (float)$booking->total }},
+                currency: 'AED',
+                @if(!empty($booking->coupon_code))
+                coupon: @json((string) $booking->coupon_code, JSON_HEX_TAG),
+                @endif
+                items: [{
+                    item_name: @json($booking->tour_name, JSON_HEX_TAG),
+                    item_id: @json('TOUR-' . $booking->tour_id, JSON_HEX_TAG),
+                    price: {{ (float)$booking->total }},
+                    item_category: 'Tours',
+                    quantity: {{ $bookingGuestCount }}
+                }]
+            };
+            if (window.DunesTracker && typeof window.DunesTracker.track === 'function') {
+                window.DunesTracker.track('purchase', purchasePayload, {
+                    eventId: 'BOOK-' + txnId,
+                    skipMeta: true
+                });
+            } else {
+                window.dataLayer = window.dataLayer || [];
+                window.dataLayer.push({ ecommerce: null });
+                window.dataLayer.push({ event: 'purchase', ecommerce: purchasePayload });
+            }
         }
     })();
     </script>
     @endif
 
-    <!-- Meta Pixel Purchase Conversion (Deduplicated) -->
+    <!-- Meta Pixel Purchase Conversion (Deduplicated 1:1 with CAPI via eventID & Zero-Drop Queue) -->
     @if($metaActive && !empty($metaPixelId))
     <script>
     (function() {
@@ -79,8 +105,15 @@
                 fbq('track', 'Purchase', {
                     value: {{ (float)$booking->total }},
                     currency: 'AED',
+                    content_name: @json((string) $booking->tour_name, JSON_HEX_TAG),
                     content_ids: ['TOUR-{{ $booking->tour_id }}'],
-                    content_type: 'product'
+                    contents: [{
+                        id: 'TOUR-{{ $booking->tour_id }}',
+                        quantity: {{ $bookingGuestCount }},
+                        item_price: {{ (float)$booking->total }}
+                    }],
+                    content_type: 'product',
+                    num_items: {{ $bookingGuestCount }}
                 }, {
                     eventID: 'BOOK-' + txnId
                 });

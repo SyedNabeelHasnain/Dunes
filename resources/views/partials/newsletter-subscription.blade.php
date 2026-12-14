@@ -146,6 +146,15 @@ document.addEventListener('DOMContentLoaded', function() {
             const data = await response.json();
 
             if (response.ok && data.success) {
+                if (!data.already_subscribed && window.DunesTracker && typeof window.DunesTracker.track === 'function') {
+                    window.DunesTracker.setUserData({ email: email, name: name, city: 'Dubai', country: 'AE' });
+                    window.DunesTracker.track('sign_up', {
+                        method: 'newsletter',
+                        content_name: 'VIP Newsletter'
+                    }, {
+                        eventId: data.event_id || undefined
+                    });
+                }
                 showAlert(data.message || 'Thank you for subscribing! Check your inbox for your welcome guide.', 'success');
                 form.reset();
                 if (typeof Swal !== 'undefined') {

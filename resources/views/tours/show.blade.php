@@ -285,39 +285,29 @@
     </script>
 @endpush
 
-<!-- Ecommerce GTM View Item DataLayer -->
+<!-- Unified GA4 view_item + Meta Pixel ViewContent Event (Zero-Race, Canonical TOUR-{id}) -->
 <script>
-window.dataLayer = window.dataLayer || [];
-window.dataLayer.push({ ecommerce: null });
-window.dataLayer.push({
-  event: "view_item",
-  ecommerce: {
-    currency: "AED",
-    value: {{ $activePrice }},
-    items: [{
-      item_id: {!! json_encode((string) $tour->id, JSON_HEX_TAG) !!},
-      item_name: @json($tour->name, JSON_HEX_TAG),
-      item_category: {!! json_encode($tour->category ? $tour->category->slug : '', JSON_HEX_TAG) !!},
-      price: {{ $activePrice }}
-    }]
-  }
-});
+(function() {
+    var payload = {
+        currency: 'AED',
+        value: {{ (float) $activePrice }},
+        items: [{
+            item_id: @json('TOUR-' . $tour->id, JSON_HEX_TAG),
+            item_name: @json((string) $tour->name, JSON_HEX_TAG),
+            item_category: @json($tour->category ? (string) $tour->category->slug : 'tours', JSON_HEX_TAG),
+            price: {{ (float) $activePrice }},
+            quantity: 1
+        }]
+    };
+    if (window.DunesTracker && typeof window.DunesTracker.track === 'function') {
+        window.DunesTracker.track('view_item', payload);
+    } else {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ ecommerce: null });
+        window.dataLayer.push({ event: 'view_item', ecommerce: payload });
+    }
+})();
 </script>
-
-<!-- Meta Pixel ViewContent Event -->
-@if(($settings['meta_active'] ?? '0') === '1')
-@php $metaPixelId = $settings['meta_pixel_id'] ?? null; @endphp
-<script>
-if(window.fbq){
-    fbq('track', 'ViewContent', {
-        content_ids: ['TOUR-{{ $tour->id }}'],
-        content_type: 'product',
-        value: {{ $activePrice }},
-        currency: 'AED'
-    });
-}
-</script>
-@endif
 
 @php
     $totalHeroImages = count($tourImages);

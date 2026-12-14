@@ -182,12 +182,17 @@ class WelcomeOfferController extends Controller
             app(\App\Services\Mail\SmtpDiagnosticService::class)->recordFailure('welcome_offer', $e, $email);
         }
 
-        // Trigger Meta Conversions API Lead Event
+        // Trigger Meta Conversions API & GA4 MP Lead Event
+        $welcomeEventId = 'LEAD-WELCOME-'.strtoupper(substr(md5($email), 0, 10));
         try {
             $this->metaCapi->dispatchEvent('Lead', [
-                'event_id' => 'LEAD-WELCOME-'.strtoupper(substr(md5($email), 0, 10)),
+                'event_id' => $welcomeEventId,
                 'email' => $email,
                 'phone' => $phone,
+                'name' => $name,
+                'city' => 'Dubai',
+                'country' => strtolower((string) ($request->header('CF-IPCountry') ?: 'ae')),
+                'external_id' => $welcomeEventId,
                 'custom_data' => [
                     'content_name' => "First-Time {$discountInt}% Welcome Voucher",
                     'content_category' => 'Welcome Offer',
@@ -196,6 +201,12 @@ class WelcomeOfferController extends Controller
                     'currency' => 'AED',
                 ],
             ]);
+            app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('generate_lead', [
+                'form_name' => 'welcome_offer',
+                'coupon' => $coupon->code,
+                'currency' => 'AED',
+                'value' => 0.00,
+            ], $welcomeEventId);
         } catch (\Throwable $e) {
             Log::error('Meta CAPI Lead event error: '.$e->getMessage());
         }
@@ -203,6 +214,7 @@ class WelcomeOfferController extends Controller
         return response()->json([
             'success' => true,
             'message' => "Congratulations! Your {$discountInt}% discount voucher is ready.",
+            'event_id' => $welcomeEventId,
             'coupon' => [
                 'code' => $coupon->code,
                 'discount' => (float) $coupon->discount_value,

@@ -56,9 +56,17 @@
         try { $allTours = \App\Models\Tour::where('status', 'active')->with(['tiers'])->orderBy('priority', 'asc')->get(); } catch (\Throwable $ex) { $allTours = collect(); }
     }
     
-    $googleActive = isset($settings['google_active']) && $settings['google_active'] === '1';
-    $gtmId = $settings['google_gtm_id'] ?? '';
-    $ga4Id = $settings['google_ga4_id'] ?? '';
+    $googleExplicitlyDisabled = isset($settings['google_active']) && $settings['google_active'] === '0';
+    $googleActive = !$googleExplicitlyDisabled && (($settings['google_active'] ?? '0') === '1');
+    $gtmId = trim((string) ($settings['google_gtm_id'] ?? ''));
+    $ga4Id = trim((string) ($settings['google_ga4_id'] ?? ''));
+    $googleConsentMode = in_array(($settings['google_consent_mode'] ?? 'advanced'), ['advanced', 'basic'], true)
+        ? ($settings['google_consent_mode'] ?? 'advanced')
+        : 'advanced';
+    $googleTrackingMode = in_array(($settings['google_tracking_mode'] ?? 'direct_gtag'), ['direct_gtag', 'gtm_managed', 'hybrid'], true)
+        ? ($settings['google_tracking_mode'] ?? 'direct_gtag')
+        : 'direct_gtag';
+    $googleEnhancedConversions = ($settings['google_enhanced_conversions_enabled'] ?? '1') !== '0';
 
     $siteLogo = !empty($settings['site_logo']) 
         ? (str_starts_with($settings['site_logo'], 'http') ? $settings['site_logo'] : asset(ltrim($settings['site_logo'], '/'))) 
@@ -67,10 +75,16 @@
     $siteLogoWhite = !empty($settings['site_logo_white']) 
         ? (str_starts_with($settings['site_logo_white'], 'http') ? $settings['site_logo_white'] : asset(ltrim($settings['site_logo_white'], '/'))) 
         : asset('images/logo-white.png');
-    $adsId = normalize_google_ads_id($settings['google_ads_id'] ?? 'AW-17859624049');
+    $adsId = $googleExplicitlyDisabled ? '' : normalize_google_ads_id($settings['google_ads_id'] ?? 'AW-17859624049');
     $primaryGtagId = !empty($adsId) ? $adsId : ($googleActive && !empty($ga4Id) ? $ga4Id : '');
-    $conversionLabel = $settings['google_conversion_label'] ?? 'eR3SCLimtvobEPH4kMRC';
+    $conversionLabel = trim((string) ($settings['google_conversion_label'] ?? 'eR3SCLimtvobEPH4kMRC'));
     $conversionSendTo = (!empty($adsId) && !empty($conversionLabel)) ? "{$adsId}/{$conversionLabel}" : '';
+    $adsLabelsByAction = array_filter([
+        'lead' => trim((string) ($settings['google_ads_label_lead'] ?? '')),
+        'whatsapp' => trim((string) ($settings['google_ads_label_whatsapp'] ?? '')),
+        'phone' => trim((string) ($settings['google_ads_label_phone'] ?? '')),
+        'checkout' => trim((string) ($settings['google_ads_label_checkout'] ?? '')),
+    ], fn ($v) => $v !== '');
     $gVerify = ($settings['google_site_verification'] ?? null) ?: (config('services.google.site_verification') ?: '');
     $bingVerify = ($settings['bing_site_verification'] ?? null) ?: (config('services.bing.site_verification') ?: '');
     $yandexVerify = ($settings['yandex_site_verification'] ?? null) ?: (config('services.yandex.site_verification') ?: '');
@@ -80,7 +94,11 @@
     
     $metaActive = isset($settings['meta_active']) && $settings['meta_active'] === '1';
     $metaCapi = isset($settings['meta_capi_enabled']) && $settings['meta_capi_enabled'] === '1';
-    $metaPixelId = $settings['meta_pixel_id'] ?? '';
+    $metaPixelId = preg_replace('/[^0-9]/', '', (string) ($settings['meta_pixel_id'] ?? ''));
+    $metaConsentMode = in_array(($settings['meta_pixel_consent_mode'] ?? 'consent_aware'), ['consent_aware', 'default_granted', 'strict_block'], true)
+        ? ($settings['meta_pixel_consent_mode'] ?? 'consent_aware')
+        : 'consent_aware';
+    $metaAdvancedMatching = ($settings['meta_advanced_matching_enabled'] ?? '1') !== '0';
     
     $rcSiteKey = $settings['recaptcha_site_key'] ?? '';
     $waPhone = $settings['site_whatsapp'] ?? '971502456056';
@@ -221,6 +239,7 @@
                         'ad_personalization': s.marketing ? 'granted' : 'denied',
                         'analytics_storage': s.analytics ? 'granted' : 'denied',
                         'functionality_storage': s.functional ? 'granted' : 'denied',
+                        'personalization_storage': s.functional ? 'granted' : 'denied',
                         'security_storage': 'granted'
                     });
                 }
@@ -250,37 +269,61 @@
             };
         })();
 
-        @if(!empty($primaryGtagId))
+        @php
+            $gtmServerBase = rtrim(trim((string) ($settings['gtm_server_url'] ?? '')), '/');
+            if ($gtmServerBase === '' || !preg_match('#^https://#i', $gtmServerBase)) {
+                $gtmServerBase = 'https://www.googletagmanager.com';
+            }
+            $hasValidGtm = $googleActive && !empty($gtmId) && str_starts_with($gtmId, 'GTM-');
+            $effectiveGoogleTrackingMode = ($googleTrackingMode === 'gtm_managed' && !$hasValidGtm) ? 'direct_gtag' : $googleTrackingMode;
+            $shouldLoadDirectGtag = !empty($primaryGtagId) && ($effectiveGoogleTrackingMode !== 'gtm_managed' || !empty($adsId));
+        @endphp
+
+        @if(!empty($primaryGtagId) || $hasValidGtm)
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         (function() {
             var c = window.DunesConsent ? window.DunesConsent.get() : {};
+            var fallbackAllow = window.DunesConsent && !window.DunesConsent.isStrict && !c.decided;
             gtag('consent', 'default', {
-                'ad_storage': (c.marketing ? 'granted' : 'denied'),
-                'ad_user_data': (c.marketing ? 'granted' : 'denied'),
-                'ad_personalization': (c.marketing ? 'granted' : 'denied'),
+                'ad_storage': ((c.marketing || fallbackAllow) ? 'granted' : 'denied'),
+                'ad_user_data': ((c.marketing || fallbackAllow) ? 'granted' : 'denied'),
+                'ad_personalization': ((c.marketing || fallbackAllow) ? 'granted' : 'denied'),
                 'analytics_storage': (c.analytics ? 'granted' : 'denied'),
-                'functionality_storage': (c.functional ? 'granted' : 'denied'),
+                'functionality_storage': ((c.functional || fallbackAllow) ? 'granted' : 'denied'),
+                'personalization_storage': ((c.functional || fallbackAllow) ? 'granted' : 'denied'),
                 'security_storage': 'granted',
                 'wait_for_update': 500
             });
+            gtag('set', 'ads_data_redaction', true);
+            gtag('set', 'url_passthrough', true);
         })();
         gtag('js', new Date());
         @if(!empty($adsId))
-        gtag('config', '{{ $adsId }}', { 'allow_enhanced_conversions': true });
+        gtag('config', @json((string) $adsId), { 'allow_enhanced_conversions': {{ $googleEnhancedConversions ? 'true' : 'false' }} });
         @endif
-        @if($googleActive && !empty($ga4Id))
-        gtag('config', '{{ $ga4Id }}');
+        @if($googleActive && !empty($ga4Id) && $effectiveGoogleTrackingMode !== 'gtm_managed')
+        gtag('config', @json((string) $ga4Id), {
+            'send_page_view': true,
+            'anonymize_ip': true
+            @if($gtmServerBase !== 'https://www.googletagmanager.com')
+            , 'transport_url': {!! json_encode($gtmServerBase, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
+            'first_party_collection': true
+            @endif
+        });
         @endif
+        @if($shouldLoadDirectGtag)
         function loadGoogleAnalytics() {
             if (window._gtagLoaded) return;
-            if (window.DunesConsent && !window.DunesConsent.has('analytics') && !window.DunesConsent.has('marketing')) return;
+            var consentMode = @json($googleConsentMode);
+            if (consentMode === 'basic' && window.DunesConsent && !window.DunesConsent.has('analytics') && !window.DunesConsent.has('marketing')) return;
             window._gtagLoaded = true;
             var s = document.createElement('script');
             s.async = true;
-            s.src = "https://www.googletagmanager.com/gtag/js?id={{ $primaryGtagId }}";
+            s.src = {!! json_encode($gtmServerBase . '/gtag/js?id=' . $primaryGtagId, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!};
             document.head.appendChild(s);
         }
+        @endif
         function gtagSendEvent(url, eventName, params) {
             if (typeof loadGoogleAnalytics === 'function') loadGoogleAnalytics();
             var navigated = false;
@@ -308,15 +351,47 @@
         @if($metaActive && !empty($metaPixelId))
         (function() {
             if (window.fbq) return;
+            var META_PIXEL_ID = @json((string) $metaPixelId);
+            var META_CONSENT_MODE = @json((string) $metaConsentMode);
+            window._ddtPendingMetaEvents = window._ddtPendingMetaEvents || [];
+
             function isTrackingCommand(command) {
-                return ['track', 'trackCustom', 'trackSingle', 'trackSingleCustom'].includes(command);
+                return command === 'track' || command === 'trackCustom' || command === 'trackSingle' || command === 'trackSingleCustom';
             }
+
+            function canSendMeta() {
+                if (!window.DunesConsent) return META_CONSENT_MODE === 'default_granted';
+                var st = window.DunesConsent.get ? window.DunesConsent.get() : {};
+                if (META_CONSENT_MODE === 'default_granted') {
+                    return !(st && st.decided && !st.marketing);
+                }
+                return !!window.DunesConsent.has('marketing');
+            }
+
+            function isExplicitlyDenied() {
+                if (!window.DunesConsent || !window.DunesConsent.get) return false;
+                var st = window.DunesConsent.get();
+                return !!(st && st.decided && !st.marketing);
+            }
+
             var pixel = window.fbq = function() {
-                if (isTrackingCommand(arguments[0]) && !window.DunesConsent.has('marketing')) return;
+                var args = Array.prototype.slice.call(arguments);
+                if (isTrackingCommand(args[0]) && !canSendMeta()) {
+                    if (!isExplicitlyDenied() && window._ddtPendingMetaEvents.length < 30) {
+                        var incomingId = args[3] && args[3].eventID ? String(args[3].eventID) : '';
+                        var alreadyQueued = incomingId && window._ddtPendingMetaEvents.some(function(item) {
+                            return item[3] && item[3].eventID === incomingId;
+                        });
+                        if (!alreadyQueued) {
+                            window._ddtPendingMetaEvents.push(args);
+                        }
+                    }
+                    return;
+                }
                 if (pixel.callMethod) {
-                    pixel.callMethod.apply(pixel, arguments);
+                    pixel.callMethod.apply(pixel, args);
                 } else {
-                    pixel.queue.push(arguments);
+                    pixel.queue.push(args);
                 }
             };
             window._fbq = window._fbq || pixel;
@@ -325,43 +400,63 @@
             pixel.version = '2.0';
             pixel.queue = [];
 
-            var marketingGranted = false;
+            var marketingGranted = canSendMeta();
             var pageViewSent = false;
-            pixel('consent', 'revoke');
-            pixel('init', @json((string) $metaPixelId));
+            pixel('consent', marketingGranted ? 'grant' : 'revoke');
+            pixel('init', META_PIXEL_ID);
 
-            function trackPageView() {
-                if (pageViewSent || !pixel.callMethod || !window.DunesConsent.has('marketing')) return;
-                pageViewSent = true;
-                pixel('track', 'PageView');
+            function flushPendingMetaEvents() {
+                if (!canSendMeta()) return;
+                if (!pageViewSent) {
+                    pageViewSent = true;
+                    var pvId = 'PV-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+                    pixel('track', 'PageView', {}, { eventID: pvId });
+                }
+                if (window._ddtPendingMetaEvents.length > 0) {
+                    var pending = window._ddtPendingMetaEvents.splice(0, window._ddtPendingMetaEvents.length);
+                    for (var i = 0; i < pending.length; i++) {
+                        pixel.apply(null, pending[i]);
+                    }
+                }
             }
 
+            window._flushMetaQueue = flushPendingMetaEvents;
+
             window._syncMetaPixelConsent = function() {
-                var granted = window.DunesConsent.has('marketing');
+                var granted = canSendMeta();
                 if (marketingGranted !== granted) {
                     marketingGranted = granted;
-                    if (!granted && !pixel.callMethod) {
-                        // Discard events that were waiting for the vendor script before withdrawal.
-                        pixel.queue = pixel.queue.filter(function(args) {
-                            return !isTrackingCommand(args[0]) && !(args[0] === 'consent' && args[1] === 'grant');
-                        });
+                    if (!granted) {
+                        window._ddtPendingMetaEvents = [];
+                        if (!pixel.callMethod) {
+                            pixel.queue = pixel.queue.filter(function(args) {
+                                return !isTrackingCommand(args[0]) && !(args[0] === 'consent' && args[1] === 'grant');
+                            });
+                        }
                     }
                     pixel('consent', granted ? 'grant' : 'revoke');
                 }
-                trackPageView();
+                if (granted) {
+                    if (typeof window._loadMetaPixel === 'function') window._loadMetaPixel();
+                    flushPendingMetaEvents();
+                }
             };
-            window._syncMetaPixelConsent();
 
             window._loadMetaPixel = function() {
-                if (window._metaPixelLoaded || !window.DunesConsent.has('marketing')) return;
+                if (window._metaPixelLoaded) return;
+                if (META_CONSENT_MODE === 'strict_block' && !canSendMeta()) return;
                 window._metaPixelLoaded = true;
                 var script = document.createElement('script');
                 script.async = true;
                 script.src = 'https://connect.facebook.net/en_US/fbevents.js';
-                script.onload = trackPageView;
+                script.onload = function() { flushPendingMetaEvents(); };
                 script.onerror = function() { window._metaPixelLoaded = false; };
                 document.head.appendChild(script);
             };
+
+            if (marketingGranted) {
+                flushPendingMetaEvents();
+            }
         })();
         @else
         window.fbq = window.fbq || function() {};
@@ -397,16 +492,11 @@
         };
         @endif
 
-        @php
-            $gtmServerBase = rtrim(trim((string) ($settings['gtm_server_url'] ?? '')), '/');
-            if ($gtmServerBase === '' || !preg_match('#^https://#i', $gtmServerBase)) {
-                $gtmServerBase = 'https://www.googletagmanager.com';
-            }
-        @endphp
-        @if($googleActive && !empty($gtmId) && str_starts_with($gtmId, 'GTM-'))
+        @if($hasValidGtm)
         window._loadGtm = function() {
             if (window._gtmLoaded) return;
-            if (window.DunesConsent && !window.DunesConsent.has('analytics') && !window.DunesConsent.has('marketing')) return;
+            var consentMode = @json($googleConsentMode);
+            if (consentMode === 'basic' && window.DunesConsent && !window.DunesConsent.has('analytics') && !window.DunesConsent.has('marketing')) return;
             window._gtmLoaded = true;
             window.dataLayer = window.dataLayer || [];
             window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
@@ -417,15 +507,304 @@
         };
         @endif
 
+        window.DunesTracker = (function() {
+            var cfg = {
+                googleActive: {{ $googleActive ? 'true' : 'false' }},
+                googleConsentMode: @json($googleConsentMode),
+                googleTrackingMode: @json($effectiveGoogleTrackingMode),
+                googleEnhancedConversions: {{ $googleEnhancedConversions ? 'true' : 'false' }},
+                ga4Id: @json($googleActive ? $ga4Id : ''),
+                adsId: @json($adsId),
+                gtmId: @json($hasValidGtm ? $gtmId : ''),
+                adsLabels: {!! json_encode($adsLabelsByAction, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!},
+                metaActive: {{ ($metaActive && !empty($metaPixelId)) ? 'true' : 'false' }},
+                metaPixelId: @json((string) $metaPixelId),
+                metaConsentMode: @json($metaConsentMode),
+                metaAdvancedMatching: {{ $metaAdvancedMatching ? 'true' : 'false' }}
+            };
+
+            var lastUserData = null;
+
+            function readCookie(name) {
+                try {
+                    var prefix = name + '=';
+                    var parts = document.cookie.split(';');
+                    for (var i = 0; i < parts.length; i++) {
+                        var item = parts[i].trim();
+                        if (item.indexOf(prefix) === 0) return decodeURIComponent(item.substring(prefix.length));
+                    }
+                } catch (e) {}
+                return '';
+            }
+
+            function canSendMarketing() {
+                if (!window.DunesConsent) return cfg.metaConsentMode === 'default_granted';
+                var st = window.DunesConsent.get ? window.DunesConsent.get() : {};
+                if (cfg.metaConsentMode === 'default_granted') {
+                    return !(st && st.decided && !st.marketing);
+                }
+                return !!window.DunesConsent.has('marketing');
+            }
+
+            function canSendAnalytics() {
+                if (!window.DunesConsent) return true;
+                if (cfg.googleConsentMode === 'advanced') return true;
+                return !!window.DunesConsent.has('analytics');
+            }
+
+            function captureClickIds() {
+                try {
+                    var sp = new URLSearchParams(window.location.search || '');
+                    var stored = {};
+                    try {
+                        stored = JSON.parse(sessionStorage.getItem('ddt_click_ids_v1') || '{}') || {};
+                    } catch (e) { stored = {}; }
+
+                    var keys = ['fbclid', 'gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+                    var changed = false;
+                    for (var i = 0; i < keys.length; i++) {
+                        var k = keys[i];
+                        var v = sp.get(k);
+                        if (v && v.trim() !== '') {
+                            stored[k] = v.trim();
+                            changed = true;
+                        }
+                    }
+                    if (changed) {
+                        sessionStorage.setItem('ddt_click_ids_v1', JSON.stringify(stored));
+                    }
+
+                    if (stored.fbclid && canSendMarketing()) {
+                        var existingFbc = readCookie('_fbc');
+                        if (!existingFbc || existingFbc.indexOf(stored.fbclid) === -1) {
+                            var secureFlag = window.location && window.location.protocol === 'https:' ? '; Secure' : '';
+                            var fbcVal = 'fb.1.' + Date.now() + '.' + stored.fbclid;
+                            document.cookie = '_fbc=' + encodeURIComponent(fbcVal) + '; path=/; max-age=7776000; SameSite=Lax' + secureFlag;
+                        }
+                    }
+                    return stored;
+                } catch (e) {
+                    return {};
+                }
+            }
+
+            function normalizePhone(phone) {
+                var digits = String(phone || '').replace(/[^0-9+]/g, '');
+                if (!digits) return '';
+                if (digits.indexOf('00') === 0) digits = '+' + digits.substring(2);
+                else if (digits.charAt(0) === '0' && digits.length >= 9 && digits.length <= 10) digits = '+971' + digits.substring(1);
+                else if (digits.charAt(0) !== '+') digits = '+' + digits;
+                return digits.length >= 8 ? digits : '';
+            }
+
+            function setUserData(user) {
+                if (!user || typeof user !== 'object') return;
+                var email = String(user.email || '').trim().toLowerCase();
+                if (email && email.indexOf('@') === -1) email = '';
+                var phone = normalizePhone(user.phone || user.phone_number || '');
+                var fn = String(user.first_name || '').trim();
+                var ln = String(user.last_name || '').trim();
+                if (!fn && user.name) {
+                    var parts = String(user.name).trim().split(/\s+/);
+                    fn = parts[0] || '';
+                    ln = parts.length > 1 ? parts.slice(1).join(' ') : '';
+                }
+                var city = String(user.city || '').trim();
+                var country = String(user.country || '').trim().toUpperCase();
+                if (!email && !phone && !fn) return;
+
+                lastUserData = { email: email, phone: phone, fn: fn, ln: ln, city: city, country: country };
+
+                if (cfg.googleEnhancedConversions && typeof window.gtag === 'function' && window.DunesConsent && window.DunesConsent.has('marketing')) {
+                    var gUser = {};
+                    if (email) gUser.email = email;
+                    if (phone) gUser.phone_number = phone;
+                    var addr = {};
+                    if (fn) addr.first_name = fn;
+                    if (ln) addr.last_name = ln;
+                    if (city) addr.city = city;
+                    if (country) addr.country = country;
+                    if (Object.keys(addr).length > 0) gUser.address = addr;
+                    try { window.gtag('set', 'user_data', gUser); } catch (e) {}
+                }
+
+                if (cfg.metaAdvancedMatching && cfg.metaActive && cfg.metaPixelId && typeof window.fbq === 'function' && canSendMarketing()) {
+                    var mUser = {};
+                    if (email) mUser.em = email;
+                    if (phone) mUser.ph = phone.replace(/[^0-9]/g, '');
+                    if (fn) mUser.fn = fn.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    if (ln) mUser.ln = ln.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    if (city) mUser.ct = city.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    if (country) mUser.country = country.toLowerCase();
+                    try { window.fbq('init', cfg.metaPixelId, mUser); } catch (e) {}
+                }
+            }
+
+            function generateEventId(prefix) {
+                var p = String(prefix || 'EVT').replace(/[^A-Za-z0-9_-]/g, '');
+                return p + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+            }
+
+            function normalizeTourContentId(rawId) {
+                var s = String(rawId || '').trim();
+                if (!s) return '';
+                if (/^[0-9]+$/.test(s)) return 'TOUR-' + s;
+                return s;
+            }
+
+            var META_STANDARD_MAP = {
+                view_item: 'ViewContent',
+                add_to_cart: 'AddToCart',
+                begin_checkout: 'InitiateCheckout',
+                add_payment_info: 'AddPaymentInfo',
+                purchase: 'Purchase',
+                generate_lead: 'Lead',
+                contact: 'Contact',
+                sign_up: 'CompleteRegistration',
+                search: 'Search'
+            };
+
+            var META_CUSTOM_MAP = {
+                view_item_list: 'ViewTourCatalog',
+                select_item: 'SelectTourPackage',
+                apply_coupon: 'ApplyPromoCode',
+                select_promotion: 'SelectPromotion',
+                select_content: 'ExploreContent'
+            };
+
+            function buildMetaPayload(eventName, params) {
+                var p = params || {};
+                var out = {};
+                if (typeof p.value !== 'undefined' && !isNaN(Number(p.value)) && Number(p.value) >= 0) {
+                    out.value = Number(p.value);
+                    out.currency = String(p.currency || 'AED').toUpperCase();
+                }
+                if (Array.isArray(p.items) && p.items.length > 0) {
+                    var ids = [];
+                    var contents = [];
+                    var numItems = 0;
+                    for (var i = 0; i < p.items.length; i++) {
+                        var it = p.items[i] || {};
+                        var cid = normalizeTourContentId(it.item_id || it.id || '');
+                        var qty = Math.max(1, parseInt(it.quantity || 1, 10) || 1);
+                        if (cid) {
+                            ids.push(cid);
+                            contents.push({ id: cid, quantity: qty, item_price: Number(it.price || 0) });
+                        }
+                        numItems += qty;
+                    }
+                    if (ids.length > 0) {
+                        out.content_ids = ids;
+                        out.contents = contents;
+                        out.content_type = 'product';
+                        out.num_items = numItems;
+                    }
+                    if (p.items[0].item_name) out.content_name = String(p.items[0].item_name);
+                    if (p.items[0].item_category) out.content_category = String(p.items[0].item_category);
+                }
+                if (p.search_term) out.search_string = String(p.search_term);
+                if (!out.content_name && (p.content_name || p.form_name || p.tour_name || p.method)) {
+                    out.content_name = String(p.content_name || p.tour_name || p.form_name || p.method);
+                }
+                if (!out.content_category && (p.content_category || p.method || p.payment_type || p.item_list_name)) {
+                    out.content_category = String(p.content_category || p.method || p.payment_type || p.item_list_name);
+                }
+                if (p.coupon) out.coupon = String(p.coupon);
+                return out;
+            }
+
+            function track(eventName, params, options) {
+                var opts = options || {};
+                var p = Object.assign({}, params || {});
+                var eventId = String(opts.eventId || p.event_id || generateEventId(eventName.toUpperCase().slice(0, 6)));
+
+                if (opts.userData) {
+                    setUserData(opts.userData);
+                }
+
+                // 1. Google Analytics 4 / GTM (Zero Double-Counting Router)
+                if (!opts.skipGoogle && canSendAnalytics()) {
+                    var isEcom = Array.isArray(p.items) || typeof p.transaction_id !== 'undefined';
+                    if (cfg.googleTrackingMode === 'gtm_managed' && cfg.gtmId) {
+                        window.dataLayer = window.dataLayer || [];
+                        if (isEcom) {
+                            window.dataLayer.push({ ecommerce: null });
+                            window.dataLayer.push({ event: eventName, event_id: eventId, ecommerce: p });
+                        } else {
+                            window.dataLayer.push(Object.assign({ event: eventName, event_id: eventId }, p));
+                        }
+                    } else {
+                        if (typeof window.gtag === 'function') {
+                            window.gtag('event', eventName, Object.assign({ event_id: eventId }, p));
+                        } else if (Array.isArray(window.dataLayer)) {
+                            window.dataLayer.push(Object.assign({ event: eventName, event_id: eventId }, p));
+                        }
+                        if (cfg.googleTrackingMode === 'hybrid' && cfg.gtmId && Array.isArray(window.dataLayer)) {
+                            window.dataLayer.push(Object.assign({ event: 'ddt_' + eventName, event_id: eventId }, p));
+                        }
+                    }
+
+                    // Optional per-action Google Ads conversion (secondary lead/WhatsApp/phone/checkout actions ONLY)
+                    if (opts.adsAction && cfg.adsId && cfg.adsLabels && cfg.adsLabels[opts.adsAction] && typeof window.gtag === 'function') {
+                        var adsEvtName = 'conv' + 'ersion';
+                        var adsPayload = { send_to: cfg.adsId + '/' + cfg.adsLabels[opts.adsAction] };
+                        if (typeof p.value !== 'undefined' && !isNaN(Number(p.value))) {
+                            adsPayload.value = Number(p.value);
+                            adsPayload.currency = String(p.currency || 'AED').toUpperCase();
+                        }
+                        window.gtag('event', adsEvtName, adsPayload);
+                    }
+                }
+
+                // 2. Meta Pixel Browser Event (Standard/Custom + Deduplicated eventID + Consent Queue)
+                if (!opts.skipMeta && cfg.metaActive && cfg.metaPixelId && typeof window.fbq === 'function') {
+                    var stdName = opts.metaEvent || META_STANDARD_MAP[eventName];
+                    var customName = !stdName ? META_CUSTOM_MAP[eventName] : null;
+                    if (stdName || customName) {
+                        var cmd = stdName ? 'track' : 'trackCustom';
+                        var metaName = stdName || customName;
+                        var metaPayload = Object.assign(buildMetaPayload(eventName, p), opts.metaParams || {});
+                        window.fbq(cmd, metaName, metaPayload, { eventID: eventId });
+                    }
+                }
+
+                return eventId;
+            }
+
+            captureClickIds();
+
+            window.addEventListener('dunes:consent-updated', function() {
+                captureClickIds();
+                if (lastUserData) setUserData(lastUserData);
+            });
+
+            return {
+                config: cfg,
+                captureClickIds: captureClickIds,
+                setUserData: setUserData,
+                generateEventId: generateEventId,
+                track: track,
+                flushMetaQueue: function() {
+                    if (typeof window._flushMetaQueue === 'function') window._flushMetaQueue();
+                }
+            };
+        })();
+
         (function() {
-            function initConsentedTags() {
-                if (window.DunesConsent && (window.DunesConsent.has('analytics') || window.DunesConsent.has('marketing'))) {
+            function initTags() {
+                var gMode = @json($googleConsentMode);
+                var hasGoogleConsent = window.DunesConsent && (window.DunesConsent.has('analytics') || window.DunesConsent.has('marketing'));
+                if (gMode === 'advanced' || hasGoogleConsent) {
                     if (typeof loadGoogleAnalytics === 'function') loadGoogleAnalytics();
                     if (typeof window._loadGtm === 'function') window._loadGtm();
                 }
-                if (window.DunesConsent && window.DunesConsent.has('marketing')) {
+
+                var mMode = @json($metaConsentMode);
+                var hasMarketingConsent = window.DunesConsent && window.DunesConsent.has('marketing');
+                if (mMode !== 'strict_block' || hasMarketingConsent) {
                     if (typeof window._loadMetaPixel === 'function') window._loadMetaPixel();
                 }
+
                 if (window.DunesConsent && window.DunesConsent.has('analytics')) {
                     if (typeof window._loadClarity === 'function') window._loadClarity();
                 }
@@ -433,12 +812,18 @@
             window.addEventListener('dunes:consent-updated', function() {
                 if (typeof window._syncMetaPixelConsent === 'function') window._syncMetaPixelConsent();
                 if (typeof window._syncClarityConsent === 'function') window._syncClarityConsent();
-                initConsentedTags();
+                initTags();
             });
-            if ('requestIdleCallback' in window) {
-                window.requestIdleCallback(function() { setTimeout(initConsentedTags, 1200); });
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function() {
+                    if ('requestIdleCallback' in window) {
+                        window.requestIdleCallback(initTags, { timeout: 350 });
+                    } else {
+                        setTimeout(initTags, 100);
+                    }
+                });
             } else {
-                window.addEventListener('load', function() { setTimeout(initConsentedTags, 1200); });
+                initTags();
             }
         })();
     </script>

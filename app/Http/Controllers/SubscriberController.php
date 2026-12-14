@@ -110,9 +110,34 @@ class SubscriberController extends Controller
             $subscriber->groups()->attach($defaultGroup->id);
         }
 
+        $regEventId = 'REG-SUB-'.$subscriber->id;
+        try {
+            app(\App\Services\MetaCapiService::class)->dispatchEvent('CompleteRegistration', [
+                'event_id' => $regEventId,
+                'email' => $subscriber->email,
+                'first_name' => $subscriber->first_name,
+                'last_name' => $subscriber->last_name,
+                'phone' => $subscriber->phone,
+                'country' => strtolower((string) ($subscriber->country ?: 'ae')),
+                'external_id' => $regEventId,
+                'custom_data' => [
+                    'content_name' => 'VIP Newsletter Subscription',
+                    'status' => true,
+                    'currency' => 'AED',
+                    'value' => 0.00,
+                ],
+            ]);
+            app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('sign_up', [
+                'method' => $source,
+            ], $regEventId);
+        } catch (\Throwable $e) {
+            Log::debug('Subscriber tracking dispatch skipped: '.$e->getMessage());
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Welcome aboard! Thank you for subscribing to our exclusive updates.',
+            'event_id' => $regEventId,
         ]);
     }
 

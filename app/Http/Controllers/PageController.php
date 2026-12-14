@@ -260,12 +260,40 @@ class PageController extends Controller
                 $contact->update(['request_log_id' => $logId]);
             }
 
-            // NEVER dispatch outbound emails or webhooks for quarantined spam inquiries
+            $contactEventId = 'LEAD-CONTACT-'.$contact->id;
+
+            // NEVER dispatch outbound emails, webhooks, or ad conversions for quarantined spam inquiries
             if (! $isQuarantined) {
                 try {
                     app(\App\Services\NotificationManagementService::class)->notifyContactInquiry($contact);
                 } catch (\Throwable $e) {
                     Log::error('Failed to send contact emails: '.$e->getMessage());
+                }
+
+                try {
+                    app(\App\Services\MetaCapiService::class)->dispatchEvent('Lead', [
+                        'event_id' => $contactEventId,
+                        'email' => $contact->email,
+                        'phone' => $contact->phone,
+                        'name' => $contact->name,
+                        'city' => 'Dubai',
+                        'country' => strtolower((string) ($request->header('CF-IPCountry') ?: 'ae')),
+                        'external_id' => $contactEventId,
+                        'fbclid' => $contact->fbclid,
+                        'custom_data' => [
+                            'content_name' => 'Contact Form Inquiry',
+                            'content_category' => 'Contact',
+                            'currency' => 'AED',
+                            'value' => 0.00,
+                        ],
+                    ]);
+                    app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('generate_lead', [
+                        'form_name' => 'contact_form',
+                        'currency' => 'AED',
+                        'value' => 0.00,
+                    ], $contactEventId);
+                } catch (\Throwable $e) {
+                    Log::warning('Contact tracking dispatch skipped: '.$e->getMessage());
                 }
             }
 
@@ -273,6 +301,7 @@ class PageController extends Controller
                 'success' => true,
                 'message' => $evaluation['message'] ?: 'Thank you! Your message has been sent successfully.',
                 'verified' => $isVerified,
+                'event_id' => $isQuarantined ? null : $contactEventId,
                 'next_challenge' => $spamGuard->issueChallengeToken('contact'),
             ]);
 
@@ -552,11 +581,41 @@ class PageController extends Controller
                 Log::error('Failed to send WhatsApp lead email: '.$e->getMessage());
             }
 
+            $clientWaEventId = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $request->input('event_id', ''));
+            $waEventId = $clientWaEventId !== '' ? substr($clientWaEventId, 0, 64) : 'LEAD-WA-'.$inquiry->id;
+            try {
+                app(\App\Services\MetaCapiService::class)->dispatchEvent('Contact', [
+                    'event_id' => $waEventId,
+                    'email' => $inquiry->email ?: null,
+                    'phone' => ($inquiry->phone && $inquiry->phone !== 'N/A') ? $inquiry->phone : null,
+                    'name' => $inquiry->name ?: null,
+                    'city' => 'Dubai',
+                    'country' => strtolower((string) ($request->header('CF-IPCountry') ?: 'ae')),
+                    'external_id' => $waEventId,
+                    'fbclid' => $inquiry->fbclid,
+                    'custom_data' => [
+                        'content_name' => 'WhatsApp Inquiry',
+                        'content_category' => (string) ($inquiry->tour_name ?: 'WhatsApp'),
+                        'currency' => 'AED',
+                        'value' => 0.00,
+                    ],
+                ]);
+                app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('generate_lead', [
+                    'form_name' => 'whatsapp_inquiry',
+                    'method' => 'whatsapp',
+                    'currency' => 'AED',
+                    'value' => 0.00,
+                ], $waEventId);
+            } catch (\Throwable $e) {
+                Log::warning('WhatsApp tracking dispatch skipped: '.$e->getMessage());
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => 'WhatsApp click logged successfully',
                 'inquiry_id' => $inquiry->id,
                 'ref_code' => $refCode,
+                'event_id' => $waEventId,
                 'redirect_url' => $redirectUrl,
             ]);
 

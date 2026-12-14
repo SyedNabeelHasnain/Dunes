@@ -3,6 +3,58 @@
 @section('page_title', 'Google Integrations & Local SEO')
 
 @section('content')
+@php
+    $gDiag = $googleDiagnostics ?? [];
+    $gConsentMode = $settings['google_consent_mode'] ?? ($gDiag['consent_mode'] ?? 'advanced');
+    $gTrackingMode = $settings['google_tracking_mode'] ?? ($gDiag['tracking_mode'] ?? 'direct_gtag');
+@endphp
+
+<!-- Live Google Tag, Consent Mode v2 & GA4 MP Diagnostics Banner -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <div class="rounded-2xl border {{ ($gDiag['google_active'] ?? false) ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-200 bg-amber-50/70' }} p-4">
+        <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-black uppercase tracking-wider {{ ($gDiag['google_active'] ?? false) ? 'text-emerald-700' : 'text-amber-700' }}">Google Tag Suite</span>
+            <span class="w-2.5 h-2.5 rounded-full {{ ($gDiag['google_active'] ?? false) ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
+        </div>
+        <div class="text-sm font-extrabold text-slate-900">{{ ($gDiag['google_active'] ?? false) ? 'Active' : 'Paused' }}</div>
+        <div class="text-[11px] text-slate-600 mt-1">
+            GA4: {{ ($gDiag['ga4_id'] ?? '') ?: 'Not set' }} · Ads: {{ ($gDiag['ads_id'] ?? '') ?: 'Not set' }}
+        </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-black uppercase tracking-wider text-blue-700">Consent Mode v2</span>
+            <i class="bi bi-shield-check text-blue-600"></i>
+        </div>
+        <div class="text-sm font-extrabold text-slate-900">{{ $gConsentMode === 'advanced' ? 'Advanced (Modeling)' : 'Basic (Strict Block)' }}</div>
+        <div class="text-[11px] text-slate-600 mt-1">ads_data_redaction + url_passthrough + wait_for_update: 500ms</div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+        <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-black uppercase tracking-wider text-purple-700">Event Routing</span>
+            <i class="bi bi-diagram-2-fill text-purple-600"></i>
+        </div>
+        <div class="text-sm font-extrabold text-slate-900">
+            @if($gTrackingMode === 'gtm_managed') GTM DataLayer Only
+            @elseif($gTrackingMode === 'hybrid') Hybrid (gtag + ddt_*)
+            @else Direct gtag (Deduplicated)
+            @endif
+        </div>
+        <div class="text-[11px] text-slate-600 mt-1">Zero double-counting between gtag.js &amp; GTM.</div>
+    </div>
+
+    <div class="rounded-2xl border {{ ($gDiag['mp_configured'] ?? false) ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-200 bg-white' }} p-4">
+        <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-black uppercase tracking-wider {{ ($gDiag['mp_configured'] ?? false) ? 'text-emerald-700' : 'text-slate-500' }}">GA4 Server MP</span>
+            <span class="w-2.5 h-2.5 rounded-full {{ ($gDiag['mp_configured'] ?? false) ? 'bg-emerald-500' : 'bg-slate-300' }}"></span>
+        </div>
+        <div class="text-sm font-extrabold text-slate-900">{{ ($gDiag['mp_configured'] ?? false) ? 'Server-Side Active' : 'Secret Optional' }}</div>
+        <div class="text-[11px] text-slate-600 mt-1">{{ ($gDiag['mp_configured'] ?? false) ? 'Sends purchase, checkout & leads server-side.' : 'Add GA4 MP API Secret below for server-side backup.' }}</div>
+    </div>
+</div>
+
 <div class="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden mb-8">
     <div class="px-6 py-4 border-b border-slate-100 bg-white">
         <div class="flex items-center gap-4">
@@ -210,8 +262,45 @@
 
                         <div class="mb-4">
                             <label for="google_ga4_id" class="block text-xs font-bold text-slate-700 mb-1.5">Google Analytics 4 ID</label>
-                            <input type="text" name="google_ga4_id" id="google_ga4_id" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['google_ga4_id'] ?? '' }}" placeholder="e.g. G-XXXXXXXXXX">
-                            <div class="mt-1 text-[11px] text-slate-500">GA4 Measurement / Stream ID.</div>
+                            <input type="text" name="google_ga4_id" id="google_ga4_id" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['google_ga4_id'] ?? '' }}" placeholder="e.g. G-XXXXXXXXXX">
+                            <div class="mt-1 text-[11px] text-slate-500">GA4 Measurement / Stream ID (also used by Server-Side GA4 Measurement Protocol).</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="ga4_measurement_protocol_secret" class="block text-xs font-bold text-slate-700">GA4 Measurement Protocol API Secret (Server-Side)</label>
+                                @if(!empty($settings['ga4_measurement_protocol_secret']))
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                                        <i class="bi bi-shield-lock-fill"></i> Encrypted &amp; Saved
+                                    </span>
+                                @endif
+                            </div>
+                            <input type="password" name="ga4_measurement_protocol_secret" id="ga4_measurement_protocol_secret" value="" autocomplete="new-password" placeholder="{{ !empty($settings['ga4_measurement_protocol_secret']) ? 'Leave blank to keep saved encrypted secret' : 'Paste GA4 MP API Secret' }}" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary">
+                            <div class="mt-1 text-[11px] text-slate-500">Create in GA4 → Admin → Data Streams → Measurement Protocol API secrets.</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="gtm_server_url" class="block text-xs font-bold text-slate-700 mb-1.5">Server-Side GTM Container URL (Optional First-Party)</label>
+                            <input type="url" name="gtm_server_url" id="gtm_server_url" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['gtm_server_url'] ?? '' }}" placeholder="https://sgtm.dunesdiscoverytourism.com">
+                            <div class="mt-1 text-[11px] text-slate-500">Routes gtag.js, gtm.js, GA4 transport_url &amp; CSP automatically through your first-party sGTM domain.</div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                            <div>
+                                <label for="google_consent_mode" class="block text-xs font-bold text-slate-700 mb-1.5">Google Consent Mode v2</label>
+                                <select name="google_consent_mode" id="google_consent_mode" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-800 outline-hidden focus:border-primary">
+                                    <option value="advanced" {{ $gConsentMode === 'advanced' ? 'selected' : '' }}>Advanced (Recommended — Cookieless Modeling)</option>
+                                    <option value="basic" {{ $gConsentMode === 'basic' ? 'selected' : '' }}>Basic (Strict Block Until Accept)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="google_tracking_mode" class="block text-xs font-bold text-slate-700 mb-1.5">Event Routing Mode</label>
+                                <select name="google_tracking_mode" id="google_tracking_mode" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-800 outline-hidden focus:border-primary">
+                                    <option value="direct_gtag" {{ $gTrackingMode === 'direct_gtag' ? 'selected' : '' }}>Direct gtag.js (Recommended — Zero Double Count)</option>
+                                    <option value="gtm_managed" {{ $gTrackingMode === 'gtm_managed' ? 'selected' : '' }}>GTM Managed (dataLayer Only)</option>
+                                    <option value="hybrid" {{ $gTrackingMode === 'hybrid' ? 'selected' : '' }}>Hybrid (gtag + ddt_* dataLayer)</option>
+                                </select>
+                            </div>
                         </div>
 
                         <div>
@@ -234,8 +323,39 @@
                         </div>
 
                         <div class="mb-4">
-                            <label for="google_conversion_label" class="block text-xs font-bold text-slate-700 mb-1.5">Google Ads Conversion Label</label>
-                            <input type="text" name="google_conversion_label" id="google_conversion_label" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['google_conversion_label'] ?? '' }}" placeholder="e.g. abcdEFGH123456">
+                            <label for="google_conversion_label" class="block text-xs font-bold text-slate-700 mb-1.5">Primary Booking Purchase Conversion Label</label>
+                            <input type="text" name="google_conversion_label" id="google_conversion_label" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['google_conversion_label'] ?? '' }}" placeholder="e.g. abcdEFGH123456">
+                            <div class="mt-1 text-[11px] text-slate-500">Fires ONLY on verified confirmed bookings on <code>/thankyou</code> with transaction deduplication.</div>
+                        </div>
+
+                        <div class="mb-4 p-3.5 rounded-xl bg-white border border-slate-200">
+                            <input type="hidden" name="google_enhanced_conversions_enabled" value="0">
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <div>
+                                    <span class="text-xs font-extrabold text-slate-800 block">Google Ads Enhanced Conversions (user_data)</span>
+                                    <span class="text-[11px] text-slate-500">Sends normalized email, phone &amp; name via <code>gtag('set', 'user_data')</code> when ad_user_data consent is granted.</span>
+                                </div>
+                                <input type="checkbox" name="google_enhanced_conversions_enabled" value="1" class="rounded text-primary focus:ring-primary w-4 h-4 shrink-0 ms-3" {{ ($settings['google_enhanced_conversions_enabled'] ?? '1') !== '0' ? 'checked' : '' }}>
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                            <div>
+                                <label for="google_ads_label_lead" class="block text-[11px] font-bold text-slate-700 mb-1">Lead Form Label (Optional)</label>
+                                <input type="text" name="google_ads_label_lead" id="google_ads_label_lead" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono text-slate-800" value="{{ $settings['google_ads_label_lead'] ?? '' }}" placeholder="Optional secondary label">
+                            </div>
+                            <div>
+                                <label for="google_ads_label_whatsapp" class="block text-[11px] font-bold text-slate-700 mb-1">WhatsApp Click Label (Optional)</label>
+                                <input type="text" name="google_ads_label_whatsapp" id="google_ads_label_whatsapp" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono text-slate-800" value="{{ $settings['google_ads_label_whatsapp'] ?? '' }}" placeholder="Optional secondary label">
+                            </div>
+                            <div>
+                                <label for="google_ads_label_phone" class="block text-[11px] font-bold text-slate-700 mb-1">Phone Call Click Label (Optional)</label>
+                                <input type="text" name="google_ads_label_phone" id="google_ads_label_phone" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono text-slate-800" value="{{ $settings['google_ads_label_phone'] ?? '' }}" placeholder="Optional secondary label">
+                            </div>
+                            <div>
+                                <label for="google_ads_label_checkout" class="block text-[11px] font-bold text-slate-700 mb-1">Begin Checkout Label (Optional)</label>
+                                <input type="text" name="google_ads_label_checkout" id="google_ads_label_checkout" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono text-slate-800" value="{{ $settings['google_ads_label_checkout'] ?? '' }}" placeholder="Optional secondary label">
+                            </div>
                         </div>
 
                         <div>
@@ -386,11 +506,122 @@
 
             <div class="flex items-center justify-end gap-3 mt-6 pt-5 border-t border-slate-100">
                 <a href="{{ route('admin.dashboard') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">Cancel</a>
-                <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#e07b32] transition">
+                <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#e07b32] transition cursor-pointer">
                     <i class="bi bi-check2-circle"></i> Save Google Configurations
                 </button>
             </div>
         </form>
     </div>
 </div>
+
+<!-- 1-Click GA4 Measurement Protocol Debug Verifier & Recent Server Delivery Log -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8">
+    <div class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white shadow-xs p-6">
+        <h6 class="text-xs font-black uppercase tracking-wider text-emerald-700 mb-2 flex items-center gap-2">
+            <i class="bi bi-activity"></i> 1-Click GA4 Measurement Protocol Verifier
+        </h6>
+        <p class="text-xs text-slate-500 mb-4">Validates your saved GA4 Measurement ID and encrypted API Secret directly against Google's official <code>/debug/mp/collect</code> schema validator.</p>
+        <div class="space-y-3">
+            <div>
+                <label for="ga4TestEventName" class="block text-[11px] font-bold text-slate-700 mb-1">Test Event Schema</label>
+                <select id="ga4TestEventName" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800">
+                    <option value="generate_lead">generate_lead (Contact / WhatsApp / Welcome)</option>
+                    <option value="begin_checkout">begin_checkout (Booking Step 2)</option>
+                    <option value="purchase">purchase (AED 150.00 Confirmed Booking)</option>
+                    <option value="sign_up">sign_up (Newsletter Subscription)</option>
+                </select>
+            </div>
+            <button type="button" id="runGa4MpTestBtn" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition cursor-pointer">
+                <i class="bi bi-check2-all"></i> Verify GA4 Measurement Protocol
+            </button>
+            <div id="ga4MpTestResult" class="hidden rounded-xl p-3 text-xs leading-relaxed"></div>
+        </div>
+    </div>
+
+    <div class="lg:col-span-7 rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+                <h6 class="text-xs font-black uppercase tracking-wider text-slate-800">Recent Server-Side GA4 MP Dispatches</h6>
+                <div class="text-[11px] text-slate-500">Latest 15 server-side GA4 Measurement Protocol events.</div>
+            </div>
+            <span class="text-[11px] font-bold text-slate-500">{{ ($recentGa4Logs ?? collect())->count() }} entries</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-[11px] uppercase text-slate-500 border-b border-slate-100">
+                    <tr>
+                        <th class="px-3.5 py-2 font-bold">Time</th>
+                        <th class="px-3.5 py-2 font-bold">Event</th>
+                        <th class="px-3.5 py-2 font-bold">Status</th>
+                        <th class="px-3.5 py-2 font-bold">HTTP</th>
+                        <th class="px-3.5 py-2 font-bold">Summary</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse(($recentGa4Logs ?? collect()) as $log)
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-3.5 py-2 whitespace-nowrap text-slate-500">{{ $log->created_at?->diffForHumans() }}</td>
+                            <td class="px-3.5 py-2 font-bold text-slate-900">
+                                {{ $log->event_name }}
+                                @if($log->is_test)
+                                    <span class="ms-1 px-1.5 py-0.5 text-[10px] rounded bg-amber-100 text-amber-800">TEST</span>
+                                @endif
+                            </td>
+                            <td class="px-3.5 py-2">
+                                @php $isOk = in_array($log->status, ['dispatched', 'test_ok'], true); @endphp
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $isOk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">{{ $log->status }}</span>
+                            </td>
+                            <td class="px-3.5 py-2 font-mono text-[11px] text-slate-600">{{ $log->http_status ?: '—' }}</td>
+                            <td class="px-3.5 py-2 text-[11px] text-slate-500 max-w-xs truncate" title="{{ $log->response_summary }}">{{ $log->response_summary ?: '—' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="px-4 py-6 text-center text-slate-400">No GA4 Measurement Protocol events logged yet.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('runGa4MpTestBtn')?.addEventListener('click', async function() {
+    const btn = this;
+    const resultBox = document.getElementById('ga4MpTestResult');
+    const eventName = document.getElementById('ga4TestEventName')?.value || 'generate_lead';
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Validating with Google...';
+    resultBox.classList.add('hidden');
+
+    try {
+        const res = await fetch('{{ route('admin.settings.google.test-event') }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+            },
+            body: JSON.stringify({ event_name: eventName })
+        });
+        const data = await res.json();
+        resultBox.classList.remove('hidden');
+        if (res.ok && data.success) {
+            resultBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900';
+            resultBox.textContent = '✓ ' + (data.message || 'GA4 Measurement Protocol verified.');
+        } else {
+            resultBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-900';
+            resultBox.textContent = '✗ ' + (data.message || 'GA4 Measurement Protocol validation failed.');
+        }
+    } catch (e) {
+        resultBox.classList.remove('hidden');
+        resultBox.className = 'rounded-xl p-3 text-xs leading-relaxed bg-rose-50 border border-rose-200 text-rose-900';
+        resultBox.textContent = '✗ Network error while testing GA4 Measurement Protocol.';
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+    }
+});
+</script>
 @endsection
