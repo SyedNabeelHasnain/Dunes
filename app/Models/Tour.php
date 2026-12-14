@@ -41,36 +41,16 @@ class Tour extends Model
     ];
 
     /**
-     * Get all resolved image URLs for this tour (fixed image first, followed by related/gallery images).
+     * Get all resolved image-only URLs for this tour (used for hero slider, cards, preload, schema, and feeds).
      */
     public function getImageList(): array
     {
         $urls = [];
 
-        // 1. Fixed primary image (thumbnail, or hero image)
-        $primary = $this->thumb_image ?: $this->hero_image;
-        if ($primary) {
-            $urls[] = resolve_tour_image($primary);
-        }
-
-        // 2. Hero image if distinct from thumbnail
-        if ($this->hero_image && $this->hero_image !== $primary) {
-            $urls[] = resolve_tour_image($this->hero_image);
-        }
-
-        // 3. User-uploaded or admin-specified gallery images
-        if (! empty($this->gallery_images) && is_array($this->gallery_images)) {
-            foreach ($this->gallery_images as $gImg) {
-                if (! empty($gImg)) {
-                    $urls[] = resolve_tour_image($gImg);
-                }
+        foreach ($this->getMediaList() as $item) {
+            if (($item['type'] ?? 'image') === 'image' && ! empty($item['url'])) {
+                $urls[] = $item['url'];
             }
-        }
-
-        // 4. Curated related images catalog from public/images
-        $related = static::getDefaultGalleryForSlug($this->slug, $this->category?->slug);
-        foreach ($related as $relFile) {
-            $urls[] = resolve_tour_image($relFile);
         }
 
         // Default fallback if still empty
@@ -79,6 +59,98 @@ class Tour extends Model
         }
 
         return array_values(array_unique($urls));
+    }
+
+    /**
+     * Get the unified ordered showcase media list (photos + uploaded/promo videos) for the tour page showcase.
+     *
+     * @return array<int, array{type: 'image'|'video', url: string, poster: ?string, mime: ?string}>
+     */
+    public function getMediaList(): array
+    {
+        $rawItems = [];
+
+        // 1. Fixed primary image (thumbnail, or hero image)
+        $primary = $this->thumb_image ?: $this->hero_image;
+        if ($primary) {
+            $rawItems[] = $primary;
+        }
+
+        // 2. Hero image if distinct from thumbnail
+        if ($this->hero_image && $this->hero_image !== $primary) {
+            $rawItems[] = $this->hero_image;
+        }
+
+        // 3. User-uploaded or admin-specified gallery items (photos and/or MP4/WebM/MOV videos)
+        if (! empty($this->gallery_images) && is_array($this->gallery_images)) {
+            foreach ($this->gallery_images as $gItem) {
+                if (is_string($gItem) && trim($gItem) !== '') {
+                    $rawItems[] = trim($gItem);
+                }
+            }
+        }
+
+        // 4. Optional direct promo video file (if configured on tour and not already in gallery)
+        if (! empty($this->video_url) && is_video_media_url($this->video_url)) {
+            $rawItems[] = trim($this->video_url);
+        }
+
+        // 5. Curated related images catalog from public/images
+        $related = static::getDefaultGalleryForSlug($this->slug, $this->category?->slug);
+        foreach ($related as $relFile) {
+            $rawItems[] = $relFile;
+        }
+
+        $items = [];
+        $seen = [];
+
+        foreach ($rawItems as $raw) {
+            $resolvedUrl = resolve_tour_image($raw);
+            if ($resolvedUrl === '' || isset($seen[$resolvedUrl])) {
+                continue;
+            }
+            $seen[$resolvedUrl] = true;
+
+            if (is_video_media_url($resolvedUrl)) {
+                $items[] = [
+                    'type' => 'video',
+                    'url' => $resolvedUrl,
+                    'poster' => resolve_video_poster_url($resolvedUrl),
+                    'mime' => video_media_mime_type($resolvedUrl),
+                ];
+            } else {
+                $items[] = [
+                    'type' => 'image',
+                    'url' => $resolvedUrl,
+                    'poster' => null,
+                    'mime' => null,
+                ];
+            }
+        }
+
+        if (empty($items)) {
+            $items[] = [
+                'type' => 'image',
+                'url' => resolve_tour_image('desert-safari-poster.avif'),
+                'poster' => null,
+                'mime' => null,
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * Get all resolved video media items attached to this tour.
+     *
+     * @return array<int, array{type: 'video', url: string, poster: ?string, mime: ?string}>
+     */
+    public function getVideoList(): array
+    {
+        return array_values(array_filter(
+            $this->getMediaList(),
+            static fn (array $item): bool => ($item['type'] ?? '') === 'video'
+        ));
     }
 
     /**

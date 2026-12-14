@@ -341,9 +341,79 @@ if (! function_exists('safe_uploaded_image_ext')) {
     }
 }
 
+if (! function_exists('is_video_media_url')) {
+    /**
+     * Determine whether a media path or URL points to a supported HTML5 video file.
+     */
+    function is_video_media_url(?string $raw): bool
+    {
+        if (empty($raw)) {
+            return false;
+        }
+
+        $path = (string) (parse_url(trim($raw), PHP_URL_PATH) ?: trim($raw));
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        return in_array($ext, ['mp4', 'webm', 'mov', 'ogg', 'ogv', 'm4v'], true);
+    }
+}
+
+if (! function_exists('video_media_mime_type')) {
+    /**
+     * Resolve the HTML5 MIME type for a video media path or URL.
+     */
+    function video_media_mime_type(?string $raw): string
+    {
+        $path = (string) (parse_url(trim((string) $raw), PHP_URL_PATH) ?: trim((string) $raw));
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        return match ($ext) {
+            'webm' => 'video/webm',
+            'mov' => 'video/quicktime',
+            'ogg', 'ogv' => 'video/ogg',
+            'm4v', 'mp4' => 'video/mp4',
+            default => 'video/mp4',
+        };
+    }
+}
+
+if (! function_exists('resolve_video_poster_url')) {
+    /**
+     * Resolve an existing poster image URL for a video path, or null when no poster file exists.
+     */
+    function resolve_video_poster_url(?string $videoPath): ?string
+    {
+        if (empty($videoPath)) {
+            return null;
+        }
+
+        $path = (string) (parse_url(trim($videoPath), PHP_URL_PATH) ?: trim($videoPath));
+        $baseName = pathinfo($path, PATHINFO_FILENAME);
+        if ($baseName === '') {
+            return null;
+        }
+
+        $candidates = [
+            "images/video-posters/{$baseName}.webp",
+            "images/video-posters/{$baseName}.avif",
+            "images/video-posters/{$baseName}.jpg",
+            "images/video-posters/{$baseName}.jpeg",
+            "images/video-posters/{$baseName}.png",
+        ];
+
+        foreach ($candidates as $rel) {
+            if (file_exists(public_path($rel)) || file_exists(base_path('../public_html/'.$rel))) {
+                return asset($rel);
+            }
+        }
+
+        return null;
+    }
+}
+
 if (! function_exists('resolve_tour_image')) {
     /**
-     * Resolve a tour image path (seeded filename, storage upload, or absolute URL) to a valid web URL.
+     * Resolve a tour media path (seeded filename, image/video upload, storage upload, or absolute URL) to a valid web URL.
      */
     function resolve_tour_image(?string $raw, string $fallback = 'images/desert-safari-poster.avif'): string
     {
@@ -351,13 +421,15 @@ if (! function_exists('resolve_tour_image')) {
             return asset($fallback);
         }
 
+        $raw = trim($raw);
+
         if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
             return $raw;
         }
 
         $clean = ltrim($raw, '/');
 
-        if (str_starts_with($clean, 'storage/')) {
+        if (str_starts_with($clean, 'storage/') || str_starts_with($clean, 'videos/') || str_starts_with($clean, 'assets/')) {
             return asset($clean);
         }
 
@@ -367,6 +439,20 @@ if (! function_exists('resolve_tour_image')) {
 
         if (str_starts_with($clean, 'images/')) {
             return asset($clean);
+        }
+
+        if (is_video_media_url($clean)) {
+            if (file_exists(public_path($clean))) {
+                return asset($clean);
+            }
+            if (file_exists(public_path('videos/'.$clean))) {
+                return asset('videos/'.$clean);
+            }
+            if (file_exists(storage_path('app/public/'.$clean))) {
+                return asset('storage/'.$clean);
+            }
+
+            return asset('videos/'.$clean);
         }
 
         if (file_exists(public_path('images/'.$clean))) {

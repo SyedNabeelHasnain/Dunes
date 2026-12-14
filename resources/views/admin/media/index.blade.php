@@ -450,6 +450,8 @@
                                         @elseif($asset->is_video)
                                             <video src="{{ $asset->clean_public_url }}#t=0.001" 
                                                    @if(!empty($asset->poster_url)) poster="{{ $asset->poster_url }}" @endif
+                                                   muted
+                                                   playsinline
                                                    preload="metadata" 
                                                    class="w-full h-full object-cover bg-black">
                                             </video>
@@ -624,7 +626,7 @@
                     <template x-if="activeAsset?.media_type === 'video'">
                         <div class="w-full flex flex-col items-center">
                             <video :src="activeAsset?.public_url" 
-                                   :poster="activeAsset?.poster_url"
+                                   :poster="activeAsset?.poster_url || null"
                                    controls 
                                    playsinline 
                                    class="max-w-full max-h-[340px] rounded-xl shadow-lg bg-black">
@@ -850,7 +852,7 @@
             <div class="relative w-full aspect-video sm:aspect-[16/9] max-h-[72vh] bg-black flex items-center justify-center">
                 <video x-ref="cinemaVideo"
                        :src="videoModalData.url" 
-                       :poster="videoModalData.poster"
+                       :poster="videoModalData.poster || null"
                        controls 
                        autoplay 
                        playsinline 

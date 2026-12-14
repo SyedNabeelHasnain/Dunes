@@ -1,5 +1,6 @@
 @php
     $cardImages = $tour->getImageList();
+    $cardVideoCount = count($tour->getVideoList());
     $aspect = $aspectClass ?? 'aspect-[16/10]';
     $catName = $categoryName ?? ($tour->category ? $tour->category->name : null);
     $bestseller = $isBestseller ?? $tour->is_bestseller;
@@ -107,6 +108,12 @@
                 <i class="bi bi-camera-fill text-amber-400" aria-hidden="true"></i>
                 <span x-text="(activeIdx + 1) + '/{{ min($totalCount, 6) }}'">1/{{ min($totalCount, 6) }}</span>
             </span>
+            @if($cardVideoCount > 0)
+                <span class="bg-black/70 backdrop-blur-xs text-white text-xs font-bold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 shadow-2xs">
+                    <i class="bi bi-play-circle-fill text-amber-400" aria-hidden="true"></i>
+                    <span>{{ $cardVideoCount }} {{ \Illuminate\Support\Str::plural('Video', $cardVideoCount) }}</span>
+                </span>
+            @endif
         </div>
     @endif
 </div>

@@ -329,10 +329,11 @@
                             <div class="pt-2 border-t border-slate-100">
                                 <x-media-picker 
                                     name="gallery_images" 
-                                    label="Additional Gallery Images (Sliders)" 
+                                    label="Additional Gallery Photos & Videos (Sliders)" 
+                                    type="all"
                                     category="tours" 
                                     :multiple="true" 
-                                    help="Select one or multiple photos to feature in the tour media slider." />
+                                    help="Select photos or MP4/WebM videos to feature in the tour visual showcase." />
                             </div>
                         </div>
                     </div>

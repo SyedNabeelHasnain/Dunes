@@ -538,15 +538,37 @@ if(window.fbq){
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
             <!-- Main Details (Left 8 Cols) -->
             <div class="lg:col-span-8">
-                <!-- Tour Media Gallery & Visual Slider -->
-                @if(count($tourImages) >= 2)
+                <!-- Tour Media Gallery & Visual Slider (Photos + Videos) -->
+                @php
+                    $tourShowcaseMedia = $tour->getMediaList();
+                    $showcaseVideoCount = count(array_filter($tourShowcaseMedia, static fn (array $m): bool => ($m['type'] ?? '') === 'video'));
+                @endphp
+                @if(count($tourShowcaseMedia) >= 2 || $showcaseVideoCount > 0)
                 <div class="mb-8 bg-white rounded-3xl border border-slate-200/80 shadow-xs p-4 sm:p-6"
                      x-data="{
                          showIdx: 0,
-                         totalPics: {{ count($tourImages) }},
+                         totalPics: {{ count($tourShowcaseMedia) }},
                          startX: 0,
-                         prevPic() { this.showIdx = (this.showIdx - 1 + this.totalPics) % this.totalPics; },
-                         nextPic() { this.showIdx = (this.showIdx + 1) % this.totalPics; },
+                         pauseVideos() {
+                             this.$el.querySelectorAll('video.showcase-stage-video').forEach((v) => {
+                                 if (!v.paused) {
+                                     v.pause();
+                                 }
+                             });
+                         },
+                         goPic(i) {
+                             if (i === this.showIdx) return;
+                             this.pauseVideos();
+                             this.showIdx = i;
+                         },
+                         prevPic() {
+                             this.pauseVideos();
+                             this.showIdx = (this.showIdx - 1 + this.totalPics) % this.totalPics;
+                         },
+                         nextPic() {
+                             this.pauseVideos();
+                             this.showIdx = (this.showIdx + 1) % this.totalPics;
+                         },
                          touchStart(e) { this.startX = e.changedTouches[0].screenX; },
                          touchEnd(e) {
                              const diff = e.changedTouches[0].screenX - this.startX;
@@ -554,65 +576,109 @@ if(window.fbq){
                              else if (diff < -40) { this.nextPic(); }
                          }
                      }">
-                    <div class="flex items-center justify-between gap-3 mb-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                         <div class="flex items-center gap-2">
                             <span class="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-sm font-bold">
-                                <i class="bi bi-camera" aria-hidden="true"></i>
+                                <i class="bi {{ $showcaseVideoCount > 0 ? 'bi-collection-play' : 'bi-camera' }}" aria-hidden="true"></i>
                             </span>
                             <div>
                                 <h2 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">Tour Visual Showcase</h2>
-                                <p class="text-slate-500 text-[11px]">Explore photos from this desert safari & tour</p>
+                                <p class="text-slate-500 text-[11px]">{{ $showcaseVideoCount > 0 ? 'Explore photos & videos from this experience' : 'Explore photos from this desert safari & tour' }}</p>
                             </div>
                         </div>
-                        <span class="text-xs font-bold text-slate-600 bg-slate-100 rounded-full px-3 py-1 inline-flex items-center gap-1">
-                            <i class="bi bi-images text-amber-500" aria-hidden="true"></i>
-                            <span x-text="(showIdx + 1) + ' of ' + totalPics">1 of {{ count($tourImages) }}</span>
-                        </span>
+                        <div class="flex items-center gap-2">
+                            @if($showcaseVideoCount > 0)
+                            <span class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-1 inline-flex items-center gap-1">
+                                <i class="bi bi-camera-video-fill text-amber-600" aria-hidden="true"></i>
+                                <span>{{ $showcaseVideoCount }} {{ \Illuminate\Support\Str::plural('Video', $showcaseVideoCount) }}</span>
+                            </span>
+                            @endif
+                            <span class="text-xs font-bold text-slate-600 bg-slate-100 rounded-full px-3 py-1 inline-flex items-center gap-1">
+                                <i class="bi bi-images text-amber-500" aria-hidden="true"></i>
+                                <span x-text="(showIdx + 1) + ' of ' + totalPics">1 of {{ count($tourShowcaseMedia) }}</span>
+                            </span>
+                        </div>
                     </div>
 
                     <!-- Main Showcase Frame with Nav Buttons -->
                     <div class="relative rounded-2xl overflow-hidden aspect-[16/10] sm:aspect-[16/9] bg-slate-950 group select-none"
                          @touchstart.passive="touchStart($event)"
                          @touchend.passive="touchEnd($event)">
-                        @foreach($tourImages as $idx => $imgUrl)
-                            <img src="{{ $imgUrl }}"
-                                 alt="{{ $tour->name }} photograph {{ $idx + 1 }}"
-                                 width="1200"
-                                 height="675"
-                                 decoding="async"
-                                 loading="{{ $idx === 0 ? 'eager' : 'lazy' }}"
-                                 class="absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-in-out will-change-transform"
-                                 :class="{ 'opacity-100 z-10 hero-slide-zoom': showIdx === {{ $idx }}, 'opacity-0 z-1 pointer-events-none': showIdx !== {{ $idx }} }"
-                                 :style="showIdx === {{ $idx }} ? 'opacity: 1; z-index: 10; pointer-events: auto;' : 'opacity: 0; z-index: 1; pointer-events: none;'"
-                                 style="opacity: {{ $idx === 0 ? '1' : '0' }}; z-index: {{ $idx === 0 ? '10' : '1' }}; pointer-events: {{ $idx === 0 ? 'auto' : 'none' }};">
+                        @foreach($tourShowcaseMedia as $idx => $media)
+                            @if(($media['type'] ?? 'image') === 'video')
+                                <div class="absolute inset-0 w-full h-full bg-black flex items-center justify-center transition-opacity duration-500 ease-in-out"
+                                     :class="{ 'opacity-100 z-10': showIdx === {{ $idx }}, 'opacity-0 z-1 pointer-events-none': showIdx !== {{ $idx }} }"
+                                     :style="showIdx === {{ $idx }} ? 'opacity: 1; z-index: 10; pointer-events: auto;' : 'opacity: 0; z-index: 1; pointer-events: none;'"
+                                     style="opacity: {{ $idx === 0 ? '1' : '0' }}; z-index: {{ $idx === 0 ? '10' : '1' }}; pointer-events: {{ $idx === 0 ? 'auto' : 'none' }};">
+                                    <video src="{{ $media['url'] }}#t=0.001"
+                                           @if(!empty($media['poster'])) poster="{{ $media['poster'] }}" @endif
+                                           controls
+                                           playsinline
+                                           preload="metadata"
+                                           aria-label="{{ $tour->name }} video {{ $idx + 1 }}"
+                                           class="showcase-stage-video w-full h-full object-contain bg-black">
+                                    </video>
+                                </div>
+                            @else
+                                <img src="{{ $media['url'] }}"
+                                     alt="{{ $tour->name }} photograph {{ $idx + 1 }}"
+                                     width="1200"
+                                     height="675"
+                                     decoding="async"
+                                     loading="{{ $idx === 0 ? 'eager' : 'lazy' }}"
+                                     class="absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ease-in-out will-change-transform"
+                                     :class="{ 'opacity-100 z-10 hero-slide-zoom': showIdx === {{ $idx }}, 'opacity-0 z-1 pointer-events-none': showIdx !== {{ $idx }} }"
+                                     :style="showIdx === {{ $idx }} ? 'opacity: 1; z-index: 10; pointer-events: auto;' : 'opacity: 0; z-index: 1; pointer-events: none;'"
+                                     style="opacity: {{ $idx === 0 ? '1' : '0' }}; z-index: {{ $idx === 0 ? '10' : '1' }}; pointer-events: {{ $idx === 0 ? 'auto' : 'none' }};">
+                            @endif
                         @endforeach
 
-                        <!-- Nav Buttons -->
-                        <button type="button"
-                                @click="prevPic()"
-                                aria-label="Previous photograph"
-                                class="absolute start-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-slate-950/70 hover:bg-primary text-white flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95">
-                            <i class="bi bi-chevron-left text-xs sm:text-sm rtl:rotate-180" aria-hidden="true"></i>
-                        </button>
-                        <button type="button"
-                                @click="nextPic()"
-                                aria-label="Next photograph"
-                                class="absolute end-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-slate-950/70 hover:bg-primary text-white flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95">
-                            <i class="bi bi-chevron-right text-xs sm:text-sm rtl:rotate-180" aria-hidden="true"></i>
-                        </button>
-                    </div>
-
-                    <!-- Thumbnail Strip -->
-                    <div class="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar pb-1">
-                        @foreach($tourImages as $idx => $imgUrl)
+                        @if(count($tourShowcaseMedia) >= 2)
+                            <!-- Nav Buttons -->
                             <button type="button"
-                                    @click="showIdx = {{ $idx }}"
-                                    class="relative shrink-0 w-16 h-12 sm:w-20 sm:h-14 rounded-xl overflow-hidden border-2 transition-all duration-200 cursor-pointer"
-                                    :class="showIdx === {{ $idx }} ? 'border-primary ring-2 ring-primary/30 scale-102' : 'border-slate-200 opacity-60 hover:opacity-100'">
-                                <img src="{{ $imgUrl }}" alt="{{ $tour->name }} thumbnail {{ $idx + 1 }}" width="80" height="56" decoding="async" class="w-full h-full object-cover" loading="lazy">
+                                    @click="prevPic()"
+                                    aria-label="Previous media item"
+                                    class="absolute start-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-slate-950/75 hover:bg-primary text-white flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95">
+                                <i class="bi bi-chevron-left text-xs sm:text-sm rtl:rotate-180" aria-hidden="true"></i>
                             </button>
-                        @endforeach
+                            <button type="button"
+                                    @click="nextPic()"
+                                    aria-label="Next media item"
+                                    class="absolute end-3 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-slate-950/75 hover:bg-primary text-white flex items-center justify-center transition-all duration-200 shadow-md cursor-pointer hover:scale-105 active:scale-95">
+                                <i class="bi bi-chevron-right text-xs sm:text-sm rtl:rotate-180" aria-hidden="true"></i>
+                            </button>
+                        @endif
                     </div>
+
+                    @if(count($tourShowcaseMedia) >= 2)
+                        <!-- Thumbnail Strip -->
+                        <div class="flex items-center gap-2 mt-3 overflow-x-auto no-scrollbar pb-1">
+                            @foreach($tourShowcaseMedia as $idx => $media)
+                                <button type="button"
+                                        @click="goPic({{ $idx }})"
+                                        aria-label="{{ ($media['type'] ?? 'image') === 'video' ? ($tour->name . ' video ' . ($idx + 1)) : ($tour->name . ' photograph ' . ($idx + 1)) }}"
+                                        class="relative shrink-0 w-16 h-12 sm:w-20 sm:h-14 rounded-xl overflow-hidden border-2 transition-all duration-200 cursor-pointer bg-slate-900"
+                                        :class="showIdx === {{ $idx }} ? 'border-primary ring-2 ring-primary/30 scale-102' : 'border-slate-200 opacity-70 hover:opacity-100'">
+                                    @if(($media['type'] ?? 'image') === 'video')
+                                        <video src="{{ $media['url'] }}#t=0.001"
+                                               @if(!empty($media['poster'])) poster="{{ $media['poster'] }}" @endif
+                                               muted
+                                               playsinline
+                                               preload="metadata"
+                                               aria-hidden="true"
+                                               class="w-full h-full object-cover pointer-events-none"></video>
+                                        <span class="absolute inset-0 flex items-center justify-center bg-slate-950/35 pointer-events-none">
+                                            <span class="w-6 h-6 rounded-full bg-primary/95 text-white flex items-center justify-center shadow-sm">
+                                                <i class="bi bi-play-fill text-xs translate-x-[0.5px]" aria-hidden="true"></i>
+                                            </span>
+                                        </span>
+                                    @else
+                                        <img src="{{ $media['url'] }}" alt="{{ $tour->name }} thumbnail {{ $idx + 1 }}" width="80" height="56" decoding="async" class="w-full h-full object-cover" loading="lazy">
+                                    @endif
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
                 @endif
 

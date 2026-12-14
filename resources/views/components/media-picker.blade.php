@@ -19,12 +19,27 @@
     } else {
         $normalizedInitial = is_string($initialValue) ? trim($initialValue) : '';
     }
+
+    // Server-resolve initial values so bare seeded filenames (e.g. foo.avif in public/images) and videos/ paths resolve without 404s.
+    $initialPreviewMap = [];
+    $toResolve = $isMultiple ? $normalizedInitial : ($normalizedInitial !== '' ? [$normalizedInitial] : []);
+    foreach ($toResolve as $rawPath) {
+        if (! is_string($rawPath) || trim($rawPath) === '') {
+            continue;
+        }
+        $resolved = resolve_tour_image($rawPath);
+        $parsedPath = parse_url($resolved, PHP_URL_PATH);
+        $initialPreviewMap[$rawPath] = (str_starts_with($rawPath, 'http://') || str_starts_with($rawPath, 'https://'))
+            ? $resolved
+            : ($parsedPath ?: $resolved);
+    }
 @endphp
 
 <div class="media-picker-component space-y-1.5"
      x-data="mediaPickerComponent({
          name: @js($name),
          initial: @js($normalizedInitial),
+         initialPreviewMap: @js($initialPreviewMap),
          isMultiple: @js($isMultiple),
          mediaType: @js($type),
          targetCategory: @js($category)
@@ -43,12 +58,21 @@
             <!-- Selected Media State -->
             <div x-show="currentValue" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/90 shadow-2xs">
                 <div class="w-16 h-16 rounded-lg bg-slate-200 overflow-hidden relative shrink-0 border border-slate-300 flex items-center justify-center">
-                    <template x-if="mediaType === 'video'">
-                        <div class="w-full h-full bg-slate-900 flex items-center justify-center text-amber-400">
-                            <i class="bi bi-play-circle-fill text-2xl" aria-hidden="true"></i>
+                    <template x-if="mediaType === 'video' || isVideoPath(currentValue)">
+                        <div class="w-full h-full bg-slate-900 relative flex items-center justify-center overflow-hidden">
+                            <video :src="resolvePreviewUrl(currentValue) + '#t=0.001'"
+                                   muted
+                                   playsinline
+                                   preload="metadata"
+                                   class="w-full h-full object-cover"></video>
+                            <div class="absolute inset-0 bg-slate-950/35 flex items-center justify-center pointer-events-none">
+                                <span class="w-7 h-7 rounded-full bg-amber-500/95 text-white flex items-center justify-center shadow-sm">
+                                    <i class="bi bi-play-fill text-sm translate-x-[0.5px]" aria-hidden="true"></i>
+                                </span>
+                            </div>
                         </div>
                     </template>
-                    <template x-if="mediaType !== 'video'">
+                    <template x-if="mediaType !== 'video' && !isVideoPath(currentValue)">
                         <img :src="resolvePreviewUrl(currentValue)"
                              :alt="extractFilename(currentValue) || 'Selected media asset preview'"
                              width="64" height="64"
@@ -117,11 +141,28 @@
             <div x-show="items.length > 0" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
                 <template x-for="(item, index) in items" :key="index">
                     <div class="group relative aspect-square rounded-xl border border-slate-200 overflow-hidden bg-slate-100 shadow-2xs">
-                        <img :src="resolvePreviewUrl(item)"
-                             :alt="extractFilename(item) || ('Gallery item ' + (index + 1))"
-                             width="128" height="128"
-                             class="w-full h-full object-cover"
-                             onerror="this.src='/images/media-placeholder.svg'; this.onerror=null;">
+                        <template x-if="isVideoPath(item)">
+                            <div class="w-full h-full relative bg-slate-900 flex items-center justify-center overflow-hidden">
+                                <video :src="resolvePreviewUrl(item) + '#t=0.001'"
+                                       muted
+                                       playsinline
+                                       preload="metadata"
+                                       class="w-full h-full object-cover pointer-events-none"></video>
+                                <div class="absolute inset-0 bg-slate-950/30 flex items-center justify-center pointer-events-none">
+                                    <span class="w-7 h-7 rounded-full bg-amber-500/95 text-white flex items-center justify-center shadow-sm">
+                                        <i class="bi bi-play-fill text-sm translate-x-[0.5px]" aria-hidden="true"></i>
+                                    </span>
+                                </div>
+                                <span class="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-amber-600/95 text-white text-[8px] font-black uppercase tracking-wide pointer-events-none" x-text="extractExtension(item)"></span>
+                            </div>
+                        </template>
+                        <template x-if="!isVideoPath(item)">
+                            <img :src="resolvePreviewUrl(item)"
+                                 :alt="extractFilename(item) || ('Gallery item ' + (index + 1))"
+                                 width="128" height="128"
+                                 class="w-full h-full object-cover"
+                                 onerror="this.src='/images/media-placeholder.svg'; this.onerror=null;">
+                        </template>
 
                         <!-- Index Badge -->
                         <div class="absolute top-1 left-1 w-5 h-5 rounded-md bg-slate-900/80 text-white text-[10px] font-bold flex items-center justify-center backdrop-blur-xs"
@@ -168,7 +209,7 @@
             <div class="flex items-center justify-between gap-3 p-3 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60">
                 <div class="flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full" :class="items.length > 0 ? 'bg-emerald-500' : 'bg-slate-300'"></span>
-                    <span class="text-xs font-bold text-slate-700" x-text="items.length + ' image(s) in gallery'"></span>
+                    <span class="text-xs font-bold text-slate-700" x-text="gallerySummaryText()"></span>
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" 
@@ -199,6 +240,7 @@ if (typeof window.mediaPickerComponent !== 'function') {
             name: config.name,
             currentValue: config.isMultiple ? '' : (config.initial || ''),
             items: config.isMultiple ? (Array.isArray(config.initial) ? config.initial : []) : [],
+            previewMap: config.initialPreviewMap || {},
             isMultiple: config.isMultiple,
             mediaType: config.mediaType || 'image',
             targetCategory: config.targetCategory || 'all',
@@ -254,8 +296,33 @@ if (typeof window.mediaPickerComponent !== 'function') {
                 return parts[parts.length - 1] || path;
             },
 
+            extractExtension(path) {
+                if (!path || typeof path !== 'string') return 'VIDEO';
+                const clean = path.split(/[?#]/)[0];
+                const match = clean.match(/\.([a-z0-9]+)$/i);
+                return match ? match[1].toUpperCase() : 'VIDEO';
+            },
+
+            isVideoPath(path) {
+                if (!path || typeof path !== 'string') return false;
+                const clean = path.split(/[?#]/)[0].toLowerCase();
+                return /\.(mp4|webm|mov|m4v|ogg|ogv)$/.test(clean);
+            },
+
+            gallerySummaryText() {
+                const total = this.items.length;
+                if (total === 0) return '0 items in gallery';
+                const videoCount = this.items.filter(i => this.isVideoPath(i)).length;
+                if (videoCount === 0) return total + ' image(s) in gallery';
+                const photoCount = total - videoCount;
+                return `${total} item(s) in gallery (${photoCount} photo${photoCount === 1 ? '' : 's'}, ${videoCount} video${videoCount === 1 ? '' : 's'})`;
+            },
+
             resolvePreviewUrl(path) {
                 if (!path) return '/images/media-placeholder.svg';
+                if (this.previewMap && Object.prototype.hasOwnProperty.call(this.previewMap, path)) {
+                    return this.previewMap[path];
+                }
                 if (path.startsWith('http://') || path.startsWith('https://')) return path;
                 const clean = path.replace(/^\//, '');
                 if (
@@ -267,7 +334,19 @@ if (typeof window.mediaPickerComponent !== 'function') {
                 ) {
                     return '/' + clean;
                 }
-                return '/storage/' + clean;
+                if (
+                    clean.startsWith('tours/') ||
+                    clean.startsWith('uploads/') ||
+                    clean.startsWith('blogs/') ||
+                    clean.startsWith('drivers/') ||
+                    clean.startsWith('vehicles/')
+                ) {
+                    return '/storage/' + clean;
+                }
+                if (this.isVideoPath(clean)) {
+                    return '/videos/' + clean;
+                }
+                return '/images/' + clean;
             }
         };
     };

@@ -125,7 +125,9 @@ class MediaAsset extends Model
         // Check if there is an existing poster in images/video-posters/
         $candidates = [
             "/images/video-posters/{$baseName}.webp",
+            "/images/video-posters/{$baseName}.avif",
             "/images/video-posters/{$baseName}.jpg",
+            "/images/video-posters/{$baseName}.jpeg",
             "/images/video-posters/{$baseName}.png",
             "/images/{$baseName}.webp",
             "/images/{$baseName}.jpg",
@@ -138,8 +140,8 @@ class MediaAsset extends Model
             }
         }
 
-        // Default convention: video posters live in /images/video-posters/{baseName}.webp
-        return "/images/video-posters/{$baseName}.webp";
+        // Return null when no static poster exists so <video src="...#t=0.001"> renders the real first frame instead of a 404 poster
+        return null;
     }
 
     /**

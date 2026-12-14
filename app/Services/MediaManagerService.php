@@ -404,7 +404,7 @@ class MediaManagerService
 
         try {
             // 1. Tours
-            $tours = Tour::select('id', 'name', 'slug', 'hero_image', 'thumb_image', 'og_image', 'gallery_images')->get();
+            $tours = Tour::select('id', 'name', 'slug', 'hero_image', 'thumb_image', 'og_image', 'video_url', 'gallery_images')->get();
             foreach ($tours as $tour) {
                 $tourName = is_array($tour->name) ? ($tour->name['en'] ?? reset($tour->name)) : $tour->name;
                 $editUrl = route('admin.tours.edit', $tour->id);
@@ -436,6 +436,15 @@ class MediaManagerService
                         'edit_url' => $editUrl,
                     ];
                 }
+                if ($this->stringMatchesAsset($tour->video_url, $filename, $path, $url)) {
+                    $usages[] = [
+                        'type' => 'Tour',
+                        'id' => $tour->id,
+                        'name' => $tourName,
+                        'field' => 'Promo Video',
+                        'edit_url' => $editUrl,
+                    ];
+                }
                 if (! empty($tour->gallery_images)) {
                     $gallery = is_array($tour->gallery_images) ? $tour->gallery_images : json_decode($tour->gallery_images, true);
                     if (is_array($gallery)) {
@@ -445,7 +454,7 @@ class MediaManagerService
                                     'type' => 'Tour',
                                     'id' => $tour->id,
                                     'name' => $tourName,
-                                    'field' => 'Gallery Image',
+                                    'field' => $asset->is_video ? 'Gallery Video' : 'Gallery Image',
                                     'edit_url' => $editUrl,
                                 ];
                                 break;

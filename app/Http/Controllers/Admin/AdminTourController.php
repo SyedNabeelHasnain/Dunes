@@ -71,11 +71,13 @@ class AdminTourController extends Controller
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     if ($value instanceof \Illuminate\Http\UploadedFile) {
                         $ext = strtolower((string) ($value->guessExtension() ?: $value->getClientOriginalExtension()));
-                        if (! in_array($ext, ['jpeg', 'jpg', 'png', 'webp', 'avif'], true) || $value->getSize() > 8388608) {
-                            $fail('Each gallery image upload must be a valid JPG, PNG, WebP, or AVIF image under 8MB.');
+                        $isImg = in_array($ext, ['jpeg', 'jpg', 'png', 'webp', 'avif'], true);
+                        $isVid = in_array($ext, ['mp4', 'webm', 'mov', 'm4v', 'ogg'], true);
+                        if ((! $isImg && ! $isVid) || ($isImg && $value->getSize() > 8388608) || ($isVid && $value->getSize() > 52428800)) {
+                            $fail('Each gallery upload must be a JPG, PNG, WebP, or AVIF image (max 8MB) or an MP4, WebM, MOV, or M4V video (max 50MB).');
                         }
                     } elseif (! is_string($value) || strlen($value) > 500) {
-                        $fail('Each gallery image reference must be a valid path string.');
+                        $fail('Each gallery media reference must be a valid path string.');
                     }
                 },
             ],
@@ -217,11 +219,13 @@ class AdminTourController extends Controller
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     if ($value instanceof \Illuminate\Http\UploadedFile) {
                         $ext = strtolower((string) ($value->guessExtension() ?: $value->getClientOriginalExtension()));
-                        if (! in_array($ext, ['jpeg', 'jpg', 'png', 'webp', 'avif'], true) || $value->getSize() > 8388608) {
-                            $fail('Each gallery image upload must be a valid JPG, PNG, WebP, or AVIF image under 8MB.');
+                        $isImg = in_array($ext, ['jpeg', 'jpg', 'png', 'webp', 'avif'], true);
+                        $isVid = in_array($ext, ['mp4', 'webm', 'mov', 'm4v', 'ogg'], true);
+                        if ((! $isImg && ! $isVid) || ($isImg && $value->getSize() > 8388608) || ($isVid && $value->getSize() > 52428800)) {
+                            $fail('Each gallery upload must be a JPG, PNG, WebP, or AVIF image (max 8MB) or an MP4, WebM, MOV, or M4V video (max 50MB).');
                         }
                     } elseif (! is_string($value) || strlen($value) > 500) {
-                        $fail('Each gallery image reference must be a valid path string.');
+                        $fail('Each gallery media reference must be a valid path string.');
                     }
                 },
             ],

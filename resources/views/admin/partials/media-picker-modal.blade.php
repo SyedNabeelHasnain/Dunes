@@ -174,7 +174,9 @@
                                     <template x-if="item.is_video">
                                         <div class="w-full h-full relative bg-slate-900 flex items-center justify-center overflow-hidden">
                                             <video :src="(item.clean_public_url || item.public_url) + '#t=0.001'" 
-                                                   :poster="item.poster_url"
+                                                   :poster="item.poster_url || null"
+                                                   muted
+                                                   playsinline
                                                    preload="metadata"
                                                    class="w-full h-full object-cover">
                                             </video>
@@ -300,8 +302,23 @@
                                 </div>
                                 <div class="grid grid-cols-3 gap-1.5 max-h-60 overflow-y-auto p-1">
                                     <template x-for="item in selectedAssets" :key="item.id">
-                                        <div class="aspect-square rounded-lg overflow-hidden border border-slate-200 relative">
-                                            <img :src="item.clean_public_url || item.public_url" class="w-full h-full object-cover">
+                                        <div class="aspect-square rounded-lg overflow-hidden border border-slate-200 relative bg-slate-900">
+                                            <template x-if="item.is_video">
+                                                <div class="w-full h-full relative">
+                                                    <video :src="(item.clean_public_url || item.public_url) + '#t=0.001'"
+                                                           :poster="item.poster_url || null"
+                                                           muted
+                                                           playsinline
+                                                           preload="metadata"
+                                                           class="w-full h-full object-cover"></video>
+                                                    <div class="absolute inset-0 bg-black/30 flex items-center justify-center pointer-events-none">
+                                                        <i class="bi bi-play-fill text-amber-400 text-base"></i>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                            <template x-if="!item.is_video">
+                                                <img :src="item.clean_public_url || item.public_url" class="w-full h-full object-cover">
+                                            </template>
                                         </div>
                                     </template>
                                 </div>

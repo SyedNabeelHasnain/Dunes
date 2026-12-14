@@ -557,4 +557,86 @@ class MediaManagerTest extends TestCase
         $this->assertTrue($postCheckResponse->json('is_duplicate'));
         $this->assertNotNull($postCheckResponse->json('duplicate.id'));
     }
+
+    public function test_uploaded_video_paths_resolve_without_images_prefix_and_render_in_tour_showcase_and_cms(): void
+    {
+        $videoRelPath = 'videos/uploads/dhow-cruise-clip-test.mp4';
+        $photoRelPath = 'images/uploads/dhow-cruise-photo-test.webp';
+
+        $resolvedVideoUrl = resolve_tour_image($videoRelPath);
+        $this->assertStringContainsString('/videos/uploads/dhow-cruise-clip-test.mp4', $resolvedVideoUrl);
+        $this->assertStringNotContainsString('/images/videos/', $resolvedVideoUrl);
+        $this->assertTrue(is_video_media_url($resolvedVideoUrl));
+        $this->assertFalse(is_video_media_url(resolve_tour_image($photoRelPath)));
+
+        // Uploaded video without a static poster file must return null instead of a 404 poster path
+        $uploadedVideoAsset = MediaAsset::create([
+            'uuid' => 'test-uploaded-video-no-poster',
+            'filename' => 'dhow-cruise-clip-test.mp4',
+            'disk' => 'direct_public',
+            'file_path' => $videoRelPath,
+            'public_url' => '/'.$videoRelPath,
+            'media_type' => 'video',
+            'extension' => 'mp4',
+        ]);
+        $this->assertNull($uploadedVideoAsset->poster_url);
+
+        $category = \App\Models\Category::create([
+            'slug' => 'cruises',
+            'name' => 'Cruises',
+        ]);
+
+        $tour = Tour::create([
+            'slug' => 'dhow-cruise-video-showcase-test',
+            'name' => 'Dhow And Catamaran Cruise Test',
+            'category_id' => $category->id,
+            'short_desc' => 'Scenic Dubai Marina dinner cruise',
+            'full_desc' => 'Enjoy a 5-star buffet dinner cruise across Dubai Marina with live shows.',
+            'duration' => '2 Hours',
+            'priority' => 1,
+            'status' => 'active',
+            'hero_image' => 'dubai-marina-city-night-from-dhow-cruise-dune-discovery-tourism.avif',
+            'thumb_image' => 'dubai-marina-city-night-from-dhow-cruise-dune-discovery-tourism.avif',
+            'gallery_images' => [
+                $photoRelPath,
+                $videoRelPath,
+            ],
+        ]);
+
+        // Image-only list must never contain MP4 videos (protects hero slider, cards, preload, schema, feeds)
+        $imageList = $tour->getImageList();
+        foreach ($imageList as $imgUrl) {
+            $this->assertFalse(is_video_media_url($imgUrl), "Expected image-only URL, got {$imgUrl}");
+        }
+
+        // Unified showcase media list includes both images and videos with valid /videos/ URLs
+        $mediaList = $tour->getMediaList();
+        $videoItems = $tour->getVideoList();
+        $this->assertCount(1, $videoItems);
+        $this->assertSame('video', $videoItems[0]['type']);
+        $this->assertStringContainsString('/videos/uploads/dhow-cruise-clip-test.mp4', $videoItems[0]['url']);
+        $this->assertStringNotContainsString('/images/videos/', $videoItems[0]['url']);
+        $this->assertSame('video/mp4', $videoItems[0]['mime']);
+        $this->assertNull($videoItems[0]['poster']);
+        $this->assertGreaterThan(count($imageList), count($mediaList));
+
+        // Public tour page renders <video> in Tour Visual Showcase and NEVER puts .mp4 inside <img> or /images/videos/
+        $publicRes = $this->get(route('tours.show', $tour->slug));
+        $publicRes->assertStatus(200);
+        $publicHtml = $publicRes->getContent();
+        $this->assertStringNotContainsString('/images/videos/uploads/', $publicHtml);
+        $this->assertStringContainsString('/videos/uploads/dhow-cruise-clip-test.mp4#t=0.001', $publicHtml);
+        $this->assertDoesNotMatchRegularExpression('/<img\b[^>]*dhow-cruise-clip-test\.mp4/i', $publicHtml);
+        $this->assertMatchesRegularExpression('/<video\b[^>]*dhow-cruise-clip-test\.mp4#t=0\.001/i', $publicHtml);
+
+        // CMS tour edit page pre-resolves seeded bare hero/thumb filenames to /images/... and supports video thumbnails
+        $editRes = $this->actingAs($this->admin)->get(route('admin.tours.edit', $tour->id));
+        $editRes->assertStatus(200);
+        $editHtml = $editRes->getContent();
+        $decodedEditHtml = str_replace(['\\\\/', '\\/', '\u0022'], ['/', '/', '"'], $editHtml);
+        $this->assertStringContainsString('"/images/dubai-marina-city-night-from-dhow-cruise-dune-discovery-tourism.avif"', $decodedEditHtml);
+        $this->assertStringContainsString('"/videos/uploads/dhow-cruise-clip-test.mp4"', $decodedEditHtml);
+        $this->assertStringContainsString('isVideoPath(item)', $editHtml);
+        $this->assertStringContainsString('Additional Gallery Photos &amp; Videos (Sliders)', $editHtml);
+    }
 }

@@ -512,10 +512,11 @@
                         name="gallery_images" 
                         :value="$tour->gallery_images" 
                         form="editTourForm"
-                        label="Additional Gallery Images (Sliders)" 
+                        label="Additional Gallery Photos & Videos (Sliders)" 
+                        type="all"
                         category="tours" 
                         :multiple="true" 
-                        help="Select one or multiple photos to feature in the tour media slider. Reorder or remove slides easily." />
+                        help="Select photos (AVIF, WebP, JPG) or videos (MP4, WebM, MOV) to feature in the tour visual showcase. Reorder or remove slides easily." />
                 </div>
             </div>
         </div>
