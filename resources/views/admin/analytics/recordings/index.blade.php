@@ -630,7 +630,7 @@
     <!-- INTERACTIVE RRWEB REPLAYER MODAL           -->
     <!-- ========================================== -->
     <div x-show="playerModalOpen" 
-         @keydown.escape.window="if (playerModalOpen) closePlayerModal()"
+         @keydown.escape.window="if (playerModalOpen) { if (exportMenuOpen) { exportMenuOpen = false; } else if (!isExportingMp4) { closePlayerModal(); } }"
          x-transition:enter="transition ease-out duration-300"
          x-transition:enter-start="opacity-0"
          x-transition:enter-end="opacity-100"
@@ -641,10 +641,10 @@
          style="display: none;">
         
         <div class="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-6xl h-[calc(100dvh-12px)] sm:h-[calc(100dvh-24px)] max-h-[96dvh] flex flex-col overflow-hidden text-slate-100"
-             @click.outside="closePlayerModal()">
+             @click.outside="if (!isExportingMp4) closePlayerModal()">
             
             <!-- Modal Header -->
-            <div class="px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-slate-800 flex items-center justify-between gap-3 bg-slate-900/95 shrink-0">
+            <div class="relative z-30 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-slate-800 flex items-center justify-between gap-2 sm:gap-3 bg-slate-900/95 shrink-0">
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary/20 text-primary-light flex items-center justify-center text-base font-black shrink-0">
                         <i class="bi bi-play-fill text-xl text-amber-400"></i>
@@ -674,6 +674,107 @@
 
                 <!-- Header Actions -->
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <!-- Session Insights Toggle -->
+                    <button type="button"
+                            @click="toggleInsightsPanel()"
+                            :disabled="loadingEvents || !currentSession"
+                            :class="showInsightsPanel ? 'bg-indigo-500/25 text-indigo-200 border-indigo-400/50' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'"
+                            class="px-2.5 py-1.5 rounded-xl border text-xs font-bold transition inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            title="Toggle Session Insights, Analytics & Key Details">
+                        <i class="bi bi-bar-chart-line-fill text-indigo-400"></i>
+                        <span class="hidden md:inline">Insights</span>
+                    </button>
+
+                    <!-- Download MP4 Video + Insights Dropdown -->
+                    <div class="relative" @click.outside="exportMenuOpen = false">
+                        <button type="button"
+                                id="btnDownloadSessionMp4"
+                                @click="if (!isExportingMp4) exportMenuOpen = !exportMenuOpen"
+                                :disabled="loadingEvents || !!playerError || !currentSession || isExportingMp4"
+                                class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-xs font-black shadow-sm transition inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+                                title="Download Session Replay as HD .MP4 Video with Insights & Analytics">
+                            <i class="bi" :class="isExportingMp4 ? 'bi-record-circle-fill text-rose-700 animate-pulse' : 'bi-download'"></i>
+                            <span x-text="isExportingMp4 ? 'Recording MP4...' : 'Download MP4'"></span>
+                            <i class="bi bi-chevron-down text-[10px]" x-show="!isExportingMp4"></i>
+                        </button>
+
+                        <!-- Export MP4 Options Popover -->
+                        <div x-show="exportMenuOpen"
+                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                             x-transition:leave="transition ease-in duration-100"
+                             x-transition:leave-start="opacity-100 scale-100"
+                             x-transition:leave-end="opacity-0 scale-95"
+                             class="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-4 z-50 text-left space-y-3.5"
+                             style="display: none;">
+                            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-800">
+                                <div>
+                                    <div class="text-xs font-black text-white flex items-center gap-1.5">
+                                        <i class="bi bi-film text-amber-400"></i>
+                                        <span>Export Session Replay (.MP4)</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">
+                                        HD 1280&times;720 H.264 video with embedded metadata &amp; live telemetry HUD.
+                                    </p>
+                                </div>
+                                <button type="button" @click="exportMenuOpen = false" class="text-slate-500 hover:text-slate-300 cursor-pointer">
+                                    <i class="bi bi-x-lg text-xs"></i>
+                                </button>
+                            </div>
+
+                            <!-- Speed Selector -->
+                            <div>
+                                <div class="flex items-center justify-between text-[11px] mb-1.5">
+                                    <span class="font-bold text-slate-300">Playback Capture Speed</span>
+                                    <span class="font-mono text-amber-400 font-bold" x-text="'Est. ' + estimatedExportDuration()"></span>
+                                </div>
+                                <div class="grid grid-cols-4 gap-1.5">
+                                    <template x-for="spd in [1, 2, 4, 8]" :key="spd">
+                                        <button type="button"
+                                                @click="exportSpeed = spd"
+                                                :class="exportSpeed === spd ? 'bg-amber-500 text-slate-950 border-amber-400 font-black' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700 font-bold'"
+                                                class="py-1.5 rounded-lg border text-xs transition cursor-pointer"
+                                                x-text="spd + 'x'"></button>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <!-- Insights & Analytics HUD Toggle -->
+                            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/80 cursor-pointer hover:border-amber-500/40 transition">
+                                <input type="checkbox"
+                                       x-model="exportIncludeHud"
+                                       class="mt-0.5 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500">
+                                <div class="text-[11px] leading-snug">
+                                    <div class="font-bold text-white">Include Insights, Analytics &amp; Key Details</div>
+                                    <div class="text-slate-400 mt-0.5">Burns Visitor Geo/IP, Traffic Source, Scroll &amp; Click KPIs, Linked Lead &amp; Live Journey right into the MP4.</div>
+                                </div>
+                            </label>
+
+                            <!-- Primary & Secondary Download Actions -->
+                            <div class="space-y-2 pt-0.5">
+                                <button type="button"
+                                        @click="startMp4VideoExport()"
+                                        class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-xs font-black shadow-md transition inline-flex items-center justify-center gap-2 cursor-pointer">
+                                    <i class="bi bi-camera-video-fill"></i>
+                                    <span>Record &amp; Download .MP4 Video</span>
+                                </button>
+
+                                <button type="button"
+                                        @click="downloadSessionReportJson()"
+                                        class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i class="bi bi-filetype-json text-emerald-400"></i>
+                                    <span>Download Insights &amp; Analytics (.JSON)</span>
+                                </button>
+                            </div>
+
+                            <p class="text-[10px] text-slate-400 leading-relaxed flex items-start gap-1.5">
+                                <i class="bi bi-info-circle text-amber-400 shrink-0 mt-0.5"></i>
+                                <span>Choose <strong>This Tab</strong> in the browser prompt once. Keep this tab visible; the <code class="text-amber-300">.mp4</code> downloads automatically at the end.</span>
+                            </p>
+                        </div>
+                    </div>
+
                     <button type="button" 
                             @click="toggleStarCurrent()"
                             class="p-1.5 sm:p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-amber-400 transition cursor-pointer"
@@ -682,61 +783,212 @@
                     </button>
                     <button type="button" 
                             @click="quickIgnoreCurrentIp()"
-                            class="p-1.5 sm:p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-rose-400 transition text-xs font-semibold hidden sm:inline-flex items-center gap-1.5 cursor-pointer"
+                            class="p-1.5 sm:p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-rose-400 transition text-xs font-semibold hidden lg:inline-flex items-center gap-1.5 cursor-pointer"
                             title="Exclude this IP from analytics & recordings">
                         <i class="bi bi-shield-slash"></i>
                         <span>Exclude IP</span>
                     </button>
                     <button type="button" 
                             @click="closePlayerModal()"
-                            class="p-1.5 sm:p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer">
+                            class="p-1.5 sm:p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer"
+                            title="Close Session Replay">
                         <i class="bi bi-x-lg text-sm sm:text-base"></i>
                     </button>
                 </div>
             </div>
 
-            <!-- Replayer Canvas Cinema Body -->
-            <div id="rrweb-cinema-body" class="flex-1 min-h-0 p-2 sm:p-3.5 overflow-y-auto overflow-x-hidden flex flex-col items-center bg-slate-950 relative">
-                
-                <!-- Multi-Page Journey Jump Pills -->
-                <template x-if="!loadingEvents && !playerError && sessionPages.length > 0">
-                    <div id="rrweb-journey-bar" class="w-full max-w-5xl mb-2 shrink-0 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1 text-[11px]">
-                        <span class="text-slate-500 font-bold uppercase tracking-wider me-1 shrink-0">Journey Pages:</span>
-                        <template x-for="(pg, idx) in sessionPages" :key="idx">
-                            <button type="button"
-                                    @click="jumpToOffset(pg.offset_ms)"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500/40 text-slate-200 hover:text-amber-300 transition cursor-pointer font-mono shrink-0">
-                                <i class="bi bi-file-earmark-code text-amber-400"></i>
-                                <span x-text="pg.path || '/'"></span>
-                                <span class="text-slate-400" x-text="'@ ' + formatMs(pg.offset_ms)"></span>
+            <!-- Main Modal Workspace (Cinema Body + Optional Collapsible Insights Drawer) -->
+            <div class="flex-1 min-h-0 flex overflow-hidden bg-slate-950 relative">
+
+                <!-- Replayer Canvas Cinema Body -->
+                <div id="rrweb-cinema-body" class="flex-1 min-w-0 min-h-0 p-2 sm:p-3.5 overflow-y-auto overflow-x-hidden flex flex-col items-center bg-slate-950 relative">
+
+                    <!-- Live MP4 Export Recording Status Bar (outside .rr-player__frame so never captured inside video) -->
+                    <template x-if="isExportingMp4">
+                        <div id="rrweb-export-banner" class="w-full max-w-5xl mb-2 shrink-0 px-3 py-2 rounded-xl bg-rose-950/85 border border-rose-500/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0"></span>
+                                <span class="font-black text-rose-200 uppercase tracking-wider text-[10px] shrink-0">REC MP4</span>
+                                <span class="text-slate-200 font-semibold truncate" x-text="exportStatus"></span>
+                                <span class="px-2 py-0.5 rounded-md bg-slate-900/90 border border-slate-700 font-mono text-[11px] text-amber-300 shrink-0"
+                                      x-text="formatMs(currentPlaybackMs) + ' / ' + formatMs(totalPlaybackMs) + ' (' + Math.round((playbackProgress || 0) * 100) + '%)'"></span>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button"
+                                        @click="finishMp4ExportEarly()"
+                                        class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] transition cursor-pointer inline-flex items-center gap-1">
+                                    <i class="bi bi-check2-circle"></i>
+                                    <span>Finish &amp; Save Now</span>
+                                </button>
+                                <button type="button"
+                                        @click="cancelMp4Export()"
+                                        class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px] transition cursor-pointer">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Export Completion / Error Notification Banner -->
+                    <template x-if="!isExportingMp4 && (exportMessage || exportError)">
+                        <div class="w-full max-w-5xl mb-2 shrink-0 px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs"
+                             :class="exportError ? 'bg-rose-950/70 border-rose-500/40 text-rose-200' : 'bg-emerald-950/70 border-emerald-500/40 text-emerald-200'">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <i class="bi shrink-0" :class="exportError ? 'bi-exclamation-triangle-fill text-rose-400' : 'bi-check-circle-fill text-emerald-400'"></i>
+                                <span class="truncate font-semibold" x-text="exportError || exportMessage"></span>
+                            </div>
+                            <button type="button" @click="exportMessage = null; exportError = null;" class="text-slate-400 hover:text-white cursor-pointer shrink-0">
+                                <i class="bi bi-x-lg text-[11px]"></i>
                             </button>
-                        </template>
-                    </div>
-                </template>
+                        </div>
+                    </template>
+                    
+                    <!-- Multi-Page Journey Jump Pills -->
+                    <template x-if="!loadingEvents && !playerError && sessionPages.length > 0 && !isExportingMp4">
+                        <div id="rrweb-journey-bar" class="w-full max-w-5xl mb-2 shrink-0 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1 text-[11px]">
+                            <span class="text-slate-500 font-bold uppercase tracking-wider me-1 shrink-0">Journey Pages:</span>
+                            <template x-for="(pg, idx) in sessionPages" :key="idx">
+                                <button type="button"
+                                        @click="jumpToOffset(pg.offset_ms)"
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500/40 text-slate-200 hover:text-amber-300 transition cursor-pointer font-mono shrink-0">
+                                    <i class="bi bi-file-earmark-code text-amber-400"></i>
+                                    <span x-text="pg.path || '/'"></span>
+                                    <span class="text-slate-400" x-text="'@ ' + formatMs(pg.offset_ms)"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </template>
 
-                <!-- Loading State -->
-                <div x-show="loadingEvents" class="text-center py-12 my-auto">
-                    <div class="w-12 h-12 rounded-full border-4 border-amber-400/20 border-t-amber-400 animate-spin mx-auto mb-3"></div>
-                    <div class="text-sm font-bold text-slate-300">Decompressing Session Stream...</div>
-                    <div class="text-xs text-slate-500 mt-1">Loading DOM mutations, mouse paths, and scroll events</div>
+                    <!-- Loading State -->
+                    <div x-show="loadingEvents" class="text-center py-12 my-auto">
+                        <div class="w-12 h-12 rounded-full border-4 border-amber-400/20 border-t-amber-400 animate-spin mx-auto mb-3"></div>
+                        <div class="text-sm font-bold text-slate-300">Decompressing Session Stream...</div>
+                        <div class="text-xs text-slate-500 mt-1">Loading DOM mutations, mouse paths, and scroll events</div>
+                    </div>
+
+                    <!-- Error / Incomplete Stream Diagnostic State -->
+                    <div x-show="!loadingEvents && playerError" class="text-center py-12 my-auto max-w-lg px-4">
+                        <div class="w-12 h-12 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto mb-3">
+                            <i class="bi bi-exclamation-triangle-fill text-xl"></i>
+                        </div>
+                        <div class="text-sm font-bold text-white" x-text="playerError"></div>
+                        <div class="text-xs text-slate-400 mt-2 leading-relaxed">
+                            Visual replay requires an initial DOM FullSnapshot plus interaction events. Short single-click bounces or pre-fix cached streams without a FullSnapshot cannot reconstruct a viewport frame.
+                        </div>
+                    </div>
+
+                    <!-- rrweb-player Mount Container -->
+                    <div x-show="!loadingEvents && !playerError" 
+                         id="rrweb-player-target" 
+                         class="w-full shrink-0 my-auto flex items-center justify-center rr-player-cinema">
+                    </div>
                 </div>
 
-                <!-- Error / Incomplete Stream Diagnostic State -->
-                <div x-show="!loadingEvents && playerError" class="text-center py-12 my-auto max-w-lg px-4">
-                    <div class="w-12 h-12 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto mb-3">
-                        <i class="bi bi-exclamation-triangle-fill text-xl"></i>
+                <!-- Collapsible Session Insights, Analytics & Key Details Side Panel -->
+                <aside x-show="showInsightsPanel && currentSession && !loadingEvents"
+                       x-transition:enter="transition ease-out duration-200"
+                       x-transition:enter-start="opacity-0 translate-x-4"
+                       x-transition:enter-end="opacity-100 translate-x-0"
+                       class="w-72 xl:w-80 shrink-0 border-l border-slate-800 bg-slate-900/95 overflow-y-auto p-3.5 space-y-3 text-xs hidden lg:block"
+                       style="display: none;">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+                        <div class="font-black text-white uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                            <i class="bi bi-bar-chart-line-fill text-amber-400"></i>
+                            <span>Session Insights &amp; Analytics</span>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                              x-text="currentInsights?.engagement_label || currentSession?.engagement_label || 'Browsing'"></span>
                     </div>
-                    <div class="text-sm font-bold text-white" x-text="playerError"></div>
-                    <div class="text-xs text-slate-400 mt-2 leading-relaxed">
-                        Visual replay requires an initial DOM FullSnapshot plus interaction events. Short single-click bounces or pre-fix cached streams without a FullSnapshot cannot reconstruct a viewport frame.
-                    </div>
-                </div>
 
-                <!-- rrweb-player Mount Container -->
-                <div x-show="!loadingEvents && !playerError" 
-                     id="rrweb-player-target" 
-                     class="w-full shrink-0 my-auto flex items-center justify-center rr-player-cinema">
-                </div>
+                    <!-- Visitor & Device -->
+                    <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1.5">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Visitor &amp; Environment</div>
+                        <div class="font-bold text-white" x-text="(currentInsights?.visitor?.city || currentSession?.city || 'Unknown') + ', ' + (currentInsights?.visitor?.country || currentSession?.country || 'Global')"></div>
+                        <div class="font-mono text-[11px] text-amber-300 flex items-center justify-between">
+                            <span x-text="currentInsights?.visitor?.client_ip || currentSession?.client_ip"></span>
+                            <span class="text-slate-400" x-text="(currentInsights?.visitor?.viewport_width || 1280) + '×' + (currentInsights?.visitor?.viewport_height || 800)"></span>
+                        </div>
+                        <div class="text-[11px] text-slate-400" x-text="(currentInsights?.visitor?.device_type || 'Desktop') + ' • ' + (currentInsights?.visitor?.browser_name || 'Browser') + ' • ' + (currentInsights?.visitor?.os_name || 'OS')"></div>
+                        <div class="text-[10px] text-slate-500" x-text="'Recorded: ' + (currentInsights?.recorded_at || currentSession?.created_at || '')"></div>
+                    </div>
+
+                    <!-- Traffic Attribution -->
+                    <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Traffic Source</span>
+                            <div class="flex items-center gap-1">
+                                <template x-if="currentInsights?.attribution?.has_gclid">
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-500/20 text-amber-300">GCLID</span>
+                                </template>
+                                <template x-if="currentInsights?.attribution?.has_fbclid">
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-blue-500/20 text-blue-300">FBCLID</span>
+                                </template>
+                            </div>
+                        </div>
+                        <div class="font-bold text-amber-300" x-text="currentInsights?.attribution?.channel || currentSession?.traffic_channel || 'Direct'"></div>
+                        <div class="text-[11px] text-slate-300 truncate" x-text="currentInsights?.attribution?.source_detail || currentSession?.source_detail || 'Direct / Typed URL'"></div>
+                        <div class="text-[10px] font-mono text-slate-400 truncate" x-text="'Landing: ' + (currentInsights?.journey?.landing_page || currentSession?.landing_page || '/')"></div>
+                    </div>
+
+                    <!-- Engagement KPIs -->
+                    <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Behavioral KPIs</span>
+                            <span class="font-mono text-[11px] font-bold text-white" x-text="currentInsights?.metrics?.formatted_duration || currentSession?.formatted_duration"></span>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px] mb-1">
+                                <span class="text-slate-400">Max Scroll Depth</span>
+                                <span class="font-mono font-bold text-white" x-text="(currentInsights?.metrics?.max_scroll_percent ?? currentSession?.max_scroll_percent ?? 0) + '%'"></span>
+                            </div>
+                            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                                <div class="h-full rounded-full bg-amber-500" :style="'width:' + Math.min(100, currentInsights?.metrics?.max_scroll_percent ?? currentSession?.max_scroll_percent ?? 0) + '%'"></div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-center">
+                            <div class="p-2 rounded-lg bg-slate-900 border border-slate-800">
+                                <div class="font-mono font-black text-sm text-amber-400" x-text="currentInsights?.metrics?.clicks_count ?? currentSession?.clicks_count ?? 0"></div>
+                                <div class="text-[10px] text-slate-400">Clicks</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-slate-900 border border-slate-800">
+                                <div class="font-mono font-black text-sm text-sky-400" x-text="currentInsights?.metrics?.form_inputs ?? 0"></div>
+                                <div class="text-[10px] text-slate-400">Form Inputs</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-slate-900 border border-slate-800">
+                                <div class="font-mono font-black text-sm text-emerald-400" x-text="currentInsights?.metrics?.pages_count ?? currentSession?.pages_count ?? 1"></div>
+                                <div class="text-[10px] text-slate-400">Pages Visited</div>
+                            </div>
+                            <div class="p-2 rounded-lg bg-slate-900 border border-slate-800">
+                                <div class="font-mono font-black text-sm text-slate-200" x-text="currentInsights?.metrics?.events_count ?? currentSession?.events_count ?? 0"></div>
+                                <div class="text-[10px] text-slate-400">DOM Events</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Linked Lead Details (if matched) -->
+                    <template x-if="currentInsights?.linked_lead">
+                        <div class="p-3 rounded-xl bg-emerald-950/35 border border-emerald-500/35 space-y-1.5">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Linked Lead</span>
+                                <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold"
+                                      x-text="(currentInsights.linked_lead.type || 'Lead') + (currentInsights.linked_lead.reference ? ' #' + currentInsights.linked_lead.reference : '')"></span>
+                            </div>
+                            <div class="font-bold text-white" x-text="currentInsights.linked_lead.name || 'Guest Inquiry'"></div>
+                            <template x-if="currentInsights.linked_lead.phone">
+                                <div class="font-mono text-[11px] text-amber-300" x-text="currentInsights.linked_lead.phone"></div>
+                            </template>
+                            <template x-if="currentInsights.linked_lead.email">
+                                <div class="text-[11px] text-slate-300 truncate" x-text="currentInsights.linked_lead.email"></div>
+                            </template>
+                            <div class="text-[10px] text-slate-400 flex items-center justify-between pt-0.5">
+                                <span class="truncate" x-text="currentInsights.linked_lead.tour_name || 'General Inquiry'"></span>
+                                <template x-if="currentInsights.linked_lead.total_aed > 0">
+                                    <span class="font-mono font-bold text-emerald-300 shrink-0 ms-1" x-text="'AED ' + Number(currentInsights.linked_lead.total_aed).toFixed(0)"></span>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </aside>
             </div>
 
             <!-- Footer Details Bar -->
@@ -747,6 +999,8 @@
                     <span>Scroll: <strong class="text-white" x-text="(currentSession?.max_scroll_percent || 0) + '%'"></strong></span>
                     <span>&bull;</span>
                     <span>Clicks: <strong class="text-white" x-text="currentSession?.clicks_count || 0"></strong></span>
+                    <span>&bull;</span>
+                    <span>Inputs: <strong class="text-sky-300" x-text="currentInsights?.metrics?.form_inputs ?? 0"></strong></span>
                     <span>&bull;</span>
                     <span>Events: <strong class="text-white" x-text="currentSession?.events_count || 0"></strong></span>
                     <span class="hidden md:inline">&bull;</span>
@@ -862,6 +1116,7 @@
 @endsection
 
 @push('scripts')
+@vite(['resources/js/session-replay-exporter.js'])
 <script src="{{ asset('assets/vendor/rrweb/rrweb-player.min.js') }}?v={{ @filemtime(public_path('assets/vendor/rrweb/rrweb-player.min.js')) ?: '20261215' }}"></script>
 <script>
 function recordingsHubApp() {
@@ -872,12 +1127,31 @@ function recordingsHubApp() {
         loadingEvents: false,
         playerError: null,
         currentSession: null,
+        currentInsights: null,
         currentViewportMeta: null,
         sessionPages: [],
         playerInstance: null,
         activeFetchAbort: null,
         resizeTimer: null,
         starredMap: {},
+
+        // Live Playback Tracking & HD MP4 Export State
+        showInsightsPanel: false,
+        insightsBeforeExport: false,
+        exportMenuOpen: false,
+        exportSpeed: 2,
+        exportIncludeHud: true,
+        isExportingMp4: false,
+        exportStatus: '',
+        exportMessage: null,
+        exportError: null,
+        activeExporter: null,
+        exportPlaybackStarted: false,
+        exportFinishedTriggered: false,
+        exportShortTimer: null,
+        currentPlaybackMs: 0,
+        totalPlaybackMs: 0,
+        playbackProgress: 0,
 
         init() {
             const scheduleResize = () => {
@@ -892,6 +1166,174 @@ function recordingsHubApp() {
                     // Run immediately after rrweb-player's internal setTimeout(..., 0) fullscreen resize so controller bar stays pinned inside 100vh
                     setTimeout(() => this.resizePlayer(), 60);
                 });
+            });
+        },
+
+        toggleInsightsPanel() {
+            this.showInsightsPanel = !this.showInsightsPanel;
+            this.$nextTick(() => {
+                requestAnimationFrame(() => this.resizePlayer());
+            });
+        },
+
+        estimatedExportDuration() {
+            const ms = Math.max(1000, this.totalPlaybackMs || (this.currentInsights?.metrics?.duration_ms || (this.currentSession?.duration_seconds || 0) * 1000));
+            const estSec = Math.max(2, Math.ceil((ms / 1000) / Math.max(1, Number(this.exportSpeed) || 2)));
+            if (estSec < 60) return `~${estSec}s`;
+            const m = Math.floor(estSec / 60);
+            const s = estSec % 60;
+            return `~${m}m ${s}s`;
+        },
+
+        downloadSessionReportJson() {
+            this.exportMenuOpen = false;
+            if (!window.DunesSessionMp4Exporter || typeof window.DunesSessionMp4Exporter.downloadInsightsJson !== 'function') {
+                this.exportError = 'Session exporter module failed to load. Please refresh the page.';
+                return;
+            }
+            window.DunesSessionMp4Exporter.downloadInsightsJson(this.currentSession, this.currentInsights, this.sessionPages);
+            this.exportError = null;
+            this.exportMessage = 'Downloaded full session insights & analytics report (.json).';
+        },
+
+        async startMp4VideoExport() {
+            if (this.isExportingMp4 || !this.playerInstance || !this.currentSession) return;
+            this.exportMenuOpen = false;
+            this.exportError = null;
+            this.exportMessage = null;
+
+            if (!window.DunesSessionMp4Exporter || typeof window.DunesSessionMp4Exporter.startMp4Export !== 'function') {
+                this.exportError = 'MP4 exporter bundle is still loading or unavailable. Please refresh and try again.';
+                return;
+            }
+
+            if (!window.DunesSessionMp4Exporter.isSupported()) {
+                this.exportError = 'This browser does not support tab capture for MP4 export. Please use Chrome, Edge, or a desktop browser (you can still download the .JSON insights report).';
+                return;
+            }
+
+            this.insightsBeforeExport = this.showInsightsPanel;
+            if (this.showInsightsPanel) {
+                this.showInsightsPanel = false;
+            }
+
+            try { this.playerInstance.pause(); } catch (e) {}
+            this.isExportingMp4 = true;
+            this.exportStatus = 'Waiting for browser tab capture approval...';
+            this.exportPlaybackStarted = false;
+            this.exportFinishedTriggered = false;
+            clearTimeout(this.exportShortTimer);
+
+            await new Promise((r) => this.$nextTick(() => requestAnimationFrame(() => { this.resizePlayer(); setTimeout(r, 80); })));
+
+            const frameEl = document.querySelector('#rrweb-player-target .rr-player__frame');
+            if (!frameEl) {
+                this.restoreAfterExport();
+                this.exportError = 'Replay frame container was not found. Please reopen the session replay and try again.';
+                return;
+            }
+
+            try {
+                const exporter = await window.DunesSessionMp4Exporter.startMp4Export({
+                    frameEl: frameEl,
+                    session: this.currentSession,
+                    insights: this.currentInsights,
+                    pages: this.sessionPages,
+                    speed: Number(this.exportSpeed) || 2,
+                    includeHud: !!this.exportIncludeHud,
+                    getPlaybackState: () => ({
+                        currentMs: this.currentPlaybackMs,
+                        totalMs: this.totalPlaybackMs,
+                        progress: this.playbackProgress
+                    }),
+                    onStatus: (msg) => {
+                        this.exportStatus = msg;
+                    },
+                    onCompleted: (info) => {
+                        const mb = info && info.sizeBytes ? (info.sizeBytes >= 1048576 ? (info.sizeBytes / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(info.sizeBytes / 1024)) + ' KB') : '';
+                        this.restoreAfterExport();
+                        this.exportMessage = `Downloaded ${info?.filename || 'session-replay.mp4'}${mb ? ' (' + mb + ' • ' + (info.encoder || 'MP4') + ')' : ''}`;
+                    },
+                    onError: (err) => {
+                        this.restoreAfterExport();
+                        this.exportError = err?.message || 'MP4 export failed unexpectedly.';
+                    }
+                });
+
+                this.activeExporter = exporter;
+
+                // Restart replay cleanly from 00:00 at selected speed
+                this.currentPlaybackMs = 0;
+                this.playbackProgress = 0;
+                this.exportPlaybackStarted = true;
+                try {
+                    this.playerInstance.setSpeed(Number(this.exportSpeed) || 2);
+                    this.playerInstance.goto(0, true);
+                } catch (playErr) {
+                    try { this.playerInstance.play(); } catch (e) {}
+                }
+
+                // Ultra-short recordings (<0.5s total span): hold 2.5s so exported MP4 is cleanly playable
+                if ((this.totalPlaybackMs || 0) <= 500) {
+                    this.exportShortTimer = setTimeout(() => this.handleExportPlaybackFinish(), 2500);
+                }
+            } catch (err) {
+                this.restoreAfterExport();
+                this.exportError = err?.message || 'Could not start MP4 capture.';
+            }
+        },
+
+        handleExportPlaybackFinish() {
+            if (!this.isExportingMp4 || !this.activeExporter || this.exportFinishedTriggered) return;
+            this.exportFinishedTriggered = true;
+            clearTimeout(this.exportShortTimer);
+            this.playbackProgress = 1;
+            if (this.totalPlaybackMs > 0) {
+                this.currentPlaybackMs = this.totalPlaybackMs;
+            }
+            setTimeout(() => {
+                if (this.activeExporter) {
+                    this.activeExporter.finishNow();
+                }
+            }, 350);
+        },
+
+        async finishMp4ExportEarly() {
+            if (!this.isExportingMp4 || !this.activeExporter || this.exportFinishedTriggered) return;
+            this.exportFinishedTriggered = true;
+            clearTimeout(this.exportShortTimer);
+            try { this.playerInstance?.pause(); } catch (e) {}
+            await this.activeExporter.finishNow();
+        },
+
+        async cancelMp4Export() {
+            clearTimeout(this.exportShortTimer);
+            if (this.activeExporter) {
+                try { await this.activeExporter.cancel(); } catch (e) {}
+            }
+            this.restoreAfterExport();
+            this.exportMessage = 'MP4 video export canceled.';
+        },
+
+        restoreAfterExport() {
+            clearTimeout(this.exportShortTimer);
+            this.isExportingMp4 = false;
+            this.exportStatus = '';
+            this.exportPlaybackStarted = false;
+            this.exportFinishedTriggered = false;
+            this.activeExporter = null;
+            if (this.playerInstance) {
+                try {
+                    this.playerInstance.pause();
+                    this.playerInstance.setSpeed(1);
+                } catch (e) {}
+            }
+            if (this.insightsBeforeExport) {
+                this.showInsightsPanel = true;
+                this.insightsBeforeExport = false;
+            }
+            this.$nextTick(() => {
+                requestAnimationFrame(() => this.resizePlayer());
             });
         },
 
@@ -912,6 +1354,7 @@ function recordingsHubApp() {
         computePlayerDimensions() {
             const bodyEl = document.getElementById('rrweb-cinema-body');
             const journeyEl = document.getElementById('rrweb-journey-bar');
+            const bannerEl = document.getElementById('rrweb-export-banner');
             const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement);
 
             if (isFs) {
@@ -933,9 +1376,10 @@ function recordingsHubApp() {
 
             const controllerH = availW < 560 ? 116 : 84;
             const journeyH = journeyEl ? (journeyEl.offsetHeight + 10) : 0;
+            const bannerH = bannerEl ? (bannerEl.offsetHeight + 10) : 0;
 
             const rawAvailH = bodyEl && bodyEl.clientHeight > 0
-                ? bodyEl.clientHeight - padY - journeyH - controllerH - 12
+                ? bodyEl.clientHeight - padY - journeyH - bannerH - controllerH - 12
                 : window.innerHeight - 280 - controllerH;
 
             const maxFrameH = Math.max(180, Math.min(620, Math.floor(rawAvailH)));
@@ -1036,6 +1480,18 @@ function recordingsHubApp() {
         },
 
         playSession(id) {
+            if (this.activeExporter) {
+                try { this.activeExporter.cancel(); } catch (e) {}
+                this.activeExporter = null;
+            }
+            clearTimeout(this.exportShortTimer);
+            this.isExportingMp4 = false;
+            this.exportMenuOpen = false;
+            this.exportMessage = null;
+            this.exportError = null;
+            this.exportPlaybackStarted = false;
+            this.exportFinishedTriggered = false;
+
             if (this.activeFetchAbort) {
                 try { this.activeFetchAbort.abort(); } catch (e) {}
             }
@@ -1045,8 +1501,12 @@ function recordingsHubApp() {
             this.loadingEvents = true;
             this.playerError = null;
             this.currentSession = null;
+            this.currentInsights = null;
             this.currentViewportMeta = null;
             this.sessionPages = [];
+            this.currentPlaybackMs = 0;
+            this.totalPlaybackMs = 0;
+            this.playbackProgress = 0;
 
             const target = document.getElementById('rrweb-player-target');
             if (target) {
@@ -1060,7 +1520,12 @@ function recordingsHubApp() {
                 .then(data => {
                     this.loadingEvents = false;
                     this.currentSession = data.recording || null;
+                    this.currentInsights = data.insights || null;
                     this.sessionPages = Array.isArray(data.pages) ? data.pages : [];
+                    this.totalPlaybackMs = Number(data.duration_ms || 0);
+                    // Smart default export speed: 1x for <=30s, 2x for <=3m, 4x for longer sessions
+                    const durSec = this.totalPlaybackMs / 1000;
+                    this.exportSpeed = durSec > 180 ? 4 : (durSec > 30 ? 2 : 1);
 
                     if (!data.success || !data.replayable || !data.events || data.events.length < 2) {
                         this.playerError = data.reason || 'No DOM FullSnapshot or playable activity captured in this session.';
@@ -1126,6 +1591,32 @@ function recordingsHubApp() {
                     }
                 });
 
+                try {
+                    const metaInfo = typeof this.playerInstance.getMetaData === 'function' ? this.playerInstance.getMetaData() : null;
+                    if (metaInfo && Number(metaInfo.totalTime) > 0) {
+                        this.totalPlaybackMs = Number(metaInfo.totalTime);
+                    }
+                } catch (e) {}
+
+                if (typeof this.playerInstance.addEventListener === 'function') {
+                    this.playerInstance.addEventListener('ui-update-current-time', (evt) => {
+                        const ms = Number(evt?.payload ?? 0);
+                        this.currentPlaybackMs = ms;
+                        if (this.isExportingMp4 && this.exportPlaybackStarted && this.totalPlaybackMs > 500 && ms >= this.totalPlaybackMs - 60) {
+                            this.handleExportPlaybackFinish();
+                        }
+                    });
+                    this.playerInstance.addEventListener('ui-update-progress', (evt) => {
+                        const p = Number(evt?.payload ?? 0);
+                        this.playbackProgress = Math.max(0, Math.min(1, p));
+                    });
+                    this.playerInstance.addEventListener('finish', () => {
+                        if (this.isExportingMp4 && this.exportPlaybackStarted) {
+                            this.handleExportPlaybackFinish();
+                        }
+                    });
+                }
+
                 // Re-measure once after modal transition & DOM paint so controls never clip on compact laptops
                 requestAnimationFrame(() => {
                     requestAnimationFrame(() => this.resizePlayer());
@@ -1136,6 +1627,17 @@ function recordingsHubApp() {
         },
 
         closePlayerModal() {
+            clearTimeout(this.exportShortTimer);
+            if (this.activeExporter) {
+                try { this.activeExporter.cancel(); } catch (e) {}
+                this.activeExporter = null;
+            }
+            this.isExportingMp4 = false;
+            this.exportMenuOpen = false;
+            this.exportStatus = '';
+            this.exportPlaybackStarted = false;
+            this.exportFinishedTriggered = false;
+
             if (this.activeFetchAbort) {
                 try { this.activeFetchAbort.abort(); } catch (e) {}
                 this.activeFetchAbort = null;
@@ -1147,6 +1649,8 @@ function recordingsHubApp() {
             if (target) {
                 target.innerHTML = '';
             }
+            this.currentSession = null;
+            this.currentInsights = null;
             this.currentViewportMeta = null;
             this.sessionPages = [];
         },

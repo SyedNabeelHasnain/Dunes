@@ -412,6 +412,198 @@ class SessionRecordingService
     }
 
     /**
+     * Build rich behavioral analytics, attribution insights, and linked lead metadata for the replay modal & MP4 export.
+     *
+     * @param  array<string, mixed>  $prepared
+     * @return array<string, mixed>
+     */
+    public function buildSessionInsights(VisitorSessionRecording $recording, array $prepared): array
+    {
+        $events = is_array($prepared['events'] ?? null) ? $prepared['events'] : [];
+        $pages = is_array($prepared['pages'] ?? null) ? $prepared['pages'] : [];
+        $fallbackMeta = is_array($prepared['recommended_meta'] ?? null)
+            ? $prepared['recommended_meta']
+            : ['width' => strtolower((string) ($recording->device_type ?? '')) === 'mobile' ? 390 : 1280, 'height' => strtolower((string) ($recording->device_type ?? '')) === 'mobile' ? 844 : 800];
+
+        $domClicks = 0;
+        $formInputs = 0;
+        $scrollEvents = 0;
+        $viewportWidth = (int) ($fallbackMeta['width'] ?? 1280);
+        $viewportHeight = (int) ($fallbackMeta['height'] ?? 800);
+        $foundViewport = false;
+
+        foreach ($events as $evt) {
+            if (! is_array($evt)) {
+                continue;
+            }
+            $type = (int) ($evt['type'] ?? -1);
+            $data = is_array($evt['data'] ?? null) ? $evt['data'] : [];
+
+            if ($type === 4 && ! $foundViewport) {
+                $w = (int) ($data['width'] ?? 0);
+                $h = (int) ($data['height'] ?? 0);
+                if ($w >= 320 && $h >= 240) {
+                    $viewportWidth = $w;
+                    $viewportHeight = $h;
+                    $foundViewport = true;
+                }
+            } elseif ($type === 3) {
+                $source = (int) ($data['source'] ?? -1);
+                if ($source === 2 && in_array((int) ($data['type'] ?? -1), [2, 9], true)) {
+                    $domClicks++;
+                } elseif ($source === 5) {
+                    $formInputs++;
+                } elseif ($source === 3) {
+                    $scrollEvents++;
+                }
+            }
+        }
+
+        $linkedLead = $this->resolveLinkedLead($recording);
+        $engMeta = $recording->engagement_meta;
+        $recordedAt = $recording->started_at ?? $recording->created_at;
+
+        return [
+            'engagement_label' => (string) ($engMeta['label'] ?? 'Browsing'),
+            'recorded_at' => $recordedAt?->format('M d, Y h:i A') ?? now()->format('M d, Y h:i A'),
+            'recorded_at_iso' => $recordedAt?->toIso8601String(),
+            'attribution' => [
+                'channel' => $recording->normalized_channel,
+                'source_detail' => $recording->source_detail,
+                'utm_source' => $recording->utm_source,
+                'utm_medium' => $recording->utm_medium,
+                'utm_campaign' => $recording->utm_campaign,
+                'referrer_url' => $recording->referrer_url,
+                'has_gclid' => ! empty($recording->gclid),
+                'has_fbclid' => ! empty($recording->fbclid),
+            ],
+            'visitor' => [
+                'city' => $recording->city ?: 'Unknown City',
+                'country' => $recording->country ?: 'Global',
+                'client_ip' => $recording->client_ip ?: 'N/A',
+                'device_type' => ucfirst(strtolower((string) ($recording->device_type ?: 'desktop'))),
+                'browser_name' => $recording->browser_name ?: 'Web Browser',
+                'os_name' => $recording->os_name ?: 'Unknown OS',
+                'viewport_width' => $viewportWidth,
+                'viewport_height' => $viewportHeight,
+            ],
+            'metrics' => [
+                'duration_seconds' => (int) ($recording->duration_seconds ?? 0),
+                'formatted_duration' => $recording->formatted_duration,
+                'duration_ms' => (int) ($prepared['duration_ms'] ?? 0),
+                'max_scroll_percent' => (int) ($recording->max_scroll_percent ?? 0),
+                'clicks_count' => max((int) ($recording->clicks_count ?? 0), $domClicks),
+                'dom_clicks' => $domClicks,
+                'form_inputs' => $formInputs,
+                'scroll_events' => $scrollEvents,
+                'pages_count' => max((int) ($recording->pages_count ?: 1), count($pages)),
+                'events_count' => (int) ($recording->events_count ?: count($events)),
+                'file_size' => $recording->formatted_file_size,
+            ],
+            'journey' => [
+                'landing_page' => $recording->clean_landing_page,
+                'exit_page' => $recording->clean_exit_page ?: $recording->clean_landing_page,
+                'pages' => $pages,
+            ],
+            'linked_lead' => $linkedLead,
+        ];
+    }
+
+    /**
+     * Resolve the closest matching Booking, WhatsApp Lead, or Contact Inquiry linked to this recording session.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function resolveLinkedLead(VisitorSessionRecording $recording): ?array
+    {
+        $anchor = $recording->started_at ?? $recording->created_at ?? now();
+        $windowStart = $anchor->copy()->subHours(24);
+        $windowEnd = $anchor->copy()->addHours(24);
+        $ip = trim((string) ($recording->client_ip ?? ''));
+        $sid = trim((string) ($recording->session_id ?? ''));
+
+        try {
+            $booking = Booking::query()
+                ->where(function ($q) use ($sid, $ip, $windowStart, $windowEnd) {
+                    if ($sid !== '') {
+                        $q->where('draft_token', $sid);
+                    }
+                    if ($ip !== '') {
+                        $method = $sid !== '' ? 'orWhere' : 'where';
+                        $q->{$method}(function ($q2) use ($ip, $windowStart, $windowEnd) {
+                            $q2->where('ip_address', $ip)
+                                ->whereBetween('created_at', [$windowStart, $windowEnd]);
+                        });
+                    }
+                })
+                ->orderByRaw("CASE WHEN status IN ('confirmed','completed','pending') THEN 0 ELSE 1 END ASC")
+                ->orderByDesc('created_at')
+                ->first();
+
+            if ($booking) {
+                return [
+                    'type' => $booking->status === 'draft' ? 'Draft Booking' : 'Booking',
+                    'reference' => $booking->reference,
+                    'name' => $booking->name ?: null,
+                    'email' => $booking->email ?: null,
+                    'phone' => $booking->phone ?: null,
+                    'tour_name' => $booking->tour_name ?: null,
+                    'total_aed' => $booking->total !== null ? (float) $booking->total : null,
+                    'status' => ucfirst((string) ($booking->status ?: 'pending')),
+                    'created_at' => $booking->created_at?->format('M d, Y h:i A'),
+                ];
+            }
+
+            if ($ip !== '') {
+                $wa = WhatsappInquiry::query()
+                    ->where('client_ip', $ip)
+                    ->whereBetween('created_at', [$windowStart, $windowEnd])
+                    ->orderByDesc('created_at')
+                    ->first();
+
+                if ($wa) {
+                    return [
+                        'type' => 'WhatsApp Lead',
+                        'reference' => $wa->ref_code ?: ('WA-' . $wa->id),
+                        'name' => $wa->name ?: null,
+                        'email' => $wa->email ?: null,
+                        'phone' => $wa->phone ?: null,
+                        'tour_name' => $wa->tour_name ?: 'General Inquiry',
+                        'total_aed' => null,
+                        'status' => ucfirst((string) ($wa->status ?: 'new')),
+                        'created_at' => $wa->created_at?->format('M d, Y h:i A'),
+                    ];
+                }
+
+                $contact = Contact::query()
+                    ->clean()
+                    ->where('ip_address', $ip)
+                    ->whereBetween('created_at', [$windowStart, $windowEnd])
+                    ->orderByDesc('created_at')
+                    ->first();
+
+                if ($contact) {
+                    return [
+                        'type' => 'Contact Inquiry',
+                        'reference' => 'CT-' . $contact->id,
+                        'name' => $contact->name ?: null,
+                        'email' => $contact->email ?: null,
+                        'phone' => $contact->phone ?: null,
+                        'tour_name' => $contact->subject ?: 'Website Contact',
+                        'total_aed' => null,
+                        'status' => ucfirst((string) ($contact->status ?: 'new')),
+                        'created_at' => $contact->created_at?->format('M d, Y h:i A'),
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::debug('SessionRecordingService::resolveLinkedLead failed: ' . $e->getMessage());
+        }
+
+        return null;
+    }
+
+    /**
      * Delete an individual recording and its stored file.
      */
     public function deleteRecording(VisitorSessionRecording $recording): bool

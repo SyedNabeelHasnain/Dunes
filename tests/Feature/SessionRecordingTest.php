@@ -783,4 +783,84 @@ class SessionRecordingTest extends TestCase
         $this->assertStringContainsString('flex-wrap:wrap', $playerCss);
         $this->assertStringContainsString('.rr-player:fullscreen', $playerCss);
     }
+
+    public function test_replay_events_api_returns_enriched_insights_interactions_and_linked_lead_for_mp4_export(): void
+    {
+        $sessionId = 'mp4-insights-' . uniqid();
+        $ip = '198.51.100.144';
+
+        // Create a linked WhatsApp lead on the same IP within session window
+        \App\Models\WhatsappInquiry::create([
+            'ref_code' => 'WA-MP41',
+            'name' => 'Amina Al Mansoori',
+            'phone' => '+971501234567',
+            'email' => 'amina@example.com',
+            'tour_name' => 'Evening Desert Safari Dubai',
+            'client_ip' => $ip,
+            'status' => 'new',
+        ]);
+
+        // Ingest realistic rrweb stream containing Meta (4), FullSnapshot (2), Click (source 2, type 2), Scroll (source 3), and 2 Inputs (source 5)
+        $events = [
+            ['type' => 4, 'data' => ['href' => 'https://dunesdiscoverytourism.com/evening-desert-safari-dubai', 'width' => 1440, 'height' => 900], 'timestamp' => 1730700000000],
+            ['type' => 2, 'data' => ['node' => ['id' => 1, 'type' => 0]], 'timestamp' => 1730700000500],
+            ['type' => 3, 'data' => ['source' => 3, 'id' => 1, 'x' => 0, 'y' => 420], 'timestamp' => 1730700004000],
+            ['type' => 3, 'data' => ['source' => 2, 'type' => 2, 'id' => 15, 'x' => 410, 'y' => 260], 'timestamp' => 1730700008000],
+            ['type' => 3, 'data' => ['source' => 5, 'id' => 20, 'text' => 'amina@example.com', 'isChecked' => false], 'timestamp' => 1730700012000],
+            ['type' => 3, 'data' => ['source' => 5, 'id' => 21, 'text' => '+971501234567', 'isChecked' => false], 'timestamp' => 1730700016000],
+        ];
+
+        $recording = $this->recordingService->ingestBatch($sessionId, $events, [
+            'client_ip' => $ip,
+            'country' => 'United Arab Emirates',
+            'city' => 'Dubai',
+            'device_type' => 'desktop',
+            'browser_name' => 'Edge',
+            'os_name' => 'Windows',
+            'current_page' => '/evening-desert-safari-dubai',
+            'landing_url' => '/evening-desert-safari-dubai?gclid=MP4_TEST_GCLID&utm_campaign=vip_safari',
+            'gclid' => 'MP4_TEST_GCLID',
+            'utm_campaign' => 'vip_safari',
+            'max_scroll_percent' => 78,
+            'clicks_count' => 4,
+            'pages_count' => 2,
+        ]);
+
+        $this->assertNotNull($recording);
+
+        $eventsRes = $this->actingAs($this->admin)->getJson("/admin/analytics/recordings/{$recording->id}/events");
+        $eventsRes->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('insights.engagement_label', 'High Intent')
+            ->assertJsonPath('insights.attribution.channel', 'Google Ads')
+            ->assertJsonPath('insights.attribution.has_gclid', true)
+            ->assertJsonPath('insights.visitor.city', 'Dubai')
+            ->assertJsonPath('insights.visitor.viewport_width', 1440)
+            ->assertJsonPath('insights.visitor.viewport_height', 900)
+            ->assertJsonPath('insights.metrics.dom_clicks', 1)
+            ->assertJsonPath('insights.metrics.form_inputs', 2)
+            ->assertJsonPath('insights.metrics.scroll_events', 1)
+            ->assertJsonPath('insights.metrics.max_scroll_percent', 78)
+            ->assertJsonPath('insights.linked_lead.type', 'WhatsApp Lead')
+            ->assertJsonPath('insights.linked_lead.reference', 'WA-MP41')
+            ->assertJsonPath('insights.linked_lead.name', 'Amina Al Mansoori')
+            ->assertJsonPath('insights.linked_lead.phone', '+971501234567')
+            ->assertJsonPath('insights.linked_lead.email', 'amina@example.com');
+
+        // Verify Replay Modal renders Download MP4 button, Export Options, Insights Panel & Exporter Script
+        $indexRes = $this->actingAs($this->admin)->get('/admin/analytics/recordings');
+        $indexRes->assertStatus(200)
+            ->assertSee('id="btnDownloadSessionMp4"', false)
+            ->assertSee('Download MP4')
+            ->assertSee('Export Session Replay (.MP4)')
+            ->assertSee('Include Insights, Analytics &amp; Key Details', false)
+            ->assertSee('Record &amp; Download .MP4 Video', false)
+            ->assertSee('Download Insights &amp; Analytics (.JSON)', false)
+            ->assertSee('Session Insights &amp; Analytics', false)
+            ->assertSee('startMp4VideoExport()', false)
+            ->assertSee('finishMp4ExportEarly()', false)
+            ->assertSee('session-replay-exporter', false);
+
+        $this->recordingService->deleteRecording($recording);
+    }
 }

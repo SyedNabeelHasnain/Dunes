@@ -127,6 +127,7 @@ class AdminSessionRecordingController extends Controller
         }
 
         $prepared = $this->recordingService->prepareEventsForPlayback($recording);
+        $insights = $this->recordingService->buildSessionInsights($recording, $prepared);
 
         return response()->json([
             'success' => true,
@@ -137,6 +138,7 @@ class AdminSessionRecordingController extends Controller
             'reason' => $prepared['reason'],
             'pages' => $prepared['pages'],
             'duration_ms' => $prepared['duration_ms'],
+            'insights' => $insights,
             'recording' => [
                 'id' => $recording->id,
                 'session_id' => $recording->session_id,
@@ -151,8 +153,12 @@ class AdminSessionRecordingController extends Controller
                 'traffic_channel' => $recording->normalized_channel,
                 'source_detail' => $recording->source_detail,
                 'utm_source' => $recording->utm_source,
+                'utm_medium' => $recording->utm_medium,
                 'utm_campaign' => $recording->utm_campaign,
                 'referrer_url' => $recording->referrer_url,
+                'has_gclid' => ! empty($recording->gclid),
+                'has_fbclid' => ! empty($recording->fbclid),
+                'engagement_label' => $insights['engagement_label'] ?? 'Browsing',
                 'max_scroll_percent' => (int) ($recording->max_scroll_percent ?? 0),
                 'clicks_count' => (int) ($recording->clicks_count ?? 0),
                 'pages_count' => (int) ($recording->pages_count ?: 1),
