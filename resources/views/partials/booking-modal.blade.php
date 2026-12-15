@@ -71,13 +71,14 @@
             </div>
 
             <!-- Modal Body & Form -->
-            <form id="bookingForm" autocomplete="off" class="flex-1 flex flex-col min-h-0 needs-validation m-0 p-0">
+            <form id="bookingForm" action="/ajax.php" method="POST" autocomplete="off" class="flex-1 flex flex-col min-h-0 needs-validation m-0 p-0">
                 @csrf
                 <!-- Honeypot anti-spam field -->
                 <div style="position:absolute;left:-9999px" aria-hidden="true">
                     <input type="text" name="website_url" value="" tabindex="-1" autocomplete="off" aria-hidden="true">
                 </div>
                 <input type="hidden" name="action" value="booking">
+                <input type="hidden" name="phone_country_code" id="bookingPhoneCountryCode" value="971">
                 <input type="hidden" name="utm_source" id="utmSource">
                 <input type="hidden" name="utm_medium" id="utmMedium">
                 <input type="hidden" name="utm_campaign" id="utmCampaign">

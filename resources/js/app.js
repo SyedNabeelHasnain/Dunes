@@ -88,7 +88,12 @@ document.addEventListener('change', function(e) {
     if (el.type === 'email' || nameAttr.includes('email') || idAttr.includes('email')) {
         if (val.includes('@')) window.DunesProspect.save({ email: val });
     } else if (el.type === 'tel' || nameAttr.includes('phone') || idAttr.includes('phone')) {
-        if (val.length >= 6) window.DunesProspect.save({ phone: val });
+        if (val.length >= 6) {
+            const formattedTel = (window.App && typeof window.App.getFormattedPhone === 'function')
+                ? window.App.getFormattedPhone(el)
+                : val;
+            window.DunesProspect.save({ phone: formattedTel || val });
+        }
     } else if (nameAttr === 'name' || nameAttr === 'first_name' || idAttr === 'bookingname' || idAttr === 'waname' || idAttr === 'contactname') {
         if (val.length >= 2 && !val.includes('@')) window.DunesProspect.save({ name: val });
     }
@@ -976,6 +981,8 @@ Alpine.store('modal', {
         }
 
         if (canonicalKey === 'booking' && window.App) {
+            window.App.initForms?.();
+            window.App.initPhoneInputs?.();
             window.App.initBooking?.();
             window.App.initPaymentOptions?.();
             window.App.initQty?.();
@@ -985,7 +992,12 @@ Alpine.store('modal', {
                 window.__initBookingPromoCode();
             }
         } else if (canonicalKey === 'whatsapp' && window.App) {
+            window.App.initForms?.();
+            window.App.initPhoneInputs?.();
             window.App.initWhatsAppFormFields?.();
+        } else if (window.App) {
+            window.App.initForms?.();
+            window.App.initPhoneInputs?.();
         }
         return mounted;
     },
@@ -3487,6 +3499,25 @@ const App = {
         }
     },
 
+    getSelectedDialCode(input) {
+        if (!input) return '971';
+        const iti = input._iti;
+        if (iti && typeof iti.getSelectedCountryData === 'function') {
+            try {
+                const countryData = iti.getSelectedCountryData();
+                if (countryData && countryData.dialCode) {
+                    const code = String(countryData.dialCode).replace(/\D/g, '');
+                    if (code) return code;
+                }
+            } catch (e) {}
+        }
+        const domDial = input.closest('.iti')?.querySelector('.iti__selected-dial-code')?.textContent?.replace(/\D/g, '') || '';
+        if (domDial) return domDial;
+        const stored = (input.dataset?.dialCode || '').replace(/\D/g, '');
+        if (stored) return stored;
+        return '971';
+    },
+
     getFormattedPhone(input) {
         if (!input) return '';
         const rawVal = (input.value || '').trim();
@@ -3502,13 +3533,7 @@ const App = {
             } catch (e) {}
         }
 
-        let dialCode = '971';
-        if (iti && typeof iti.getSelectedCountryData === 'function') {
-            const countryData = iti.getSelectedCountryData();
-            if (countryData && countryData.dialCode) {
-                dialCode = String(countryData.dialCode);
-            }
-        }
+        const dialCode = this.getSelectedDialCode(input);
 
         if (rawVal.startsWith('+')) {
             const cleanPlus = '+' + rawVal.replace(/\D/g, '');
@@ -3670,7 +3695,23 @@ const App = {
 
                 input._iti = iti;
 
+                const syncDialCode = () => {
+                    const code = this.getSelectedDialCode(input);
+                    input.dataset.dialCode = code;
+                    const parentForm = input.closest('form');
+                    if (parentForm) {
+                        const hiddenCode = parentForm.querySelector('input[name="phone_country_code"]');
+                        if (hiddenCode) hiddenCode.value = code;
+                    }
+                };
+
+                if (input.value && input.value.trim().startsWith('+') && typeof iti.setNumber === 'function') {
+                    try { iti.setNumber(input.value.trim()); } catch (e) {}
+                }
+                syncDialCode();
+
                 input.addEventListener('countrychange', () => {
+                    syncDialCode();
                     if (input.value.trim() !== '') {
                         this.setPhoneFieldState(input, this.isValidPhone(input));
                     }
@@ -3678,6 +3719,7 @@ const App = {
                 });
 
                 input.addEventListener('blur', () => {
+                    syncDialCode();
                     if (input.value.trim() !== '') {
                         this.setPhoneFieldState(input, this.isValidPhone(input));
                     } else {
@@ -3686,6 +3728,7 @@ const App = {
                 });
 
                 input.addEventListener('input', () => {
+                    syncDialCode();
                     if (input.classList.contains('is-invalid') && this.isValidPhone(input)) {
                         this.setPhoneFieldState(input, true);
                     }
@@ -3901,7 +3944,7 @@ const App = {
         const tourDisplay = document.getElementById('waTourNameDisplay');
         const errEl = document.getElementById('waError');
 
-        if (errEl) errEl.classList.add('d-none');
+        if (errEl) errEl.classList.add('hidden', 'd-none');
         if (tourNameInp) tourNameInp.value = tourName || 'General Inquiry';
         if (pageUrlInp) pageUrlInp.value = window.location.href;
         if (msgTextInp) msgTextInp.value = prefillMsg;
@@ -3921,6 +3964,9 @@ const App = {
             if (src && dest && src.value) dest.value = src.value;
         }
 
+        this.initForms();
+        this.initPhoneInputs();
+
         const startBtn = document.getElementById('startChatBtn');
         const nameInp = document.getElementById('waName');
         const phoneInp = document.getElementById('waPhone');
@@ -3937,15 +3983,19 @@ const App = {
             const guestPhone = document.getElementById('bookingPhone')?.value
                 || document.getElementById('welcomePhone')?.value
                 || readLocalStorage('dunes_guest_phone') || '';
-            if (guestPhone) phoneInp.value = guestPhone;
+            if (guestPhone) {
+                if (phoneInp._iti && guestPhone.trim().startsWith('+') && typeof phoneInp._iti.setNumber === 'function') {
+                    try { phoneInp._iti.setNumber(guestPhone.trim()); } catch (e) { phoneInp.value = guestPhone; }
+                } else {
+                    phoneInp.value = guestPhone;
+                }
+            }
         }
 
         if (startBtn && nameInp && phoneInp) {
             const agreeValid = !agreeInp || agreeInp.checked;
             startBtn.disabled = !(nameInp.value.trim() && phoneInp.value.trim() && agreeValid);
         }
-
-        this.initPhoneInputs();
 
         if (window.Alpine && Alpine.store('modal')) {
             Alpine.store('modal').open('whatsapp');
@@ -5356,7 +5406,33 @@ const App = {
     },
 
     initForms() {
+        // Delegated safety net: guarantees lazy-mounted forms (#whatsappForm, #bookingForm, etc.)
+        // NEVER perform a raw native POST to /ajax.php even if opened outside standard lifecycle.
+        if (!this._delegatedAjaxFormGuardBound) {
+            this._delegatedAjaxFormGuardBound = true;
+            document.addEventListener('submit', (e) => {
+                const targetForm = e.target;
+                if (!targetForm || targetForm.tagName !== 'FORM' || targetForm.dataset.ajaxFormBound === 'true') {
+                    return;
+                }
+                const rawAct = targetForm.getAttribute('action') || '';
+                const isAjaxTarget =
+                    targetForm.matches('#bookingForm, #contactForm, #whatsappModalForm, #whatsappForm, #quickPaymentForm') ||
+                    rawAct === '/ajax.php' ||
+                    rawAct.endsWith('/booking/checkout');
+                if (isAjaxTarget) {
+                    e.preventDefault();
+                    this.initForms();
+                    if (targetForm.dataset.ajaxFormBound === 'true') {
+                        targetForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+                    }
+                }
+            }, true);
+        }
+
         document.querySelectorAll('form').forEach(form => {
+            if (form.dataset.ajaxFormBound === 'true') return;
+
             const rawAction = form.getAttribute('action') || '';
             const isTargetAjaxForm =
                 form.matches('#bookingForm, #contactForm, #whatsappModalForm, #whatsappForm, #quickPaymentForm') ||
@@ -5384,6 +5460,7 @@ const App = {
                 }
             }
 
+            form.dataset.ajaxFormBound = 'true';
             form.addEventListener('submit', async e => {
                 e.preventDefault();
 
@@ -5564,14 +5641,22 @@ const App = {
 
                 try {
                     const fd = new FormData(form);
+                    fd.delete('fallback_redirect');
                     const action = String(fd.get('action') || '');
 
-                    // Inject E.164 formatted phone numbers into FormData without mutating visual input
+                    // Inject E.164 formatted phone numbers & selected dial code into FormData without mutating visual input
                     phoneInputs.forEach(inp => {
                         const formatted = this.getFormattedPhone(inp);
+                        const dialCode = this.getSelectedDialCode(inp);
+                        if (dialCode) {
+                            fd.set('phone_country_code', dialCode);
+                        }
                         if (formatted && inp.name) {
                             fd.set(inp.name, formatted);
                             try { localStorage.setItem('dunes_guest_phone', formatted); } catch (e) {}
+                            if (window.DunesProspect && typeof window.DunesProspect.save === 'function') {
+                                window.DunesProspect.save({ phone: formatted });
+                            }
                         }
                     });
                     if (fd.get('name')) {
@@ -5632,7 +5717,11 @@ const App = {
                     const endpoint = form.getAttribute('action') || '/ajax.php';
                     const res = await fetch(endpoint, {
                         method: 'POST',
-                        headers: { 'X-CSRF-TOKEN': csrfToken, Accept: 'application/json' },
+                        headers: {
+                            'X-CSRF-TOKEN': csrfToken,
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json'
+                        },
                         body: fd
                     });
                     const raw = await res.text();
@@ -5708,7 +5797,10 @@ const App = {
                             if (action === 'logWhatsApp') {
                                 Alpine.store('modal').close();
                                 form.reset();
-                                const win = window.open(targetUrl, '_blank');
+                                const startChatBtn = document.getElementById('startChatBtn');
+                                if (startChatBtn) startChatBtn.disabled = true;
+                                this.toast('Opening WhatsApp chat...', 'success');
+                                const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
                                 if (!win) {
                                     window.location.href = targetUrl;
                                 }

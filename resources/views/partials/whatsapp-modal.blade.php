@@ -100,6 +100,8 @@
                 </div>
 
                 <input type="hidden" name="action" value="logWhatsApp">
+                <input type="hidden" name="fallback_redirect" value="1">
+                <input type="hidden" name="phone_country_code" id="waPhoneCountryCode" value="971">
                 <input type="hidden" name="tour_name" id="waTourName" value="">
                 <input type="hidden" name="page_url" id="waPageUrl" value="">
                 <input type="hidden" name="message_text" id="waMessageText" value="">

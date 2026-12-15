@@ -169,6 +169,7 @@
                             <input type="email" id="hp_confirm_email_alt" name="confirm_email_alt" value="" tabindex="-1" autocomplete="new-password" aria-hidden="true">
                         </div>
                         <input type="hidden" name="action" value="contact">
+                        <input type="hidden" name="phone_country_code" id="contactPhoneCountryCode" value="971">
                         <input type="hidden" name="_dunes_token" id="contactSecurityToken" value="{{ $contactSecurityChallenge['token'] ?? '' }}">
                         <input type="hidden" name="_dunes_pow" id="contactSecurityPow" value="">
                         <input type="hidden" name="_dunes_telemetry" id="contactSecurityTelemetry" value="">

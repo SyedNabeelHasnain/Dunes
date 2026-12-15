@@ -517,3 +517,51 @@ if (! function_exists('flush_review_and_social_proof_caches')) {
         }
     }
 }
+
+if (! function_exists('normalize_e164_phone')) {
+    /**
+     * Normalize a user-submitted phone number into E.164 format (+<country><national>)
+     * using an optional separate dial code from intl-tel-input when the visible input
+     * contains only national digits. Preserves explicit 'N/A' or empty values safely.
+     */
+    function normalize_e164_phone(?string $rawPhone, ?string $dialCode = null): string
+    {
+        $trimmed = trim(strip_tags((string) $rawPhone));
+        if ($trimmed === '' || strtoupper($trimmed) === 'N/A') {
+            return $trimmed;
+        }
+
+        $cleanDial = preg_replace('/[^0-9]/', '', (string) $dialCode);
+
+        // Already explicitly prefixed with +
+        if (str_starts_with($trimmed, '+')) {
+            $digits = preg_replace('/[^0-9]/', '', $trimmed);
+
+            return $digits !== '' ? '+'.$digits : $trimmed;
+        }
+
+        $digits = preg_replace('/[^0-9]/', '', $trimmed);
+        if ($digits === '') {
+            return $trimmed;
+        }
+
+        // International 00 prefix (e.g. 0092345...)
+        if (str_starts_with($digits, '00') && strlen($digits) >= 9) {
+            return '+'.substr($digits, 2);
+        }
+
+        // Apply separate country dial code when supplied (e.g. dialCode='92', digits='3452335376' -> '+923452335376')
+        if ($cleanDial !== '' && strlen($cleanDial) <= 4) {
+            if (str_starts_with($digits, $cleanDial) && strlen($digits) >= strlen($cleanDial) + 7) {
+                return '+'.$digits;
+            }
+
+            $national = ltrim($digits, '0');
+            if ($national !== '') {
+                return '+'.$cleanDial.$national;
+            }
+        }
+
+        return $trimmed;
+    }
+}

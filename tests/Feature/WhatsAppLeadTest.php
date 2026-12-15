@@ -478,4 +478,108 @@ class WhatsAppLeadTest extends TestCase
         $this->assertEquals('United Arab Emirates', $lead->country);
         $this->assertEquals('Dubai', $lead->city);
     }
+
+    public function test_whatsapp_phone_country_code_normalizes_to_e164_in_db_and_email_alert(): void
+    {
+        Setting::updateOrCreate(['setting_key' => 'notification_whatsapp_admin_enabled'], ['setting_value' => '1']);
+        Setting::updateOrCreate(['setting_key' => 'notification_whatsapp_recipients'], ['setting_value' => 'alerts@dunesdiscoverytourism.com']);
+        Cache::forget('site_settings_cache');
+        app(\App\Services\SettingsService::class)->clearCache();
+
+        $response = $this->postJson('/ajax.php', [
+            'action' => 'logWhatsApp',
+            'name' => 'Nabeel',
+            'phone' => '345 2335376',
+            'phone_country_code' => '92',
+            'tour_name' => 'General Inquiry',
+            'page_url' => 'https://dunesdiscoverytourism.com/',
+        ]);
+
+        $response->assertOk()->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('whatsapp_inquiries', [
+            'name' => 'Nabeel',
+            'phone' => '+923452335376',
+        ]);
+
+        Mail::assertSent(\App\Mail\WhatsappLeadNotification::class, function (\App\Mail\WhatsappLeadNotification $mail): bool {
+            return $mail->phone === '+923452335376'
+                && $mail->directChatUrl === 'https://wa.me/923452335376';
+        });
+    }
+
+    public function test_whatsapp_native_fallback_submission_redirects_to_wa_me_instead_of_raw_json(): void
+    {
+        $response = $this->post('/ajax.php', [
+            'action' => 'logWhatsApp',
+            'fallback_redirect' => '1',
+            'name' => 'Nabeel',
+            'phone' => '345 2335376',
+            'phone_country_code' => '92',
+            'tour_name' => 'Evening Desert Safari',
+        ]);
+
+        $response->assertStatus(302);
+        $location = (string) $response->headers->get('Location');
+        $this->assertStringStartsWith('https://wa.me/971502456056?text=', $location);
+        $this->assertDatabaseHas('whatsapp_inquiries', [
+            'name' => 'Nabeel',
+            'phone' => '+923452335376',
+        ]);
+    }
+
+    public function test_whatsapp_ajax_submission_with_json_accept_header_returns_json(): void
+    {
+        $response = $this->postJson('/ajax.php', [
+            'action' => 'logWhatsApp',
+            'fallback_redirect' => '1',
+            'name' => 'Ajax Guest',
+            'phone' => '+923452335376',
+            'tour_name' => 'Dubai City Tour',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonStructure(['success', 'inquiry_id', 'ref_code', 'event_id', 'redirect_url']);
+    }
+
+    public function test_whatsapp_internal_domain_referer_never_logged_as_self_referral(): void
+    {
+        $response = $this->withHeaders([
+            'Referer' => 'https://dunesdiscoverytourism.com/',
+        ])->postJson('/ajax.php', [
+            'action' => 'logWhatsApp',
+            'name' => 'Internal Referer Guest',
+            'phone' => '+971501234567',
+            'tour_name' => 'General Inquiry',
+            'page_url' => 'https://dunesdiscoverytourism.com/',
+        ]);
+
+        $response->assertOk()->assertJsonPath('success', true);
+
+        $lead = WhatsappInquiry::where('name', 'Internal Referer Guest')->firstOrFail();
+        $this->assertSame('Direct', $lead->traffic_channel);
+        $this->assertNotSame('Referral: dunesdiscoverytourism.com', $lead->traffic_channel);
+    }
+
+    public function test_normalize_e164_phone_helper_handles_all_international_formats(): void
+    {
+        $this->assertSame('+923452335376', normalize_e164_phone('345 2335376', '92'));
+        $this->assertSame('+923452335376', normalize_e164_phone('0345 2335376', '92'));
+        $this->assertSame('+971501234567', normalize_e164_phone('050 123 4567', '971'));
+        $this->assertSame('+447911123456', normalize_e164_phone('07911 123456', '44'));
+        $this->assertSame('+491701234567', normalize_e164_phone('+49 170 1234567', '971'));
+        $this->assertSame('+923452335376', normalize_e164_phone('00923452335376', '971'));
+        $this->assertSame('N/A', normalize_e164_phone('N/A', '971'));
+    }
+
+    public function test_whatsapp_and_booking_modals_include_phone_country_code_and_fallback_inputs(): void
+    {
+        $response = $this->get('/');
+        $response->assertOk()
+            ->assertSee('name="fallback_redirect" value="1"', false)
+            ->assertSee('id="waPhoneCountryCode"', false)
+            ->assertSee('id="bookingForm" action="/ajax.php" method="POST"', false)
+            ->assertSee('id="bookingPhoneCountryCode"', false);
+    }
 }

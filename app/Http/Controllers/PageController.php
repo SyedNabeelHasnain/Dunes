@@ -195,13 +195,14 @@ class PageController extends Controller
             'name' => 'required|string|min:2|max:120',
             'email' => 'required|email:filter|max:255',
             'phone' => 'nullable|string|max:50',
+            'phone_country_code' => 'nullable|string|max:8',
             'subject' => 'nullable|string|max:160',
             'message' => 'required|string|min:5|max:5000',
         ]);
 
         $name = trim((string) $request->input('name'));
         $email = trim(strtolower((string) $request->input('email')));
-        $phone = trim((string) $request->input('phone', ''));
+        $phone = normalize_e164_phone((string) $request->input('phone', ''), $request->input('phone_country_code'));
         $subject = trim((string) $request->input('subject', '')) ?: 'Inquiry from Contact Form';
         $messageText = trim((string) $request->input('message'));
 
@@ -318,10 +319,12 @@ class PageController extends Controller
     /**
      * Log WhatsApp Inquiry Click.
      */
-    public function logWhatsapp(Request $request): JsonResponse
+    public function logWhatsapp(Request $request): JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $request->validate([
             'phone' => ['nullable', 'string', 'max:50', 'regex:/^([\+]?[0-9\s\-\(\)\.]{5,25}|N\/A)?$/i'],
+            'phone_country_code' => 'nullable|string|max:8',
+            'fallback_redirect' => 'nullable|boolean',
             'name' => 'nullable|string|max:100',
             'email' => 'nullable|string|max:150',
             'tour_name' => 'nullable|string|max:150',
@@ -350,7 +353,8 @@ class PageController extends Controller
         ]);
 
         $name = strip_tags(trim($request->input('name', 'Anonymous'))) ?: 'Anonymous';
-        $phone = strip_tags(trim($request->input('phone', 'N/A'))) ?: 'N/A';
+        $rawPhoneInput = strip_tags(trim($request->input('phone', 'N/A'))) ?: 'N/A';
+        $phone = normalize_e164_phone($rawPhoneInput, $request->input('phone_country_code')) ?: 'N/A';
         $email = strip_tags(trim($request->input('email', '')));
         $tourName = strip_tags(trim($request->input('tour_name', 'General Inquiry'))) ?: 'General Inquiry';
         $rawPageUrl = strip_tags(trim((string) $request->input('page_url', '')));
@@ -447,9 +451,46 @@ class PageController extends Controller
         $gclid = strip_tags(trim($request->input('gclid', ''))) ?: ($ctx['gclid'] ?? session('google_ads_gclid'));
         $fbclid = strip_tags(trim($request->input('fbclid', '')));
 
-        // If initial_referrer is empty, fall back to request context referrer
+        // Strip internal / same-domain referrers so our own site is never logged as an external Referral
+        $internalHosts = array_values(array_unique(array_filter([
+            'dunesdiscoverytourism.com',
+            strtolower(preg_replace('/^www\./', '', (string) $request->getHost())),
+            strtolower(preg_replace('/^www\./', '', (string) parse_url((string) config('app.url'), PHP_URL_HOST))),
+            'localhost',
+            '127.0.0.1',
+        ])));
+        $isInternalReferrer = static function (?string $refUrl) use ($internalHosts): bool {
+            if (empty($refUrl)) {
+                return false;
+            }
+            $host = strtolower(preg_replace('/^www\./', '', (string) parse_url($refUrl, PHP_URL_HOST)));
+            if ($host === '') {
+                return false;
+            }
+            foreach ($internalHosts as $internal) {
+                if ($host === $internal || str_ends_with($host, '.'.$internal)) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
+        // If initial_referrer is empty, fall back to request context referrer ONLY when external
         if (empty($initialReferrer) && ! empty($ctx['referrer_url']) && $ctx['referrer_url'] !== 'Not Available') {
-            $initialReferrer = $ctx['referrer_url'];
+            if (! $isInternalReferrer($ctx['referrer_url'])) {
+                $initialReferrer = $ctx['referrer_url'];
+            }
+        } elseif ($isInternalReferrer($initialReferrer)) {
+            $initialReferrer = '';
+        }
+
+        // Discard any accidental self-referral channel string passed from stale session state
+        if ($trafficChannel !== '' && str_starts_with(strtolower($trafficChannel), 'referral:')) {
+            $channelHost = strtolower(preg_replace('/^www\./', '', trim(substr($trafficChannel, 9))));
+            if (in_array($channelHost, $internalHosts, true)) {
+                $trafficChannel = '';
+            }
         }
 
         // If landing page is empty, fallback to pageUrl or current request
@@ -477,9 +518,12 @@ class PageController extends Controller
                 $trafficChannel = 'Google Organic';
             } elseif (str_contains(strtolower($initialReferrer), 'bing.')) {
                 $trafficChannel = 'Bing Organic';
-            } elseif (! empty($initialReferrer) && $initialReferrer !== 'Direct' && $initialReferrer !== 'Not Available') {
+            } elseif (! empty($initialReferrer) && $initialReferrer !== 'Direct' && $initialReferrer !== 'Not Available' && ! $isInternalReferrer($initialReferrer)) {
                 $refHost = parse_url($initialReferrer, PHP_URL_HOST);
-                $trafficChannel = $refHost ? 'Referral: '.preg_replace('/^www\./', '', $refHost) : 'Referral';
+                $cleanRefHost = $refHost ? preg_replace('/^www\./', '', $refHost) : '';
+                $trafficChannel = $cleanRefHost !== '' ? 'Referral: '.$cleanRefHost : 'Direct';
+            } elseif (! empty($ctx['traffic_channel']) && ! str_starts_with(strtolower((string) $ctx['traffic_channel']), 'referral')) {
+                $trafficChannel = (string) $ctx['traffic_channel'];
             } else {
                 $trafficChannel = 'Direct';
             }
@@ -608,6 +652,12 @@ class PageController extends Controller
                 ], $waEventId);
             } catch (\Throwable $e) {
                 Log::warning('WhatsApp tracking dispatch skipped: '.$e->getMessage());
+            }
+
+            // Defense-in-depth: if a browser submits the WhatsApp modal natively without JS AJAX,
+            // redirect straight to WhatsApp instead of displaying raw JSON on /ajax.php.
+            if ($request->boolean('fallback_redirect') && ! $request->expectsJson() && ! $request->ajax()) {
+                return redirect()->away($redirectUrl);
             }
 
             return response()->json([

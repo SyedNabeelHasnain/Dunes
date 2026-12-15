@@ -88,7 +88,7 @@ class BookingController extends Controller
         $requests = trim((string) $request->input('requests', ''));
         $name = trim($request->input('name'));
         $email = trim(strtolower($request->input('email')));
-        $phone = trim($request->input('phone'));
+        $phone = normalize_e164_phone((string) $request->input('phone'), $request->input('phone_country_code'));
         $paymentMethod = $request->input('payment_method');
 
         $tour = Tour::where('status', 'active')->find($tourId);
@@ -1324,7 +1324,7 @@ class BookingController extends Controller
         }
         $name = trim($request->input('name'));
         $email = strtolower(trim($request->input('email')));
-        $phone = trim($request->input('phone'));
+        $phone = normalize_e164_phone((string) $request->input('phone'), $request->input('phone_country_code'));
         $location = trim($request->input('location'));
         $requests = trim((string) $request->input('requests', ''));
 

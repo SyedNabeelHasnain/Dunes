@@ -175,6 +175,7 @@ window.dataLayer.push({
                                 </span>
                             </div>
                             <div class="relative rounded-2xl bg-slate-50 border border-slate-200 focus-within:border-primary focus-within:bg-white focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+                                <input type="hidden" name="phone_country_code" id="recoverPhoneCountryCode" value="971">
                                 <input type="tel" 
                                        name="phone" 
                                        id="guestPhone" 
@@ -640,6 +641,12 @@ document.addEventListener('DOMContentLoaded', function() {
             submitBtnText.textContent = 'Securing Your Booking...';
 
             const formData = new FormData(form);
+            const guestPhoneInp = document.getElementById('guestPhone');
+            if (guestPhoneInp && window.App && typeof window.App.getFormattedPhone === 'function') {
+                const formattedPhone = window.App.getFormattedPhone(guestPhoneInp);
+                if (formattedPhone) formData.set('phone', formattedPhone);
+                if (guestPhoneInp.dataset.dialCode) formData.set('phone_country_code', guestPhoneInp.dataset.dialCode);
+            }
 
             fetch(form.action, {
                 method: 'POST',
