@@ -579,7 +579,7 @@ class WhatsAppLeadTest extends TestCase
         $response->assertOk()
             ->assertSee('name="fallback_redirect" value="1"', false)
             ->assertSee('id="waPhoneCountryCode"', false)
-            ->assertSee('id="bookingForm" action="/ajax.php" method="POST"', false)
+            ->assertSee('id="bookingForm"', false)
             ->assertSee('id="bookingPhoneCountryCode"', false);
     }
 }

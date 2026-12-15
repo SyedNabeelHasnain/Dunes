@@ -71,7 +71,7 @@
             </div>
 
             <!-- Modal Body & Form -->
-            <form id="bookingForm" action="/ajax.php" method="POST" autocomplete="off" class="flex-1 flex flex-col min-h-0 needs-validation m-0 p-0">
+            <form id="bookingForm" autocomplete="off" class="flex-1 flex flex-col min-h-0 needs-validation m-0 p-0">
                 @csrf
                 <!-- Honeypot anti-spam field -->
                 <div style="position:absolute;left:-9999px" aria-hidden="true">
