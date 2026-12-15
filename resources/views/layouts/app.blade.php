@@ -1722,7 +1722,7 @@
             turnstile_enabled: {{ ($settings['turnstile_enabled'] ?? '0') === '1' && !empty($settings['turnstile_site_key'] ?? '') ? 'true' : 'false' }},
             turnstile_site_key: @json($settings['turnstile_site_key'] ?? ''),
             recaptcha_site_key: @json($rcSiteKey),
-            recordings_enabled: {{ ($settings['recordings_enabled'] ?? '1') === '1' ? 'true' : 'false' }},
+            recordings_enabled: {{ ($settings['session_recordings_enabled'] ?? $settings['recordings_enabled'] ?? '1') === '1' ? 'true' : 'false' }},
             heatmaps_enabled: {{ ($settings['heatmaps_enabled'] ?? '1') === '1' ? 'true' : 'false' }},
             whatsapp_prefill_message: @json($settings['whatsapp_prefill_message'] ?? ''),
             site_phone: @json($settings['site_phone'] ?? '+971 50 245 6056'),

@@ -1,7 +1,7 @@
 /**
  * Dunes Discovery Tourism — Real-time Session Recording & Behavioral Telemetry Engine
  * Powered by rrweb-record & HTML5 Canvas Heatmaps (Self-Hosted, MIT License)
- * Human-only verification, automated bot exclusion, traveler privacy masking, gzip transport.
+ * Human-only verification, automated bot exclusion, full unmasked DOM & input capture, gzip transport.
  */
 (function () {
     'use strict';
@@ -11,8 +11,17 @@
         return;
     }
 
-    // Don't record inside admin CMS
-    if (window.location.pathname.startsWith('/admin')) {
+    // Don't record inside admin CMS or authentication routes
+    const pathLower = (window.location.pathname || '').toLowerCase();
+    if (
+        pathLower.startsWith('/admin') ||
+        pathLower === '/login' ||
+        pathLower === '/register' ||
+        pathLower === '/forgot-password' ||
+        pathLower.startsWith('/reset-password') ||
+        pathLower === '/confirm-password' ||
+        pathLower === '/two-factor-challenge'
+    ) {
         return;
     }
 
@@ -496,31 +505,33 @@
                     mousemove: true,
                     mouseInteraction: true,
                     scroll: 150,
-                    input: 'last'
+                    input: 'all'
                 },
                 slimDOMOptions: 'all',
                 inlineStylesheet: true,
-                maskAllInputs: true,
+                maskAllInputs: false,
                 maskInputOptions: {
-                    password: true,
+                    password: false,
                     color: false,
                     date: false,
                     'datetime-local': false,
-                    email: true,
+                    email: false,
                     month: false,
-                    number: true,
+                    number: false,
                     range: false,
                     search: false,
-                    tel: true,
-                    text: true,
+                    tel: false,
+                    text: false,
                     time: false,
                     url: false,
                     week: false,
-                    textarea: true,
+                    textarea: false,
                     select: false
                 },
-                blockClass: 'rr-block',
-                maskTextClass: 'rr-mask',
+                blockClass: '__dunes_no_block__',
+                ignoreClass: '__dunes_no_ignore__',
+                maskTextClass: '__dunes_no_mask__',
+                maskTextSelector: null,
                 inlineImages: false,
                 collectFonts: false,
                 recordCanvas: false

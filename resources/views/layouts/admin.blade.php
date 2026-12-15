@@ -103,7 +103,7 @@
     </form>
 
     <!-- Main Content Area Wrapper -->
-    <div :class="$store.admin.sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'" class="min-h-screen transition-all duration-300 ease-in-out flex flex-col flex-1">
+    <div :class="$store.admin.sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'" class="min-h-screen min-w-0 transition-all duration-300 ease-in-out flex flex-col flex-1">
         <!-- Top Navbar -->
         <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 md:px-6 py-3 shrink-0 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
@@ -248,7 +248,7 @@
         @include('admin.partials.breadcrumbs')
 
         <!-- Page Yielded Content -->
-        <main class="flex-1 p-4 md:p-6 lg:p-8">
+        <main class="flex-1 min-w-0 p-4 md:p-6 lg:p-8">
             @yield('content')
         </main>
     </div>

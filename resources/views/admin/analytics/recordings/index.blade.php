@@ -3,31 +3,58 @@
 @section('page_title', 'Session Recordings & Replay Hub')
 
 @push('styles')
-<link rel="stylesheet" href="{{ asset('assets/vendor/rrweb/rrweb-player.min.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/vendor/rrweb/rrweb-player.min.css') }}?v={{ @filemtime(public_path('assets/vendor/rrweb/rrweb-player.min.css')) ?: '20261215' }}">
 <style>
     .rr-player-cinema {
-        background: #090d16;
-        border-radius: 1rem;
-        overflow: hidden;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+        background: transparent;
+        border-radius: 0.75rem;
+        overflow: visible;
     }
     .rr-player {
         margin: 0 auto !important;
         float: none !important;
-        box-shadow: none !important;
-        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        height: auto !important;
+        max-width: 100% !important;
+        box-shadow: 0 20px 45px -12px rgba(0, 0, 0, 0.55) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
         border-radius: 0.75rem !important;
+    }
+    .rr-player .rr-player__frame {
+        flex: 0 0 auto !important;
+        max-width: 100% !important;
     }
     .rr-player .rr-controller {
         background: rgba(15, 23, 42, 0.98) !important;
         backdrop-filter: blur(8px);
-        border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
         color: #f1f5f9 !important;
+        height: auto !important;
+        min-height: 76px !important;
+        flex-shrink: 0 !important;
+        position: relative !important;
+        z-index: 25 !important;
     }
     .rr-player .rr-timeline__time {
         color: #94a3b8 !important;
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
         font-size: 11px !important;
+    }
+    .rr-player:fullscreen,
+    .rr-player:-webkit-full-screen {
+        width: 100vw !important;
+        height: 100vh !important;
+        max-width: 100vw !important;
+        max-height: 100vh !important;
+        border-radius: 0 !important;
+        border: none !important;
+    }
+    .rr-player:fullscreen .rr-player__frame,
+    .rr-player:-webkit-full-screen .rr-player__frame {
+        width: 100% !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
     }
 </style>
 @endpush
@@ -211,7 +238,7 @@
         </div>
 
         <!-- 5 Clickable Channel Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
             <!-- Google Ads -->
             <a href="{{ $toggleSourceUrl('google_ads') }}"
                class="block rounded-xl border p-3.5 transition hover:shadow-xs {{ $activeSource === 'google_ads' ? 'border-amber-500 bg-amber-50/70 ring-2 ring-amber-400/40' : 'border-slate-200 bg-slate-50/40 hover:bg-amber-50/30 hover:border-amber-300' }}">
@@ -308,10 +335,10 @@
 
     <!-- Filter & Search Bar -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
-        <form method="GET" action="{{ route('admin.analytics.recordings.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+        <form method="GET" action="{{ route('admin.analytics.recordings.index') }}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-7 gap-3">
             
             <!-- Search -->
-            <div class="lg:col-span-2">
+            <div class="sm:col-span-2 md:col-span-3 xl:col-span-2">
                 <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Search Sessions</label>
                 <div class="relative">
                     <i class="bi bi-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
@@ -440,23 +467,23 @@
                 <table class="w-full text-left text-xs">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[10px] font-bold">
                         <tr>
-                            <th class="py-3 px-3 w-10 text-center">Pin</th>
-                            <th class="py-3 px-4">Visitor &amp; Location</th>
-                            <th class="py-3 px-4">Traffic Source</th>
-                            <th class="py-3 px-4">Device &amp; System</th>
-                            <th class="py-3 px-4">Journey / Pages</th>
-                            <th class="py-3 px-4">Engagement</th>
-                            <th class="py-3 px-4">Duration &amp; Events</th>
-                            <th class="py-3 px-4">Lead Status</th>
-                            <th class="py-3 px-4 text-end">Replay Actions</th>
+                            <th class="py-3 px-2.5 w-9 text-center">Pin</th>
+                            <th class="py-3 px-3 xl:px-4">Visitor &amp; Location</th>
+                            <th class="py-3 px-3 xl:px-4">Traffic Source</th>
+                            <th class="py-3 px-3 xl:px-4">Device &amp; System</th>
+                            <th class="py-3 px-3 xl:px-4">Journey / Pages</th>
+                            <th class="py-3 px-3 xl:px-4">Engagement</th>
+                            <th class="py-3 px-3 xl:px-4">Duration &amp; Events</th>
+                            <th class="py-3 px-3 xl:px-4">Lead Status</th>
+                            <th class="py-3 px-3 xl:px-4 text-end sticky right-0 z-10 bg-slate-50 shadow-[-10px_0_14px_-10px_rgba(15,23,42,0.16)]">Replay Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
                         @foreach($recordings as $rec)
-                            <tr class="hover:bg-slate-50/80 transition" id="rec-row-{{ $rec->id }}">
+                            <tr class="group hover:bg-slate-50/80 transition" id="rec-row-{{ $rec->id }}">
                                 
                                 <!-- Star Pin Toggle -->
-                                <td class="py-3.5 px-3 text-center">
+                                <td class="py-3.5 px-2.5 text-center">
                                     <button type="button" 
                                             @click="toggleStar({{ $rec->id }})" 
                                             class="text-base transition hover:scale-110 cursor-pointer"
@@ -467,7 +494,7 @@
                                 </td>
 
                                 <!-- Visitor & Location -->
-                                <td class="py-3.5 px-4">
+                                <td class="py-3.5 px-3 xl:px-4">
                                     <div class="flex items-center gap-2.5">
                                         <div class="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 font-bold text-[11px] shrink-0">
                                             {{ strtoupper(substr($rec->country ?? 'UN', 0, 2)) }}
@@ -487,7 +514,7 @@
                                 </td>
 
                                 <!-- Traffic Source -->
-                                <td class="py-3.5 px-4">
+                                <td class="py-3.5 px-3 xl:px-4">
                                     <div>
                                         @include('partials.admin.channel-badge', ['channel' => $rec->normalized_channel])
                                     </div>
@@ -497,7 +524,7 @@
                                 </td>
 
                                 <!-- Device & System -->
-                                <td class="py-3.5 px-4">
+                                <td class="py-3.5 px-3 xl:px-4">
                                     <div class="flex items-center gap-2">
                                         <i class="bi {{ $rec->device_icon }} text-slate-500 text-sm"></i>
                                         <div>
@@ -510,7 +537,7 @@
                                 </td>
 
                                 <!-- Journey / Pages -->
-                                <td class="py-3.5 px-4 max-w-xs">
+                                <td class="py-3.5 px-3 xl:px-4 max-w-[180px] xl:max-w-xs">
                                     <div class="truncate font-semibold text-slate-900" title="{{ $rec->landing_page }}">
                                         {{ $rec->clean_landing_page }}
                                     </div>
@@ -524,7 +551,7 @@
 
                                 <!-- Engagement (Scroll Depth, Clicks & Page Depth) -->
                                 @php $eng = $rec->engagement_meta; @endphp
-                                <td class="py-3.5 px-4 whitespace-nowrap">
+                                <td class="py-3.5 px-3 xl:px-4 whitespace-nowrap">
                                     <div class="flex items-center gap-2">
                                         <div class="w-16 h-1.5 rounded-full bg-slate-100 overflow-hidden shrink-0">
                                             <div class="h-full rounded-full {{ $eng['bar_class'] }}" style="width: {{ min(100, (int) ($rec->max_scroll_percent ?? 0)) }}%"></div>
@@ -540,7 +567,7 @@
                                 </td>
 
                                 <!-- Duration & Activity -->
-                                <td class="py-3.5 px-4">
+                                <td class="py-3.5 px-3 xl:px-4 whitespace-nowrap">
                                     <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-800">
                                         <i class="bi bi-stopwatch text-slate-500"></i>
                                         <span>{{ $rec->formatted_duration }}</span>
@@ -553,7 +580,7 @@
                                 </td>
 
                                 <!-- Lead Status -->
-                                <td class="py-3.5 px-4">
+                                <td class="py-3.5 px-3 xl:px-4 whitespace-nowrap">
                                     @if($rec->has_inquiry)
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                                             <i class="bi bi-check-circle-fill text-emerald-600"></i>
@@ -567,11 +594,11 @@
                                 </td>
 
                                 <!-- Actions -->
-                                <td class="py-3.5 px-4 text-end">
+                                <td class="py-3.5 px-3 xl:px-4 text-end whitespace-nowrap sticky right-0 z-10 bg-white group-hover:bg-slate-50 transition shadow-[-10px_0_14px_-10px_rgba(15,23,42,0.16)]">
                                     <div class="inline-flex items-center gap-1.5">
                                         <button type="button" 
                                                 @click="playSession({{ $rec->id }})" 
-                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold shadow-2xs transition cursor-pointer whitespace-nowrap">
                                             <i class="bi bi-play-circle-fill"></i>
                                             <span>Play Replay</span>
                                         </button>
@@ -610,22 +637,22 @@
          x-transition:leave="transition ease-in duration-200"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="fixed inset-0 z-50 overflow-y-auto bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-5"
+         class="fixed inset-0 z-50 overflow-hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-1.5 sm:p-3"
          style="display: none;">
         
-        <div class="bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl w-full max-w-6xl max-h-[95vh] flex flex-col overflow-hidden text-slate-100"
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl shadow-2xl w-full max-w-6xl h-[calc(100dvh-12px)] sm:h-[calc(100dvh-24px)] max-h-[96dvh] flex flex-col overflow-hidden text-slate-100"
              @click.outside="closePlayerModal()">
             
             <!-- Modal Header -->
-            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-4 bg-slate-900/90 shrink-0">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-2xl bg-primary/20 text-primary-light flex items-center justify-center text-lg font-black shrink-0">
-                        <i class="bi bi-play-fill text-2xl text-amber-400"></i>
+            <div class="px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-slate-800 flex items-center justify-between gap-3 bg-slate-900/95 shrink-0">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary/20 text-primary-light flex items-center justify-center text-base font-black shrink-0">
+                        <i class="bi bi-play-fill text-xl text-amber-400"></i>
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <h3 class="text-sm sm:text-base font-black text-white tracking-tight truncate">
-                                Session Replay: <span class="text-amber-400 font-mono text-xs" x-text="currentSession?.session_id || 'Loading...'"></span>
+                            <h3 class="text-xs sm:text-sm font-black text-white tracking-tight truncate">
+                                Session Replay: <span class="text-amber-400 font-mono text-[11px] sm:text-xs" x-text="currentSession?.session_id || 'Loading...'"></span>
                             </h3>
                             <template x-if="currentSession?.is_starred">
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
@@ -633,7 +660,7 @@
                                 </span>
                             </template>
                         </div>
-                        <div class="text-xs text-slate-400 flex items-center gap-2 flex-wrap mt-0.5">
+                        <div class="text-[11px] text-slate-400 flex items-center gap-1.5 sm:gap-2 flex-wrap mt-0.5">
                             <span x-text="currentSession?.city ? `${currentSession.city}, ${currentSession.country}` : 'Global'"></span>
                             <span>&bull;</span>
                             <span class="font-mono" x-text="currentSession?.client_ip"></span>
@@ -646,39 +673,39 @@
                 </div>
 
                 <!-- Header Actions -->
-                <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button type="button" 
                             @click="toggleStarCurrent()"
-                            class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-amber-400 transition"
+                            class="p-1.5 sm:p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-amber-400 transition cursor-pointer"
                             :title="currentSession?.is_starred ? 'Unstar Session' : 'Star Session'">
-                        <i class="bi text-base" :class="currentSession?.is_starred ? 'bi-star-fill text-amber-400' : 'bi-star'"></i>
+                        <i class="bi text-sm sm:text-base" :class="currentSession?.is_starred ? 'bi-star-fill text-amber-400' : 'bi-star'"></i>
                     </button>
                     <button type="button" 
                             @click="quickIgnoreCurrentIp()"
-                            class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-rose-400 transition text-xs font-semibold hidden sm:inline-flex items-center gap-1.5"
+                            class="p-1.5 sm:p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-rose-400 transition text-xs font-semibold hidden sm:inline-flex items-center gap-1.5 cursor-pointer"
                             title="Exclude this IP from analytics & recordings">
                         <i class="bi bi-shield-slash"></i>
                         <span>Exclude IP</span>
                     </button>
                     <button type="button" 
                             @click="closePlayerModal()"
-                            class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer">
-                        <i class="bi bi-x-lg text-base"></i>
+                            class="p-1.5 sm:p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer">
+                        <i class="bi bi-x-lg text-sm sm:text-base"></i>
                     </button>
                 </div>
             </div>
 
             <!-- Replayer Canvas Cinema Body -->
-            <div class="flex-1 p-3 sm:p-5 overflow-auto flex flex-col items-center justify-center bg-slate-950 min-h-[380px] relative">
+            <div id="rrweb-cinema-body" class="flex-1 min-h-0 p-2 sm:p-3.5 overflow-y-auto overflow-x-hidden flex flex-col items-center bg-slate-950 relative">
                 
                 <!-- Multi-Page Journey Jump Pills -->
                 <template x-if="!loadingEvents && !playerError && sessionPages.length > 0">
-                    <div class="w-full max-w-5xl mb-3 flex items-center gap-1.5 flex-wrap text-[11px]">
-                        <span class="text-slate-500 font-bold uppercase tracking-wider me-1">Journey Pages:</span>
+                    <div id="rrweb-journey-bar" class="w-full max-w-5xl mb-2 shrink-0 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1 text-[11px]">
+                        <span class="text-slate-500 font-bold uppercase tracking-wider me-1 shrink-0">Journey Pages:</span>
                         <template x-for="(pg, idx) in sessionPages" :key="idx">
                             <button type="button"
                                     @click="jumpToOffset(pg.offset_ms)"
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500/40 text-slate-200 hover:text-amber-300 transition cursor-pointer font-mono">
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500/40 text-slate-200 hover:text-amber-300 transition cursor-pointer font-mono shrink-0">
                                 <i class="bi bi-file-earmark-code text-amber-400"></i>
                                 <span x-text="pg.path || '/'"></span>
                                 <span class="text-slate-400" x-text="'@ ' + formatMs(pg.offset_ms)"></span>
@@ -688,14 +715,14 @@
                 </template>
 
                 <!-- Loading State -->
-                <div x-show="loadingEvents" class="text-center py-12">
+                <div x-show="loadingEvents" class="text-center py-12 my-auto">
                     <div class="w-12 h-12 rounded-full border-4 border-amber-400/20 border-t-amber-400 animate-spin mx-auto mb-3"></div>
                     <div class="text-sm font-bold text-slate-300">Decompressing Session Stream...</div>
                     <div class="text-xs text-slate-500 mt-1">Loading DOM mutations, mouse paths, and scroll events</div>
                 </div>
 
                 <!-- Error / Incomplete Stream Diagnostic State -->
-                <div x-show="!loadingEvents && playerError" class="text-center py-12 max-w-lg px-4">
+                <div x-show="!loadingEvents && playerError" class="text-center py-12 my-auto max-w-lg px-4">
                     <div class="w-12 h-12 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto mb-3">
                         <i class="bi bi-exclamation-triangle-fill text-xl"></i>
                     </div>
@@ -708,13 +735,13 @@
                 <!-- rrweb-player Mount Container -->
                 <div x-show="!loadingEvents && !playerError" 
                      id="rrweb-player-target" 
-                     class="w-full flex items-center justify-center rr-player-cinema">
+                     class="w-full shrink-0 my-auto flex items-center justify-center rr-player-cinema">
                 </div>
             </div>
 
             <!-- Footer Details Bar -->
-            <div class="px-6 py-3 border-t border-slate-800 bg-slate-900/90 text-xs text-slate-400 flex items-center justify-between flex-wrap gap-2 shrink-0">
-                <div class="flex items-center gap-3 flex-wrap">
+            <div class="px-3.5 sm:px-5 py-2 sm:py-2.5 border-t border-slate-800 bg-slate-900/95 text-[11px] text-slate-400 flex items-center justify-between flex-wrap gap-x-3 gap-y-1 shrink-0">
+                <div class="flex items-center gap-2 sm:gap-3 flex-wrap min-w-0">
                     <span>Source: <strong class="text-amber-300" x-text="currentSession?.traffic_channel || 'Direct'"></strong></span>
                     <span>&bull;</span>
                     <span>Scroll: <strong class="text-white" x-text="(currentSession?.max_scroll_percent || 0) + '%'"></strong></span>
@@ -722,11 +749,12 @@
                     <span>Clicks: <strong class="text-white" x-text="currentSession?.clicks_count || 0"></strong></span>
                     <span>&bull;</span>
                     <span>Events: <strong class="text-white" x-text="currentSession?.events_count || 0"></strong></span>
-                    <span>&bull;</span>
-                    <span>Landing: <strong class="text-white" x-text="currentSession?.landing_page || '/'"></strong></span>
+                    <span class="hidden md:inline">&bull;</span>
+                    <span class="hidden md:inline-flex items-center gap-1 max-w-xs truncate">Landing: <strong class="text-white truncate" x-text="currentSession?.landing_page || '/'"></strong></span>
                 </div>
-                <div class="flex items-center gap-2">
-                    <span class="text-[11px] text-slate-500">Inputs &amp; Cards Masked for Traveler Privacy</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    <span class="text-[11px] text-emerald-300/90 font-medium">Real Unmasked DOM &amp; Form Capture</span>
                 </div>
             </div>
         </div>
@@ -834,7 +862,7 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('assets/vendor/rrweb/rrweb-player.min.js') }}"></script>
+<script src="{{ asset('assets/vendor/rrweb/rrweb-player.min.js') }}?v={{ @filemtime(public_path('assets/vendor/rrweb/rrweb-player.min.js')) ?: '20261215' }}"></script>
 <script>
 function recordingsHubApp() {
     return {
@@ -844,10 +872,100 @@ function recordingsHubApp() {
         loadingEvents: false,
         playerError: null,
         currentSession: null,
+        currentViewportMeta: null,
         sessionPages: [],
         playerInstance: null,
         activeFetchAbort: null,
+        resizeTimer: null,
         starredMap: {},
+
+        init() {
+            const scheduleResize = () => {
+                if (!this.playerModalOpen || !this.playerInstance) return;
+                clearTimeout(this.resizeTimer);
+                this.resizeTimer = setTimeout(() => this.resizePlayer(), 80);
+            };
+            window.addEventListener('resize', scheduleResize, { passive: true });
+            ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange'].forEach((evtName) => {
+                document.addEventListener(evtName, () => {
+                    if (!this.playerModalOpen || !this.playerInstance) return;
+                    // Run immediately after rrweb-player's internal setTimeout(..., 0) fullscreen resize so controller bar stays pinned inside 100vh
+                    setTimeout(() => this.resizePlayer(), 60);
+                });
+            });
+        },
+
+        destroyPlayerInstance() {
+            if (this.playerInstance) {
+                try {
+                    if (typeof this.playerInstance.pause === 'function') {
+                        this.playerInstance.pause();
+                    }
+                    if (typeof this.playerInstance.$destroy === 'function') {
+                        this.playerInstance.$destroy();
+                    }
+                } catch (e) {}
+                this.playerInstance = null;
+            }
+        },
+
+        computePlayerDimensions() {
+            const bodyEl = document.getElementById('rrweb-cinema-body');
+            const journeyEl = document.getElementById('rrweb-journey-bar');
+            const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement);
+
+            if (isFs) {
+                const fsControllerH = window.innerWidth < 560 ? 116 : 84;
+                return {
+                    width: Math.max(300, Math.floor(window.innerWidth)),
+                    height: Math.max(200, Math.floor(window.innerHeight - fsControllerH))
+                };
+            }
+
+            const bodyStyle = bodyEl ? window.getComputedStyle(bodyEl) : null;
+            const padX = bodyStyle ? (parseFloat(bodyStyle.paddingLeft) || 0) + (parseFloat(bodyStyle.paddingRight) || 0) : 28;
+            const padY = bodyStyle ? (parseFloat(bodyStyle.paddingTop) || 0) + (parseFloat(bodyStyle.paddingBottom) || 0) : 28;
+
+            const rawAvailW = bodyEl && bodyEl.clientWidth > 0
+                ? bodyEl.clientWidth - padX - 8
+                : Math.min(1080, window.innerWidth - 48);
+            const availW = Math.max(280, Math.min(1080, Math.floor(rawAvailW)));
+
+            const controllerH = availW < 560 ? 116 : 84;
+            const journeyH = journeyEl ? (journeyEl.offsetHeight + 10) : 0;
+
+            const rawAvailH = bodyEl && bodyEl.clientHeight > 0
+                ? bodyEl.clientHeight - padY - journeyH - controllerH - 12
+                : window.innerHeight - 280 - controllerH;
+
+            const maxFrameH = Math.max(180, Math.min(620, Math.floor(rawAvailH)));
+            const meta = this.currentViewportMeta;
+            const isPortrait = meta && Number(meta.height) > Number(meta.width);
+            const idealH = isPortrait
+                ? maxFrameH
+                : Math.min(maxFrameH, Math.round(availW * 0.62));
+
+            return {
+                width: availW,
+                height: Math.max(180, Math.min(maxFrameH, idealH))
+            };
+        },
+
+        resizePlayer() {
+            if (!this.playerInstance) return;
+            const dims = this.computePlayerDimensions();
+            try {
+                if (typeof this.playerInstance.$set === 'function') {
+                    this.playerInstance.$set({
+                        width: dims.width,
+                        height: dims.height
+                    });
+                }
+                if (typeof this.playerInstance.triggerResize === 'function') {
+                    this.playerInstance.triggerResize();
+                }
+            } catch (e) {}
+        },
 
         isStarred(id, initialVal) {
             if (this.starredMap[id] !== undefined) {
@@ -921,15 +1039,13 @@ function recordingsHubApp() {
             if (this.activeFetchAbort) {
                 try { this.activeFetchAbort.abort(); } catch (e) {}
             }
-            if (this.playerInstance && typeof this.playerInstance.pause === 'function') {
-                try { this.playerInstance.pause(); } catch (e) {}
-            }
-            this.playerInstance = null;
+            this.destroyPlayerInstance();
 
             this.playerModalOpen = true;
             this.loadingEvents = true;
             this.playerError = null;
             this.currentSession = null;
+            this.currentViewportMeta = null;
             this.sessionPages = [];
 
             const target = document.getElementById('rrweb-player-target');
@@ -988,18 +1104,17 @@ function recordingsHubApp() {
             }
 
             try {
-                // Viewport-aware dimensions so the 80px rr-controller timeline is never clipped on laptops
-                const maxAvailW = Math.max(320, Math.min(1040, (target.parentElement?.clientWidth || window.innerWidth) - 32));
-                const maxAvailH = Math.max(260, Math.min(540, window.innerHeight - 310));
-                const containerW = maxAvailW;
-                const containerH = Math.min(maxAvailH, Math.round(containerW * 0.56));
+                const metaEvent = stream.find(e => Number(e.type) === 4 && e.data && Number(e.data.width) > 0 && Number(e.data.height) > 0);
+                this.currentViewportMeta = metaEvent ? metaEvent.data : (recommendedMeta || null);
+
+                const dims = this.computePlayerDimensions();
 
                 this.playerInstance = new rrwebPlayer({
                     target: target,
                     props: {
                         events: stream,
-                        width: containerW,
-                        height: containerH,
+                        width: dims.width,
+                        height: dims.height,
                         autoPlay: true,
                         showController: true,
                         speedOption: [1, 2, 4, 8],
@@ -1009,6 +1124,11 @@ function recordingsHubApp() {
                             lineWidth: 2
                         }
                     }
+                });
+
+                // Re-measure once after modal transition & DOM paint so controls never clip on compact laptops
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => this.resizePlayer());
                 });
             } catch (err) {
                 this.playerError = 'Player initialization error: ' + (err?.message || 'Unknown error');
@@ -1020,15 +1140,14 @@ function recordingsHubApp() {
                 try { this.activeFetchAbort.abort(); } catch (e) {}
                 this.activeFetchAbort = null;
             }
-            if (this.playerInstance && typeof this.playerInstance.pause === 'function') {
-                try { this.playerInstance.pause(); } catch (e) {}
-            }
+            clearTimeout(this.resizeTimer);
+            this.destroyPlayerInstance();
             this.playerModalOpen = false;
             const target = document.getElementById('rrweb-player-target');
             if (target) {
                 target.innerHTML = '';
             }
-            this.playerInstance = null;
+            this.currentViewportMeta = null;
             this.sessionPages = [];
         },
 

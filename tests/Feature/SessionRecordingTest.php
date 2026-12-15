@@ -712,4 +712,75 @@ class SessionRecordingTest extends TestCase
             ->assertJsonPath('recording.clicks_count', 5)
             ->assertJsonPath('recording.pages_count', 3);
     }
+
+    public function test_session_recorder_disables_all_input_masking_and_captures_live_inputs(): void
+    {
+        $telemetryJs = File::get(public_path('assets/js/dunes-telemetry.js'));
+
+        $this->assertStringContainsString('maskAllInputs: false', $telemetryJs);
+        $this->assertStringNotContainsString('maskAllInputs: true', $telemetryJs);
+        $this->assertStringContainsString("input: 'all'", $telemetryJs);
+        $this->assertStringContainsString('email: false', $telemetryJs);
+        $this->assertStringContainsString('tel: false', $telemetryJs);
+        $this->assertStringContainsString('text: false', $telemetryJs);
+        $this->assertStringContainsString('textarea: false', $telemetryJs);
+        $this->assertStringContainsString('number: false', $telemetryJs);
+        $this->assertStringContainsString('password: false', $telemetryJs);
+        $this->assertStringContainsString('maskTextSelector: null', $telemetryJs);
+        $this->assertStringContainsString("pathLower === '/login'", $telemetryJs);
+
+        // Verify CMS session_recordings_enabled toggle propagates into frontend DunesConfig
+        \App\Models\Setting::updateOrCreate(
+            ['setting_key' => 'session_recordings_enabled'],
+            ['setting_value' => '0']
+        );
+        app(\App\Services\SettingsService::class)->clearCache();
+
+        $homeDisabled = $this->get('/');
+        $homeDisabled->assertStatus(200);
+        $homeDisabled->assertSee('recordings_enabled: false', false);
+
+        \App\Models\Setting::updateOrCreate(
+            ['setting_key' => 'session_recordings_enabled'],
+            ['setting_value' => '1']
+        );
+        app(\App\Services\SettingsService::class)->clearCache();
+
+        $homeEnabled = $this->get('/');
+        $homeEnabled->assertStatus(200);
+        $homeEnabled->assertSee('recordings_enabled: true', false);
+    }
+
+    public function test_recordings_replay_modal_and_table_expose_responsive_controls_without_masking_notice(): void
+    {
+        VisitorSessionRecording::create([
+            'session_id' => 'resp-ctrl-' . uniqid(),
+            'client_ip' => '198.51.100.98',
+            'country' => 'United Arab Emirates',
+            'city' => 'Dubai',
+            'device_type' => 'desktop',
+            'landing_page' => '/evening-desert-safari-dubai',
+            'duration_seconds' => 65,
+            'events_count' => 50,
+            'is_starred' => false,
+            'has_inquiry' => false,
+        ]);
+
+        $res = $this->actingAs($this->admin)->get('/admin/analytics/recordings');
+        $res->assertStatus(200);
+        $res->assertSee('Real Unmasked DOM &amp; Form Capture', false);
+        $res->assertDontSee('Inputs &amp; Cards Masked for Traveler Privacy', false);
+        $res->assertSee('id="rrweb-cinema-body"', false);
+        $res->assertSee('h-[calc(100dvh-12px)]', false);
+        $res->assertSee('computePlayerDimensions()', false);
+        $res->assertSee('resizePlayer()', false);
+        $res->assertSee('destroyPlayerInstance()', false);
+        $res->assertSee('sticky right-0', false);
+        $res->assertSee('rrweb-player.min.css?v=', false);
+        $res->assertSee('rrweb-player.min.js?v=', false);
+
+        $playerCss = File::get(public_path('assets/vendor/rrweb/rrweb-player.min.css'));
+        $this->assertStringContainsString('flex-wrap:wrap', $playerCss);
+        $this->assertStringContainsString('.rr-player:fullscreen', $playerCss);
+    }
 }
