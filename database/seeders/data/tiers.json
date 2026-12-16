@@ -603,5 +603,165 @@
         "is_popular": 0,
         "priority": 33,
         "status": "active"
+    },
+    {
+        "id": 21,
+        "slug": "evening-safari-classic",
+        "name": {
+            "en": "Classic",
+            "ar": "كلاسيك",
+            "ru": "Классик",
+            "es": "Clásico",
+            "it": "Classico"
+        },
+        "display_name": {
+            "en": "Classic",
+            "ar": "الباقة الكلاسيكية",
+            "ru": "Классик",
+            "es": "Clásico",
+            "it": "Classico"
+        },
+        "description": {
+            "en": "Shared 4x4 pickup, standard camp seating and BBQ buffet",
+            "ar": "توصيل مشترك بسيارة دفع رباعي، جلسات مخيم قياسية وبوفيه شواء",
+            "ru": "Групповой трансфер 4x4, стандартные места в лагере и ужин барбекю",
+            "es": "Recogida compartida 4x4, asientos estándar en campamento y cena BBQ",
+            "it": "Trasferimento condiviso 4x4, posti standard al campo e cena BBQ"
+        },
+        "guest_count": 1,
+        "icon": "star",
+        "badge": null,
+        "color": null,
+        "is_popular": 0,
+        "priority": 1,
+        "status": "active"
+    },
+    {
+        "id": 22,
+        "slug": "evening-safari-premium",
+        "name": {
+            "en": "Premium",
+            "ar": "بريميوم",
+            "ru": "Премиум",
+            "es": "Premium",
+            "it": "Premium"
+        },
+        "display_name": {
+            "en": "Premium",
+            "ar": "الباقة المميزة (بريميوم)",
+            "ru": "Премиум",
+            "es": "Premium",
+            "it": "Premium"
+        },
+        "description": {
+            "en": "Upgraded camp and seating, extended duration and upgraded amenities",
+            "ar": "مخيم وجلسات مطوّرة، وقت أطول ومرافق وخدمات مُحسّنة",
+            "ru": "Улучшенный лагерь и посадка, увеличенная длительность и удобства",
+            "es": "Campamento y asientos mejorados, mayor duración y comodidades superiores",
+            "it": "Campo e posti superiori, durata estesa e servizi potenziati"
+        },
+        "guest_count": 1,
+        "icon": "star",
+        "badge": null,
+        "color": null,
+        "is_popular": 1,
+        "priority": 2,
+        "status": "active"
+    },
+    {
+        "id": 23,
+        "slug": "evening-safari-private-4x4",
+        "name": {
+            "en": "Private 4x4",
+            "ar": "دفع رباعي خاص",
+            "ru": "Приватный 4x4",
+            "es": "4x4 Privado",
+            "it": "4x4 Privato"
+        },
+        "display_name": {
+            "en": "Private 4x4",
+            "ar": "سيارة دفع رباعي خاصة (حتى 6 أشخاص)",
+            "ru": "Приватный 4x4 (до 6 гостей)",
+            "es": "4x4 Privado (hasta 6 personas)",
+            "it": "4x4 Privato (fino a 6 ospiti)"
+        },
+        "description": {
+            "en": "Private 4x4 Land Cruiser or Nissan Patrol for up to 6 guests",
+            "ar": "سيارة لاند كروزر أو نيسان باترول خاصة تتسع حتى 6 أشخاص",
+            "ru": "Приватный Land Cruiser или Nissan Patrol до 6 гостей",
+            "es": "Land Cruiser o Nissan Patrol privado hasta 6 personas",
+            "it": "Land Cruiser o Nissan Patrol privato fino a 6 ospiti"
+        },
+        "guest_count": 6,
+        "icon": "star",
+        "badge": null,
+        "color": null,
+        "is_popular": 0,
+        "priority": 3,
+        "status": "active"
+    },
+    {
+        "id": 24,
+        "slug": "morning-safari-shared-4x4",
+        "name": {
+            "en": "Shared 4x4",
+            "ar": "دفع رباعي مشترك",
+            "ru": "Групповой 4x4",
+            "es": "4x4 Compartido",
+            "it": "4x4 Condiviso"
+        },
+        "display_name": {
+            "en": "Shared 4x4",
+            "ar": "سفاري صباحي مشترك بسيارة 4x4",
+            "ru": "Групповой утренний 4x4",
+            "es": "Safari Matutino 4x4 Compartido",
+            "it": "Safari Mattutino 4x4 Condiviso"
+        },
+        "description": {
+            "en": "Shared 4x4 Land Cruiser or Nissan Patrol with hotel pickup",
+            "ar": "سيارة لاند كروزر أو نيسان باترول مشتركة مع التوصيل من الفندق",
+            "ru": "Групповой Land Cruiser или Nissan Patrol с трансфером из отеля",
+            "es": "Land Cruiser o Nissan Patrol compartido con recogida en hotel",
+            "it": "Land Cruiser o Nissan Patrol condiviso con ritiro in hotel"
+        },
+        "guest_count": 1,
+        "icon": "star",
+        "badge": null,
+        "color": null,
+        "is_popular": 1,
+        "priority": 4,
+        "status": "active"
+    },
+    {
+        "id": 25,
+        "slug": "morning-safari-private-4x4",
+        "name": {
+            "en": "Private 4x4",
+            "ar": "دفع رباعي خاص",
+            "ru": "Приватный 4x4",
+            "es": "4x4 Privado",
+            "it": "4x4 Privato"
+        },
+        "display_name": {
+            "en": "Private 4x4",
+            "ar": "سيارة دفع رباعي خاصة (حتى 6 أشخاص)",
+            "ru": "Приватный 4x4 (до 6 гостей)",
+            "es": "4x4 Privado (hasta 6 personas)",
+            "it": "4x4 Privato (fino a 6 ospiti)"
+        },
+        "description": {
+            "en": "Private 4x4 Land Cruiser or Nissan Patrol for up to 6 guests",
+            "ar": "سيارة لاند كروزر أو نيسان باترول خاصة تتسع حتى 6 أشخاص",
+            "ru": "Приватный Land Cruiser или Nissan Patrol до 6 гостей",
+            "es": "Land Cruiser o Nissan Patrol privado hasta 6 personas",
+            "it": "Land Cruiser o Nissan Patrol privato fino a 6 ospiti"
+        },
+        "guest_count": 6,
+        "icon": "star",
+        "badge": null,
+        "color": null,
+        "is_popular": 0,
+        "priority": 5,
+        "status": "active"
     }
 ]

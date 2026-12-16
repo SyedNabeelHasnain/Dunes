@@ -2,18 +2,29 @@
     {
         "id": 1,
         "tour_id": 1,
-        "tier_id": 1,
+        "tier_id": 21,
         "price": 79,
         "old_price": 99,
-        "price_type": "per person"
+        "price_type": "per person",
+        "guest_count": 1
     },
     {
         "id": 2,
         "tour_id": 1,
-        "tier_id": 2,
-        "price": 130,
-        "old_price": 150,
-        "price_type": "per person"
+        "tier_id": 22,
+        "price": 99,
+        "old_price": 130,
+        "price_type": "per person",
+        "guest_count": 1
+    },
+    {
+        "id": 3,
+        "tour_id": 1,
+        "tier_id": 23,
+        "price": 550,
+        "old_price": 700,
+        "price_type": "per vehicle",
+        "guest_count": 6
     },
     {
         "id": 10,
@@ -32,12 +43,22 @@
         "price_type": "per person"
     },
     {
+        "id": 24,
+        "tour_id": 2,
+        "tier_id": 24,
+        "price": 140,
+        "old_price": 199,
+        "price_type": "per person",
+        "guest_count": 1
+    },
+    {
         "id": 25,
         "tour_id": 2,
-        "tier_id": 4,
-        "price": 399,
-        "old_price": 499,
-        "price_type": "per person"
+        "tier_id": 25,
+        "price": 600,
+        "old_price": 750,
+        "price_type": "per vehicle",
+        "guest_count": 6
     },
     {
         "id": 26,

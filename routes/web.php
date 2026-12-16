@@ -38,6 +38,7 @@ use App\Http\Controllers\Admin\AdminVehicleController;
 use App\Http\Controllers\Admin\AdminVideoReviewController;
 use App\Http\Controllers\Admin\AdminWhatsappController;
 use App\Http\Controllers\Admin\AdminWikiController;
+use App\Http\Controllers\AdLandingController;
 use App\Http\Controllers\AjaxGatewayController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BookingController;
@@ -574,6 +575,11 @@ Route::get('/dune-buggy-rental-dubai', [TourController::class, 'showBuggy'])->na
 
 // ── Programmatic Geo-Location Pickup Routes (Pillar 2 SEO) ───────────────────
 Route::get('/desert-safari-from-{location}', [LocationLandingController::class, 'show'])->name('tours.location');
+
+// ── Dedicated High-Relevancy Google Ads Landing Pages (/safari/{slug}) ───────
+Route::get('/safari/{slug}', [AdLandingController::class, 'show'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('landing.safari');
 
 // ── SEO 301 Permanent Redirects for Legacy / Shorthand Tour Slugs ───────────
 Route::redirect('/desert-safari', '/evening-desert-safari-dubai', 301);

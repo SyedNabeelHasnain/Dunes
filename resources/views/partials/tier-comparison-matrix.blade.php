@@ -1,6 +1,7 @@
 @if(isset($tour) && $tour->tiers && $tour->tiers->count() > 1)
 @php
     $isOvernight = ($tour->id === 3 || str_contains($tour->slug, 'overnight'));
+    $isMorningTour = ($tour->id === 2 || str_contains(strtolower((string) $tour->slug), 'morning'));
     $isBuggyTour = ($tour->id === 8 || str_contains($tour->slug, 'buggy'));
     $isCityTour = str_contains(strtolower((string) $tour->slug), 'city-tour');
     $isCruiseTour = str_contains(strtolower((string) $tour->slug), 'cruise');
@@ -273,35 +274,138 @@
                     </td>
                     @endforeach
                 </tr>
-                @else
+                @elseif($isMorningTour)
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-compass text-primary" aria-hidden="true"></i> Dune Bashing & Sandboarding
+                        <i class="bi bi-truck text-primary" aria-hidden="true"></i> Transfer Vehicle
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
+                    @php
+                        $mIsPrivate = stripos((string) $tier->name, 'private') !== false
+                            || str_contains(strtolower((string) $tier->slug), 'private')
+                            || in_array(strtolower(trim((string) ($tier->pivot?->price_type ?? ''))), ['per vehicle', 'per_vehicle', 'per car'], true);
+                    @endphp
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
-                        @if(stripos($tier->name, 'vip') !== false)
-                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">35-45 Min (Red Dunes)</span>
-                        @elseif(stripos($tier->name, 'premium') !== false)
-                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">25-30 Min (High Dunes)</span>
+                        @if($mIsPrivate)
+                            <span class="px-2.5 py-1 rounded-full bg-orange-50 text-primary font-bold text-xs">Private 4x4 Land Cruiser / Patrol (Up to 6)</span>
                         @else
-                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">15-20 Min</span>
+                            <span class="text-slate-700 font-semibold text-xs">Shared 4x4 Land Cruiser / Patrol</span>
                         @endif
                     </td>
                     @endforeach
                 </tr>
                 <tr>
                     <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
-                        <i class="bi bi-house-door text-primary" aria-hidden="true"></i> Camp Seating & Service
+                        <i class="bi bi-compass text-primary" aria-hidden="true"></i> Red Dune Bashing &amp; Sandboarding
+                    </td>
+                    @foreach($tour->tiers->sortBy('priority') as $tier)
+                    @php
+                        $mIsPrivate = stripos((string) $tier->name, 'private') !== false
+                            || str_contains(strtolower((string) $tier->slug), 'private')
+                            || in_array(strtolower(trim((string) ($tier->pivot?->price_type ?? ''))), ['per vehicle', 'per_vehicle', 'per car'], true);
+                    @endphp
+                    <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
+                        @if($mIsPrivate)
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">25-30 Min (Custom Pace) + Sandboarding</span>
+                        @else
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">25-30 Min High Red Dunes + Sandboarding</span>
+                        @endif
+                    </td>
+                    @endforeach
+                </tr>
+                <tr>
+                    <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                        <i class="bi bi-clock-history text-primary" aria-hidden="true"></i> Tour Duration &amp; Schedule
+                    </td>
+                    @foreach($tour->tiers->sortBy('priority') as $tier)
+                    @php
+                        $mIsPrivate = stripos((string) $tier->name, 'private') !== false
+                            || str_contains(strtolower((string) $tier->slug), 'private')
+                            || in_array(strtolower(trim((string) ($tier->pivot?->price_type ?? ''))), ['per vehicle', 'per_vehicle', 'per car'], true);
+                    @endphp
+                    <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
+                        @if($mIsPrivate)
+                            <span class="font-bold text-slate-900 text-xs">4 Hours (Flexible Morning Pickup)</span>
+                        @else
+                            <span class="text-slate-700 text-xs">4 Hours (Pickup 7:00-7:30 AM, Back ~11 AM)</span>
+                        @endif
+                    </td>
+                    @endforeach
+                </tr>
+                <tr>
+                    <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                        <i class="bi bi-camera-fill text-primary" aria-hidden="true"></i> Camel Ride &amp; Refreshments
+                    </td>
+                    @foreach($tour->tiers->sortBy('priority') as $tier)
+                    <td class="py-3.5 px-3 text-emerald-600 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
+                        <i class="bi bi-check-circle-fill text-base" aria-hidden="true"></i>
+                        <small class="block text-slate-500 text-[10px]">Short Camel Ride, Water &amp; Soft Drinks</small>
+                    </td>
+                    @endforeach
+                </tr>
+                <tr>
+                    <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                        <i class="bi bi-speedometer2 text-primary" aria-hidden="true"></i> Quad Biking / Dune Buggy
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
-                        @if(stripos($tier->name, 'vip') !== false)
-                            <span class="font-bold text-primary flex items-center justify-center gap-1"><i class="bi bi-star-fill text-amber-400" aria-hidden="true"></i> AC VIP Majlis & Waiter</span>
-                        @elseif(stripos($tier->name, 'premium') !== false)
-                            <span class="text-slate-800 font-semibold">Reserved Table Seating</span>
+                        <span class="text-slate-600 text-xs">Available as Optional Add-on</span>
+                    </td>
+                    @endforeach
+                </tr>
+                @else
+                <tr>
+                    <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                        <i class="bi bi-compass text-primary" aria-hidden="true"></i> Dune Bashing &amp; Duration
+                    </td>
+                    @foreach($tour->tiers->sortBy('priority') as $tier)
+                    @php
+                        $eIsPrivate = stripos((string) $tier->name, 'private') !== false || str_contains(strtolower((string) $tier->slug), 'private');
+                        $eIsPremium = stripos((string) $tier->name, 'premium') !== false || stripos((string) $tier->name, 'vip') !== false;
+                    @endphp
+                    <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
+                        @if($eIsPrivate)
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">Extended Duration (Custom Pace)</span>
+                        @elseif($eIsPremium)
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold text-xs">Extended Time &amp; High Red Dunes</span>
                         @else
-                            <span class="text-slate-500">Standard Carpet Seating</span>
+                            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-bold text-xs">Standard Red Dunes &amp; Duration</span>
+                        @endif
+                    </td>
+                    @endforeach
+                </tr>
+                <tr>
+                    <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                        <i class="bi bi-house-door text-primary" aria-hidden="true"></i> Desert Camp &amp; Seating
+                    </td>
+                    @foreach($tour->tiers->sortBy('priority') as $tier)
+                    @php
+                        $eIsPrivate = stripos((string) $tier->name, 'private') !== false || str_contains(strtolower((string) $tier->slug), 'private');
+                        $eIsPremium = stripos((string) $tier->name, 'premium') !== false || stripos((string) $tier->name, 'vip') !== false;
+                    @endphp
+                    <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
+                        @if($eIsPrivate || $eIsPremium)
+                            <span class="font-bold text-primary text-xs">Upgraded Camp &amp; Upgraded Seating</span>
+                        @else
+                            <span class="text-slate-600 text-xs">Standard Camp &amp; Seating</span>
+                        @endif
+                    </td>
+                    @endforeach
+                </tr>
+                <tr>
+                    <td class="text-start py-3.5 px-4 font-bold text-slate-800 flex items-center gap-2 sticky start-0 bg-white z-10 shadow-[1px_0_0_0_#e2e8f0]">
+                        <i class="bi bi-stars text-primary" aria-hidden="true"></i> Camp Amenities
+                    </td>
+                    @foreach($tour->tiers->sortBy('priority') as $tier)
+                    @php
+                        $eIsPrivate = stripos((string) $tier->name, 'private') !== false || str_contains(strtolower((string) $tier->slug), 'private');
+                        $eIsPremium = stripos((string) $tier->name, 'premium') !== false || stripos((string) $tier->name, 'vip') !== false;
+                    @endphp
+                    <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
+                        @if($eIsPrivate || $eIsPremium)
+                            <span class="font-semibold text-slate-900 text-xs">Upgraded Camp Amenities</span>
+                        @else
+                            <span class="text-slate-600 text-xs">Standard Camp Amenities</span>
                         @endif
                     </td>
                     @endforeach
@@ -313,7 +417,7 @@
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 text-emerald-600 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
                         <i class="bi bi-check-circle-fill text-base" aria-hidden="true"></i>
-                        <small class="block text-slate-500 text-[10px]">Tanoura, Fire & Belly</small>
+                        <small class="block text-slate-500 text-[10px]">Tanoura, Fire &amp; Belly Dance</small>
                     </td>
                     @endforeach
                 </tr>
@@ -323,11 +427,7 @@
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
-                        @if(stripos($tier->name, 'vip') !== false)
-                            <span class="font-bold text-slate-900">Served at Table + VIP Buffet</span>
-                        @else
-                            <span class="text-slate-700">Deluxe Open Buffet (Veg & Non-Veg)</span>
-                        @endif
+                        <span class="text-slate-700 text-xs">Live BBQ Open Buffet (Veg &amp; Non-Veg)</span>
                     </td>
                     @endforeach
                 </tr>
@@ -337,10 +437,10 @@
                     </td>
                     @foreach($tour->tiers->sortBy('priority') as $tier)
                     <td class="py-3.5 px-3 {{ $tier->is_popular ? 'bg-orange-50/30 border-x border-orange-200/60' : '' }}">
-                        @if(stripos($tier->name, 'private') !== false || stripos($tier->name, 'vip') !== false)
-                            <span class="px-2 py-0.5 rounded-full bg-orange-50 text-primary font-bold text-xs">Private 4x4 / Doorstep</span>
+                        @if(stripos((string) $tier->name, 'private') !== false || str_contains(strtolower((string) $tier->slug), 'private') || in_array(strtolower(trim((string) ($tier->pivot?->price_type ?? ''))), ['per vehicle', 'per_vehicle', 'per car'], true))
+                            <span class="px-2.5 py-1 rounded-full bg-orange-50 text-primary font-bold text-xs">Private 4x4 Land Cruiser / Patrol (Up to 6)</span>
                         @else
-                            <span class="text-slate-500">Shared 4x4 Land Cruiser</span>
+                            <span class="text-slate-600 text-xs">Shared 4x4 Land Cruiser / Patrol</span>
                         @endif
                     </td>
                     @endforeach
