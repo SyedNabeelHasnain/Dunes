@@ -75,15 +75,14 @@
     $siteLogoWhite = !empty($settings['site_logo_white']) 
         ? (str_starts_with($settings['site_logo_white'], 'http') ? $settings['site_logo_white'] : asset(ltrim($settings['site_logo_white'], '/'))) 
         : asset('images/logo-white.png');
-    $adsId = $googleExplicitlyDisabled ? '' : normalize_google_ads_id($settings['google_ads_id'] ?? 'AW-17859624049');
+    $adsId = $googleExplicitlyDisabled ? '' : normalize_google_ads_id($settings['google_ads_id'] ?? '');
     $primaryGtagId = !empty($adsId) ? $adsId : ($googleActive && !empty($ga4Id) ? $ga4Id : '');
-    $conversionLabel = trim((string) ($settings['google_conversion_label'] ?? 'eR3SCLimtvobEPH4kMRC'));
+    $conversionLabel = trim((string) ($settings['google_conversion_label'] ?? ''));
     $conversionSendTo = (!empty($adsId) && !empty($conversionLabel)) ? "{$adsId}/{$conversionLabel}" : '';
+    // Strict Google Ads conversion policy: ONLY Confirmed Bookings (/thankyou) and WhatsApp Inquiries.
+    // Contact Us forms, Welcome Voucher popups, Phone clicks, Begin Checkout, Page Views, and Engagements are intentionally excluded.
     $adsLabelsByAction = array_filter([
-        'lead' => trim((string) ($settings['google_ads_label_lead'] ?? '')),
         'whatsapp' => trim((string) ($settings['google_ads_label_whatsapp'] ?? '')),
-        'phone' => trim((string) ($settings['google_ads_label_phone'] ?? '')),
-        'checkout' => trim((string) ($settings['google_ads_label_checkout'] ?? '')),
     ], fn ($v) => $v !== '');
     $gVerify = ($settings['google_site_verification'] ?? null) ?: (config('services.google.site_verification') ?: '');
     $bingVerify = ($settings['bing_site_verification'] ?? null) ?: (config('services.bing.site_verification') ?: '');
@@ -323,6 +322,7 @@
             s.src = {!! json_encode($gtmServerBase . '/gtag/js?id=' . $primaryGtagId, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!};
             document.head.appendChild(s);
         }
+        window.loadGoogleAnalytics = loadGoogleAnalytics;
         @endif
         function gtagSendEvent(url, eventName, params) {
             if (typeof loadGoogleAnalytics === 'function') loadGoogleAnalytics();
@@ -744,15 +744,30 @@
                         }
                     }
 
-                    // Optional per-action Google Ads conversion (secondary lead/WhatsApp/phone/checkout actions ONLY)
-                    if (opts.adsAction && cfg.adsId && cfg.adsLabels && cfg.adsLabels[opts.adsAction] && typeof window.gtag === 'function') {
-                        var adsEvtName = 'conv' + 'ersion';
-                        var adsPayload = { send_to: cfg.adsId + '/' + cfg.adsLabels[opts.adsAction] };
-                        if (typeof p.value !== 'undefined' && !isNaN(Number(p.value))) {
-                            adsPayload.value = Number(p.value);
-                            adsPayload.currency = String(p.currency || 'AED').toUpperCase();
+                    // Strict Google Ads Conversion Gate: ONLY verified WhatsApp Inquiries fire from DunesTracker.
+                    // Confirmed Booking conversions fire exclusively on /thankyou (Paid Online + Cash).
+                    if (opts.adsAction === 'whatsapp' && cfg.adsId && cfg.adsLabels && cfg.adsLabels.whatsapp && typeof window.gtag === 'function') {
+                        var waConvKey = 'dunes_gads_wa_' + eventId;
+                        var waAlreadySent = false;
+                        try {
+                            waAlreadySent = !!sessionStorage.getItem(waConvKey);
+                            if (!waAlreadySent) sessionStorage.setItem(waConvKey, '1');
+                        } catch (e) {}
+                        if (!waAlreadySent) {
+                            if (typeof window.loadGoogleAnalytics === 'function') {
+                                window.loadGoogleAnalytics();
+                            }
+                            var adsEvtName = 'conv' + 'ersion';
+                            var adsPayload = {
+                                send_to: cfg.adsId + '/' + cfg.adsLabels.whatsapp,
+                                transaction_id: eventId
+                            };
+                            if (typeof p.value !== 'undefined' && !isNaN(Number(p.value)) && Number(p.value) > 0) {
+                                adsPayload.value = Number(p.value);
+                                adsPayload.currency = String(p.currency || 'AED').toUpperCase();
+                            }
+                            window.gtag('event', adsEvtName, adsPayload);
                         }
-                        window.gtag('event', adsEvtName, adsPayload);
                     }
                 }
 

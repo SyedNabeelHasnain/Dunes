@@ -319,13 +319,46 @@
                         
                         <div class="mb-4">
                             <label for="google_ads_id" class="block text-xs font-bold text-slate-700 mb-1.5">Google Ads Conversion ID</label>
-                            <input type="text" name="google_ads_id" id="google_ads_id" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['google_ads_id'] ?? '' }}" placeholder="e.g. AW-XXXXXXXXX">
+                            <input type="text" name="google_ads_id" id="google_ads_id" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['google_ads_id'] ?? '' }}" placeholder="e.g. AW-7927294548">
+                            <div class="mt-1 text-[11px] text-slate-500">Account ID <code>239-224-5533</code>. Conversions fire <strong>only</strong> when both Conversion ID and the action's Conversion Label are configured (zero hardcoded fallbacks).</div>
+                        </div>
+
+                        <div class="mb-4 p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-[11px] font-black uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                                    <i class="bi bi-bullseye"></i> Strict 2-Goal Conversion Policy
+                                </span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">Active</span>
+                            </div>
+                            <p class="text-[11px] text-emerald-900/90 leading-relaxed">
+                                Only <strong>1. Confirmed Bookings</strong> (<code>/thankyou</code> — Paid Online via Ziina &amp; Confirmed Cash) and <strong>2. WhatsApp Inquiries</strong> fire Google Ads conversions. Contact Us forms, Welcome Voucher popups, Phone clicks, Begin Checkout, Page Views, and Engagements are strictly excluded so Smart Bidding optimizes purely on real sales &amp; WhatsApp leads.
+                            </p>
                         </div>
 
                         <div class="mb-4">
-                            <label for="google_conversion_label" class="block text-xs font-bold text-slate-700 mb-1.5">Primary Booking Purchase Conversion Label</label>
-                            <input type="text" name="google_conversion_label" id="google_conversion_label" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['google_conversion_label'] ?? '' }}" placeholder="e.g. abcdEFGH123456">
-                            <div class="mt-1 text-[11px] text-slate-500">Fires ONLY on verified confirmed bookings on <code>/thankyou</code> with transaction deduplication.</div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="google_conversion_label" class="block text-xs font-bold text-slate-700">1. Confirmed Booking Conversion Label (Paid Online &amp; Cash)</label>
+                                @if($gDiag['purchase_label_configured'] ?? false)
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Configured</span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">Required</span>
+                                @endif
+                            </div>
+                            <input type="text" name="google_conversion_label" id="google_conversion_label" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['google_conversion_label'] ?? '' }}" placeholder="Paste Google Ads Purchase/Booking conversion label">
+                            <div class="mt-1 text-[11px] text-slate-500">Fires ONLY on verified confirmed bookings on <code>/thankyou</code> (both Ziina paid &amp; Cash bookings) with AED value, <code>transaction_id</code> deduplication &amp; Enhanced Conversions.</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="google_ads_label_whatsapp" class="block text-xs font-bold text-slate-700">2. WhatsApp Inquiry Conversion Label</label>
+                                @if($gDiag['whatsapp_label_configured'] ?? false)
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Configured</span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">Required</span>
+                                @endif
+                            </div>
+                            <input type="text" name="google_ads_label_whatsapp" id="google_ads_label_whatsapp" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['google_ads_label_whatsapp'] ?? '' }}" placeholder="Paste Google Ads WhatsApp Inquiry conversion label">
+                            <div class="mt-1 text-[11px] text-slate-500">Fires ONLY on verified WhatsApp inquiries (Modal submit &amp; direct WhatsApp inquiry CTA) with <code>transaction_id</code> deduplication &amp; Enhanced Conversions. Post-booking WhatsApp support on <code>/thankyou</code> is excluded.</div>
                         </div>
 
                         <div class="mb-4 p-3.5 rounded-xl bg-white border border-slate-200">
@@ -337,25 +370,6 @@
                                 </div>
                                 <input type="checkbox" name="google_enhanced_conversions_enabled" value="1" class="rounded text-primary focus:ring-primary w-4 h-4 shrink-0 ms-3" {{ ($settings['google_enhanced_conversions_enabled'] ?? '1') !== '0' ? 'checked' : '' }}>
                             </label>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-                            <div>
-                                <label for="google_ads_label_lead" class="block text-[11px] font-bold text-slate-700 mb-1">Lead Form Label (Optional)</label>
-                                <input type="text" name="google_ads_label_lead" id="google_ads_label_lead" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono text-slate-800" value="{{ $settings['google_ads_label_lead'] ?? '' }}" placeholder="Optional secondary label">
-                            </div>
-                            <div>
-                                <label for="google_ads_label_whatsapp" class="block text-[11px] font-bold text-slate-700 mb-1">WhatsApp Click Label (Optional)</label>
-                                <input type="text" name="google_ads_label_whatsapp" id="google_ads_label_whatsapp" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono text-slate-800" value="{{ $settings['google_ads_label_whatsapp'] ?? '' }}" placeholder="Optional secondary label">
-                            </div>
-                            <div>
-                                <label for="google_ads_label_phone" class="block text-[11px] font-bold text-slate-700 mb-1">Phone Call Click Label (Optional)</label>
-                                <input type="text" name="google_ads_label_phone" id="google_ads_label_phone" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono text-slate-800" value="{{ $settings['google_ads_label_phone'] ?? '' }}" placeholder="Optional secondary label">
-                            </div>
-                            <div>
-                                <label for="google_ads_label_checkout" class="block text-[11px] font-bold text-slate-700 mb-1">Begin Checkout Label (Optional)</label>
-                                <input type="text" name="google_ads_label_checkout" id="google_ads_label_checkout" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono text-slate-800" value="{{ $settings['google_ads_label_checkout'] ?? '' }}" placeholder="Optional secondary label">
-                            </div>
                         </div>
 
                         <div>

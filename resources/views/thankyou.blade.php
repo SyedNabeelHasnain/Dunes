@@ -5,12 +5,13 @@
 
 @section('content')
 @php
-    $googleActive = ($settings['google_active'] ?? '0') === '1';
+    $googleExplicitlyDisabled = isset($settings['google_active']) && $settings['google_active'] === '0';
+    $googleActive = !$googleExplicitlyDisabled && (($settings['google_active'] ?? '0') === '1');
     $metaActive = ($settings['meta_active'] ?? '0') === '1';
     $metaPixelId = $settings['meta_pixel_id'] ?? null;
-    $adsIdSetting = normalize_google_ads_id($settings['google_ads_id'] ?? 'AW-17859624049');
-    $conversionLabel = $settings['google_conversion_label'] ?? 'eR3SCLimtvobEPH4kMRC';
-    $conversionSendTo = (!empty($adsIdSetting) && !empty($conversionLabel)) ? "{$adsIdSetting}/{$conversionLabel}" : 'AW-17859624049/eR3SCLimtvobEPH4kMRC';
+    $adsIdSetting = $googleExplicitlyDisabled ? '' : normalize_google_ads_id($settings['google_ads_id'] ?? '');
+    $conversionLabel = trim((string) ($settings['google_conversion_label'] ?? ''));
+    $conversionSendTo = (!empty($adsIdSetting) && !empty($conversionLabel)) ? "{$adsIdSetting}/{$conversionLabel}" : '';
     $whatsappVal = $settings['site_whatsapp'] ?? '971502456056';
 
     $isBookingConfirmed = $booking && $paymentStatus === 'completed';
@@ -35,7 +36,8 @@
     })();
     </script>
 
-    <!-- Google Ads Conversion Tag: ONLY for verified, successful bookings with client-side deduplication -->
+    <!-- Google Ads Conversion Tag: ONLY for verified confirmed bookings (Paid Online or Cash) when CMS label is configured -->
+    @if(!empty($conversionSendTo))
     <script>
     (function() {
         var txnId = '{{ $booking->reference }}';
@@ -43,6 +45,9 @@
         if (!sessionStorage.getItem(storageKey)) {
             sessionStorage.setItem(storageKey, '1');
             window.dataLayer = window.dataLayer || [];
+            if (typeof window.loadGoogleAnalytics === 'function') {
+                window.loadGoogleAnalytics();
+            }
             if (typeof window.gtag === 'function') {
                 window.gtag('event', 'conversion', {
                     'send_to': '{{ $conversionSendTo }}',
@@ -54,6 +59,7 @@
         }
     })();
     </script>
+    @endif
 
     <!-- Google Ecommerce Purchase Conversion (Deduplicated & Routing-Mode Aware) -->
     @if($googleActive)
@@ -67,6 +73,7 @@
                 transaction_id: txnId,
                 value: {{ (float)$booking->total }},
                 currency: 'AED',
+                payment_type: @json((string) ($booking->payment_method ?? $method ?? 'cash'), JSON_HEX_TAG),
                 @if(!empty($booking->coupon_code))
                 coupon: @json((string) $booking->coupon_code, JSON_HEX_TAG),
                 @endif
@@ -290,7 +297,7 @@
                         $waLink .= "?text=" . urlencode($waMsg);
                     }
                 @endphp
-                <a href="{{ $waLink }}" target="_blank" rel="noopener" class="btn-whatsapp-animated w-full font-bold rounded-full py-3.5 text-white text-center inline-flex items-center justify-center gap-2 text-sm shadow-sm">
+                <a href="{{ $waLink }}" target="_blank" rel="noopener" data-skip-wa-conversion="1" class="btn-whatsapp-animated w-full font-bold rounded-full py-3.5 text-white text-center inline-flex items-center justify-center gap-2 text-sm shadow-sm">
                     <i class="bi bi-whatsapp" aria-hidden="true"></i> {{ __('ui.home_cta.whatsapp_btn') }}
                 </a>
             </div>

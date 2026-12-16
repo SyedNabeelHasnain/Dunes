@@ -330,6 +330,7 @@ class Ga4MeasurementProtocolService
         $gtmId = trim((string) $this->settingsService->get('google_gtm_id', ''));
         $adsId = normalize_google_ads_id($this->settingsService->get('google_ads_id', ''));
         $purchaseLabel = trim((string) $this->settingsService->get('google_conversion_label', ''));
+        $whatsappLabel = trim((string) $this->settingsService->get('google_ads_label_whatsapp', ''));
         $mpSecret = trim((string) $this->settingsService->get('ga4_measurement_protocol_secret', ''));
         $sgtmUrl = trim((string) $this->settingsService->get('gtm_server_url', ''));
 
@@ -342,6 +343,7 @@ class Ga4MeasurementProtocolService
             'ads_configured' => $adsId !== '',
             'ads_id' => $adsId,
             'purchase_label_configured' => $purchaseLabel !== '',
+            'whatsapp_label_configured' => $whatsappLabel !== '',
             'mp_configured' => $this->isConfigured(),
             'mp_secret_present' => $mpSecret !== '',
             'sgtm_configured' => $sgtmUrl !== '' && preg_match('#^https://#i', $sgtmUrl) === 1,

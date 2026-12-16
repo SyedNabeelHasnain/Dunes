@@ -288,7 +288,7 @@ class PageController extends Controller
                             'value' => 0.00,
                         ],
                     ]);
-                    app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('generate_lead', [
+                    app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('contact_form_submit', [
                         'form_name' => 'contact_form',
                         'currency' => 'AED',
                         'value' => 0.00,

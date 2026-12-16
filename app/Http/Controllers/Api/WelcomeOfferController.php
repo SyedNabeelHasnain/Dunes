@@ -201,7 +201,7 @@ class WelcomeOfferController extends Controller
                     'currency' => 'AED',
                 ],
             ]);
-            app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('generate_lead', [
+            app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('welcome_voucher_claim', [
                 'form_name' => 'welcome_offer',
                 'coupon' => $coupon->code,
                 'currency' => 'AED',

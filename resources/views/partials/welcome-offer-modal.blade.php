@@ -415,7 +415,7 @@
 
                         if (window.DunesTracker && typeof window.DunesTracker.track === 'function') {
                             window.DunesTracker.setUserData({ name: name, email: email, phone: phone, city: 'Dubai', country: 'AE' });
-                            window.DunesTracker.track('generate_lead', {
+                            window.DunesTracker.track('welcome_voucher_claim', {
                                 form_name: 'welcome_offer',
                                 event_category: 'Welcome Offer',
                                 event_label: code,
@@ -425,10 +425,10 @@
                                 currency: 'AED'
                             }, {
                                 eventId: body.event_id || undefined,
-                                adsAction: 'lead'
+                                metaEvent: 'Lead'
                             });
                         } else if (typeof gtag === 'function') {
-                            gtag('event', 'generate_lead', {
+                            gtag('event', 'welcome_voucher_claim', {
                                 'event_category': 'Welcome Offer',
                                 'event_label': code
                             });

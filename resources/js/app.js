@@ -3378,7 +3378,7 @@ const App = {
                     method: 'phone',
                     content_name: 'Phone Call Click',
                     link_url: href
-                }, { adsAction: 'phone' });
+                });
             } else if (href.startsWith('mailto:')) {
                 trackAnalyticsEvent('contact', {
                     method: 'email',
@@ -3781,8 +3781,8 @@ const App = {
 
                 if (!el) return;
 
-                // Don't intercept the submit button inside the modal itself or admin lead details
-                if (el.id === 'startChatBtn' || el.closest('#whatsappForm') || el.closest('#whatsappLeadModal') || el.closest('.admin-wrapper')) return;
+                // Don't intercept the submit button inside the modal itself, admin lead details, or post-booking support links
+                if (el.id === 'startChatBtn' || el.hasAttribute('data-skip-wa-conversion') || el.closest('#whatsappForm') || el.closest('#whatsappLeadModal') || el.closest('.admin-wrapper')) return;
 
                 // Extract URL (checking attribute, dataset, or property for Alpine :href or JS set href)
                 const rawHref = el.getAttribute ? (el.getAttribute('href') || el.dataset?.href || '') : '';
@@ -5122,8 +5122,6 @@ const App = {
                     item_category: 'Tours',
                     item_variant: tierName
                 }]
-            }, {
-                adsAction: 'checkout'
             });
 
             this.currentStep++;
@@ -5764,14 +5762,15 @@ const App = {
                                 adsAction: 'whatsapp'
                             });
                         } else if (action === 'contact' || action === 'submit_contact') {
-                            trackAnalyticsEvent('generate_lead', {
+                            // Informational analytics only — Contact Us is explicitly excluded from Google Ads conversions
+                            trackAnalyticsEvent('contact_form_submit', {
                                 form_name: 'contact_form',
                                 content_name: 'Contact Form',
                                 currency: 'AED',
                                 value: 0
                             }, {
                                 eventId: data.event_id || undefined,
-                                adsAction: 'lead'
+                                metaEvent: 'Lead'
                             });
                         } else if (action === 'booking' && data.event_id && data.redirect_url && !String(data.redirect_url).includes('/thankyou')) {
                             // Deduplicated Meta InitiateCheckout matching BookingController server CAPI event_id before online payment redirect
@@ -5802,7 +5801,7 @@ const App = {
                                 this.toast('Opening WhatsApp chat...', 'success');
                                 const win = window.open(targetUrl, '_blank', 'noopener,noreferrer');
                                 if (!win) {
-                                    window.location.href = targetUrl;
+                                    setTimeout(() => { window.location.href = targetUrl; }, 180);
                                 }
                                 return;
                             }
