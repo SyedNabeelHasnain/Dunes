@@ -602,3 +602,35 @@ if (! function_exists('pricing_token')) {
         }
     }
 }
+
+if (! function_exists('normalize_google_ads_conversion_label')) {
+    /**
+     * Normalize a Google Ads conversion label, automatically stripping a pasted `AW-XXXX/` prefix if present.
+     */
+    function normalize_google_ads_conversion_label(?string $raw): string
+    {
+        $clean = trim((string) ($raw ?? ''));
+        if ($clean === '') {
+            return '';
+        }
+
+        if (preg_match('#^AW-\d+/([^\s/]+)$#i', $clean, $m)) {
+            return trim($m[1]);
+        }
+
+        return $clean;
+    }
+}
+
+if (! function_exists('is_valid_google_ads_conversion_label')) {
+    /**
+     * Verify whether a configured Google Ads conversion label matches Google's alphanumeric token format
+     * (10-40 chars, no spaces) rather than a human-readable conversion action name like "Booking" or "WhatsApp Inquiry".
+     */
+    function is_valid_google_ads_conversion_label(?string $label): bool
+    {
+        $clean = normalize_google_ads_conversion_label($label);
+
+        return $clean !== '' && preg_match('/^[A-Za-z0-9_-]{10,40}$/', $clean) === 1;
+    }
+}

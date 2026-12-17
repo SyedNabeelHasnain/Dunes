@@ -576,10 +576,14 @@ Route::get('/dune-buggy-rental-dubai', [TourController::class, 'showBuggy'])->na
 // ── Programmatic Geo-Location Pickup Routes (Pillar 2 SEO) ───────────────────
 Route::get('/desert-safari-from-{location}', [LocationLandingController::class, 'show'])->name('tours.location');
 
-// ── Dedicated High-Relevancy Google Ads Landing Pages (/safari/{slug}) ───────
+// ── Dedicated High-Relevancy Google Ads Landing Pages (/safari/{slug} & /city/{slug}) ──
 Route::get('/safari/{slug}', [AdLandingController::class, 'show'])
     ->where('slug', '[a-z0-9-]+')
     ->name('landing.safari');
+
+Route::get('/city/{slug}', [AdLandingController::class, 'showCity'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('landing.city');
 
 // ── SEO 301 Permanent Redirects for Legacy / Shorthand Tour Slugs ───────────
 Route::redirect('/desert-safari', '/evening-desert-safari-dubai', 301);

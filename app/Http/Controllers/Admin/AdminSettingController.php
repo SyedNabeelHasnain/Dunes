@@ -540,6 +540,11 @@ class AdminSettingController extends Controller
         if (isset($settings['google_ads_id'])) {
             $settings['google_ads_id'] = normalize_google_ads_id($settings['google_ads_id']);
         }
+        foreach (['google_conversion_label', 'google_ads_label_whatsapp', 'google_ads_label_lead', 'google_ads_label_phone', 'google_ads_label_checkout'] as $labelKey) {
+            if (isset($settings[$labelKey])) {
+                $settings[$labelKey] = normalize_google_ads_conversion_label($settings[$labelKey]);
+            }
+        }
         if (isset($settings['meta_pixel_id'])) {
             $settings['meta_pixel_id'] = preg_replace('/[^0-9]/', '', (string) $settings['meta_pixel_id']);
         }

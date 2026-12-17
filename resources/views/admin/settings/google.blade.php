@@ -335,29 +335,50 @@
                             </p>
                         </div>
 
+                        @php
+                            $savedPurchaseLabel = trim((string) ($settings['google_conversion_label'] ?? ''));
+                            $savedWhatsappLabel = trim((string) ($settings['google_ads_label_whatsapp'] ?? ''));
+                            $purchaseLabelValid = is_valid_google_ads_conversion_label($savedPurchaseLabel);
+                            $whatsappLabelValid = is_valid_google_ads_conversion_label($savedWhatsappLabel);
+                        @endphp
+
                         <div class="mb-4">
                             <div class="flex items-center justify-between mb-1.5">
                                 <label for="google_conversion_label" class="block text-xs font-bold text-slate-700">1. Confirmed Booking Conversion Label (Paid Online &amp; Cash)</label>
-                                @if($gDiag['purchase_label_configured'] ?? false)
-                                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Configured</span>
+                                @if($savedPurchaseLabel !== '' && $purchaseLabelValid)
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Valid Token</span>
+                                @elseif($savedPurchaseLabel !== '' && ! $purchaseLabelValid)
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200"><i class="bi bi-exclamation-triangle-fill"></i> Invalid Format</span>
                                 @else
                                     <span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">Required</span>
                                 @endif
                             </div>
-                            <input type="text" name="google_conversion_label" id="google_conversion_label" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['google_conversion_label'] ?? '' }}" placeholder="Paste Google Ads Purchase/Booking conversion label">
+                            <input type="text" name="google_conversion_label" id="google_conversion_label" class="w-full rounded-xl border {{ ($savedPurchaseLabel !== '' && ! $purchaseLabelValid) ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200 bg-white' }} px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $savedPurchaseLabel }}" placeholder="e.g. AbCdEfGhIjKlMnOpQrS (alphanumeric token, no spaces)">
+                            @if($savedPurchaseLabel !== '' && ! $purchaseLabelValid)
+                                <div class="mt-1.5 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-900 leading-relaxed">
+                                    <strong>Action Required:</strong> <code>{{ $savedPurchaseLabel }}</code> looks like a conversion action name, not a Google Ads Conversion Label token. Google Ads silently drops pings sent to <code>AW-7927294548/{{ $savedPurchaseLabel }}</code>. Open <strong>Google Ads &rarr; Goals &rarr; Conversions &rarr; Summary &rarr; click your Booking action &rarr; Tag setup &rarr; Use Google Tag Manager</strong> and paste the exact 19-character <strong>Conversion label</strong> (no spaces).
+                                </div>
+                            @endif
                             <div class="mt-1 text-[11px] text-slate-500">Fires ONLY on verified confirmed bookings on <code>/thankyou</code> (both Ziina paid &amp; Cash bookings) with AED value, <code>transaction_id</code> deduplication &amp; Enhanced Conversions.</div>
                         </div>
 
                         <div class="mb-4">
                             <div class="flex items-center justify-between mb-1.5">
                                 <label for="google_ads_label_whatsapp" class="block text-xs font-bold text-slate-700">2. WhatsApp Inquiry Conversion Label</label>
-                                @if($gDiag['whatsapp_label_configured'] ?? false)
-                                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Configured</span>
+                                @if($savedWhatsappLabel !== '' && $whatsappLabelValid)
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Valid Token</span>
+                                @elseif($savedWhatsappLabel !== '' && ! $whatsappLabelValid)
+                                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200"><i class="bi bi-exclamation-triangle-fill"></i> Invalid Format</span>
                                 @else
                                     <span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">Required</span>
                                 @endif
                             </div>
-                            <input type="text" name="google_ads_label_whatsapp" id="google_ads_label_whatsapp" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['google_ads_label_whatsapp'] ?? '' }}" placeholder="Paste Google Ads WhatsApp Inquiry conversion label">
+                            <input type="text" name="google_ads_label_whatsapp" id="google_ads_label_whatsapp" class="w-full rounded-xl border {{ ($savedWhatsappLabel !== '' && ! $whatsappLabelValid) ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200 bg-white' }} px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $savedWhatsappLabel }}" placeholder="e.g. XyZ987WvU654TsR321Q (alphanumeric token, no spaces)">
+                            @if($savedWhatsappLabel !== '' && ! $whatsappLabelValid)
+                                <div class="mt-1.5 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-900 leading-relaxed">
+                                    <strong>Action Required:</strong> <code>{{ $savedWhatsappLabel }}</code> is a display name, not a Google Ads Conversion Label token. Open <strong>Google Ads &rarr; Goals &rarr; Conversions &rarr; Summary &rarr; click your WhatsApp action &rarr; Tag setup &rarr; Use Google Tag Manager</strong> and paste the exact alphanumeric <strong>Conversion label</strong> (no spaces).
+                                </div>
+                            @endif
                             <div class="mt-1 text-[11px] text-slate-500">Fires ONLY on verified WhatsApp inquiries (Modal submit &amp; direct WhatsApp inquiry CTA) with <code>transaction_id</code> deduplication &amp; Enhanced Conversions. Post-booking WhatsApp support on <code>/thankyou</code> is excluded.</div>
                         </div>
 
