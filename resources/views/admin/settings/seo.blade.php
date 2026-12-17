@@ -184,6 +184,10 @@
                             </div>
 
                             <div class="mb-4">
+                                @include('admin.partials.pricing-tokens-helper')
+                            </div>
+
+                            <div class="mb-4">
                                 <div class="flex justify-between items-center mb-1.5">
                                     <label for="seo_home_title" class="block text-xs font-bold text-slate-700">Homepage Meta Title</label>
                                     <span class="text-[11px] text-slate-400 char-count" data-target="seo_home_title">0 / 60</span>

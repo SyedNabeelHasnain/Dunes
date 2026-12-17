@@ -322,7 +322,7 @@ class TourController extends Controller
         }
 
         // Dynamic High-CTR SEO Metadata
-        $minPrice = $tour->tiers->min('pivot.price') ?? 0;
+        $minPrice = $tour->pricedActiveTiers()->min('pivot.price') ?? 0;
         $currentYear = date('Y');
         $currentLocale = app()->getLocale();
 
@@ -343,6 +343,9 @@ class TourController extends Controller
             $defaultDesc = trim($tourGlance['default_meta_desc'].' '.$enPriceText.'.');
             $pageDesc = $tour->meta_desc ?: (strlen($tour->short_desc ?? '') > 50 ? strip_tags($tour->short_desc) : $defaultDesc);
         }
+
+        $pageTitle = resolve_pricing_tokens((string) $pageTitle, $tour, $currentLocale);
+        $pageDesc = resolve_pricing_tokens((string) $pageDesc, $tour, $currentLocale);
 
         $pageKeys = $tour->meta_keywords ?: strtolower("{$tour->name}, {$tour->name} dubai, book {$tour->name}, desert safari dubai, dubai tours {$currentYear}");
         $canonical = ($currentLocale && $currentLocale !== 'en') ? url('/'.$currentLocale.'/'.$tour->slug) : url('/'.$tour->slug);

@@ -142,8 +142,9 @@
             throw $seoResolveEx;
         }
     }
-    $pageTitle = $pageTitle ?? (! empty($settings['seo_default_title']) ? $settings['seo_default_title'] : "Dunes Discovery Tourism | Dubai Desert Safari Tours ({$currentYear})");
-    $pageDesc = $pageDesc ?? (! empty($settings['seo_default_description']) ? $settings['seo_default_description'] : 'Book Dubai best desert safari tours from AED 99. Evening safari, city tours, dhow cruises with instant confirmation.');
+    $layoutTourCtx = (isset($tour) && $tour instanceof \App\Models\Tour) ? $tour : null;
+    $pageTitle = resolve_pricing_tokens($pageTitle ?? (! empty($settings['seo_default_title']) ? $settings['seo_default_title'] : "Dunes Discovery Tourism | Dubai Desert Safari Tours ({$currentYear})"), $layoutTourCtx, $currentLocale);
+    $pageDesc = resolve_pricing_tokens($pageDesc ?? (! empty($settings['seo_default_description']) ? $settings['seo_default_description'] : 'Book Dubai best desert safari tours from '.pricing_token('site_min_price', null, 'AED 79').'. Evening safari, city tours, dhow cruises with instant confirmation.'), $layoutTourCtx, $currentLocale);
     $pageKeys = $pageKeys ?? (! empty($settings['seo_default_keywords']) ? $settings['seo_default_keywords'] : 'dubai desert safari,desert safari dubai,evening desert safari');
     $pageRobots = $pageRobots ?? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
     $canonical = $canonical ?? (request()->is('/') ? rtrim(url('/'), '/') . '/' : request()->url());
@@ -957,7 +958,7 @@
           "image": {!! json_encode(!empty($settings['site_default_image']) ? (str_starts_with($settings['site_default_image'], 'http') ? $settings['site_default_image'] : asset(ltrim($settings['site_default_image'], '/'))) : (!empty($settings['seo_default_og_image']) ? (str_starts_with($settings['seo_default_og_image'], 'http') ? $settings['seo_default_og_image'] : asset(ltrim($settings['seo_default_og_image'], '/'))) : asset('images/desert-safari-poster.webp')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
           "telephone": {!! json_encode($phone, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
           "email": {!! json_encode($email, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
-          "priceRange": "AED 79 - AED 1500",
+          "priceRange": {!! json_encode(pricing_token('price_range', null, 'AED 79 - AED 2,394'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
           "currenciesAccepted": "AED, USD, EUR, GBP",
           "paymentAccepted": "Cash, Credit Card, Debit Card, Ziina",
           "identifier": [

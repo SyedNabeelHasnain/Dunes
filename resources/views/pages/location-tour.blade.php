@@ -462,7 +462,7 @@
                             </div>
                             <div class="flex items-center justify-between">
                                 <span class="text-slate-400">{{ __('ui.location_hubs.starting_price') }}</span>
-                                <span class="text-emerald-400 font-bold">AED 140 / person</span>
+                                <span class="text-emerald-400 font-bold">{{ pricing_token('min_price', 'morning-desert-safari-dubai', 'AED 140') }} / person</span>
                             </div>
                         </div>
                     </div>
@@ -494,7 +494,7 @@
                             </div>
                             <div class="flex items-center justify-between">
                                 <span class="text-slate-400">{{ __('ui.location_hubs.starting_price') }}</span>
-                                <span class="text-emerald-400 font-bold">AED 79 / person</span>
+                                <span class="text-emerald-400 font-bold">{{ pricing_token('min_price', 'evening-desert-safari-dubai', 'AED 79') }} / person</span>
                             </div>
                         </div>
                     </div>
@@ -525,7 +525,7 @@
                             </div>
                             <div class="flex items-center justify-between">
                                 <span class="text-slate-400">{{ __('ui.location_hubs.starting_price') }}</span>
-                                <span class="text-emerald-400 font-bold">AED 399 / person</span>
+                                <span class="text-emerald-400 font-bold">{{ pricing_token('min_price_per_guest', 'overnight-desert-safari-dubai', 'AED 399') }} / person</span>
                             </div>
                         </div>
                     </div>
@@ -556,7 +556,7 @@
                             </div>
                             <div class="flex items-center justify-between">
                                 <span class="text-slate-400">{{ __('ui.location_hubs.starting_price') }}</span>
-                                <span class="text-emerald-400 font-bold">AED 199 / person</span>
+                                <span class="text-emerald-400 font-bold">{{ pricing_token('min_price', 'desert-safari-quad-biking-dubai', 'AED 199') }} / person</span>
                             </div>
                         </div>
                     </div>

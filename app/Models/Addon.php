@@ -22,6 +22,16 @@ class Addon extends Model
         'priority' => 'integer',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(static function (): void {
+            \App\Services\DynamicPricingTokenService::flushCache();
+        });
+        static::deleted(static function (): void {
+            \App\Services\DynamicPricingTokenService::flushCache();
+        });
+    }
+
     public function getPriceAttribute()
     {
         return $this->attributes['default_price'] ?? 0;

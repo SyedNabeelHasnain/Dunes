@@ -447,6 +447,7 @@
                 <h3 class="text-xs font-black uppercase tracking-wider text-primary flex items-center gap-2">
                     <i class="bi bi-search text-base"></i> SEO Customization
                 </h3>
+                @include('admin.partials.pricing-tokens-helper', ['tokenTour' => $tour])
                 @foreach($languages as $lang)
                     <div x-show="activeLocale === '{{ $lang->code }}'" x-cloak class="space-y-4">
                         <div>

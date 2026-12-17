@@ -953,15 +953,19 @@ class AdminTourController extends Controller
      */
     protected function clearTourCaches(): void
     {
+        \App\Services\DynamicPricingTokenService::flushCache();
         Cache::forget('site_tours_header_cache');
         Cache::forget('site_home_cache');
         Cache::forget('site_active_tours_search');
         Cache::forget('site_search_modal_catalog_v4');
+        Cache::forget('site_llms_txt');
+        Cache::forget('site_llms_full_txt');
         Cache::forget(SyndicationFeedController::TOURS_CACHE_KEY);
         $locales = array_unique(array_merge(['en', 'ar', 'ru', 'es', 'it'], Language::getActiveCodes()));
         foreach ($locales as $loc) {
             Cache::forget('site_active_tours_search_'.$loc);
             Cache::forget('site_search_modal_catalog_v4_'.$loc);
+            Cache::forget('site_home_general_faqs_v2_'.$loc);
         }
         Cache::forget('sitemap_tours_xml');
         Cache::forget('sitemap_images_xml');

@@ -15,6 +15,8 @@
         </button>
     </div>
 
+    @include('admin.partials.pricing-tokens-helper')
+
     <!-- FAQs Table Card -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
         <div class="overflow-x-auto">
@@ -41,7 +43,12 @@
                             <div class="font-bold text-slate-900 text-xs">{{ $faq->question }}</div>
                         </td>
                         <td class="py-3 px-4">
-                            <div class="text-slate-500 text-xs truncate max-w-sm">{{ $faq->answer }}</div>
+                            <div class="text-slate-700 text-xs truncate max-w-sm">{{ resolve_pricing_tokens($faq->answer) }}</div>
+                            @if(str_contains((string) $faq->answer, '{{'))
+                                <div class="text-[10px] text-amber-700 font-mono mt-0.5 truncate max-w-sm" title="Dynamic pricing variables auto-sync with live rates">
+                                    <i class="bi bi-braces-asterisk"></i> Uses live price variables
+                                </div>
+                            @endif
                         </td>
                         <td class="py-3 px-4">
                             @if($assignmentType === 'general')

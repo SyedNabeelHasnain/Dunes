@@ -92,10 +92,10 @@
         foreach ($post->faqs as $faq) {
             $faqEntities[] = [
                 '@type' => 'Question',
-                'name' => $faq->question,
+                'name' => resolve_pricing_tokens($faq->question),
                 'acceptedAnswer' => [
                     '@type' => 'Answer',
-                    'text' => $faq->answer,
+                    'text' => resolve_pricing_tokens($faq->answer),
                 ],
             ];
         }
@@ -238,7 +238,7 @@
 
                 <!-- Post HTML Content with In-Article Conversion Cards -->
                 <div class="blog-content prose max-w-none text-slate-800 leading-relaxed">
-                    {!! $processedContent ?? $post->content !!}
+                    {!! resolve_pricing_tokens($processedContent ?? $post->content) !!}
                 </div>
 
                 @if ($post->featured_image_caption)
@@ -268,12 +268,12 @@
                             <button type="button" 
                                     class="w-full text-start px-5 py-4 font-bold text-slate-900 flex items-center justify-between gap-4 cursor-pointer"
                                     @click="openFaq = (openFaq === {{ $fi }} ? null : {{ $fi }})">
-                                <span class="text-sm sm:text-base">{{ $faq->question }}</span>
+                                <span class="text-sm sm:text-base">{{ resolve_pricing_tokens($faq->question) }}</span>
                                 <i class="bi bi-chevron-down transition-transform duration-300 text-slate-500 shrink-0"
                                    :class="openFaq === {{ $fi }} ? 'rotate-180 text-primary' : ''" aria-hidden="true"></i>
                             </button>
                             <div x-show="openFaq === {{ $fi }}" x-collapse x-cloak class="px-5 pb-5 text-slate-600 text-sm leading-relaxed border-t border-slate-200 pt-3">
-                                {!! nl2br(e($faq->answer)) !!}
+                                {!! nl2br(e(resolve_pricing_tokens($faq->answer))) !!}
                             </div>
                         </div>
                         @endforeach

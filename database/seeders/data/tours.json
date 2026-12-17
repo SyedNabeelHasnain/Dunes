@@ -41,11 +41,11 @@
         "status": "active",
         "priority": 1,
         "meta_title": {
-            "en": "Evening Desert Safari Dubai 2026 | 4x4 Dune Bashing & BBQ | From AED 79",
-            "ar": "رحلة سفاري صحراوية مسائية في دبي 2026 | تطعيس كُثبان 4x4 وعشاء مشاوي | ابتداءً من 79 درهم",
-            "ru": "Вечернее сафари по пустыне в Дубае 2026 | Джиппинг 4x4 и барбекю | от 79 AED",
-            "es": "Safari Vespertino por el Desierto de Dubái 2026 | Dune Bashing 4x4 y Barbacoa | Desde 79 AED",
-            "it": "Safari Serale nel Deserto di Dubai 2026 | Dune Bashing 4x4 e Barbecue | Da 79 AED"
+            "en": "Evening Desert Safari Dubai {{year}} | 4x4 Dune Bashing & BBQ | From {{min_price}}",
+            "ar": "رحلة سفاري صحراوية مسائية في دبي {{year}} | تطعيس كُثبان 4x4 وعشاء مشاوي | ابتداءً من {{min_price_num}} درهم",
+            "ru": "Вечернее сафари по пустыне в Дубае {{year}} | Джиппинг 4x4 и барбекю | от {{min_price_num}} AED",
+            "es": "Safari Vespertino por el Desierto de Dubái {{year}} | Dune Bashing 4x4 y Barbacoa | Desde {{min_price_num}} AED",
+            "it": "Safari Serale nel Deserto di Dubai {{year}} | Dune Bashing 4x4 e Barbecue | Da {{min_price_num}} AED"
         },
         "meta_desc": {
             "en": "🔥 #1 Rated Red Dunes Evening Desert Safari in Dubai. Dune Bashing (15-45 Mins by Tier), Camel Rides, Sandboarding, BBQ Buffet & 3 Live Shows. 4x4 Hotel Pickup. Reserve Direct!",
@@ -106,11 +106,11 @@
         "status": "active",
         "priority": 2,
         "meta_title": {
-            "en": "Morning Desert Safari Dubai 2026 | Morning Dune Bashing | From AED 140",
-            "ar": "رحلة سفاري صحراوية صباحية في دبي 2026 | تطعيس كُثبان صباحي | ابتداءً من 140 درهم",
-            "ru": "Утреннее сафари по пустыне в Дубае 2026 | Утренний джиппинг по дюнам | от 140 AED",
-            "es": "Safari Matutino por el Desierto de Dubái 2026 | Dune Bashing Matutino | Desde 140 AED",
-            "it": "Safari Mattutino nel Deserto di Dubai 2026 | Dune Bashing Mattutino | Da 140 AED"
+            "en": "Morning Desert Safari Dubai {{year}} | Morning Dune Bashing | From {{min_price}}",
+            "ar": "رحلة سفاري صحراوية صباحية في دبي {{year}} | تطعيس كُثبان صباحي | ابتداءً من {{min_price_num}} درهم",
+            "ru": "Утреннее сафари по пустыне в Дубае {{year}} | Утренний джиппинг по дюнам | от {{min_price_num}} AED",
+            "es": "Safari Matutino por el Desierto de Dubái {{year}} | Dune Bashing Matutino | Desde {{min_price_num}} AED",
+            "it": "Safari Mattutino nel Deserto di Dubai {{year}} | Dune Bashing Mattutino | Da {{min_price_num}} AED"
         },
         "meta_desc": {
             "en": "🌅 Best Morning Desert Safari in Dubai's Red Dunes. 25-30 Min High Dune Bashing, Sandboarding & Camel Rides. Crisp Morning Photography & 4x4 Pickup!",
@@ -171,11 +171,11 @@
         "status": "active",
         "priority": 4,
         "meta_title": {
-            "en": "Overnight Desert Safari Dubai 2026 | Bedouin Camping & Breakfast | From AED 798 (2 Guests)",
-            "ar": "رحلة سفاري صحراوية مع مبيت في دبي 2026 | تخييم بدوي وإفطار طازج | ابتداءً من 798 درهم (لشخصين)",
-            "ru": "Ночное сафари в Дубае с ночевкой 2026 | Бедуинский лагерь и завтрак | от 798 AED (на двоих)",
-            "es": "Safari Nocturno en el Desierto de Dubái 2026 | Acampada Beduina y Desayuno | Desde 798 AED (2 personas)",
-            "it": "Safari Notturno nel Deserto di Dubai 2026 | Campeggio Beduino e Colazione | Da 798 AED (2 persone)"
+            "en": "Overnight Desert Safari Dubai {{year}} | Bedouin Camping & Breakfast | From {{min_price}} (2 Guests)",
+            "ar": "رحلة سفاري صحراوية مع مبيت في دبي {{year}} | تخييم بدوي وإفطار طازج | ابتداءً من {{min_price_num}} درهم (لشخصين)",
+            "ru": "Ночное сафари в Дубае с ночевкой {{year}} | Бедуинский лагерь и завтрак | от {{min_price_num}} AED (на двоих)",
+            "es": "Safari Nocturno en el Desierto de Dubái {{year}} | Acampada Beduina y Desayuno | Desde {{min_price_num}} AED (2 personas)",
+            "it": "Safari Notturno nel Deserto di Dubai {{year}} | Campeggio Beduino e Colazione | Da {{min_price_num}} AED (2 persone)"
         },
         "meta_desc": {
             "en": "⛺ Authentic Overnight Desert Camping in Dubai. Sunset Dune Bashing, Stargazing, Shisha, Deluxe Private Tents & Fresh Breakfast. Book Your Desert Stay Direct!",
@@ -236,11 +236,11 @@
         "status": "active",
         "priority": 3,
         "meta_title": {
-            "en": "Desert Safari with Quad Biking Dubai 2026 | Self-Drive ATV | From AED 199",
-            "ar": "سفاري صحراوي مع قيادة كواد بايك دبي 2026 | قيادة ذاتية للدراجات الرباعية | ابتداءً من 199 درهم",
-            "ru": "Сафари в Дубае с катанием на квадроциклах 2026 | Аренда квадроцикла | от 199 AED",
-            "es": "Safari por el Desierto con Quads en Dubái 2026 | Conducción de ATV | Desde 199 AED",
-            "it": "Safari nel Deserto con Guida Quad a Dubai 2026 | ATV a Guida Autonoma | Da 199 AED"
+            "en": "Desert Safari with Quad Biking Dubai {{year}} | Self-Drive ATV | From {{min_price}}",
+            "ar": "سفاري صحراوي مع قيادة كواد بايك دبي {{year}} | قيادة ذاتية للدراجات الرباعية | ابتداءً من {{min_price_num}} درهم",
+            "ru": "Сафари в Дубае с катанием на квадроциклах {{year}} | Аренда квадроцикла | от {{min_price_num}} AED",
+            "es": "Safari por el Desierto con Quads en Dubái {{year}} | Conducción de ATV | Desde {{min_price_num}} AED",
+            "it": "Safari nel Deserto con Guida Quad a Dubai {{year}} | ATV a Guida Autonoma | Da {{min_price_num}} AED"
         },
         "meta_desc": {
             "en": "🏁 Ultimate Quad Biking ATV Desert Safari in Dubai Red Dunes. Self-Drive 250cc-400cc Quad Bikes, Dune Bashing, Sandboarding & BBQ Dinner. Reserve Direct!",
@@ -301,11 +301,11 @@
         "status": "active",
         "priority": 7,
         "meta_title": {
-            "en": "Dubai City Tour 2026 | Half & Full Day Sightseeing | From AED 120",
-            "ar": "جولة مدينة دبي 2026 | معالم سياحية نصف يوم ويوم كامل | ابتداءً من 120 درهم",
-            "ru": "Экскурсия по Дубаю 2026 | Обзорный тур на полдня и на весь день | от 120 AED",
-            "es": "Tour por la Ciudad de Dubái 2026 | Medio Día y Día Completo | Desde 120 AED",
-            "it": "Tour della Città di Dubai 2026 | Visita Guidata Mezza Giornata e Giornata Intera | Da 120 AED"
+            "en": "Dubai City Tour {{year}} | Half & Full Day Sightseeing | From {{min_price}}",
+            "ar": "جولة مدينة دبي {{year}} | معالم سياحية نصف يوم ويوم كامل | ابتداءً من {{min_price_num}} درهم",
+            "ru": "Экскурсия по Дубаю {{year}} | Обзорный тур на полдня и на весь день | от {{min_price_num}} AED",
+            "es": "Tour por la Ciudad de Dubái {{year}} | Medio Día y Día Completo | Desde {{min_price_num}} AED",
+            "it": "Tour della Città di Dubai {{year}} | Visita Guidata Mezza Giornata e Giornata Intera | Da {{min_price_num}} AED"
         },
         "meta_desc": {
             "en": "⚡ Book the #1 rated Dubai City Tour. Explore Burj Khalifa, Gold Souk, Abra Boat & Marina. Includes door-to-door hotel pickup & 5-star guides. Reserve direct now!",
@@ -366,11 +366,11 @@
         "status": "active",
         "priority": 8,
         "meta_title": {
-            "en": "Abu Dhabi City Tour from Dubai 2026 | Sheikh Zayed Mosque | From AED 199",
-            "ar": "جولة مدينة أبوظبي من دبي 2026 | جامع الشيخ زايد الكبير | ابتداءً من 199 درهم",
-            "ru": "Экскурсия в Абу-Даби из Дубая 2026 | Мечеть шейха Зайда | от 199 AED",
-            "es": "Tour por Abu Dabi desde Dubái 2026 | Gran Mezquita Sheikh Zayed | Desde 199 AED",
-            "it": "Tour di Abu Dhabi da Dubai 2026 | Grande Moschea dello Sceicco Zayed | Da 199 AED"
+            "en": "Abu Dhabi City Tour from Dubai {{year}} | Sheikh Zayed Mosque | From {{min_price}}",
+            "ar": "جولة مدينة أبوظبي من دبي {{year}} | جامع الشيخ زايد الكبير | ابتداءً من {{min_price_num}} درهم",
+            "ru": "Экскурсия в Абу-Даби из Дубая {{year}} | Мечеть шейха Зайда | от {{min_price_num}} AED",
+            "es": "Tour por Abu Dabi desde Dubái {{year}} | Gran Mezquita Sheikh Zayed | Desde {{min_price_num}} AED",
+            "it": "Tour di Abu Dhabi da Dubai {{year}} | Grande Moschea dello Sceicco Zayed | Da {{min_price_num}} AED"
         },
         "meta_desc": {
             "en": "★ Top-rated Abu Dhabi Day Trip from Dubai. Visit Sheikh Zayed Grand Mosque, Louvre & Corniche. Includes 4x4 pickup, entry passes & expert guide. Book direct!",
@@ -431,11 +431,11 @@
         "status": "active",
         "priority": 6,
         "meta_title": {
-            "en": "Wooden Cruise & Yacht Dinner Dubai 2026 | 5★ Buffet | From AED 130",
-            "ar": "عشاء المركب الخشبي وعشاء اليخت في دبي 2026 | بوفيه 5 نجوم | ابتداءً من 130 درهم",
-            "ru": "Ужин на деревянном круизе и яхте в Дубае 2026 | Шведский стол 5★ | от 130 AED",
-            "es": "Crucero de Madera y Cena en Yate Dubái 2026 | Buffet 5★ | Desde 130 AED",
-            "it": "Crociera in Legno e Cena su Yacht Dubai 2026 | Buffet 5★ | Da 130 AED"
+            "en": "Wooden Cruise & Yacht Dinner Dubai {{year}} | 5★ Buffet | From {{min_price}}",
+            "ar": "عشاء المركب الخشبي وعشاء اليخت في دبي {{year}} | بوفيه 5 نجوم | ابتداءً من {{min_price_num}} درهم",
+            "ru": "Ужин на деревянном круизе и яхте в Дубае {{year}} | Шведский стол 5★ | от {{min_price_num}} AED",
+            "es": "Crucero de Madera y Cena en Yate Dubái {{year}} | Buffet 5★ | Desde {{min_price_num}} AED",
+            "it": "Crociera in Legno e Cena su Yacht Dubai {{year}} | Buffet 5★ | Da {{min_price_num}} AED"
         },
         "meta_desc": {
             "en": "Experience Dubai Marina Wooden Cruise Dinner & Luxury Yacht Dinner. 5-star international buffet, live Tanoura show, soft drinks & skyline views. Reserve direct!",
@@ -496,11 +496,11 @@
         "status": "active",
         "priority": 4,
         "meta_title": {
-            "en": "Dune Buggy Rental Dubai 2026 | 1000cc Can-Am Maverick X3 | From AED 599",
-            "ar": "استئجار دون باجي في دبي 2026 | كان-آم مافريك X3 قوة 1000 سي سي | ابتداءً من 599 درهم",
-            "ru": "Аренда багги в Дубае 2026 | 1000cc Can-Am Maverick X3 | от 599 AED",
-            "es": "Alquiler de Dune Buggy en Dubái 2026 | Can-Am Maverick X3 1000cc | Desde 599 AED",
-            "it": "Noleggio Dune Buggy a Dubai 2026 | Can-Am Maverick X3 1000cc | Da 599 AED"
+            "en": "Dune Buggy Rental Dubai {{year}} | 1000cc Can-Am Maverick X3 | From {{min_price}}",
+            "ar": "استئجار دون باجي في دبي {{year}} | كان-آم مافريك X3 قوة 1000 سي سي | ابتداءً من {{min_price_num}} درهم",
+            "ru": "Аренда багги в Дубае {{year}} | 1000cc Can-Am Maverick X3 | от {{min_price_num}} AED",
+            "es": "Alquiler de Dune Buggy en Dubái {{year}} | Can-Am Maverick X3 1000cc | Desde {{min_price_num}} AED",
+            "it": "Noleggio Dune Buggy a Dubai {{year}} | Can-Am Maverick X3 1000cc | Da {{min_price_num}} AED"
         },
         "meta_desc": {
             "en": "⚡ Rent High-Power 1000cc Can-Am Maverick & Polaris Buggies in Dubai Red Dunes. Self-drive off-road adventure with safety gear & 4x4 hotel pickup. Book Now!",

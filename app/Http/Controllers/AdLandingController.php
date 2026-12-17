@@ -39,6 +39,8 @@ class AdLandingController extends Controller
             ? $tour->tiers->filter(fn ($t) => ($t->pivot?->price ?? 0) > 0)->sortBy('priority')->values()
             : collect();
 
+        $landing = app(\App\Services\DynamicPricingTokenService::class)->resolveArray($landing, $tour);
+
         $preferredTier = null;
         if (! empty($landing['preferred_tier_slug']) && $tiers->isNotEmpty()) {
             $preferredTier = $tiers->firstWhere('slug', $landing['preferred_tier_slug']);

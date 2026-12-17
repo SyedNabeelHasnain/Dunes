@@ -90,7 +90,7 @@ class LlmsController extends Controller
                 $lines[] = "### {$link}";
                 array_push($lines, ...$this->tourDetails($tour, $languages));
             } else {
-                $description = trim(strip_tags((string) $tour->short_desc));
+                $description = trim(strip_tags(resolve_pricing_tokens((string) $tour->short_desc, $tour)));
                 $lines[] = '- '.$link.($description === '' ? '' : ': '.$description);
             }
         }
@@ -132,8 +132,8 @@ class LlmsController extends Controller
             $faqs = Faq::where('status', 'active')->whereHas('assignments', fn ($q) => $q->where('entity_type', 'general'))->orderBy('priority')->get();
             foreach ($faqs as $faq) {
                 $lines[] = '';
-                $lines[] = '### '.strip_tags($faq->question);
-                $lines[] = trim(strip_tags($faq->answer));
+                $lines[] = '### '.strip_tags(resolve_pricing_tokens($faq->question));
+                $lines[] = trim(strip_tags(resolve_pricing_tokens($faq->answer)));
             }
 
             $videos = app(ReviewMediaGalleryService::class)->getCustomerVideoReviews(['placement' => 'gallery']);
@@ -193,7 +193,7 @@ class LlmsController extends Controller
         ];
         foreach ($fields as $label => $value) {
             if (filled($value)) {
-                $lines[] = "- {$label}: ".trim(strip_tags((string) $value));
+                $lines[] = "- {$label}: ".trim(strip_tags(resolve_pricing_tokens((string) $value, $tour)));
             }
         }
         foreach ($tour->tiers as $tier) {
@@ -210,10 +210,10 @@ class LlmsController extends Controller
             }
             $label = $item->type === 'inclusion' ? 'Included' : 'Excluded';
             $package = $tier ? " ({$tier->name})" : '';
-            $lines[] = "- {$label}{$package}: {$item->title}";
+            $lines[] = "- {$label}{$package}: ".resolve_pricing_tokens($item->title, $tour);
         }
         foreach ($tour->itineraries as $step) {
-            $lines[] = "- {$step->title}: ".trim(strip_tags((string) $step->description));
+            $lines[] = '- '.resolve_pricing_tokens($step->title, $tour).': '.trim(strip_tags(resolve_pricing_tokens((string) $step->description, $tour)));
         }
         foreach ($languages as $language) {
             $lines[] = "- [{$language->name} booking page](".localized_route('tours.show', $tour->slug, $language->code).')';

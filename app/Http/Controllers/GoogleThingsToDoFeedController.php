@@ -219,7 +219,7 @@ class GoogleThingsToDoFeedController extends Controller
             $isoDuration = $this->toIsoDuration($tour->duration);
 
             // Clean description
-            $desc = strip_tags($tour->short_desc ?: $tour->full_desc ?: $tour->name);
+            $desc = strip_tags(resolve_pricing_tokens($tour->short_desc ?: $tour->full_desc ?: $tour->name, $tour));
             $desc = trim(preg_replace('/\s+/', ' ', $desc));
 
             // Extract positive features / inclusions strictly (never export exclusions or not_allowed rows)
@@ -231,7 +231,7 @@ class GoogleThingsToDoFeedController extends Controller
                     ->take(5);
                 foreach ($positiveItems as $ci) {
                     if (! empty($ci->title)) {
-                        $features[] = strip_tags($ci->title);
+                        $features[] = strip_tags(resolve_pricing_tokens($ci->title, $tour));
                     }
                 }
             }

@@ -203,7 +203,7 @@
                                 </div>
 
                                 <p class="text-slate-600 text-xs sm:text-sm leading-relaxed mb-4">
-                                    {{ Str::limit($t->short_desc, 180) }}
+                                    {{ Str::limit(resolve_pricing_tokens($t->short_desc, $t), 180) }}
                                 </p>
                             </div>
 

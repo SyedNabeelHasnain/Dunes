@@ -20,6 +20,8 @@ class LocationLandingController extends Controller
             abort(404);
         }
 
+        $locationData = app(\App\Services\DynamicPricingTokenService::class)->resolveArray($locationData);
+
         try {
             $safariTours = Tour::where('status', 'active')
                 ->where(function ($q) {

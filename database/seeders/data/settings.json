@@ -404,13 +404,13 @@
     {
         "id": 68,
         "setting_key": "seo_home_title",
-        "setting_value": "Dubai Desert Safari from AED 79 (2026) | Dunes Discovery",
+        "setting_value": "Dubai Desert Safari from {{min_price:evening-desert-safari-dubai|AED 79}} ({{year}}) | Dunes Discovery",
         "updated_at": "2026-12-01 00:00:00"
     },
     {
         "id": 69,
         "setting_key": "seo_home_description",
-        "setting_value": "4.9/5 rated Dubai desert safari from AED 79. Enjoy 4x4 Lahbab red dunes, camel rides, BBQ dinner & hotel pickup. Book now!",
+        "setting_value": "4.9/5 rated Dubai desert safari from {{min_price:evening-desert-safari-dubai|AED 79}}. Enjoy 4x4 Lahbab red dunes, camel rides, BBQ dinner & hotel pickup. Book now!",
         "updated_at": "2026-12-01 00:00:00"
     },
     {

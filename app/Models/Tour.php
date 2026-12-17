@@ -40,6 +40,16 @@ class Tour extends Model
         'priority' => 'integer',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(static function (): void {
+            \App\Services\DynamicPricingTokenService::flushCache();
+        });
+        static::deleted(static function (): void {
+            \App\Services\DynamicPricingTokenService::flushCache();
+        });
+    }
+
     /**
      * Get all resolved image-only URLs for this tour (used for hero slider, cards, preload, schema, and feeds).
      */
@@ -326,11 +336,23 @@ class Tour extends Model
     {
         if ($this->relationLoaded('tiers') && $this->tiers->isNotEmpty()) {
             $min = $this->tiers
+                ->filter(fn ($t) => ($t->status ?? 'active') === 'active')
                 ->map(fn ($t) => (float) ($t->pivot->price ?? 0))
                 ->filter(fn (float $price) => $price > 0)
                 ->min();
             if ($min !== null && $min > 0) {
                 return (float) $min;
+            }
+        }
+
+        if (! empty($this->slug)) {
+            $snapshot = app(\App\Services\DynamicPricingTokenService::class)->getSnapshot();
+            $slugMin = $snapshot['tours_by_slug'][strtolower((string) $this->slug)]['min_price'] ?? null;
+            if (is_numeric($slugMin) && (float) $slugMin > 0) {
+                return (float) $slugMin;
+            }
+            if (! empty($snapshot['site_min_price']) && (float) $snapshot['site_min_price'] > 0) {
+                return (float) $snapshot['site_min_price'];
             }
         }
 

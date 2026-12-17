@@ -24,7 +24,7 @@
     $phoneVal = $settings['site_phone'] ?? '+971 50 245 6056';
     $emailVal = $settings['site_email'] ?? 'info@dunesdiscoverytourism.com';
     $notAllowed = $tour->contentItems->where('type', 'not_allowed')->sortBy('priority');
-    $minPrice = $tour->tiers->min('pivot.price') ?? 0;
+    $minPrice = $tour->pricedActiveTiers()->min('pivot.price') ?? 0;
     
     // Google Things to Do & Landing Page Option Resolution
     $requestedTier = request('tier');
@@ -102,7 +102,7 @@
         {
           "@type": {!! json_encode($schemaOffer ? ['Product', 'TouristTrip'] : 'TouristTrip') !!},
           "name": {!! json_encode($tour->name, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-          "description": {!! json_encode(Str::limit(strip_tags($tour->short_desc ?: $tour->full_desc), 300), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+          "description": {!! json_encode(Str::limit(strip_tags(resolve_pricing_tokens($tour->short_desc ?: $tour->full_desc, $tour)), 300), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
           @php
             $tourSchemaImg = $heroAvifUrl;
             if (str_ends_with(strtolower((string) $tourSchemaImg), '.avif')) {
@@ -168,8 +168,8 @@
                 "position": {{ $loop->iteration }},
                 "item": {
                   "@type": "TouristAttraction",
-                  "name": {!! json_encode($it->title, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
-                  "description": {!! json_encode($it->description ?: $it->title, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
+                  "name": {!! json_encode(resolve_pricing_tokens($it->title, $tour), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+                  "description": {!! json_encode(resolve_pricing_tokens($it->description ?: $it->title, $tour), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
                 }
               }{{ $loop->last ? '' : ',' }}
               @endforeach
@@ -212,10 +212,10 @@
             @foreach($faqs as $f)
             {
               "@type": "Question",
-              "name": {!! json_encode($f->question, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
+              "name": {!! json_encode(resolve_pricing_tokens($f->question, $tour), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!},
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": {!! json_encode($f->answer, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
+                "text": {!! json_encode(resolve_pricing_tokens($f->answer, $tour), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
               }
             }{{ $loop->last ? '' : ',' }}
             @endforeach
@@ -700,7 +700,7 @@
                                 ["\n\n", "\n", ''],
                                 html_entity_decode((string) ($tour->full_desc ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8')
                             ));
-                            $cleanFullDesc = strip_tags($cleanFullDesc);
+                            $cleanFullDesc = resolve_pricing_tokens(strip_tags($cleanFullDesc), $tour);
                         @endphp
                         <div id="tourDescriptionText" :class="expanded ? '' : 'line-clamp-4'" class="text-slate-600 text-base leading-relaxed page-summary">
                             {!! nl2br(e($cleanFullDesc)) !!}
@@ -737,9 +737,9 @@
                                     <i class="bi bi-check2 font-bold" aria-hidden="true"></i>
                                 </div>
                                 <div>
-                                    <div class="font-bold text-slate-900 text-sm">{{ $h->title }}</div>
+                                    <div class="font-bold text-slate-900 text-sm">{{ resolve_pricing_tokens($h->title, $tour) }}</div>
                                     @if($h->description)
-                                    <p class="text-slate-500 text-xs mt-1 leading-relaxed">{{ $h->description }}</p>
+                                    <p class="text-slate-500 text-xs mt-1 leading-relaxed">{{ resolve_pricing_tokens($h->description, $tour) }}</p>
                                     @endif
                                 </div>
                             </div>
@@ -761,8 +761,8 @@
                                     <span class="text-slate-400 text-xs font-medium"><i class="bi bi-clock me-1 text-primary" aria-hidden="true"></i>{{ $it->duration }}</span>
                                     @endif
                                 </div>
-                                <h3 class="text-base font-bold text-slate-900 mb-1">{{ $it->title }}</h3>
-                                <p class="text-slate-600 text-xs sm:text-sm leading-relaxed">{{ $it->description }}</p>
+                                <h3 class="text-base font-bold text-slate-900 mb-1">{{ resolve_pricing_tokens($it->title, $tour) }}</h3>
+                                <p class="text-slate-600 text-xs sm:text-sm leading-relaxed">{{ resolve_pricing_tokens($it->description, $tour) }}</p>
                             </div>
                             @endforeach
                         </div>
@@ -782,7 +782,7 @@
                                     @foreach($inclusions as $inc)
                                     <li class="flex items-start gap-2">
                                         <i class="bi bi-check-lg text-emerald-600 font-bold mt-0.5 shrink-0" aria-hidden="true"></i>
-                                        <span>{{ $inc->title }}</span>
+                                        <span>{{ resolve_pricing_tokens($inc->title, $tour) }}</span>
                                     </li>
                                     @endforeach
                                 </ul>
@@ -798,7 +798,7 @@
                                     @foreach($exclusions as $exc)
                                     <li class="flex items-start gap-2">
                                         <i class="bi bi-x-lg text-red-600 font-bold mt-0.5 shrink-0" aria-hidden="true"></i>
-                                        <span>{{ $exc->title }}</span>
+                                        <span>{{ resolve_pricing_tokens($exc->title, $tour) }}</span>
                                     </li>
                                     @endforeach
                                 </ul>
@@ -820,8 +820,8 @@
                                 <li class="flex items-start gap-2">
                                     <i class="bi bi-info-circle-fill text-amber-600 shrink-0 mt-0.5" aria-hidden="true"></i>
                                     <span>
-                                        <strong>{{ $na->title }}</strong>
-                                        @if($na->description) - {{ $na->description }} @endif
+                                        <strong>{{ resolve_pricing_tokens($na->title, $tour) }}</strong>
+                                        @if($na->description) - {{ resolve_pricing_tokens($na->description, $tour) }} @endif
                                     </span>
                                 </li>
                                 @endforeach
@@ -844,7 +844,7 @@
                                         aria-controls="tour-faq-panel-{{ $index }}">
                                     <span class="inline-flex items-center gap-2.5 text-sm sm:text-base">
                                         <i class="bi bi-question-circle-fill text-primary" aria-hidden="true"></i>
-                                        <span>{{ $f->question }}</span>
+                                        <span>{{ resolve_pricing_tokens($f->question, $tour) }}</span>
                                     </span>
                                     <i class="bi bi-chevron-down transition-transform duration-300 text-slate-400 shrink-0"
                                        :class="openFaq === {{ $index }} ? 'rotate-180 text-primary' : ''"
@@ -857,7 +857,7 @@
                                      x-collapse 
                                      x-cloak 
                                      class="px-5 pb-5 text-slate-600 text-xs sm:text-sm leading-relaxed border-t border-slate-200/60 pt-3">
-                                    {{ $f->answer }}
+                                    {{ resolve_pricing_tokens($f->answer, $tour) }}
                                 </div>
                             </div>
                             @endforeach
@@ -1070,26 +1070,33 @@
                 @include('partials.tier-comparison-matrix')
 
                 <!-- Contextual Cross-Tour Internal Links -->
+                @php
+                    $isNonDesertTour = str_contains(strtolower((string) $tour->slug), 'city-tour')
+                        || str_contains(strtolower((string) $tour->slug), 'cruise');
+                    $crossLinksHeading = $isNonDesertTour
+                        ? 'Explore More Dubai & UAE Experiences'
+                        : __('ui.tour.similar_tours');
+                    $crossTourLinks = [
+                        ['slug' => 'dubai-city-tour', 'url' => localized_route('tours.show', 'dubai-city-tour'), 'icon' => 'bi-buildings', 'label' => 'Dubai City Tour'],
+                        ['slug' => 'abu-dhabi-city-tour-from-dubai', 'url' => localized_route('tours.show', 'abu-dhabi-city-tour-from-dubai'), 'icon' => 'bi-building', 'label' => 'Abu Dhabi City Tour'],
+                        ['slug' => 'dhow-cruise-catamaran-cruise-dinner-dubai', 'url' => localized_route('tours.show', 'dhow-cruise-catamaran-cruise-dinner-dubai'), 'icon' => 'bi-water', 'label' => 'Wooden Cruise & Yacht Dinner'],
+                        ['slug' => 'evening-desert-safari-dubai', 'url' => localized_route('tours.show', 'evening-desert-safari-dubai'), 'icon' => 'bi-sunset', 'label' => 'Evening Desert Safari'],
+                        ['slug' => 'dune-buggy-rental-dubai', 'url' => localized_route('tours.buggy'), 'icon' => 'bi-truck', 'label' => '1000cc Dune Buggy Rental'],
+                        ['slug' => 'desert-safari-quad-biking-dubai', 'url' => localized_route('tours.show', 'desert-safari-quad-biking-dubai'), 'icon' => 'bi-speedometer2', 'label' => 'Quad Biking Adventure'],
+                    ];
+                @endphp
                 <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs mb-8">
                     <h2 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-                        <i class="bi bi-compass text-primary" aria-hidden="true"></i>{{ __('ui.tour.similar_tours') }}
+                        <i class="bi bi-compass text-primary" aria-hidden="true"></i>{{ $crossLinksHeading }}
                     </h2>
                     <div class="flex flex-wrap gap-2">
-                        <a href="{{ localized_route('tours.buggy') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-2.5 min-h-[44px] text-xs font-semibold transition-colors">
-                            <i class="bi bi-truck text-primary" aria-hidden="true"></i>1000cc Dune Buggy Rental
-                        </a>
-                        <a href="{{ localized_route('tours.show', 'evening-desert-safari-dubai') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-2.5 min-h-[44px] text-xs font-semibold transition-colors">
-                            <i class="bi bi-sunset text-primary" aria-hidden="true"></i>Evening Desert Safari
-                        </a>
-                        <a href="{{ localized_route('tours.show', 'desert-safari-quad-biking-dubai') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-2.5 min-h-[44px] text-xs font-semibold transition-colors">
-                            <i class="bi bi-speedometer2 text-primary" aria-hidden="true"></i>Quad Biking Adventure
-                        </a>
-                        <a href="{{ localized_route('tours.show', 'dhow-cruise-catamaran-cruise-dinner-dubai') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-2.5 min-h-[44px] text-xs font-semibold transition-colors">
-                            <i class="bi bi-water text-primary" aria-hidden="true"></i>Marina Dhow Cruise Dinner
-                        </a>
-                        <a href="{{ localized_route('tours.show', 'abu-dhabi-city-tour-from-dubai') }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-2.5 min-h-[44px] text-xs font-semibold transition-colors">
-                            <i class="bi bi-building text-primary" aria-hidden="true"></i>Abu Dhabi City Tour
-                        </a>
+                        @foreach($crossTourLinks as $cLink)
+                            @if($cLink['slug'] !== $tour->slug)
+                            <a href="{{ $cLink['url'] }}" class="inline-flex items-center gap-1.5 bg-slate-50 hover:bg-white text-slate-700 hover:text-primary border border-slate-200 hover:border-primary rounded-full px-3.5 py-2.5 min-h-[44px] text-xs font-semibold transition-colors">
+                                <i class="bi {{ $cLink['icon'] }} text-primary" aria-hidden="true"></i>{{ $cLink['label'] }}
+                            </a>
+                            @endif
+                        @endforeach
                     </div>
                 </div>
             </div>

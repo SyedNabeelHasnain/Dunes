@@ -565,3 +565,40 @@ if (! function_exists('normalize_e164_phone')) {
         return $trimmed;
     }
 }
+
+if (! function_exists('resolve_pricing_tokens')) {
+    /**
+     * Resolve dynamic live pricing variables (e.g. {{min_price}}, {{tier_price:...}}, {{addon_price:...}})
+     * against the active database pricing snapshot without mutating persisted CMS records.
+     */
+    function resolve_pricing_tokens(?string $text, ?\App\Models\Tour $tour = null, ?string $locale = null): string
+    {
+        if ($text === null || $text === '') {
+            return '';
+        }
+
+        if (! str_contains($text, '{{')) {
+            return $text;
+        }
+
+        try {
+            return app(\App\Services\DynamicPricingTokenService::class)->resolve($text, $tour, $locale);
+        } catch (\Throwable) {
+            return $text;
+        }
+    }
+}
+
+if (! function_exists('pricing_token')) {
+    /**
+     * Resolve a single dynamic pricing token directly by name (safe inside Blade echo directives).
+     */
+    function pricing_token(string $token, ?string $target = null, ?string $fallback = null, ?\App\Models\Tour $tour = null, ?string $locale = null): string
+    {
+        try {
+            return app(\App\Services\DynamicPricingTokenService::class)->resolveToken($token, $target, $fallback, $tour, $locale);
+        } catch (\Throwable) {
+            return (string) ($fallback ?? '');
+        }
+    }
+}

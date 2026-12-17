@@ -819,8 +819,8 @@ return [
   ],
   'seo' => 
   [
-    'home_title' => 'Safari Deserto Dubai :year da 79 AED | Dunes Discovery',
-    'home_description' => 'Prenota il safari nel deserto di Dubai da 79 AED con 4x4 sulle dune rosse di Lahbab, cammello, cena BBQ e cancellazione 24h.',
+    'home_title' => 'Safari Deserto Dubai :year da {{min_price_num:evening-desert-safari-dubai|79}} AED | Dunes Discovery',
+    'home_description' => 'Prenota il safari nel deserto di Dubai da {{min_price_num:evening-desert-safari-dubai|79}} AED con 4x4 sulle dune rosse di Lahbab, cammello, cena BBQ e cancellazione 24h.',
     'home_keywords' => 'safari deserto dubai, escursioni dubai, safari serale dubai, noleggio dune buggy dubai, quad dubai, crociera dhow dubai, tour abu dhabi',
     'tours_title' => 'I Migliori Safari ed Escursioni a Dubai (:year) | Offerte | Dunes Discovery',
     'tours_description' => 'Scopri i migliori safari nel deserto di Dubai, buggy 1000cc, cene in dhow e tour di lusso ad Abu Dhabi. Conferma istantanea e cancellazione gratuita.',

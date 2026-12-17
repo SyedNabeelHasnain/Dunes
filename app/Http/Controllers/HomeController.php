@@ -149,7 +149,13 @@ class HomeController extends Controller
                 $cachedFaqs = [];
             }
 
-            $faqs = collect($cachedFaqs)->map(fn ($item) => is_array($item) ? (object) $item : $item);
+            $faqs = collect($cachedFaqs)->map(static function ($item) use ($currentLocale) {
+                $obj = is_array($item) ? (object) $item : clone $item;
+                $obj->question = resolve_pricing_tokens((string) ($obj->question ?? ''), null, $currentLocale);
+                $obj->answer = resolve_pricing_tokens((string) ($obj->answer ?? ''), null, $currentLocale);
+
+                return $obj;
+            });
         } catch (\Throwable $e) {
             $faqs = collect();
         }
@@ -157,8 +163,8 @@ class HomeController extends Controller
         $currentYear = date('Y');
 
         if ($currentLocale === 'en' || empty($currentLocale)) {
-            $defaultTitle = "Dubai Desert Safari from AED 79 ({$currentYear}) | Dunes Discovery";
-            $defaultDesc = '4.9/5 rated Dubai desert safari from AED 79. Enjoy 4x4 Lahbab red dunes, camel rides, BBQ dinner & hotel pickup. Book now!';
+            $defaultTitle = "Dubai Desert Safari from {{min_price:evening-desert-safari-dubai|AED 79}} ({$currentYear}) | Dunes Discovery";
+            $defaultDesc = '4.9/5 rated Dubai desert safari from {{min_price:evening-desert-safari-dubai|AED 79}}. Enjoy 4x4 Lahbab red dunes, camel rides, BBQ dinner & hotel pickup. Book now!';
             $defaultKeys = 'dubai desert safari, desert safari dubai, evening desert safari dubai, dune buggy rental dubai, quad biking dubai, dhow cruise dubai, abu dhabi city tour';
 
             $pageTitle = $settingsService->get('seo_home_title') ?: $defaultTitle;
@@ -171,6 +177,9 @@ class HomeController extends Controller
             $pageKeys = $settingsService->get("seo_home_keywords_{$currentLocale}") ?: __('ui.seo.home_keywords');
             $canonical = url('/'.$currentLocale);
         }
+
+        $pageTitle = resolve_pricing_tokens((string) $pageTitle, null, $currentLocale);
+        $pageDesc = resolve_pricing_tokens((string) $pageDesc, null, $currentLocale);
 
         $ogImageSetting = $settingsService->get('seo_home_og_image');
         $ogImage = resolve_og_image($ogImageSetting, 'images/evening-desert-safari-dubai-dune-discovery-tourism.avif');

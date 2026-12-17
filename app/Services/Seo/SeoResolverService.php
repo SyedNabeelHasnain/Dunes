@@ -280,14 +280,26 @@ class SeoResolverService
         $twitterCard = trim((string) ($seoMeta?->twitter_card ?: 'summary_large_image'));
         $schemaType = trim((string) ($seoMeta?->schema_type_override ?: ($entity?->schema_type ?: ($template?->schema_type_default ?: '')))) ?: null;
 
+        $tokenSvc = app(\App\Services\DynamicPricingTokenService::class);
+        $tourContext = $entity instanceof Tour ? $entity : null;
+
+        $title = $tokenSvc->resolve(trim($title), $tourContext, $locale);
+        $description = $tokenSvc->resolve(trim($description), $tourContext, $locale);
+        $keywords = $tokenSvc->resolve(trim(preg_replace('/\s*,\s*/', ', ', trim($keywords, " ,\t\n\r"))), $tourContext, $locale);
+        $ogTitle = $tokenSvc->resolve($ogTitle, $tourContext, $locale);
+        $ogDesc = $tokenSvc->resolve($ogDesc, $tourContext, $locale);
+        $schemaOverride = $seoMeta?->schema_json_override !== null
+            ? $tokenSvc->resolve((string) $seoMeta->schema_json_override, $tourContext, $locale)
+            : null;
+
         return [
             'title' => trim($title),
             'description' => trim($description),
-            'keywords' => trim(preg_replace('/\s*,\s*/', ', ', trim($keywords, " ,\t\n\r"))),
+            'keywords' => trim($keywords),
             'robots' => $robots,
             'canonical_url' => $canonicalUrl,
-            'og_title' => $ogTitle,
-            'og_description' => $ogDesc,
+            'og_title' => trim($ogTitle),
+            'og_description' => trim($ogDesc),
             'og_image' => $ogImage,
             'og_type' => $ogType,
             'twitter_card' => $twitterCard,
@@ -295,7 +307,7 @@ class SeoResolverService
             'secondary_keywords' => is_array($seoMeta?->secondary_keywords) ? $seoMeta->secondary_keywords : [],
             'search_intent' => $seoMeta?->search_intent,
             'schema_type' => $schemaType,
-            'schema_json_override' => $seoMeta?->schema_json_override,
+            'schema_json_override' => $schemaOverride,
             'editorial_status' => $seoMeta?->editorial_status ?? 'published',
             'origins' => $origins,
             'template' => $template,
@@ -512,6 +524,20 @@ class SeoResolverService
         }
         if (! empty($seoMeta?->schema_json_override)) {
             $out['seoCustomSchemaJson'] = (string) $seoMeta->schema_json_override;
+        }
+
+        // Resolve live dynamic pricing tokens across all layout SEO variables (both overrides & controller-supplied)
+        $tokenSvc = app(\App\Services\DynamicPricingTokenService::class);
+        $tourContext = $entity instanceof Tour
+            ? $entity
+            : (isset($vars['tour']) && $vars['tour'] instanceof Tour ? $vars['tour'] : null);
+
+        foreach (['pageTitle', 'pageDesc', 'pageKeys', 'ogTitle', 'ogDesc', 'seoCustomSchemaJson'] as $tokenField) {
+            if (array_key_exists($tokenField, $out) && is_string($out[$tokenField]) && str_contains($out[$tokenField], '{{')) {
+                $out[$tokenField] = $tokenSvc->resolve($out[$tokenField], $tourContext, $locale);
+            } elseif (! array_key_exists($tokenField, $out) && isset($vars[$tokenField]) && is_string($vars[$tokenField]) && str_contains($vars[$tokenField], '{{')) {
+                $out[$tokenField] = $tokenSvc->resolve($vars[$tokenField], $tourContext, $locale);
+            }
         }
 
         return $out;

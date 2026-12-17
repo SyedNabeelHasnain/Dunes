@@ -27,6 +27,16 @@ class Tier extends Model
         'guest_count' => 'integer',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(static function (): void {
+            \App\Services\DynamicPricingTokenService::flushCache();
+        });
+        static::deleted(static function (): void {
+            \App\Services\DynamicPricingTokenService::flushCache();
+        });
+    }
+
     public const UNIT_PRICE_TYPES = [
         'per buggy',
         'per vehicle',

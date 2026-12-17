@@ -65,7 +65,7 @@ class SyndicationFeedController extends Controller
             $startingPrice = $tour->pricedActiveTiers()->min('pivot.price');
             $price = $startingPrice === null ? null : number_format((float) $startingPrice, 2, '.', '');
             $description = array_filter([
-                strip_tags((string) $tour->short_desc),
+                strip_tags(resolve_pricing_tokens((string) $tour->short_desc, $tour)),
                 $price === null ? null : "Starting from AED {$price}.",
                 filled($tour->duration) ? "Duration: {$tour->duration}." : null,
                 filled($tour->pickup_time) ? "Pickup: {$tour->pickup_time}." : null,

@@ -232,7 +232,7 @@ class LocationLandingService
                 'district' => 'Deira, Bur Dubai, Al Rigga, Al Fahidi & Dubai Creek Harbour',
                 'slug' => 'desert-safari-from-deira',
                 'meta_title' => 'Desert Safari from Deira & Bur Dubai (2026) | 4x4 Pickup',
-                'meta_desc' => 'Dubai desert safaris with free 4x4 pickup from Deira, Al Rigga & Old Dubai hotels. Red dune bashing, camel & BBQ from AED 79.',
+                'meta_desc' => 'Dubai desert safaris with free 4x4 pickup from Deira, Al Rigga & Old Dubai hotels. Red dune bashing, camel & BBQ from {{min_price:evening-desert-safari-dubai|AED 79}}.',
                 'headline' => 'Desert Safari from Deira & Bur Dubai',
                 'subheadline' => 'Convenient doorstep pickup across historic Deira, Bur Dubai, Al Seef, and Dubai International Airport (DXB) transit hotels.',
                 'pickup_window' => '02:30 PM – 03:00 PM',
@@ -808,7 +808,7 @@ class LocationLandingService
                 'district' => 'Bur Dubai, Al Fahidi Historical Neighbourhood, Meena Bazaar, Al Mankhool & Oud Metha',
                 'slug' => 'desert-safari-from-bur-dubai',
                 'meta_title' => 'Desert Safari from Bur Dubai & Al Fahidi (2026) | Best Deals',
-                'meta_desc' => 'Doorstep 4x4 pickup from Bur Dubai, Meena Bazaar & Al Mankhool hotels. Red dune bashing, BBQ dinner & shows from AED 79.',
+                'meta_desc' => 'Doorstep 4x4 pickup from Bur Dubai, Meena Bazaar & Al Mankhool hotels. Red dune bashing, BBQ dinner & shows from {{min_price:evening-desert-safari-dubai|AED 79}}.',
                 'headline' => 'Desert Safari from Bur Dubai & Al Fahidi',
                 'subheadline' => 'Door-to-door pickup across historic Bur Dubai, Meena Bazaar, and Al Mankhool directly to the golden sands of Lahbab.',
                 'pickup_window' => '02:30 PM – 03:00 PM',
@@ -1100,12 +1100,12 @@ class LocationLandingService
     {
         $locations = self::getLocations();
         if (isset($locations[$slugOrKey])) {
-            return $locations[$slugOrKey];
+            return app(DynamicPricingTokenService::class)->resolveArray($locations[$slugOrKey]);
         }
 
         foreach ($locations as $loc) {
             if ($loc['slug'] === $slugOrKey || $loc['key'] === $slugOrKey || $loc['slug'] === 'desert-safari-from-'.$slugOrKey) {
-                return $loc;
+                return app(DynamicPricingTokenService::class)->resolveArray($loc);
             }
         }
 

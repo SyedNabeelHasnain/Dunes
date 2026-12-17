@@ -88,8 +88,8 @@ $cmsSvc = app(\App\Services\CmsContentService::class);
         foreach ($faqs as $f) {
             $homeFaqList[] = [
                 '@type' => 'Question',
-                'name' => $f->question,
-                'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f->answer],
+                'name' => resolve_pricing_tokens($f->question),
+                'acceptedAnswer' => ['@type' => 'Answer', 'text' => resolve_pricing_tokens($f->answer)],
             ];
         }
         $homeSchemaGraph[] = [
@@ -1250,7 +1250,7 @@ $cmsSvc = app(\App\Services\CmsContentService::class);
                         @click="activeFaq = (activeFaq === {{ $index }} ? null : {{ $index }})"
                         :aria-expanded="activeFaq === {{ $index }} ? 'true' : 'false'"
                         aria-controls="home-faq-panel-{{ $index }}">
-                    <span class="text-sm sm:text-base pt-0.5">{{ $f->question }}</span>
+                    <span class="text-sm sm:text-base pt-0.5">{{ resolve_pricing_tokens($f->question) }}</span>
                     <i class="bi bi-chevron-down transition-transform duration-300 text-slate-500 shrink-0 mt-1"
                        :class="activeFaq === {{ $index }} ? 'rotate-180 text-primary' : ''"
                        aria-hidden="true"></i>
@@ -1262,7 +1262,7 @@ $cmsSvc = app(\App\Services\CmsContentService::class);
                      x-collapse 
                      x-cloak 
                      class="px-5 sm:px-6 pb-5 text-slate-600 text-sm leading-relaxed border-t border-slate-200 pt-3">
-                    {{ $f->answer }}
+                    {{ resolve_pricing_tokens($f->answer) }}
                 </div>
             </div>
             @endforeach
