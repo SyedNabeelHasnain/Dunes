@@ -67,9 +67,9 @@ class GoogleTagsCrudAndHeadInjectionTest extends TestCase
         $this->assertNotFalse($jsInitPos);
         $this->assertNotFalse($configPos);
         $this->assertLessThan($headEndPos, $scriptPos, 'Static Google Tag script must be inside <head>');
-        $this->assertLessThan($jsInitPos, $consentPos, 'Consent default must run before gtag(js) init');
-        $this->assertLessThan($configPos, $jsInitPos, 'gtag(js) must appear before gtag(config)');
         $this->assertLessThan($scriptPos, $consentPos, 'Consent default must run before static Google Tag script');
+        $this->assertLessThan($jsInitPos, $scriptPos, 'Static Google Tag script must appear before gtag(js) init');
+        $this->assertLessThan($configPos, $jsInitPos, 'gtag(js) must appear before gtag(config)');
         $this->assertStringContainsString('window._gtagLoaded = true;', $homeHtml);
 
         // 2. Update loader endpoint to /gtag/js and verify live HTML switches immediately
@@ -249,5 +249,22 @@ HTML;
             'loader_endpoint' => 'gtag',
             'injection_mode' => 'head_async',
         ])->assertForbidden();
+    }
+
+    public function test_public_headers_allow_google_tag_assistant_while_admin_stays_coop_isolated(): void
+    {
+        $publicRes = $this->get('/?gtm_debug=1797605700000')->assertOk();
+        $publicRes->assertHeader('Cross-Origin-Opener-Policy', 'unsafe-none');
+
+        $csp = (string) $publicRes->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString('https://tagassistant.google.com', $csp);
+        $this->assertStringContainsString('https://tagmanager.google.com', $csp);
+        $this->assertMatchesRegularExpression('/style-src[^;]*https:\/\/www\.googletagmanager\.com/', $csp);
+        $this->assertMatchesRegularExpression('/style-src[^;]*https:\/\/tagassistant\.google\.com/', $csp);
+        $this->assertMatchesRegularExpression('/frame-src[^;]*https:\/\/tagassistant\.google\.com/', $csp);
+        $this->assertMatchesRegularExpression('/connect-src[^;]*https:\/\/tagassistant\.google\.com/', $csp);
+
+        $loginRes = $this->get('/login')->assertOk();
+        $loginRes->assertHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     }
 }

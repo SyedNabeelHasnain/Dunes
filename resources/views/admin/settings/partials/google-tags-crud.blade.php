@@ -33,6 +33,19 @@
         </div>
     </div>
 
+    @php
+        $hasActiveGtmInDirectMode = ($gTrackingMode ?? 'direct_gtag') === 'direct_gtag'
+            && $managedGoogleTags->where('is_active', true)->where('tag_type', 'gtm')->isNotEmpty();
+    @endphp
+    @if($hasActiveGtmInDirectMode)
+        <div class="mx-6 mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+            <i class="bi bi-info-circle-fill text-amber-600 mt-0.5 shrink-0"></i>
+            <div>
+                <strong>Multiple Containers Active in Direct gtag.js Mode:</strong> You have a Google Tag Manager container (<code>GTM-</code>) active while <strong>Event Routing Mode</strong> is set to <strong>Direct gtag.js</strong>. If you do not host extra third-party tags inside GTM, click <strong>Active → Paused</strong> on the GTM row below so Google Tag Assistant sees only one clean Google Tag (<code>AW-</code> + <code>G-</code>) with zero container overlap.
+            </div>
+        </div>
+    @endif
+
     @if($errors->hasAny(['name', 'tag_id', 'tag_type', 'loader_endpoint', 'injection_mode', 'sort_order', 'notes']))
         <div class="mx-6 mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
             <div class="font-extrabold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Could not save Google Tag:</div>

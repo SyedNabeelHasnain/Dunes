@@ -301,6 +301,16 @@
         window._gtmLoaded = true;
         window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
         @endif
+        @if(($emitStaticGtagHeadScript && !empty($primaryGtagLoader['script_url'])) || ($emitStaticGtmHeadScript && !empty($primaryGtmTag['script_url'])))
+    </script>
+    @if($emitStaticGtagHeadScript && !empty($primaryGtagLoader['script_url']))
+    <script async src="{{ $primaryGtagLoader['script_url'] }}"></script>
+    @endif
+    @if($emitStaticGtmHeadScript && !empty($primaryGtmTag['script_url']))
+    <script async src="{{ $primaryGtmTag['script_url'] }}"></script>
+    @endif
+    <script>
+        @endif
         gtag('js', new Date());
         @foreach($googleConfigTags as $gTagCfg)
         @if($gTagCfg['tag_type'] === \App\Models\GoogleTag::TYPE_GA4)
@@ -847,12 +857,6 @@
             }
         })();
     </script>
-    @if($emitStaticGtagHeadScript && !empty($primaryGtagLoader['script_url']))
-    <script async src="{{ $primaryGtagLoader['script_url'] }}"></script>
-    @endif
-    @if($emitStaticGtmHeadScript && !empty($primaryGtmTag['script_url']))
-    <script async src="{{ $primaryGtmTag['script_url'] }}"></script>
-    @endif
 
     @if(($isRtl ?? false) || ($currentLocale ?? app()->getLocale()) === 'ar')
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -941,10 +945,7 @@
     <link rel="search" type="application/opensearchdescription+xml" title="Dunes Discovery Tourism" href="{{ asset('opensearch.xml') }}">
     <link rel="alternate" type="application/rss+xml" title="Dunes Discovery Tourism Travel Blog" href="{{ url('/feed.xml') }}">
 
-    <!-- Prevent Alpine.js modal/drawer flashing during page hydration -->
-    <style>[x-cloak] { display: none !important; }</style>
-
-    <!-- Stylesheets: Tailwind v4 Token System & Non-blocking Vendor Icons -->
+    <!-- Stylesheets: Tailwind v4 Token System ([x-cloak] bundled in app.css) & Non-blocking Vendor Icons -->
     <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css') }}" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css') }}"></noscript>
     @vite(['resources/css/app.css', 'resources/js/app.js'])

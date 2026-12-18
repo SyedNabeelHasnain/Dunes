@@ -610,7 +610,7 @@ if (! function_exists('normalize_google_ads_conversion_label')) {
      */
     function normalize_google_ads_conversion_label(?string $raw): string
     {
-        $clean = trim((string) ($raw ?? ''));
+        $clean = trim((string) ($raw ?? ''), " \t\n\r\0\x0B'\"");
         if ($clean === '') {
             return '';
         }
@@ -619,7 +619,7 @@ if (! function_exists('normalize_google_ads_conversion_label')) {
             return trim($m[1]);
         }
 
-        if (preg_match('#^AW-\d+/([^\s/]+)$#i', $clean, $m)) {
+        if (preg_match('#^AW-\d+/([^\s/\'"]+)$#i', $clean, $m)) {
             return trim($m[1]);
         }
 

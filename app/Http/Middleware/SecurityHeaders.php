@@ -27,6 +27,8 @@ class SecurityHeaders
             'https://cdnjs.cloudflare.com',
             'https://www.googletagmanager.com',
             'https://*.googletagmanager.com',
+            'https://tagmanager.google.com',
+            'https://tagassistant.google.com',
             'https://www.google-analytics.com',
             'https://*.doubleclick.net',
             'https://www.googleadservices.com',
@@ -61,6 +63,8 @@ class SecurityHeaders
             'https://*.googlesyndication.com',
             'https://www.googletagmanager.com',
             'https://*.googletagmanager.com',
+            'https://tagmanager.google.com',
+            'https://tagassistant.google.com',
             'https://connect.facebook.net',
             'https://*.facebook.net',
             'https://graph.facebook.com',
@@ -119,11 +123,11 @@ class SecurityHeaders
         $cspPolicy = implode('; ', [
             "default-src 'self'",
             'script-src '.implode(' ', array_unique($scriptSrc)),
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.datatables.net",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.bunny.net https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://cdn.datatables.net https://www.googletagmanager.com https://tagmanager.google.com https://tagassistant.google.com",
             "img-src 'self' data: blob: https:",
             "font-src 'self' data: https://fonts.gstatic.com https://fonts.bunny.net https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
             'connect-src '.implode(' ', array_unique($connectSrc)),
-            "frame-src 'self' https://www.google.com https://maps.google.com https://www.recaptcha.net https://*.doubleclick.net https://pagead2.googlesyndication.com https://www.facebook.com https://challenges.cloudflare.com https://www.googletagmanager.com https://pay.ziina.com https://www.youtube.com https://www.youtube-nocookie.com",
+            "frame-src 'self' https://www.google.com https://maps.google.com https://www.recaptcha.net https://*.doubleclick.net https://pagead2.googlesyndication.com https://www.facebook.com https://challenges.cloudflare.com https://www.googletagmanager.com https://*.googletagmanager.com https://tagmanager.google.com https://tagassistant.google.com https://pay.ziina.com https://www.youtube.com https://www.youtube-nocookie.com",
             "media-src 'self' blob: https:",
             "worker-src 'self' blob:",
             "object-src 'none'",
@@ -145,7 +149,10 @@ class SecurityHeaders
                 $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
             }
             $response->headers->set('X-XSS-Protection', '0');
-            $response->headers->set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+            // Isolate authenticated admin/portal panels with COOP while keeping public storefront
+            // window.opener intact so Google Tag Assistant & Ads Troubleshoot connect reliably.
+            $isRestrictedPanel = $request->is('admin', 'admin/*', 'login', 'login/*', 'register', 'profile', 'profile/*', 'driver', 'driver/*');
+            $response->headers->set('Cross-Origin-Opener-Policy', $isRestrictedPanel ? 'same-origin-allow-popups' : 'unsafe-none');
             $response->headers->set('Cross-Origin-Resource-Policy', 'same-site');
             $response->headers->set('Content-Security-Policy', $cspPolicy);
         }
