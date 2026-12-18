@@ -301,16 +301,6 @@
         window._gtmLoaded = true;
         window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
         @endif
-        @if(($emitStaticGtagHeadScript && !empty($primaryGtagLoader['script_url'])) || ($emitStaticGtmHeadScript && !empty($primaryGtmTag['script_url'])))
-    </script>
-    @if($emitStaticGtagHeadScript && !empty($primaryGtagLoader['script_url']))
-    <script async src="{{ $primaryGtagLoader['script_url'] }}"></script>
-    @endif
-    @if($emitStaticGtmHeadScript && !empty($primaryGtmTag['script_url']))
-    <script async src="{{ $primaryGtmTag['script_url'] }}"></script>
-    @endif
-    <script>
-        @endif
         gtag('js', new Date());
         @foreach($googleConfigTags as $gTagCfg)
         @if($gTagCfg['tag_type'] === \App\Models\GoogleTag::TYPE_GA4)
@@ -857,6 +847,12 @@
             }
         })();
     </script>
+    @if($emitStaticGtagHeadScript && !empty($primaryGtagLoader['script_url']))
+    <script async src="{{ $primaryGtagLoader['script_url'] }}"></script>
+    @endif
+    @if($emitStaticGtmHeadScript && !empty($primaryGtmTag['script_url']))
+    <script async src="{{ $primaryGtmTag['script_url'] }}"></script>
+    @endif
 
     @if(($isRtl ?? false) || ($currentLocale ?? app()->getLocale()) === 'ar')
     <link rel="preconnect" href="https://fonts.googleapis.com">

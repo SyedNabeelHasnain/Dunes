@@ -52,21 +52,24 @@ class GoogleTagsCrudAndHeadInjectionTest extends TestCase
         $this->assertSame('gtm', $adsTag->loader_endpoint);
         $this->assertSame('AW-17859624049', Setting::getVal('google_ads_id'));
 
-        // Verify live homepage emits direct static <head> script right AFTER Consent Mode v2 default and sets _gtagLoaded = true
+        // Verify live homepage emits direct static <head> script with Consent Mode v2 default before gtag(js/config) and sets _gtagLoaded = true
         $homeHtml = $this->get('/')->assertOk()->getContent();
+        $headEndPos = strpos($homeHtml, '</head>');
         $consentPos = strpos($homeHtml, "gtag('consent', 'default'");
         $scriptTag = '<script async src="https://www.googletagmanager.com/gtm.js?id=AW-17859624049"></script>';
         $scriptPos = strpos($homeHtml, $scriptTag);
         $jsInitPos = strpos($homeHtml, "gtag('js', new Date());");
         $configPos = strpos($homeHtml, 'gtag(\'config\', "AW-17859624049"');
 
+        $this->assertNotFalse($headEndPos);
         $this->assertNotFalse($consentPos);
         $this->assertNotFalse($scriptPos);
         $this->assertNotFalse($jsInitPos);
         $this->assertNotFalse($configPos);
-        $this->assertLessThan($scriptPos, $consentPos, 'Consent default must run before static Google Tag script');
-        $this->assertLessThan($jsInitPos, $scriptPos, 'Static Google Tag script must appear before gtag(js) init');
+        $this->assertLessThan($headEndPos, $scriptPos, 'Static Google Tag script must be inside <head>');
+        $this->assertLessThan($jsInitPos, $consentPos, 'Consent default must run before gtag(js) init');
         $this->assertLessThan($configPos, $jsInitPos, 'gtag(js) must appear before gtag(config)');
+        $this->assertLessThan($scriptPos, $consentPos, 'Consent default must run before static Google Tag script');
         $this->assertStringContainsString('window._gtagLoaded = true;', $homeHtml);
 
         // 2. Update loader endpoint to /gtag/js and verify live HTML switches immediately
