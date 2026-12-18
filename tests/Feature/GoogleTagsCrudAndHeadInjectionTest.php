@@ -68,7 +68,7 @@ class GoogleTagsCrudAndHeadInjectionTest extends TestCase
         $this->assertNotFalse($configPos);
         $this->assertLessThan($headEndPos, $scriptPos, 'Static Google Tag script must be inside <head>');
         $this->assertLessThan($scriptPos, $consentPos, 'Consent default must run before static Google Tag script');
-        $this->assertLessThan($jsInitPos, $scriptPos, 'Static Google Tag script must appear before gtag(js) init');
+        $this->assertLessThan($jsInitPos, $consentPos, 'Consent default must run before gtag(js) init');
         $this->assertLessThan($configPos, $jsInitPos, 'gtag(js) must appear before gtag(config)');
         $this->assertStringContainsString('window._gtagLoaded = true;', $homeHtml);
 

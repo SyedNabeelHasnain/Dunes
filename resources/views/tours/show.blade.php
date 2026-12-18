@@ -51,22 +51,6 @@
     $heroAvifUrl = $tourImages[0] ?? resolve_tour_image($tour->hero_image);
 @endphp
 
-@push('styles')
-<style>
-@keyframes heroKenBurns {
-    0% { transform: scale(1.0); }
-    50% { transform: scale(1.07); }
-    100% { transform: scale(1.03); }
-}
-.hero-slide-zoom {
-    animation: heroKenBurns 14s cubic-bezier(0.25, 1, 0.5, 1) infinite alternate;
-    will-change: transform;
-}
-</style>
-@endpush
-
-
-
 @push('schema')
     @php
         $pricedTiers = $tour->pricedActiveTiers();
