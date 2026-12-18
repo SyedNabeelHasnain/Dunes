@@ -55,6 +55,8 @@
     </div>
 </div>
 
+@include('admin.settings.partials.google-tags-crud')
+
 <div class="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden mb-8">
     <div class="px-6 py-4 border-b border-slate-100 bg-white">
         <div class="flex items-center gap-4">
@@ -317,10 +319,13 @@
                             <i class="bi bi-megaphone"></i> Google Ads & Maps
                         </h6>
                         
+                        @php
+                            $activeAdsDisplayId = trim((string) ($settings['google_ads_id'] ?? '')) ?: 'AW-17859624049';
+                        @endphp
                         <div class="mb-4">
                             <label for="google_ads_id" class="block text-xs font-bold text-slate-700 mb-1.5">Google Ads Conversion ID</label>
-                            <input type="text" name="google_ads_id" id="google_ads_id" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['google_ads_id'] ?? '' }}" placeholder="e.g. AW-7927294548">
-                            <div class="mt-1 text-[11px] text-slate-500">Account ID <code>239-224-5533</code>. Conversions fire <strong>only</strong> when both Conversion ID and the action's Conversion Label are configured (zero hardcoded fallbacks).</div>
+                            <input type="text" name="google_ads_id" id="google_ads_id" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $settings['google_ads_id'] ?? '' }}" placeholder="e.g. AW-17859624049">
+                            <div class="mt-1 text-[11px] text-slate-500">Account ID <code>239-224-5533</code> (synced automatically with the Google Tags CRUD Manager above). Conversions fire <strong>only</strong> when both Conversion ID and the action's Conversion Label are configured.</div>
                         </div>
 
                         <div class="mb-4 p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
@@ -356,7 +361,7 @@
                             <input type="text" name="google_conversion_label" id="google_conversion_label" class="w-full rounded-xl border {{ ($savedPurchaseLabel !== '' && ! $purchaseLabelValid) ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200 bg-white' }} px-3.5 py-2.5 text-xs font-mono text-slate-800 placeholder-slate-400 outline-hidden transition focus:border-primary focus:ring-1 focus:ring-primary" value="{{ $savedPurchaseLabel }}" placeholder="e.g. AbCdEfGhIjKlMnOpQrS (alphanumeric token, no spaces)">
                             @if($savedPurchaseLabel !== '' && ! $purchaseLabelValid)
                                 <div class="mt-1.5 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-900 leading-relaxed">
-                                    <strong>Action Required:</strong> <code>{{ $savedPurchaseLabel }}</code> looks like a conversion action name, not a Google Ads Conversion Label token. Google Ads silently drops pings sent to <code>AW-7927294548/{{ $savedPurchaseLabel }}</code>. Open <strong>Google Ads &rarr; Goals &rarr; Conversions &rarr; Summary &rarr; click your Booking action &rarr; Tag setup &rarr; Use Google Tag Manager</strong> and paste the exact 19-character <strong>Conversion label</strong> (no spaces).
+                                    <strong>Action Required:</strong> <code>{{ $savedPurchaseLabel }}</code> looks like a conversion action name, not a Google Ads Conversion Label token. Google Ads silently drops pings sent to <code>{{ $activeAdsDisplayId }}/{{ $savedPurchaseLabel }}</code>. Open <strong>Google Ads &rarr; Goals &rarr; Conversions &rarr; Summary &rarr; click your Booking action &rarr; Tag setup &rarr; Use Google Tag Manager</strong> and paste the exact 19-character <strong>Conversion label</strong> (or paste the full Google Event Snippet — it auto-extracts the token!).
                                 </div>
                             @endif
                             <div class="mt-1 text-[11px] text-slate-500">Fires ONLY on verified confirmed bookings on <code>/thankyou</code> (both Ziina paid &amp; Cash bookings) with AED value, <code>transaction_id</code> deduplication &amp; Enhanced Conversions.</div>

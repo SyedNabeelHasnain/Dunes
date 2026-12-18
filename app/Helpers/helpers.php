@@ -605,13 +605,18 @@ if (! function_exists('pricing_token')) {
 
 if (! function_exists('normalize_google_ads_conversion_label')) {
     /**
-     * Normalize a Google Ads conversion label, automatically stripping a pasted `AW-XXXX/` prefix if present.
+     * Normalize a Google Ads conversion label, automatically extracting the token from a pasted
+     * `AW-XXXX/Label` string or full Google Ads `send_to` event snippet if present.
      */
     function normalize_google_ads_conversion_label(?string $raw): string
     {
         $clean = trim((string) ($raw ?? ''));
         if ($clean === '') {
             return '';
+        }
+
+        if (preg_match("#['\"]?send_to['\"]?\s*[:=]\s*['\"]?AW-\d+/([A-Za-z0-9_-]{10,40})['\"]?#i", $clean, $m)) {
+            return trim($m[1]);
         }
 
         if (preg_match('#^AW-\d+/([^\s/]+)$#i', $clean, $m)) {

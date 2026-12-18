@@ -22,6 +22,22 @@ class Setting extends Model
                 );
             }
         });
+
+        static::saved(function (Setting $setting): void {
+            $key = (string) ($setting->setting_key ?? '');
+            if (
+                ! \App\Services\GoogleTagManagerService::$syncingFromTags
+                && in_array($key, ['google_ads_id', 'google_ga4_id', 'google_gtm_id'], true)
+            ) {
+                try {
+                    app(\App\Services\GoogleTagManagerService::class)->syncTagsFromLegacySettings([
+                        $key => (string) ($setting->setting_value ?? ''),
+                    ]);
+                } catch (\Throwable) {
+                    // Non-blocking during migrations/isolated CLI runs
+                }
+            }
+        });
     }
 
     public function getSettingValueAttribute($value): ?string

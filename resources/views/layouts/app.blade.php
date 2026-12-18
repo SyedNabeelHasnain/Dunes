@@ -56,17 +56,23 @@
         try { $allTours = \App\Models\Tour::where('status', 'active')->with(['tiers'])->orderBy('priority', 'asc')->get(); } catch (\Throwable $ex) { $allTours = collect(); }
     }
     
-    $googleExplicitlyDisabled = isset($settings['google_active']) && $settings['google_active'] === '0';
-    $googleActive = !$googleExplicitlyDisabled && (($settings['google_active'] ?? '0') === '1');
-    $gtmId = trim((string) ($settings['google_gtm_id'] ?? ''));
-    $ga4Id = trim((string) ($settings['google_ga4_id'] ?? ''));
-    $googleConsentMode = in_array(($settings['google_consent_mode'] ?? 'advanced'), ['advanced', 'basic'], true)
-        ? ($settings['google_consent_mode'] ?? 'advanced')
-        : 'advanced';
-    $googleTrackingMode = in_array(($settings['google_tracking_mode'] ?? 'direct_gtag'), ['direct_gtag', 'gtm_managed', 'hybrid'], true)
-        ? ($settings['google_tracking_mode'] ?? 'direct_gtag')
-        : 'direct_gtag';
-    $googleEnhancedConversions = ($settings['google_enhanced_conversions_enabled'] ?? '1') !== '0';
+    $googleTagRuntime = app(\App\Services\GoogleTagManagerService::class)->resolveRuntimeConfig($settings);
+    $googleExplicitlyDisabled = $googleTagRuntime['google_explicitly_disabled'];
+    $googleActive = $googleTagRuntime['google_active'];
+    $gtmId = $googleTagRuntime['gtm_id'];
+    $ga4Id = $googleTagRuntime['ga4_id'];
+    $googleConsentMode = $googleTagRuntime['google_consent_mode'];
+    $googleTrackingMode = $googleTagRuntime['google_tracking_mode'];
+    $effectiveGoogleTrackingMode = $googleTagRuntime['effective_tracking_mode'];
+    $googleEnhancedConversions = $googleTagRuntime['google_enhanced_conversions'];
+    $gtmServerBase = $googleTagRuntime['gtm_server_base'];
+    $hasValidGtm = $googleTagRuntime['has_valid_gtm'];
+    $shouldLoadDirectGtag = $googleTagRuntime['should_load_direct_gtag'];
+    $emitStaticGtagHeadScript = $googleTagRuntime['emit_static_gtag_head_script'];
+    $emitStaticGtmHeadScript = $googleTagRuntime['emit_static_gtm_head_script'];
+    $primaryGtagLoader = $googleTagRuntime['primary_loader'];
+    $primaryGtmTag = $googleTagRuntime['primary_gtm'];
+    $googleConfigTags = $googleTagRuntime['config_tags'];
 
     $siteLogo = !empty($settings['site_logo']) 
         ? (str_starts_with($settings['site_logo'], 'http') ? $settings['site_logo'] : asset(ltrim($settings['site_logo'], '/'))) 
@@ -75,8 +81,8 @@
     $siteLogoWhite = !empty($settings['site_logo_white']) 
         ? (str_starts_with($settings['site_logo_white'], 'http') ? $settings['site_logo_white'] : asset(ltrim($settings['site_logo_white'], '/'))) 
         : asset('images/logo-white.png');
-    $adsId = $googleExplicitlyDisabled ? '' : normalize_google_ads_id($settings['google_ads_id'] ?? '');
-    $primaryGtagId = !empty($adsId) ? $adsId : ($googleActive && !empty($ga4Id) ? $ga4Id : '');
+    $adsId = $googleTagRuntime['ads_id'];
+    $primaryGtagId = $googleTagRuntime['primary_gtag_id'];
     $conversionLabel = trim((string) ($settings['google_conversion_label'] ?? ''));
     $conversionSendTo = (!empty($adsId) && !empty($conversionLabel)) ? "{$adsId}/{$conversionLabel}" : '';
     // Strict Google Ads conversion policy: ONLY Confirmed Bookings (/thankyou) and WhatsApp Inquiries.
@@ -269,16 +275,6 @@
             };
         })();
 
-        @php
-            $gtmServerBase = rtrim(trim((string) ($settings['gtm_server_url'] ?? '')), '/');
-            if ($gtmServerBase === '' || !preg_match('#^https://#i', $gtmServerBase)) {
-                $gtmServerBase = 'https://www.googletagmanager.com';
-            }
-            $hasValidGtm = $googleActive && !empty($gtmId) && str_starts_with($gtmId, 'GTM-');
-            $effectiveGoogleTrackingMode = ($googleTrackingMode === 'gtm_managed' && !$hasValidGtm) ? 'direct_gtag' : $googleTrackingMode;
-            $shouldLoadDirectGtag = !empty($primaryGtagId) && ($effectiveGoogleTrackingMode !== 'gtm_managed' || !empty($adsId));
-        @endphp
-
         @if(!empty($primaryGtagId) || $hasValidGtm)
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
@@ -298,21 +294,39 @@
             gtag('set', 'ads_data_redaction', true);
             gtag('set', 'url_passthrough', true);
         })();
-        gtag('js', new Date());
-        @if(!empty($adsId))
-        gtag('config', @json((string) $adsId), { 'allow_enhanced_conversions': {{ $googleEnhancedConversions ? 'true' : 'false' }} });
+        @if($emitStaticGtagHeadScript && !empty($primaryGtagLoader['script_url']))
+        window._gtagLoaded = true;
         @endif
-        @if($googleActive && !empty($ga4Id) && $effectiveGoogleTrackingMode !== 'gtm_managed')
-        gtag('config', @json((string) $ga4Id), {
-            'send_page_view': true,
+        @if($emitStaticGtmHeadScript && !empty($primaryGtmTag['script_url']))
+        window._gtmLoaded = true;
+        window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+        @endif
+        @if(($emitStaticGtagHeadScript && !empty($primaryGtagLoader['script_url'])) || ($emitStaticGtmHeadScript && !empty($primaryGtmTag['script_url'])))
+    </script>
+    @if($emitStaticGtagHeadScript && !empty($primaryGtagLoader['script_url']))
+    <script async src="{{ $primaryGtagLoader['script_url'] }}"></script>
+    @endif
+    @if($emitStaticGtmHeadScript && !empty($primaryGtmTag['script_url']))
+    <script async src="{{ $primaryGtmTag['script_url'] }}"></script>
+    @endif
+    <script>
+        @endif
+        gtag('js', new Date());
+        @foreach($googleConfigTags as $gTagCfg)
+        @if($gTagCfg['tag_type'] === \App\Models\GoogleTag::TYPE_GA4)
+        gtag('config', @json((string) $gTagCfg['tag_id']), {
+            'send_page_view': {{ !empty($gTagCfg['send_page_view']) ? 'true' : 'false' }},
             'anonymize_ip': true
             @if($gtmServerBase !== 'https://www.googletagmanager.com')
             , 'transport_url': {!! json_encode($gtmServerBase, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!},
             'first_party_collection': true
             @endif
         });
+        @else
+        gtag('config', @json((string) $gTagCfg['tag_id']), { 'allow_enhanced_conversions': {{ !empty($gTagCfg['enhanced_conversions']) ? 'true' : 'false' }} });
         @endif
-        @if($shouldLoadDirectGtag)
+        @endforeach
+        @if($shouldLoadDirectGtag && !empty($primaryGtagLoader['script_url']))
         function loadGoogleAnalytics() {
             if (window._gtagLoaded) return;
             var consentMode = @json($googleConsentMode);
@@ -320,7 +334,7 @@
             window._gtagLoaded = true;
             var s = document.createElement('script');
             s.async = true;
-            s.src = {!! json_encode($gtmServerBase . '/gtag/js?id=' . $primaryGtagId, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!};
+            s.src = {!! json_encode((string) $primaryGtagLoader['script_url'], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!};
             document.head.appendChild(s);
         }
         window.loadGoogleAnalytics = loadGoogleAnalytics;

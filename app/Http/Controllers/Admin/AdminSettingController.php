@@ -9,6 +9,7 @@ use App\Models\Setting;
 use App\Models\Tour;
 use App\Models\TrackingEventLog;
 use App\Services\Analytics\Ga4MeasurementProtocolService;
+use App\Services\GoogleTagManagerService;
 use App\Services\IndexNowService;
 use App\Services\MetaCapiService;
 use App\Services\Seo\SeoResolverService;
@@ -116,11 +117,14 @@ class AdminSettingController extends Controller
 
         $spamTelemetry = app(\App\Services\Security\ContactSpamGuardService::class)->getTelemetrySummary();
         $googleDiagnostics = app(Ga4MeasurementProtocolService::class)->getDiagnostics();
+        $tagManager = app(GoogleTagManagerService::class);
+        $googleTags = $tagManager->allForAdmin();
+        $headTagPreview = $tagManager->renderHeadSnippetPreview($settings);
         $recentGa4Logs = Schema::hasTable('tracking_event_logs')
             ? TrackingEventLog::where('platform', 'ga4_mp')->latest('id')->limit(15)->get()
             : collect();
 
-        return view('admin.settings.google', compact('settings', 'spamTelemetry', 'googleDiagnostics', 'recentGa4Logs'));
+        return view('admin.settings.google', compact('settings', 'spamTelemetry', 'googleDiagnostics', 'recentGa4Logs', 'googleTags', 'headTagPreview'));
     }
 
     /**
@@ -504,6 +508,18 @@ class AdminSettingController extends Controller
             $settings['ziina_advance_percent'] = $settings['deposit_percentage'];
         }
 
+        // Pre-normalize pasted Google Ads conversion snippets (e.g. full send_to snippet or AW-XXXX/Label)
+        $preNormalizedLabels = [];
+        foreach (['google_conversion_label', 'google_ads_label_whatsapp', 'google_ads_label_lead', 'google_ads_label_phone', 'google_ads_label_checkout'] as $labelKey) {
+            if ($request->has($labelKey)) {
+                $preNormalizedLabels[$labelKey] = normalize_google_ads_conversion_label((string) $request->input($labelKey));
+            }
+        }
+        if ($preNormalizedLabels !== []) {
+            $request->merge($preNormalizedLabels);
+            $settings = array_merge($settings, $preNormalizedLabels);
+        }
+
         // Handle uploaded image files & strict server-side key validation
         $request->validate([
             'indexnow_key' => ['nullable', 'string', 'min:8', 'max:64', 'regex:/^(?!robots$|sitemap$|llms$|llms-full$|security$|index$)[a-zA-Z0-9_\-]+$/i'],
@@ -785,6 +801,8 @@ class AdminSettingController extends Controller
             }
         });
 
+        app(GoogleTagManagerService::class)->syncTagsFromLegacySettings($settings, $actor?->id);
+        app(GoogleTagManagerService::class)->flushCache();
         Cache::forget('site_settings_cache');
         Cache::forget('site_home_cache');
         Cache::forget('site_tours_header_cache');
@@ -824,6 +842,7 @@ class AdminSettingController extends Controller
             @opcache_reset();
         }
 
+        app(GoogleTagManagerService::class)->flushCache();
         Cache::forget('site_settings_cache');
         Cache::forget('site_tours_header_cache');
         Cache::forget('site_home_cache');

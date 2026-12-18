@@ -5,11 +5,12 @@
 
 @section('content')
 @php
-    $googleExplicitlyDisabled = isset($settings['google_active']) && $settings['google_active'] === '0';
-    $googleActive = !$googleExplicitlyDisabled && (($settings['google_active'] ?? '0') === '1');
+    $googleTagRuntime = app(\App\Services\GoogleTagManagerService::class)->resolveRuntimeConfig($settings);
+    $googleExplicitlyDisabled = $googleTagRuntime['google_explicitly_disabled'];
+    $googleActive = $googleTagRuntime['google_active'];
     $metaActive = ($settings['meta_active'] ?? '0') === '1';
     $metaPixelId = $settings['meta_pixel_id'] ?? null;
-    $adsIdSetting = $googleExplicitlyDisabled ? '' : normalize_google_ads_id($settings['google_ads_id'] ?? '');
+    $adsIdSetting = $googleTagRuntime['ads_id'];
     $conversionLabel = trim((string) ($settings['google_conversion_label'] ?? ''));
     $conversionSendTo = (!empty($adsIdSetting) && !empty($conversionLabel)) ? "{$adsIdSetting}/{$conversionLabel}" : '';
     $whatsappVal = $settings['site_whatsapp'] ?? '971502456056';
