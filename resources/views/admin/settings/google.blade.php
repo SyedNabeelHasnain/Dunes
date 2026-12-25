@@ -315,9 +315,16 @@
                 <!-- Google Ads & Maps -->
                 <div class="p-5 bg-slate-50/70 rounded-2xl border border-slate-200/80 flex flex-col justify-between">
                     <div>
-                        <h6 class="text-xs font-black uppercase tracking-wider text-primary mb-4 flex items-center gap-2">
-                            <i class="bi bi-megaphone"></i> Google Ads & Maps
-                        </h6>
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <h6 class="text-xs font-black uppercase tracking-wider text-primary flex items-center gap-2">
+                                <i class="bi bi-megaphone"></i> Google Ads & Maps
+                            </h6>
+                            @if(\Illuminate\Support\Facades\Route::has('admin.customer-match.index'))
+                                <a href="{{ route('admin.customer-match.index') }}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold transition">
+                                    <i class="bi bi-people-fill"></i> Customer Match Lists
+                                </a>
+                            @endif
+                        </div>
                         
                         @php
                             $activeAdsDisplayId = trim((string) ($settings['google_ads_id'] ?? '')) ?: 'AW-17859624049';

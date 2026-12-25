@@ -8,7 +8,7 @@
     $isOperationsGroup = request()->routeIs('admin.operations.*') || request()->routeIs('admin.drivers.*') || request()->routeIs('admin.vehicles.*');
     $isCatalogGroup = request()->routeIs('admin.tours.*') || request()->routeIs('admin.addons.*') || request()->routeIs('admin.tiers.*') || request()->routeIs('admin.tour-badges.*');
     $isCommunicationsGroup = request()->routeIs('admin.inquiries.*') || request()->routeIs('admin.whatsapp.*') || request()->routeIs('admin.reviews.*') || request()->routeIs('admin.video-reviews.*');
-    $isMarketingGroup = request()->routeIs('admin.coupons.*') || request()->routeIs('admin.subscribers.*') || request()->routeIs('admin.subscriber-groups.*') || request()->routeIs('admin.email-templates.*') || request()->routeIs('admin.campaigns.*') || request()->routeIs('admin.backlinks.*');
+    $isMarketingGroup = request()->routeIs('admin.coupons.*') || request()->routeIs('admin.subscribers.*') || request()->routeIs('admin.subscriber-groups.*') || request()->routeIs('admin.email-templates.*') || request()->routeIs('admin.campaigns.*') || request()->routeIs('admin.backlinks.*') || request()->routeIs('admin.customer-match.*');
     $isContentGroup = request()->routeIs('admin.blogs.*') || request()->routeIs('admin.blog-categories.*') || request()->routeIs('admin.blog-automation.*') || request()->routeIs('admin.wiki.*') || request()->routeIs('admin.pages.*') || request()->routeIs('admin.menus.*') || request()->routeIs('admin.faqs.*') || request()->routeIs('admin.legal.*');
     $isSettingsGroup = request()->routeIs('admin.settings.*') && ! request()->routeIs('admin.settings.privacy*');
 @endphp
@@ -486,7 +486,7 @@
     @endif
 
     <!-- 6. MARKETING & PROMOTIONS (Collapsible Tree) -->
-    @if($canAny(['commerce.manage', 'crm.manage', 'seo.manage']))
+    @if($canAny(['commerce.manage', 'crm.view', 'crm.manage', 'bookings.view', 'bookings.manage', 'seo.manage']))
     <div class="pt-2">
         <button type="button" 
                 @click="toggle('marketing')" 
@@ -538,6 +538,19 @@
                 <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.campaigns*') ? 'bg-primary' : 'bg-slate-600' }}"></span>
                 <span>Campaigns & Blasts</span>
             </a>
+
+            @if($canAny(['bookings.view', 'bookings.manage', 'crm.view', 'crm.manage']))
+            <a href="{{ route('admin.customer-match.index') }}"
+               class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.customer-match.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.customer-match.*') ? 'bg-blue-400' : 'bg-slate-600' }}"></span>
+                    <span>Google Customer Match</span>
+                </div>
+                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                    Ads
+                </span>
+            </a>
+            @endif
 
             <a href="{{ route('admin.backlinks.index') }}" 
                class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.backlinks.index') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">

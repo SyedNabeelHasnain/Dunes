@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdLandingController;
 use App\Http\Controllers\Admin\AdminAuditController;
 use App\Http\Controllers\Admin\AdminAutoBlogController;
 use App\Http\Controllers\Admin\AdminBacklinkController;
@@ -7,14 +8,14 @@ use App\Http\Controllers\Admin\AdminBlogCategoryController;
 use App\Http\Controllers\Admin\AdminBlogController;
 use App\Http\Controllers\Admin\AdminBookingController;
 use App\Http\Controllers\Admin\AdminCouponController;
+use App\Http\Controllers\Admin\AdminCustomerMatchController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminDriverController;
 use App\Http\Controllers\Admin\AdminEmailCampaignController;
 use App\Http\Controllers\Admin\AdminEmailTemplateController;
-use App\Http\Controllers\Admin\AdminHeatmapController;
-use App\Http\Controllers\Admin\AdminSessionRecordingController;
-use App\Http\Controllers\Admin\AdminDriverController;
 use App\Http\Controllers\Admin\AdminFaqController;
 use App\Http\Controllers\Admin\AdminGoogleTagController;
+use App\Http\Controllers\Admin\AdminHeatmapController;
 use App\Http\Controllers\Admin\AdminLanguageController;
 use App\Http\Controllers\Admin\AdminLegalController;
 use App\Http\Controllers\Admin\AdminMailSettingController;
@@ -23,9 +24,10 @@ use App\Http\Controllers\Admin\AdminMenuController;
 use App\Http\Controllers\Admin\AdminOperationsController;
 use App\Http\Controllers\Admin\AdminPageController;
 use App\Http\Controllers\Admin\AdminRedirectController;
-use App\Http\Controllers\Admin\AdminReviewController;
 use App\Http\Controllers\Admin\AdminReportController;
+use App\Http\Controllers\Admin\AdminReviewController;
 use App\Http\Controllers\Admin\AdminSecurityController;
+use App\Http\Controllers\Admin\AdminSessionRecordingController;
 use App\Http\Controllers\Admin\AdminSettingController;
 use App\Http\Controllers\Admin\AdminSpotlightController;
 use App\Http\Controllers\Admin\AdminSubscriberController;
@@ -39,7 +41,6 @@ use App\Http\Controllers\Admin\AdminVehicleController;
 use App\Http\Controllers\Admin\AdminVideoReviewController;
 use App\Http\Controllers\Admin\AdminWhatsappController;
 use App\Http\Controllers\Admin\AdminWikiController;
-use App\Http\Controllers\AdLandingController;
 use App\Http\Controllers\AjaxGatewayController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BookingController;
@@ -510,6 +511,13 @@ Route::middleware(['auth', AdminNoCacheMiddleware::class])->prefix('admin')->nam
     Route::post('/campaigns/{id}/send', [AdminEmailCampaignController::class, 'send'])->name('campaigns.send');
     Route::post('/campaigns/{id}/send-test', [AdminEmailCampaignController::class, 'sendTest'])->name('campaigns.send-test');
     Route::resource('campaigns', AdminEmailCampaignController::class);
+
+    // ── Google Ads Customer Match Audience Manager & CSV Export ─────────────
+    Route::get('/marketing/customer-match', [AdminCustomerMatchController::class, 'index'])->name('customer-match.index');
+    Route::get('/marketing/customer-match/preview-csv', [AdminCustomerMatchController::class, 'previewCsv'])->name('customer-match.preview');
+    Route::get('/marketing/customer-match/export', [AdminCustomerMatchController::class, 'exportCsv'])->name('customer-match.export');
+    Route::post('/marketing/customer-match/suppressions', [AdminCustomerMatchController::class, 'storeSuppression'])->name('customer-match.suppressions.store');
+    Route::delete('/marketing/customer-match/suppressions/{id}', [AdminCustomerMatchController::class, 'destroySuppression'])->name('customer-match.suppressions.destroy');
 
     // ── Mailer & SMTP Server Settings ───────────────────────────────────────
     Route::get('/settings/mail', [AdminMailSettingController::class, 'index'])->name('settings.mail');

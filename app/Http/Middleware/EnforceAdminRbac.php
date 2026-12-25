@@ -107,6 +107,8 @@ class EnforceAdminRbac
             'admin/whatsapp-leads*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
             'admin/whatsapp' => ['crm.view', 'crm.manage'],
             'admin/whatsapp/leads' => ['crm.view', 'crm.manage'],
+            'admin/marketing/customer-match/suppressions*' => ['crm.manage', 'bookings.manage', 'privacy.manage'],
+            'admin/marketing/customer-match*' => ['bookings.view', 'bookings.manage', 'crm.view', 'crm.manage'],
             'admin/subscribers*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
             'admin/subscriber-groups*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
             'admin/email-templates*' => ['crm.manage', 'security.manage'],
@@ -161,8 +163,8 @@ class EnforceAdminRbac
         ];
 
         // Block CSV/run-sheet PII exports for viewer accounts lacking explicit bookings/crm view rights
-        if ($request->is('admin/*/export*') || $request->is('admin/bookings/drafts/export*') || $request->is('admin/drivers/*/run-sheet*')) {
-            if (! $user->hasAnyPermission(['bookings.view', 'crm.view', 'governance.audit_logs', 'audit.manage'])) {
+        if ($request->is('admin/*/export*') || $request->is('admin/marketing/customer-match/export*') || $request->is('admin/marketing/customer-match/preview-csv*') || $request->is('admin/bookings/drafts/export*') || $request->is('admin/drivers/*/run-sheet*')) {
+            if (! $user->hasAnyPermission(['bookings.view', 'bookings.manage', 'crm.view', 'crm.manage', 'governance.audit_logs', 'audit.manage'])) {
                 return $this->deny($request, 'Your role does not permit exporting customer PII records.');
             }
         }
