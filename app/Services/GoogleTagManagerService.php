@@ -4,9 +4,10 @@ namespace App\Services;
 
 use App\Models\GoogleTag;
 use App\Models\Setting;
+use App\Support\SchemaCache;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Log;
 
 class GoogleTagManagerService
 {
@@ -19,7 +20,8 @@ class GoogleTagManagerService
         try {
             Cache::forget(self::CACHE_KEY);
             Cache::forget('site_settings_cache');
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('GoogleTagManagerService cache flush skipped: '.$e->getMessage());
         }
     }
 
@@ -210,6 +212,7 @@ class GoogleTagManagerService
         }
 
         $shouldLoadDirectGtag = $primaryLoader !== null;
+        $shouldLoadGtm = $hasValidGtm && ($effectiveTrackingMode !== 'direct_gtag' || ! $shouldLoadDirectGtag);
 
         // Direct static <head> <script async src="..."> is emitted when primary tag uses head_async
         // AND Consent Mode is Advanced (Basic mode must strictly defer until consent is granted).
@@ -218,7 +221,7 @@ class GoogleTagManagerService
             && $googleConsentMode === 'advanced';
 
         // GTM containers with head_async + advanced mode can also emit directly in <head>
-        $emitStaticGtmHeadScript = $hasValidGtm
+        $emitStaticGtmHeadScript = $shouldLoadGtm
             && $primaryGtmEntry !== null
             && $primaryGtmEntry['injection_mode'] === GoogleTag::INJECTION_HEAD_ASYNC
             && $googleConsentMode === 'advanced';
@@ -235,6 +238,7 @@ class GoogleTagManagerService
             'ga4_id' => $primaryGa4Id,
             'gtm_id' => $primaryGtmId,
             'has_valid_gtm' => $hasValidGtm,
+            'should_load_gtm' => $shouldLoadGtm,
             'primary_gtag_id' => $primaryLoader['tag_id'] ?? '',
             'primary_loader' => $primaryLoader,
             'primary_gtm' => $primaryGtmEntry,
@@ -355,7 +359,7 @@ class GoogleTagManagerService
      */
     public function syncLegacySettingsFromTags(): void
     {
-        if (! $this->tableExists() || ! Schema::hasTable('settings')) {
+        if (! $this->tableExists() || ! SchemaCache::hasTable('settings')) {
             return;
         }
 
@@ -448,6 +452,7 @@ class GoogleTagManagerService
                     $existingOfType->update(['is_active' => false, 'updated_by' => $actorId]);
                     $touched = true;
                 }
+
                 continue;
             }
 
@@ -504,26 +509,26 @@ class GoogleTagManagerService
         $rt = $this->resolveRuntimeConfig($settings);
 
         if ($rt['google_explicitly_disabled'] || (! $rt['should_load_direct_gtag'] && ! $rt['has_valid_gtm'])) {
-            return "<!-- Google Tag injection is currently paused or no active tags are configured. -->";
+            return '<!-- Google Tag injection is currently paused or no active tags are configured. -->';
         }
 
         $lines = [];
-        $lines[] = "<!-- Google Consent Mode v2 (Default State before Tag Execution) -->";
-        $lines[] = "<script>";
-        $lines[] = "  window.dataLayer = window.dataLayer || [];";
-        $lines[] = "  function gtag(){dataLayer.push(arguments);}";
+        $lines[] = '<!-- Google Consent Mode v2 (Default State before Tag Execution) -->';
+        $lines[] = '<script>';
+        $lines[] = '  window.dataLayer = window.dataLayer || [];';
+        $lines[] = '  function gtag(){dataLayer.push(arguments);}';
         $lines[] = "  gtag('consent', 'default', { ad_storage: '...', analytics_storage: '...', wait_for_update: 500 });";
-        $lines[] = "</script>";
+        $lines[] = '</script>';
 
         if ($rt['emit_static_gtag_head_script'] && $rt['primary_loader']) {
-            $lines[] = "<!-- Direct Static <head> Google Tag (Instant Google Ads Verification) -->";
+            $lines[] = '<!-- Direct Static <head> Google Tag (Instant Google Ads Verification) -->';
             $lines[] = '<script async src="'.$rt['primary_loader']['script_url'].'"></script>';
         } elseif ($rt['primary_loader']) {
             $lines[] = '<!-- Deferred Google Tag Loader ('.$rt['primary_loader']['script_url'].') -->';
         }
 
         if (! empty($rt['config_tags'])) {
-            $lines[] = "<script>";
+            $lines[] = '<script>';
             $lines[] = "  gtag('js', new Date());";
             foreach ($rt['config_tags'] as $tag) {
                 if ($tag['tag_type'] === GoogleTag::TYPE_GA4) {
@@ -534,10 +539,10 @@ class GoogleTagManagerService
                     $lines[] = "  gtag('config', '{$tag['tag_id']}', { 'allow_enhanced_conversions': {$ec} });";
                 }
             }
-            $lines[] = "</script>";
+            $lines[] = '</script>';
         }
 
-        if ($rt['has_valid_gtm'] && $rt['primary_gtm']) {
+        if (! empty($rt['should_load_gtm']) && $rt['primary_gtm']) {
             $modeLabel = $rt['emit_static_gtm_head_script'] ? 'Direct <head>' : 'Deferred Idle';
             $lines[] = "<!-- GTM Container ({$modeLabel}): {$rt['primary_gtm']['script_url']} -->";
         }
@@ -548,7 +553,7 @@ class GoogleTagManagerService
     protected function tableExists(): bool
     {
         try {
-            return Schema::hasTable('google_tags');
+            return SchemaCache::hasTable('google_tags');
         } catch (\Throwable) {
             return false;
         }

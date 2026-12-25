@@ -9,6 +9,8 @@ use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
 class GovernanceServiceProvider extends ServiceProvider
@@ -36,7 +38,7 @@ class GovernanceServiceProvider extends ServiceProvider
             }
 
             try {
-                if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'last_login_at')) {
+                if (Schema::hasColumn('users', 'last_login_at')) {
                     $user->forceFill(['last_login_at' => now()])->saveQuietly();
                 }
 
@@ -49,10 +51,10 @@ class GovernanceServiceProvider extends ServiceProvider
                     entityType: $user::class,
                     entityId: $user->getAuthIdentifier(),
                     summary: 'CMS user signed in',
-                    actor: $user instanceof \App\Models\User ? $user : null,
+                    actor: $user instanceof User ? $user : null,
                 );
-            } catch (\Throwable) {
-                // Non-blocking audit telemetry on login
+            } catch (\Throwable $e) {
+                Log::warning('GovernanceServiceProvider login audit telemetry failed', ['error' => $e->getMessage()]);
             }
         });
 
@@ -70,7 +72,8 @@ class GovernanceServiceProvider extends ServiceProvider
                     summary: 'Failed CMS authentication attempt',
                     actor: $event->user instanceof User ? $event->user : null,
                 );
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                Log::warning('GovernanceServiceProvider failed-login audit telemetry failed', ['error' => $e->getMessage()]);
             }
         });
 
@@ -85,7 +88,8 @@ class GovernanceServiceProvider extends ServiceProvider
                     summary: 'CMS authentication rate-limit lockout triggered',
                     actor: null,
                 );
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                Log::warning('GovernanceServiceProvider lockout audit telemetry failed', ['error' => $e->getMessage()]);
             }
         });
     }

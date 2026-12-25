@@ -1,14 +1,23 @@
 <?php
 
+use App\Http\Middleware\DynamicRedirectMiddleware;
+use App\Http\Middleware\IpFirewallMiddleware;
+use App\Http\Middleware\LiteSpeedCacheMiddleware;
+use App\Http\Middleware\RequirePermission;
+use App\Http\Middleware\RobotsHeaderMiddleware;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\TrackBacklinkReferralMiddleware;
 use App\Http\Middleware\TrackVisitor;
 use App\Models\PrivacyConsent;
+use App\Services\VisitorTrackerService;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -28,30 +37,30 @@ return Application::configure(basePath: dirname(__DIR__))
             PrivacyConsent::MARKETING_RECEIPT_COOKIE,
         ]);
         $middleware->alias([
-            'permission' => \App\Http\Middleware\RequirePermission::class,
+            'permission' => RequirePermission::class,
         ]);
         $middleware->validateCsrfTokens(except: [
             'api/*',
             'ajax.php',
         ]);
         $middleware->web(prepend: [
-            \App\Http\Middleware\LiteSpeedCacheMiddleware::class,
+            LiteSpeedCacheMiddleware::class,
         ]);
         $middleware->web(append: [
-            \App\Http\Middleware\IpFirewallMiddleware::class,
+            IpFirewallMiddleware::class,
             TrackVisitor::class,
-            \App\Http\Middleware\TrackBacklinkReferralMiddleware::class,
-            \App\Http\Middleware\DynamicRedirectMiddleware::class,
+            TrackBacklinkReferralMiddleware::class,
+            DynamicRedirectMiddleware::class,
             SecurityHeaders::class,
-            \App\Http\Middleware\RobotsHeaderMiddleware::class,
+            RobotsHeaderMiddleware::class,
             SetLocale::class,
         ]);
         $middleware->api(prepend: [
-            \App\Http\Middleware\IpFirewallMiddleware::class,
+            IpFirewallMiddleware::class,
         ]);
         $middleware->api(append: [
             SecurityHeaders::class,
-            \App\Http\Middleware\RobotsHeaderMiddleware::class,
+            RobotsHeaderMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -64,10 +73,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 if (! $request->is('admin*', 'api*', 'assets/*', 'build/*', 'storage/*', 'images/*', 'uploads/*') && ! app()->runningUnitTests()) {
                     app()->terminating(function () {
                         try {
-                            $tracker = app(\App\Services\VisitorTrackerService::class);
+                            $tracker = app(VisitorTrackerService::class);
                             $ctx = $tracker->collectRequestContext('404_not_found', ['skip_geoip_http' => true]);
                             $tracker->logRequest('error_404', 0, '404_not_found', $ctx);
-                        } catch (\Throwable $trackEx) {
+                        } catch (Throwable $trackEx) {
+                            Log::debug('404 request tracking failed', ['error' => $trackEx->getMessage()]);
                         }
                     });
                 }
@@ -123,7 +133,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $sessionCookie = (string) config('session.cookie', 'laravel_session');
-            $recallerCookie = \Illuminate\Support\Facades\Auth::guard('web')->getRecallerName();
+            $recallerCookie = Auth::guard('web')->getRecallerName();
 
             return redirect($request->fullUrl())
                 ->withCookie(cookie()->forget($sessionCookie))

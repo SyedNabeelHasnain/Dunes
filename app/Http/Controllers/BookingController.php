@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\BookingAdminNotification;
-use App\Mail\BookingNotification;
 use App\Models\Backlink;
 use App\Models\Booking;
 use App\Models\BookingAddon;
@@ -15,16 +13,21 @@ use App\Models\SubscriberGroup;
 use App\Models\Tier;
 use App\Models\Tour;
 use App\Models\VerifiedEmail;
+use App\Services\Analytics\Ga4MeasurementProtocolService;
+use App\Services\BookingPricingService;
+use App\Services\CustomSafariPricingService;
 use App\Services\MetaCapiService;
+use App\Services\NotificationManagementService;
 use App\Services\SettingsService;
 use App\Services\VisitorTrackerService;
 use App\Services\ZiinaPaymentReconciliationService;
 use App\Services\ZiinaPaymentService;
+use App\Support\SchemaCache;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -52,21 +55,22 @@ class BookingController extends Controller
         $isCustomBuilder = $request->boolean('is_custom_builder') || $request->input('is_custom_builder') == '1';
         try {
             $request->validate([
-                'tour_id' => 'required|integer',
-                'tier_id' => $isCustomBuilder ? 'nullable|integer' : 'required|integer',
+                'tour_id' => 'required|integer|min:1',
+                'tier_id' => $isCustomBuilder ? 'nullable|integer|min:0' : 'required|integer|min:1',
                 'date' => 'required|date|after_or_equal:'.$minValidDate,
-                'adults' => 'required|integer|min:1',
-                'children' => 'nullable|integer|min:0',
-                'infants' => 'nullable|integer|min:0',
+                'adults' => 'required|integer|min:1|max:100',
+                'children' => 'nullable|integer|min:0|max:100',
+                'infants' => 'nullable|integer|min:0|max:50',
                 'location' => 'required|string|max:500',
-                'requests' => 'nullable|string',
+                'requests' => 'nullable|string|max:3000',
                 'name' => 'required|string|max:255',
                 'email' => 'required|email|max:255',
                 'phone' => 'required|string|max:50',
                 'payment_method' => 'required|string|in:cash,advance,full',
-                'addons' => 'nullable|array',
+                'addons' => 'nullable|array|max:30',
                 'addons.*' => 'integer',
                 'coupon_code' => 'nullable|string|max:50',
+                'idempotency_key' => 'nullable|string|max:64',
             ]);
         } catch (ValidationException $ve) {
             $firstError = collect($ve->errors())->flatten()->first();
@@ -90,6 +94,44 @@ class BookingController extends Controller
         $email = trim(strtolower($request->input('email')));
         $phone = normalize_e164_phone((string) $request->input('phone'), $request->input('phone_country_code'));
         $paymentMethod = $request->input('payment_method');
+
+        $rawIdempotencyKey = trim((string) ($request->input('idempotency_key') ?: $request->header('X-Idempotency-Key', '')));
+        $idempotencyKey = $rawIdempotencyKey !== ''
+            ? substr((string) preg_replace('/[^A-Za-z0-9_-]/', '', $rawIdempotencyKey), 0, 64)
+            : null;
+        if ($idempotencyKey === '') {
+            $idempotencyKey = null;
+        }
+
+        if ($idempotencyKey !== null && SchemaCache::hasColumn('bookings', 'idempotency_key')) {
+            $existingBooking = Booking::where('idempotency_key', $idempotencyKey)
+                ->where('email', $email)
+                ->where('created_at', '>=', now()->subHours(2))
+                ->first();
+
+            if ($existingBooking) {
+                if ($existingBooking->payment_method === 'cash') {
+                    return response()->json([
+                        'success' => true,
+                        'idempotent_replay' => true,
+                        'message' => 'Thank you! Your booking has been received.',
+                        'reference' => $existingBooking->reference,
+                        'event_id' => 'BOOK-'.$existingBooking->reference,
+                        'redirect_url' => localized_route('booking.thankyou', ['ref' => $existingBooking->reference]),
+                    ]);
+                }
+
+                if (! empty($existingBooking->ziina_redirect_url)) {
+                    return response()->json([
+                        'success' => true,
+                        'idempotent_replay' => true,
+                        'reference' => $existingBooking->reference,
+                        'event_id' => 'INIT-'.$existingBooking->reference,
+                        'redirect_url' => $existingBooking->ziina_redirect_url,
+                    ]);
+                }
+            }
+        }
 
         $tour = Tour::where('status', 'active')->find($tourId);
         $tier = $tierId > 0 ? Tier::find($tierId) : null;
@@ -120,102 +162,16 @@ class BookingController extends Controller
         }
 
         if ($isCustomBuilder && is_array($customQuoteData)) {
-            $baseName = (string) ($customQuoteData['base_name'] ?? '');
-            $isOvernightCustom = ($tourId === 3 || stripos($baseName, 'Overnight') !== false);
-            if ($isOvernightCustom && ($adults < 2 || $adults % 2 !== 0)) {
+            $customQuote = app(CustomSafariPricingService::class)->calculateServerQuote($tourId, $customQuoteData, $adults, $children);
+            if ($customQuote['is_overnight'] && ($adults < 2 || $adults % 2 !== 0)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Overnight safari requires at least 2 adult guests (1 private tent) and bookings must be in multiples of 2 (2, 4, 6... guests).',
                 ], 422);
             }
 
-            // Strictly server-authoritative base safari pricing (never trust client-supplied base_price)
-            // Check Overnight and Morning BEFORE VIP so Morning VIP does not downgrade (140 -> 130)
-            if ($isOvernightCustom) {
-                $basePrice = 399.0;
-            } elseif (stripos($baseName, 'Morning') !== false || $tourId === 2) {
-                $basePrice = 140.0;
-            } elseif (stripos($baseName, 'VIP') !== false) {
-                $basePrice = 130.0;
-            } else {
-                $basePrice = 79.0;
-            }
-
-            $childMultiplier = 0.70;
-            $baseSubtotal = ($basePrice * $adults) + round($basePrice * $childMultiplier * $children, 2);
-
-            // Strictly server-authoritative transfer vehicle pricing
-            $transferPrice = 0.0;
-            $transferName = (string) ($customQuoteData['transfer_name'] ?? '');
-            if (stripos($transferName, 'Range Rover') !== false || stripos($transferName, 'VIP Luxury') !== false) {
-                $transferPrice = 750.0;
-            } elseif (stripos($transferName, 'Private') !== false || stripos($transferName, '7-Seater') !== false) {
-                $transferPrice = 350.0;
-            }
-
-            // Strictly server-authoritative motorsports pricing
-            $sportsPrice = 0.0;
-            $sportsName = (string) ($customQuoteData['sports_name'] ?? '');
-            if (stripos($sportsName, '30-Min') !== false || stripos($sportsName, '250cc') !== false) {
-                $sportsPrice = 120.0 * $adults;
-            } elseif (stripos($sportsName, '60-Min') !== false || stripos($sportsName, '400cc') !== false) {
-                $sportsPrice = 220.0 * $adults;
-            } elseif (stripos($sportsName, 'Buggy') !== false || stripos($sportsName, '1000cc') !== false) {
-                $sportsPrice = 550.0 * max(1, (int) ceil($adults / 2));
-            }
-
-            // Strictly server-authoritative customizer add-ons pricing
-            $customAddonCatalog = [
-                'vip_table' => ['price' => 60.0, 'type' => 'per_person'],
-                'shisha' => ['price' => 50.0, 'type' => 'flat'],
-                'falcon' => ['price' => 40.0, 'type' => 'per_person'],
-                'cake' => ['price' => 80.0, 'type' => 'flat'],
-            ];
-
-            $customAddonsTotal = 0.0;
-            $totalGuests = max(1, $adults + $children);
-            if (! empty($customQuoteData['addons']) && is_array($customQuoteData['addons'])) {
-                $seenAddonKeys = [];
-                foreach ($customQuoteData['addons'] as $ca) {
-                    if (! is_array($ca)) {
-                        continue;
-                    }
-                    $caId = strtolower(trim((string) ($ca['id'] ?? $ca['key'] ?? '')));
-                    $caName = trim((string) ($ca['name'] ?? ''));
-                    $matchedSpec = null;
-
-                    if ($caId !== '' && isset($customAddonCatalog[$caId])) {
-                        $matchedSpec = $customAddonCatalog[$caId];
-                        $dedupKey = $caId;
-                    } elseif (stripos($caName, 'VIP Table') !== false || stripos($caName, 'VIP Majlis') !== false || stripos($caName, 'Butler') !== false) {
-                        $matchedSpec = $customAddonCatalog['vip_table'];
-                        $dedupKey = 'vip_table';
-                    } elseif (stripos($caName, 'Shisha') !== false) {
-                        $matchedSpec = $customAddonCatalog['shisha'];
-                        $dedupKey = 'shisha';
-                    } elseif (stripos($caName, 'Falcon') !== false) {
-                        $matchedSpec = $customAddonCatalog['falcon'];
-                        $dedupKey = 'falcon';
-                    } elseif (stripos($caName, 'Cake') !== false || stripos($caName, 'Celebration') !== false) {
-                        $matchedSpec = $customAddonCatalog['cake'];
-                        $dedupKey = 'cake';
-                    } else {
-                        continue;
-                    }
-
-                    if (isset($seenAddonKeys[$dedupKey])) {
-                        continue;
-                    }
-                    $seenAddonKeys[$dedupKey] = true;
-
-                    $customAddonsTotal += ($matchedSpec['type'] === 'flat')
-                        ? $matchedSpec['price']
-                        : ($matchedSpec['price'] * $totalGuests);
-                }
-            }
-
-            $subtotal = round($baseSubtotal + $transferPrice + $sportsPrice + $customAddonsTotal, 2);
-            $addonsTotal = 0;
+            $subtotal = $customQuote['subtotal'];
+            $addonsTotal = 0.0;
             $selectedAddons = [];
 
             if (! empty($customQuoteData['spec_text']) && ! str_contains($requests, '[CUSTOM SAFARI BUILDER SPEC]')) {
@@ -231,62 +187,30 @@ class BookingController extends Controller
                 }
             }
 
-            $pricing = DB::table('tour_tiers')
-                ->where('tour_id', $tourId)
-                ->where('tier_id', $tierId)
-                ->first();
+            $stdQuote = app(BookingPricingService::class)->calculateStandardQuote(
+                $tour,
+                $tier,
+                $adults,
+                $children,
+                (array) $request->input('addons', [])
+            );
 
-            if (! $pricing) {
+            if (! $stdQuote['found']) {
                 return response()->json(['success' => false, 'message' => 'Pricing configuration not found for selected package'], 400);
             }
 
-            $price = (float) $pricing->price;
-            $priceType = Tier::normalizePriceType($pricing->price_type ?? 'per person', $tour);
-
-            $childPrice = (isset($pricing->child_price) && (float) $pricing->child_price > 0)
-                ? (float) $pricing->child_price
-                : round($price * 0.70, 2);
-
-            if (Tier::isUnitPriceType($priceType, $tour)) {
-                $capacity = Tier::resolveUnitCapacity($pricing, $tier, $priceType);
-                $vehicles = (int) ceil(($adults + $children) / max(1, $capacity));
-                $subtotal = $vehicles * $price;
-            } else {
-                $subtotal = ($price * $adults) + ($childPrice * $children);
-            }
-
-            // Addons total (respecting per_person vs per_group price_type)
-            $addonsTotal = 0;
-            $selectedAddons = [];
-            $addonsInput = array_values(array_unique(array_map('intval', (array) $request->input('addons', []))));
-            $payingGuests = max(1, $adults + $children);
-
-            if (! empty($addonsInput)) {
-                $addonsData = DB::table('addons')
-                    ->join('tour_addons', 'addons.id', '=', 'tour_addons.addon_id')
-                    ->where('tour_addons.tour_id', $tourId)
-                    ->where('addons.status', 'active')
-                    ->whereIn('addons.id', $addonsInput)
-                    ->select('addons.id', 'addons.name', 'addons.price_type', 'tour_addons.price')
-                    ->get();
-
-                foreach ($addonsData as $addon) {
-                    $addonPriceType = strtolower(trim((string) ($addon->price_type ?? 'per_person')));
-                    $addonQty = in_array($addonPriceType, ['per_group', 'flat', 'per_vehicle'], true) ? 1 : $payingGuests;
-                    $unitPrice = (float) $addon->price;
-
-                    $selectedAddons[] = [
-                        'id' => $addon->id,
-                        'name' => $addon->name,
-                        'quantity' => $addonQty,
-                        'price' => $unitPrice,
-                    ];
-                    $addonsTotal += round($unitPrice * $addonQty, 2);
-                }
-            }
+            $subtotal = $stdQuote['subtotal'];
+            $addonsTotal = $stdQuote['addons_total'];
+            $selectedAddons = $stdQuote['selected_addons'];
         }
 
         $rawSubtotal = $subtotal + $addonsTotal;
+        if ($subtotal > 9999999.99 || $rawSubtotal > 9999999.99) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Booking total exceeds maximum online checkout limit. Please contact our concierge desk for corporate group bookings.',
+            ], 422);
+        }
         $originalTotal = $rawSubtotal;
         $discountAmount = 0.00;
         $appliedCoupon = null;
@@ -352,8 +276,8 @@ class BookingController extends Controller
             return response()->json(['success' => false, 'message' => ZiinaPaymentService::MINIMUM_AED_AMOUNT_MESSAGE], 400);
         }
 
-        // Generate Unique Booking Reference DDT + ymd + 5 random chars
-        $ref = 'DDT'.date('ymd').strtoupper(Str::random(5));
+        // Generate Unique Booking Reference DDT + Dubai ymd + 5 random chars
+        $ref = $this->generateUniqueReference('DDT');
 
         // Request context logging
         $gpsPost = [
@@ -374,7 +298,7 @@ class BookingController extends Controller
         try {
             // Save Booking atomically inside transaction
             $booking = DB::transaction(function () use (
-                $ref, $tourId, $tierId, $tour, $tier, $date, $adults, $children, $infants,
+                $ref, $idempotencyKey, $tourId, $tierId, $tour, $tier, $date, $adults, $children, $infants,
                 $name, $email, $phone, $location, $requests, $appliedCoupon, $discountAmount,
                 $originalTotal, $subtotal, $addonsTotal, $total, $paymentMethod, $ctx,
                 $isVerified, $selectedAddons, $isCustomBuilder, $customQuoteData, $draftToken
@@ -405,7 +329,7 @@ class BookingController extends Controller
                     }
                 }
 
-                $b = Booking::create([
+                $bookingPayload = [
                     'reference' => $ref,
                     'tour_id' => $tourId,
                     'tier_id' => $tierId,
@@ -448,7 +372,7 @@ class BookingController extends Controller
                     'platform' => $ctx['os_name'],
                     'user_agent' => $ctx['user_agent'],
                     'referrer' => $ctx['referrer_url'],
-                    'traffic_channel' => $ctx['traffic_channel'] ?? \App\Services\VisitorTrackerService::determineChannel($ctx['utm_source'] ?? null, $ctx['utm_medium'] ?? null, $ctx['gclid'] ?? null, $ctx['fbclid'] ?? null, $ctx['referrer_url'] ?? null),
+                    'traffic_channel' => $ctx['traffic_channel'] ?? VisitorTrackerService::determineChannel($ctx['utm_source'] ?? null, $ctx['utm_medium'] ?? null, $ctx['gclid'] ?? null, $ctx['fbclid'] ?? null, $ctx['referrer_url'] ?? null),
                     'gclid' => $ctx['gclid'] ?? null,
                     'fbclid' => $ctx['fbclid'] ?? null,
                     'landing_page' => $ctx['landing_page'] ?? null,
@@ -459,7 +383,11 @@ class BookingController extends Controller
                     'utm_term' => $ctx['utm_term'],
                     'utm_content' => $ctx['utm_content'],
                     'is_verified' => $isVerified,
-                ]);
+                ];
+                if ($idempotencyKey !== null && SchemaCache::hasColumn('bookings', 'idempotency_key')) {
+                    $bookingPayload['idempotency_key'] = $idempotencyKey;
+                }
+                $b = Booking::create($bookingPayload);
 
                 // Record Coupon Usage immediately for cash bookings (instant confirmation)
                 if ($lockedCoupon && $discountAmount > 0 && $paymentMethod === 'cash') {
@@ -583,7 +511,7 @@ class BookingController extends Controller
                     'fbclid' => $booking->fbclid,
                     'custom_data' => $custom,
                 ]);
-                app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('purchase', [
+                app(Ga4MeasurementProtocolService::class)->dispatchEvent('purchase', [
                     'transaction_id' => $booking->reference,
                     'value' => (float) $booking->total,
                     'currency' => 'AED',
@@ -670,7 +598,7 @@ class BookingController extends Controller
                 'fbclid' => $booking->fbclid,
                 'custom_data' => $custom,
             ]);
-            app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('begin_checkout', [
+            app(Ga4MeasurementProtocolService::class)->dispatchEvent('begin_checkout', [
                 'value' => (float) $booking->total,
                 'currency' => 'AED',
                 'coupon' => (string) ($booking->coupon_code ?? ''),
@@ -992,7 +920,7 @@ class BookingController extends Controller
     protected function sendEmailNotification(string $type, Booking $booking): void
     {
         try {
-            app(\App\Services\NotificationManagementService::class)->notifyBookingConfirmed($booking, $type);
+            app(NotificationManagementService::class)->notifyBookingConfirmed($booking, $type);
         } catch (\Throwable $e) {
             Log::error("Failed to process booking notifications for {$booking->reference}: ".$e->getMessage());
         }
@@ -1019,9 +947,9 @@ class BookingController extends Controller
         $tour = $tourId ? Tour::find($tourId) : null;
         $tier = $tierId ? Tier::find($tierId) : null;
 
-        $adults = max(1, (int) $request->input('adults', 1));
-        $children = max(0, (int) $request->input('children', 0));
-        $infants = max(0, (int) $request->input('infants', 0));
+        $adults = min(100, max(1, (int) $request->input('adults', 1)));
+        $children = min(100, max(0, (int) $request->input('children', 0)));
+        $infants = min(50, max(0, (int) $request->input('infants', 0)));
         $clientSubtotal = max(0, (float) $request->input('subtotal', 0));
         $clientTotal = max(0, (float) $request->input('total', $clientSubtotal));
 
@@ -1068,10 +996,10 @@ class BookingController extends Controller
 
         // 2. Attribution Context resolution
         $ctx = $this->tracker->collectRequestContext('draft', $request->all());
-        $trafficChannel = $request->input('traffic_channel') ?? ($ctx['traffic_channel'] ?? \App\Services\VisitorTrackerService::determineChannel($ctx['utm_source'] ?? null, $ctx['utm_medium'] ?? null, $ctx['gclid'] ?? null, $ctx['fbclid'] ?? null, $ctx['referrer_url'] ?? null));
+        $trafficChannel = $request->input('traffic_channel') ?? ($ctx['traffic_channel'] ?? VisitorTrackerService::determineChannel($ctx['utm_source'] ?? null, $ctx['utm_medium'] ?? null, $ctx['gclid'] ?? null, $ctx['fbclid'] ?? null, $ctx['referrer_url'] ?? null));
 
         if (! $draft) {
-            $ref = 'DFT'.date('ymd').strtoupper(Str::random(5));
+            $ref = $this->generateUniqueReference('DFT');
             $draft = new Booking;
             $draft->reference = $ref;
             $draft->status = 'draft';
@@ -1158,7 +1086,7 @@ class BookingController extends Controller
 
         if ($date) {
             try {
-                $draft->tour_date = \Carbon\Carbon::parse((string) $date)->format('Y-m-d');
+                $draft->tour_date = Carbon::parse((string) $date)->format('Y-m-d');
             } catch (\Throwable) {
                 $draft->tour_date = $draft->tour_date ?: now()->addDay()->format('Y-m-d');
             }
@@ -1314,7 +1242,7 @@ class BookingController extends Controller
             'email' => 'required|email|max:255',
             'phone' => 'required|string|max:50',
             'location' => 'required|string|max:500',
-            'requests' => 'nullable|string',
+            'requests' => 'nullable|string|max:3000',
             'payment_method' => 'required|string|in:cash,advance,full',
         ]);
 
@@ -1425,7 +1353,7 @@ class BookingController extends Controller
                 'fbclid' => $booking->fbclid,
                 'custom_data' => $custom,
             ]);
-            app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('purchase', [
+            app(Ga4MeasurementProtocolService::class)->dispatchEvent('purchase', [
                 'transaction_id' => $booking->reference,
                 'value' => (float) $booking->total,
                 'currency' => 'AED',
@@ -1525,7 +1453,7 @@ class BookingController extends Controller
             'fbclid' => $booking->fbclid,
             'custom_data' => $custom,
         ]);
-        app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('begin_checkout', [
+        app(Ga4MeasurementProtocolService::class)->dispatchEvent('begin_checkout', [
             'value' => (float) $booking->total,
             'currency' => 'AED',
             'coupon' => (string) ($booking->coupon_code ?? ''),
@@ -1654,5 +1582,21 @@ class BookingController extends Controller
             'discount' => 0.0,
             'total' => max(0, round($fallbackSubtotal + $addonsTotal, 2)),
         ];
+    }
+
+    /**
+     * Generate a unique booking/draft reference stamped in Asia/Dubai local date.
+     */
+    protected function generateUniqueReference(string $prefix = 'DDT'): string
+    {
+        $dateStamp = now('Asia/Dubai')->format('ymd');
+        for ($attempt = 0; $attempt < 6; $attempt++) {
+            $candidate = $prefix.$dateStamp.strtoupper(Str::random(5));
+            if (! Booking::withTrashed()->where('reference', $candidate)->exists()) {
+                return $candidate;
+            }
+        }
+
+        return $prefix.$dateStamp.strtoupper(Str::random(7));
     }
 }

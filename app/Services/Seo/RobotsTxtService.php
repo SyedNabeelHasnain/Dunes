@@ -64,6 +64,7 @@ class RobotsTxtService
                     $current = null;
                     $seenRuleInCurrent = false;
                 }
+
                 continue;
             }
 
@@ -78,6 +79,7 @@ class RobotsTxtService
                 } else {
                     $current['agents'][] = $agent;
                 }
+
                 continue;
             }
 
@@ -109,6 +111,7 @@ class RobotsTxtService
                 $matches = array_filter($stanzas, fn ($s) => in_array($botLower, array_map('strtolower', $s['agents']), true));
                 if (empty($matches)) {
                     $states[$bot] = 'inherit';
+
                     continue;
                 }
                 $allow = false;
@@ -211,6 +214,7 @@ class RobotsTxtService
                     $line = ucfirst($rule['directive']).': '.$rule['path'];
                     if ($name !== '*' && ! isset($knownAgents[$name])) {
                         $otherGroups[$agent][] = $line;
+
                         continue;
                     }
                     // The visual form only owns root access and the shared site path list.
@@ -240,10 +244,15 @@ class RobotsTxtService
         foreach ($otherGroups as $agent => $rules) {
             $lines = [...$lines, "User-agent: {$agent}", ...array_unique($rules), ''];
         }
-        $lines[] = "Sitemap: {$baseUrl}/sitemap_index.xml";
-        $lines[] = "Sitemap: {$baseUrl}/sitemap.xml";
+        $canonicalSitemap = "{$baseUrl}/sitemap_index.xml";
+        $legacyDuplicateSitemap = strtolower("{$baseUrl}/sitemap.xml");
+        $lines[] = "Sitemap: {$canonicalSitemap}";
         preg_match_all('/^Sitemap:\s*(\S+)/im', $previousContent, $sitemaps);
         foreach ($sitemaps[1] as $sitemap) {
+            $normalizedSitemap = strtolower(trim($sitemap));
+            if ($normalizedSitemap === strtolower($canonicalSitemap) || $normalizedSitemap === $legacyDuplicateSitemap) {
+                continue;
+            }
             if (! in_array('Sitemap: '.$sitemap, $lines, true)) {
                 $lines[] = 'Sitemap: '.$sitemap;
             }

@@ -6,6 +6,7 @@ use App\Services\SettingsService;
 use App\Traits\HasTranslations;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class TourGlanceBadge extends Model
 {
@@ -114,7 +115,8 @@ class TourGlanceBadge extends Model
     {
         try {
             Cache::forget(self::CACHE_KEY);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('TourGlanceBadge cache flush failed', ['error' => $e->getMessage()]);
         }
     }
 

@@ -7,12 +7,10 @@ use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use App\Models\Booking;
 use App\Models\Category;
-use App\Models\ChangeApproval;
 use App\Models\ConfigAuditLog;
 use App\Models\Contact;
 use App\Models\PrivacyConsent;
 use App\Models\RequestLog;
-use App\Models\Review;
 use App\Models\SeoMetadata;
 use App\Models\SeoTemplate;
 use App\Models\Setting;
@@ -28,15 +26,15 @@ use App\Services\Audit\Checkers\AccessibilityChecker;
 use App\Services\Audit\Checkers\ContentQualityChecker;
 use App\Services\Audit\Checkers\SecurityChecker;
 use App\Services\Audit\Checkers\SeoAuditChecker;
-use App\Services\Audit\Checkers\TechnicalSeoChecker;
 use App\Services\Audit\Checkers\UxChecker;
+use App\Services\Governance\ApprovalWorkflowService;
 use App\Services\Security\SvgSanitizer;
 use App\Services\Seo\CrawlerLogAnalyzerService;
 use App\Services\Seo\KeywordIntelligenceService;
 use App\Services\Seo\SearchConsoleIntegrationService;
+use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -117,7 +115,7 @@ class EnterprisePlatformWave2ComplianceTest extends TestCase
         $res->assertHeader('X-XSS-Protection', '0');
 
         // Also test ApprovalWorkflowService governance path for security section
-        $approval = app(\App\Services\Governance\ApprovalWorkflowService::class)->propose(
+        $approval = app(ApprovalWorkflowService::class)->propose(
             section: 'security',
             targetKey: 'security_http_headers',
             summary: 'Propose strict-origin referrer policy',
@@ -354,7 +352,7 @@ class EnterprisePlatformWave2ComplianceTest extends TestCase
 
         // Expired token returns honest credentials_expired when remote returns 401
         Setting::setVal('gsc_oauth_access_token', 'expired-token-demo', 'seo');
-        app(\App\Services\SettingsService::class)->clearCache();
+        app(SettingsService::class)->clearCache();
         Http::fake(['https://www.googleapis.com/*' => Http::response(['error' => 'Unauthorized'], 401)]);
         $expiredResult = $sc->fetchGoogleSearchAnalytics();
         $this->assertFalse($expiredResult['success']);
@@ -407,10 +405,11 @@ class EnterprisePlatformWave2ComplianceTest extends TestCase
     {
         Setting::setVal('google_active', '1', 'tracking');
         Setting::setVal('google_gtm_id', 'GTM-TEST999', 'tracking');
+        Setting::setVal('google_tracking_mode', 'gtm_managed', 'tracking');
         Setting::setVal('privacy_strict_consent_gating', '1', 'privacy');
         Setting::setVal('site_name', 'Dunes Discovery Dynamic Brand', 'general');
         Setting::setVal('social_instagram', 'https://www.instagram.com/customduneshandle', 'general');
-        app(\App\Services\SettingsService::class)->clearCache();
+        app(SettingsService::class)->clearCache();
 
         $res = $this->get('/about');
         $res->assertStatus(200);

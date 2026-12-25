@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class Coupon extends Model
 {
@@ -336,6 +337,7 @@ class Coupon extends Model
             try {
                 $bannerDisabled = DB::table('settings')->whereIn('setting_key', ['top_promo_banner_active', 'promo_top_banner_enabled'])->where('setting_value', '0')->exists();
             } catch (\Throwable $e) {
+                Log::warning('Coupon top promo banner status lookup failed', ['code' => $normalized, 'error' => $e->getMessage()]);
             }
             $initialStatus = $bannerDisabled ? 'inactive' : 'active';
 

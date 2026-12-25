@@ -21,7 +21,6 @@ Disallow: /booking/draft
 Disallow: /ajax.php
 
 Sitemap: https://dunesdiscoverytourism.com/sitemap_index.xml
-Sitemap: https://dunesdiscoverytourism.com/sitemap.xml
 
 # https://dunesdiscoverytourism.com/llms.txt
 # https://dunesdiscoverytourism.com/llms-full.txt

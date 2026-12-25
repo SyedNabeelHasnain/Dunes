@@ -2,11 +2,17 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\RequestLog;
+use App\Models\Setting;
 use App\Services\Http\InternalHttpProbeService;
+use App\Services\IpSecurityService;
 use App\Services\SyntheticTesting\SyntheticVisitorSession;
 use App\Services\VisitorTrackerService;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class TrackVisitor
@@ -63,7 +69,8 @@ class TrackVisitor
                     }
                     $session->put('tracking_page_history', $pages);
                 }
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                Log::debug('TrackVisitor session attribution capture failed', ['error' => $e->getMessage()]);
             }
         }
 
@@ -94,7 +101,7 @@ class TrackVisitor
                 // Secondary check for ignored IP
                 $ipData = $this->tracker->resolveClientIp();
                 $clientIp = $ipData['client_ip'] ?: ($request->ip() ?: '');
-                if (! empty($clientIp) && app(\App\Services\IpSecurityService::class)->isIpIgnoredFromAnalytics($clientIp)) {
+                if (! empty($clientIp) && app(IpSecurityService::class)->isIpIgnoredFromAnalytics($clientIp)) {
                     return;
                 }
 
@@ -118,13 +125,14 @@ class TrackVisitor
                 $strictConsent = true;
                 $hasAnalyticsConsent = false;
                 try {
-                    $strictConsent = (\App\Models\Setting::getVal('privacy_strict_consent_gating', '1') ?? '1') !== '0';
+                    $strictConsent = (Setting::getVal('privacy_strict_consent_gating', '1') ?? '1') !== '0';
                     $rawConsent = $request->cookie('ddt_consent_v1');
                     if (is_string($rawConsent) && $rawConsent !== '') {
                         $decodedConsent = json_decode($rawConsent, true);
                         $hasAnalyticsConsent = is_array($decodedConsent) && ! empty($decodedConsent['analytics']);
                     }
-                } catch (\Throwable) {
+                } catch (\Throwable $e) {
+                    Log::debug('TrackVisitor consent cookie parse failed', ['error' => $e->getMessage()]);
                 }
 
                 $ctx = $this->tracker->collectRequestContext('navigation', [
@@ -137,9 +145,9 @@ class TrackVisitor
                 if ($normPath === '//') {
                     $normPath = '/';
                 }
-                \Illuminate\Support\Facades\Cache::put('pv_dedupe_'.md5($clientIp.'|'.$normPath), 1, 5);
+                Cache::put('pv_dedupe_'.md5($clientIp.'|'.$normPath), 1, 5);
             } catch (\Throwable $e) {
-                // Fail silently so tracking errors do not crash user experience
+                Log::debug('TrackVisitor terminate tracking failed', ['error' => $e->getMessage()]);
             }
         }
     }
@@ -163,13 +171,13 @@ class TrackVisitor
 
         foreach ($knownCrawlers as $crawlerSig) {
             if (str_contains($ua, $crawlerSig)) {
-                \App\Models\RequestLog::create([
+                RequestLog::create([
                     'entity_type' => 'crawler_crawl',
                     'entity_id' => 0,
                     'action' => 'crawl_200',
                     'client_ip' => $clientIp ?: ($request->ip() ?: '0.0.0.0'),
-                    'user_agent' => \Illuminate\Support\Str::limit($uaRaw, 490),
-                    'request_url' => \Illuminate\Support\Str::limit($request->fullUrl(), 490),
+                    'user_agent' => Str::limit($uaRaw, 490),
+                    'request_url' => Str::limit($request->fullUrl(), 490),
                     'http_method' => 'GET',
                     'http_status' => $statusCode,
                     'bot_indicator' => true,

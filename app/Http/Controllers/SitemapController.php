@@ -13,7 +13,9 @@ use App\Models\WikiArticle;
 use App\Models\WikiGlossaryTerm;
 use App\Models\WikiPillar;
 use App\Services\LocationLandingService;
+use App\Services\ReviewMediaGalleryService;
 use App\Services\TourSlugResolver;
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
@@ -101,7 +103,7 @@ class SitemapController extends Controller
         }
 
         if ($entity) {
-            if ($entity instanceof \App\Models\Page && isset($entity->status) && strtolower((string) $entity->status) !== 'published') {
+            if ($entity instanceof Page && isset($entity->status) && strtolower((string) $entity->status) !== 'published') {
                 return true;
             }
             $meta = method_exists($entity, 'seoMeta') ? $entity->seoMeta : null;
@@ -130,6 +132,7 @@ class SitemapController extends Controller
 
         return false;
     }
+
     /**
      * Escape a string for safe XML output.
      */
@@ -159,7 +162,69 @@ class SitemapController extends Controller
             $tourUpdatedAt = $latestTour?->updated_at;
             $blogUpdatedAt = $latestBlog?->updated_at;
             $wikiUpdatedAt = $latestWiki?->updated_at;
-            $latestImageDate = collect([$tourUpdatedAt, $blogUpdatedAt, $wikiUpdatedAt])->filter()->max();
+            $latestImageDate = collect([$tourUpdatedAt, $blogUpdatedAt, $wikiUpdatedAt])
+                ->filter(fn ($d) => $d instanceof CarbonInterface)
+                ->sortByDesc(fn (CarbonInterface $d) => $d->getTimestamp())
+                ->first();
+
+            $latestPublishedPageAt = null;
+            try {
+                if (Schema::hasTable('pages')) {
+                    $rawPageMax = Page::where('status', 'published')->max('updated_at');
+                    if ($rawPageMax) {
+                        $latestPublishedPageAt = Carbon::parse($rawPageMax);
+                    }
+                }
+            } catch (\Throwable) {
+                $latestPublishedPageAt = null;
+            }
+
+            $latestLegalPageAt = null;
+            try {
+                if (Schema::hasTable('legal_pages')) {
+                    $rawLegalMax = LegalPage::max('updated_at');
+                    if ($rawLegalMax) {
+                        $latestLegalPageAt = Carbon::parse($rawLegalMax);
+                    }
+                }
+            } catch (\Throwable) {
+                $latestLegalPageAt = null;
+            }
+
+            $pagesUpdatedAt = collect([
+                $latestPublishedPageAt,
+                $latestLegalPageAt,
+                $tourUpdatedAt,
+                $blogUpdatedAt,
+            ])
+                ->filter(fn ($d) => $d instanceof CarbonInterface)
+                ->sortByDesc(fn (CarbonInterface $d) => $d->getTimestamp())
+                ->first();
+
+            $videosUpdatedAt = null;
+            try {
+                $videoReviews = app(ReviewMediaGalleryService::class)->getCustomerVideoReviews();
+                $videoDates = [];
+                foreach ($videoReviews as $item) {
+                    $rawVideoDate = $item['published_date'] ?? ($item['date'] ?? null);
+                    if ($rawVideoDate instanceof CarbonInterface) {
+                        $videoDates[] = $rawVideoDate;
+                    } elseif (is_string($rawVideoDate) && trim($rawVideoDate) !== '') {
+                        try {
+                            $videoDates[] = Carbon::parse($rawVideoDate);
+                        } catch (\Throwable) {
+                            // Ignore malformed video date entry
+                        }
+                    }
+                }
+                if ($videoDates !== []) {
+                    $videosUpdatedAt = collect($videoDates)
+                        ->sortByDesc(fn (CarbonInterface $d) => $d->getTimestamp())
+                        ->first();
+                }
+            } catch (\Throwable) {
+                $videosUpdatedAt = null;
+            }
 
             $subMaps = [];
             $tourTpl = $this->loadSeoTemplate('tour');
@@ -177,10 +242,10 @@ class SitemapController extends Controller
                 $subMaps[url('/sitemap-wiki.xml')] = $wikiUpdatedAt;
             }
             if (! $pageTpl || $pageTpl->sitemap_enabled !== false) {
-                $subMaps[url('/sitemap-pages.xml')] = null;
+                $subMaps[url('/sitemap-pages.xml')] = $pagesUpdatedAt;
             }
             $subMaps[url('/sitemap-images.xml')] = $latestImageDate;
-            $subMaps[url('/sitemap-videos.xml')] = null;
+            $subMaps[url('/sitemap-videos.xml')] = $videosUpdatedAt;
 
             foreach ($subMaps as $loc => $lastmod) {
                 $xml .= "  <sitemap>\n";
@@ -741,7 +806,7 @@ class SitemapController extends Controller
     public function videos(): Response
     {
         $content = Cache::remember('sitemap_videos_xml', 3600, function () {
-            $galleryService = app(\App\Services\ReviewMediaGalleryService::class);
+            $galleryService = app(ReviewMediaGalleryService::class);
             $videoReviews = $galleryService->getCustomerVideoReviews();
 
             $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
@@ -768,7 +833,7 @@ class SitemapController extends Controller
                     $description = ! empty($item['description']) ? $item['description'] : ($item['caption'] ?: $title);
                     $duration = (int) ($item['duration'] ?? 30);
                     $pubDate = ! empty($item['published_date'])
-                        ? \Carbon\Carbon::parse($item['published_date'])->format('Y-m-d\TH:i:s+04:00')
+                        ? Carbon::parse($item['published_date'])->format('Y-m-d\TH:i:s+04:00')
                         : now()->format('Y-m-d\TH:i:s+04:00');
 
                     $xml .= "    <video:video>\n";

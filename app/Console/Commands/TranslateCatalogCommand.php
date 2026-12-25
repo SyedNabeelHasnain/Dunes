@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\SitemapController;
 use App\Models\Addon;
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
@@ -23,6 +24,7 @@ use App\Models\Tour;
 use App\Models\WikiArticle;
 use App\Models\WikiGlossaryTerm;
 use App\Models\WikiPillar;
+use App\Services\CmsContentService;
 use App\Services\Translation\Contracts\TranslationDriverInterface;
 use App\Services\Translation\Drivers\DeepLTranslationDriver;
 use App\Services\Translation\TranslationManager;
@@ -71,7 +73,7 @@ class TranslateCatalogCommand extends Command
                 $driver = $translationManager->driver();
             }
         } catch (\Throwable $e) {
-            // Fallback below
+            Log::debug('TranslateCatalogCommand translation manager driver resolution failed, using fallback', ['error' => $e->getMessage()]);
         }
 
         if (! $driver) {
@@ -244,8 +246,8 @@ class TranslateCatalogCommand extends Command
         // 4. Clear Frontend, CMS & Sitemap Caches
         try {
             Cache::forget('site_tours_header_cache');
-            \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
-            app(\App\Services\CmsContentService::class)->clearCache();
+            SitemapController::flushAllSitemapCaches();
+            app(CmsContentService::class)->clearCache();
         } catch (\Throwable $e) {
             Log::warning('TranslateCatalogCommand cache flush failed: '.$e->getMessage());
         }

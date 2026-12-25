@@ -389,6 +389,7 @@ class TripAdvisorReviewSyncService
                 try {
                     $ownerResponseDate = Carbon::parse($raw['owner_response']['published_date'])->toDateTimeString();
                 } catch (\Throwable $e) {
+                    Log::debug('TripAdvisorReviewSyncService owner response date parse failed', ['error' => $e->getMessage()]);
                 }
             }
         } elseif (! empty($raw['owner_response_text'])) {

@@ -2,8 +2,10 @@
 
 namespace App\Services\Audit\Checkers;
 
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 class InfrastructureChecker implements AuditCheckerInterface
@@ -30,13 +32,14 @@ class InfrastructureChecker implements AuditCheckerInterface
                     ];
                 }
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('InfrastructureChecker failed_jobs inspection failed', ['error' => $e->getMessage()]);
         }
 
         // 2. Scheduler Cron Heartbeat Verification
         if (app()->environment('production')) {
             $heartbeat = Cache::get('scheduler_last_heartbeat');
-            if (! $heartbeat || \Carbon\Carbon::parse($heartbeat)->diffInMinutes(now()) > 15) {
+            if (! $heartbeat || Carbon::parse($heartbeat)->diffInMinutes(now()) > 15) {
                 $issues[] = [
                     'category' => 'infrastructure',
                     'check_key' => 'infra_stale_cron_heartbeat',

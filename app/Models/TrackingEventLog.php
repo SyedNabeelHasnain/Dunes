@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -71,8 +72,8 @@ class TrackingEventLog extends Model
                     static::where('id', '<=', $cutoffId)->delete();
                 }
             }
-        } catch (\Throwable) {
-            // Never let telemetry logging disrupt live bookings or queue workers
+        } catch (\Throwable $e) {
+            Log::debug('TrackingEventLog::record failed', ['platform' => $platform, 'event' => $eventName, 'error' => $e->getMessage()]);
         }
     }
 }

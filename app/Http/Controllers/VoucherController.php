@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\Tour;
+use App\Services\NotificationManagementService;
+use App\Services\QrCodeService;
 use Barryvdh\DomPDF\Facade\Pdf;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
+use Illuminate\Support\Facades\Log;
 
 class VoucherController extends Controller
 {
@@ -76,11 +78,11 @@ class VoucherController extends Controller
         }
 
         $verificationUrl = route('booking.voucher', ['reference' => $booking->reference]);
+        $qrCodeUrl = null;
         try {
-            $qrSvg = (string) QrCode::size(150)->margin(1)->generate($verificationUrl);
-            $qrCodeUrl = 'data:image/svg+xml;base64,'.base64_encode($qrSvg);
+            $qrCodeUrl = app(QrCodeService::class)->generateDataUri($verificationUrl, 150, 1);
         } catch (\Throwable $e) {
-            $qrCodeUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&margin=4&data='.urlencode($verificationUrl);
+            Log::warning('QR generation failed for public voucher view #'.$booking->reference.': '.$e->getMessage());
         }
 
         $pageRobots = 'noindex, nofollow';
@@ -100,14 +102,14 @@ class VoucherController extends Controller
             abort(404);
         }
 
-        $fileName = 'Dunes-Discovery-Voucher-' . $booking->reference . '.pdf';
+        $fileName = 'Dunes-Discovery-Voucher-'.$booking->reference.'.pdf';
         $isSyntheticDemo = ((int) ($booking->id ?? 0) === 0)
             || str_starts_with($booking->reference, 'DT-TEST-')
             || str_starts_with($booking->reference, 'DT-ADMIN-')
             || str_starts_with($booking->reference, 'DT-VERIFY-');
 
         // 1. Check if pre-cached PDF exists on disk from notification service (real bookings only)
-        $cachedPath = storage_path('app/vouchers/' . $booking->reference . '.pdf');
+        $cachedPath = storage_path('app/vouchers/'.$booking->reference.'.pdf');
         if (! $isSyntheticDemo && file_exists($cachedPath) && filesize($cachedPath) > 500) {
             return response()->download($cachedPath, $fileName, [
                 'Content-Type' => 'application/pdf',
@@ -118,13 +120,13 @@ class VoucherController extends Controller
 
         try {
             // 2. Generate via centralized NotificationManagementService
-            $notificationService = app(\App\Services\NotificationManagementService::class);
+            $notificationService = app(NotificationManagementService::class);
             $binary = $notificationService->generateVoucherPdfBinary($booking);
 
             if ($binary && strlen($binary) > 500) {
                 return response($binary, 200, [
                     'Content-Type' => 'application/pdf',
-                    'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+                    'Content-Disposition' => 'attachment; filename="'.$fileName.'"',
                     'X-Robots-Tag' => 'noindex, nofollow',
                     'Cache-Control' => 'no-store, private',
                 ]);
@@ -141,10 +143,10 @@ class VoucherController extends Controller
             $qrCodeUrl = null;
 
             try {
-                $qrSvg = (string) QrCode::format('svg')->size(140)->margin(1)->generate($verificationUrl);
-                $qrCodeUrl = 'data:image/svg+xml;base64,' . base64_encode($qrSvg);
+                $qrSvg = app(QrCodeService::class)->generateSvg($verificationUrl, 140, 1);
+                $qrCodeUrl = 'data:image/svg+xml;base64,'.base64_encode($qrSvg);
             } catch (\Throwable $qrEx) {
-                \Log::warning('QR generation failed for public voucher #' . $reference . ': ' . $qrEx->getMessage());
+                Log::warning('QR generation failed for public voucher #'.$reference.': '.$qrEx->getMessage());
             }
 
             $pdf = Pdf::loadView('booking.ticket-pdf', compact('booking', 'qrCodeUrl', 'qrSvg'))
@@ -166,7 +168,7 @@ class VoucherController extends Controller
 
             return $response;
         } catch (\Throwable $e) {
-            \Log::error('Public Voucher PDF generation failed: ' . $e->getMessage(), [
+            \Log::error('Public Voucher PDF generation failed: '.$e->getMessage(), [
                 'reference' => $reference,
                 'trace' => $e->getTraceAsString(),
             ]);

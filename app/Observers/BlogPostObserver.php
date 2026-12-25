@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Http\Controllers\SitemapController;
 use App\Models\BlogPost;
 use App\Models\Language;
 use App\Services\IndexNowService;
@@ -32,7 +33,7 @@ class BlogPostObserver
     protected function syncCachesAndIndexNow(BlogPost $post): void
     {
         try {
-            \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
+            SitemapController::flushAllSitemapCaches();
             Cache::forget('blog_sidebar_categories_counts');
 
             if ($post->status !== 'published') {
@@ -47,17 +48,18 @@ class BlogPostObserver
                 return;
             }
 
-            $urls = [url('/blog/' . $post->slug)];
+            $urls = [url('/blog/'.$post->slug)];
             $activeCodes = ['ar', 'ru', 'es', 'it'];
             try {
                 $dbCodes = Language::where('is_active', true)->where('is_default', false)->pluck('code')->all();
                 if (! empty($dbCodes)) {
                     $activeCodes = $dbCodes;
                 }
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                Log::debug('BlogPostObserver active locale lookup failed during IndexNow URL build', ['error' => $e->getMessage()]);
             }
             foreach ($activeCodes as $code) {
-                $urls[] = url('/' . $code . '/blog/' . $post->slug);
+                $urls[] = url('/'.$code.'/blog/'.$post->slug);
             }
 
             $service = app(IndexNowService::class);
@@ -69,13 +71,13 @@ class BlogPostObserver
                         try {
                             app(IndexNowService::class)->submit($urls);
                         } catch (\Throwable $ex) {
-                            Log::warning('BlogPostObserver async IndexNow failed: ' . $ex->getMessage());
+                            Log::warning('BlogPostObserver async IndexNow failed: '.$ex->getMessage());
                         }
                     })->afterResponse();
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('BlogPostObserver IndexNow submission notice: ' . $e->getMessage());
+            Log::warning('BlogPostObserver IndexNow submission notice: '.$e->getMessage());
         }
     }
 }

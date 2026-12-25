@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Mail\OtpMail;
 use App\Models\EmailOtp;
 use App\Models\VerifiedEmail;
+use App\Services\EmailMarketingService;
+use App\Services\Mail\SmtpDiagnosticService;
+use App\Services\Security\ContactSpamGuardService;
 use App\Services\SettingsService;
 use App\Services\SyntheticTesting\SyntheticVisitorSession;
 use Illuminate\Http\JsonResponse;
@@ -53,7 +56,7 @@ class EmailVerificationController extends Controller
         }
 
         // Anti-OTP-Bombing & Disposable/MX Domain Guard
-        $otpGuard = app(\App\Services\Security\ContactSpamGuardService::class)->guardOtpRequest($request, $email);
+        $otpGuard = app(ContactSpamGuardService::class)->guardOtpRequest($request, $email);
         if (! $otpGuard['allowed']) {
             return response()->json([
                 'success' => false,
@@ -119,17 +122,17 @@ class EmailVerificationController extends Controller
         // Send the OTP email using live runtime SMTP / Failover config
         try {
             if (! app()->environment('testing') && ! SyntheticVisitorSession::shouldSuppressExternalSideEffects()) {
-                app(\App\Services\EmailMarketingService::class)->applySmtpConfig();
+                app(EmailMarketingService::class)->applySmtpConfig();
             }
             $fromEmail = app(SettingsService::class)->getFromEmail();
             Mail::to($email)->send((new OtpMail($otp))->from($fromEmail, 'Dunes Discovery Tourism'));
-            app(\App\Services\Mail\SmtpDiagnosticService::class)->recordSuccess('email_otp');
+            app(SmtpDiagnosticService::class)->recordSuccess('email_otp');
 
             return response()->json(['success' => true, 'message' => 'OTP sent successfully to '.$email]);
 
         } catch (\Throwable $e) {
             Log::error("Failed to dispatch OTP email to {$email}: ".$e->getMessage());
-            app(\App\Services\Mail\SmtpDiagnosticService::class)->recordFailure('email_otp', $e, $email);
+            app(SmtpDiagnosticService::class)->recordFailure('email_otp', $e, $email);
 
             return response()->json([
                 'success' => false,
@@ -196,6 +199,7 @@ class EmailVerificationController extends Controller
                 try {
                     $dbOtp->delete();
                 } catch (\Throwable $e) {
+                    Log::warning('EmailVerificationController failed to delete consumed OTP record', ['otp_id' => $dbOtp->id ?? null, 'error' => $e->getMessage()]);
                 }
             }
         }

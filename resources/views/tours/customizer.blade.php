@@ -1,6 +1,21 @@
 @php
     $settingsService = app(\App\Services\SettingsService::class);
-    $conciergePromoActive = ($settingsService->get('concierge_promo_active', '0') === '1');
+    $conciergePromoActive = $conciergePromoActive ?? ($settingsService->get('concierge_promo_active', '0') === '1');
+    $cat = $customSafariCatalog ?? app(\App\Services\CustomSafariPricingService::class)->getCatalog();
+    $pEveningClassic = (int) round($cat['bases']['evening_classic']['price'] ?? 79);
+    $pEveningPremium = (int) round($cat['bases']['evening_premium']['price'] ?? 99);
+    $pMorning = (int) round($cat['bases']['morning']['price'] ?? 140);
+    $pOvernight = (int) round($cat['bases']['overnight']['price'] ?? 399);
+    $pPrivate4x4 = (int) round($cat['transfers']['private_4x4']['price'] ?? 350);
+    $pVipSuv = (int) round($cat['transfers']['vip_suv']['price'] ?? 750);
+    $pQuad250 = (int) round($cat['sports']['quad_250']['price'] ?? 120);
+    $pQuad400 = (int) round($cat['sports']['quad_400']['price'] ?? 220);
+    $pBuggy1000 = (int) round($cat['sports']['buggy_1000']['price'] ?? 550);
+    $pVipTable = (int) round($cat['addons']['vip_table']['price'] ?? 60);
+    $pShisha = (int) round($cat['addons']['shisha']['price'] ?? 50);
+    $pFalcon = (int) round($cat['addons']['falcon']['price'] ?? 40);
+    $pCake = (int) round($cat['addons']['cake']['price'] ?? 80);
+    $pInitialTotal = $pEveningClassic * 2;
 @endphp
 @extends('layouts.app')
 
@@ -23,8 +38,8 @@
       "offers": {
         "@type": "AggregateOffer",
         "priceCurrency": "AED",
-        "lowPrice": "120",
-        "highPrice": "1500",
+        "lowPrice": "{{ (int) round($cat['low_price'] ?? 79) }}",
+        "highPrice": "{{ (int) round($cat['high_price'] ?? 1700) }}",
         "offerCount": "6"
       }
     },
@@ -174,52 +189,52 @@
                         <h2 class="font-bold text-slate-900 text-base sm:text-lg">Select Base Safari Experience</h2>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-primary bg-primary/5 shadow-xs selected" data-group="base" data-name="Standard Evening Safari" data-price="79" data-tour-id="1">
+                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-primary bg-primary/5 shadow-xs selected" data-group="base" data-key="evening_classic" data-name="Standard Evening Safari" data-price="{{ $pEveningClassic }}" data-tour-id="1">
                             <div class="flex justify-between items-start mb-2">
                                 <span class="text-2xl text-amber-500"><i class="bi bi-sunset" aria-hidden="true"></i></span>
-                                <span class="bg-amber-400 text-slate-950 font-bold rounded-full px-2.5 py-0.5 text-xs">Popular</span>
+                                <span class="bg-amber-400 text-slate-950 font-bold rounded-full px-2.5 py-0.5 text-xs">{{ __('ui.customizer.badge_popular') }}</span>
                             </div>
-                            <h3 class="font-bold text-slate-900 text-sm mb-1">Sunset Evening Red Dunes</h3>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">{{ __('ui.customizer.base_std_evening_title') }}</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Dune bashing, sunset photo stop, camel ride, sandboarding, 5-star live BBQ dinner & 3 cultural shows.
                             </p>
-                            <div class="font-black text-primary text-base" data-aed="79">{{ __('ui.common.aed') }} 79 <span class="text-slate-400 font-normal text-xs">/ guest</span></div>
+                            <div class="font-black text-primary text-base"><span data-aed="{{ $pEveningClassic }}">{{ __('ui.common.aed') }} {{ $pEveningClassic }}</span> <span class="text-slate-400 font-normal text-xs">{{ __('ui.customizer.per_guest') }}</span></div>
                         </div>
 
-                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="base" data-name="VIP Luxury Evening Safari" data-price="130" data-tour-id="1">
+                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="base" data-key="evening_premium" data-name="VIP Luxury Evening Safari" data-price="{{ $pEveningPremium }}" data-tour-id="1">
                             <div class="flex justify-between items-start mb-2">
                                 <span class="text-2xl text-amber-500"><i class="bi bi-award" aria-hidden="true"></i></span>
-                                <span class="bg-slate-900 text-amber-400 font-bold rounded-full px-2.5 py-0.5 text-xs">VIP Perks</span>
+                                <span class="bg-slate-900 text-amber-400 font-bold rounded-full px-2.5 py-0.5 text-xs">{{ __('ui.customizer.badge_vip') }}</span>
                             </div>
-                            <h3 class="font-bold text-slate-900 text-sm mb-1">VIP Luxury Red Dunes Safari</h3>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">{{ __('ui.customizer.base_vip_evening_title') }}</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Extreme Lahbab dune bashing, reserved elevated VIP table with private dedicated waiter & table service.
                             </p>
-                            <div class="font-black text-primary text-base" data-aed="130">{{ __('ui.common.aed') }} 130 <span class="text-slate-400 font-normal text-xs">/ guest</span></div>
+                            <div class="font-black text-primary text-base"><span data-aed="{{ $pEveningPremium }}">{{ __('ui.common.aed') }} {{ $pEveningPremium }}</span> <span class="text-slate-400 font-normal text-xs">{{ __('ui.customizer.per_guest') }}</span></div>
                         </div>
 
-                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="base" data-name="Morning Desert Safari" data-price="140" data-tour-id="2">
+                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="base" data-key="morning" data-name="Morning Desert Safari" data-price="{{ $pMorning }}" data-tour-id="2">
                             <div class="flex justify-between items-start mb-2">
                                 <span class="text-2xl text-amber-500"><i class="bi bi-sunrise" aria-hidden="true"></i></span>
-                                <span class="bg-cyan-600 text-white font-bold rounded-full px-2.5 py-0.5 text-xs">Cooler</span>
+                                <span class="bg-cyan-600 text-white font-bold rounded-full px-2.5 py-0.5 text-xs">{{ __('ui.customizer.badge_cooler') }}</span>
                             </div>
-                            <h3 class="font-bold text-slate-900 text-sm mb-1">Fresh Morning Desert Adventure</h3>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">{{ __('ui.customizer.base_morning_title') }}</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Crisp morning air, 25-30 min red dune drive, pristine desert photography, camel ride & sandboarding. Back by 11:00 AM.
                             </p>
-                            <div class="font-black text-primary text-base" data-aed="140">{{ __('ui.common.aed') }} 140 <span class="text-slate-400 font-normal text-xs">/ guest</span></div>
+                            <div class="font-black text-primary text-base"><span data-aed="{{ $pMorning }}">{{ __('ui.common.aed') }} {{ $pMorning }}</span> <span class="text-slate-400 font-normal text-xs">{{ __('ui.customizer.per_guest') }}</span></div>
                         </div>
 
-                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="base" data-name="Overnight Stargazing Safari" data-price="399" data-tour-id="3">
+                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="base" data-key="overnight" data-name="Overnight Stargazing Safari" data-price="{{ $pOvernight }}" data-tour-id="3">
                             <div class="flex justify-between items-start mb-2">
                                 <span class="text-2xl text-amber-500"><i class="bi bi-moon-stars" aria-hidden="true"></i></span>
-                                <span class="bg-emerald-600 text-white font-bold rounded-full px-2.5 py-0.5 text-xs">Glamping</span>
+                                <span class="bg-emerald-600 text-white font-bold rounded-full px-2.5 py-0.5 text-xs">{{ __('ui.customizer.badge_glamping') }}</span>
                             </div>
-                            <h3 class="font-bold text-slate-900 text-sm mb-1">Overnight Desert Camp & Stargazing</h3>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">{{ __('ui.customizer.base_overnight_title') }}</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Full evening safari + private overnight Bedouin tent, campfire stargazing & freshly cooked sunrise breakfast.
                             </p>
-                            <div class="font-black text-primary text-base" data-aed="399">{{ __('ui.common.aed') }} 399 <span class="text-slate-400 font-normal text-xs">/ guest</span></div>
+                            <div class="font-black text-primary text-base"><span data-aed="{{ $pOvernight }}">{{ __('ui.common.aed') }} {{ $pOvernight }}</span> <span class="text-slate-400 font-normal text-xs">{{ __('ui.customizer.per_guest') }}</span></div>
                         </div>
                     </div>
                 </div>
@@ -231,31 +246,31 @@
                         <h2 class="font-bold text-slate-900 text-base sm:text-lg">Choose Vehicle & Transfer Logistics</h2>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-primary bg-primary/5 shadow-xs selected" data-group="transfer" data-name="Shared 4x4 Land Cruiser" data-price="0" data-type="flat">
+                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-primary bg-primary/5 shadow-xs selected" data-group="transfer" data-key="shared_4x4" data-name="Shared 4x4 Land Cruiser" data-price="0" data-type="flat">
                             <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-car-front-fill" aria-hidden="true"></i></div>
-                            <h3 class="font-bold text-slate-900 text-sm mb-1">Shared 4x4 Pickup</h3>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">{{ __('ui.customizer.vehicle_shared_title') }}</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Doorstep hotel pickup in a 6-passenger Land Cruiser shared with other friendly travelers.
                             </p>
-                            <div class="font-bold text-emerald-600 text-xs">INCLUDED FREE</div>
+                            <div class="font-bold text-emerald-600 text-xs">{{ __('ui.customizer.free_included') }}</div>
                         </div>
 
-                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="transfer" data-name="Private 7-Seater Land Cruiser" data-price="350" data-type="flat">
+                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="transfer" data-key="private_4x4" data-name="Private 7-Seater Land Cruiser" data-price="{{ $pPrivate4x4 }}" data-type="flat">
                             <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-gem" aria-hidden="true"></i></div>
-                            <h3 class="font-bold text-slate-900 text-sm mb-1">Private 7-Seater 4x4</h3>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">{{ __('ui.customizer.vehicle_private_title') }}</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Exclusive Land Cruiser strictly for your party. Flexible pickup timing & customized dune drive intensity.
                             </p>
-                            <div class="font-black text-primary text-sm" data-aed="350">+AED 350 <span class="text-slate-400 font-normal text-xs">/ vehicle</span></div>
+                            <div class="font-black text-primary text-sm"><span data-aed="{{ $pPrivate4x4 }}" data-is-addon="true">+AED {{ $pPrivate4x4 }}</span> <span class="text-slate-400 font-normal text-xs">/ vehicle</span></div>
                         </div>
 
-                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="transfer" data-name="VIP Luxury SUV / Range Rover" data-price="750" data-type="flat">
+                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="transfer" data-key="vip_suv" data-name="VIP Luxury SUV" data-price="{{ $pVipSuv }}" data-type="flat">
                             <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-speedometer2" aria-hidden="true"></i></div>
-                            <h3 class="font-bold text-slate-900 text-sm mb-1">VIP Luxury Range Rover</h3>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">{{ __('ui.customizer.vehicle_vip_suv_title') }}</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Ultra-luxury VIP SUV pickup with premium chilled amenities, cold towels, and first-class chauffeur.
                             </p>
-                            <div class="font-black text-primary text-sm" data-aed="750">+AED 750 <span class="text-slate-400 font-normal text-xs">/ vehicle</span></div>
+                            <div class="font-black text-primary text-sm"><span data-aed="{{ $pVipSuv }}" data-is-addon="true">+AED {{ $pVipSuv }}</span> <span class="text-slate-400 font-normal text-xs">/ vehicle</span></div>
                         </div>
                     </div>
                 </div>
@@ -267,40 +282,40 @@
                         <h2 class="font-bold text-slate-900 text-base sm:text-lg">Add Desert Adrenaline & Self-Drive</h2>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-primary bg-primary/5 shadow-xs selected" data-group="sports" data-name="No Motorized Sports" data-price="0" data-type="per_person">
+                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-primary bg-primary/5 shadow-xs selected" data-group="sports" data-key="none" data-name="No Motorized Sports" data-price="0" data-type="per_person">
                             <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-compass" aria-hidden="true"></i></div>
-                            <h3 class="font-bold text-slate-900 text-sm mb-1">Scenic Only</h3>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">{{ __('ui.customizer.sports_none_title') }}</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Enjoy 4x4 dune bashing, camel riding, and sandboarding without motor sports.
                             </p>
-                            <div class="font-bold text-emerald-600 text-xs">INCLUDED</div>
+                            <div class="font-bold text-emerald-600 text-xs">{{ __('ui.customizer.included') }}</div>
                         </div>
 
-                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="sports" data-name="30-Min 250cc Quad Biking" data-price="120" data-type="per_person">
+                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="sports" data-key="quad_250" data-name="30-Min 250cc Quad Biking" data-price="{{ $pQuad250 }}" data-type="per_person">
                             <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-bicycle" aria-hidden="true"></i></div>
-                            <h3 class="font-bold text-slate-900 text-sm mb-1">30-Min 250cc Quad</h3>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">{{ __('ui.customizer.addon_quad250_title') }}</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Dedicated desert quad track session with helmet, goggles & guide assistance.
                             </p>
-                            <div class="font-black text-primary text-sm" data-aed="120">+AED 120 <span class="text-slate-400 font-normal text-xs">/ guest</span></div>
+                            <div class="font-black text-primary text-sm"><span data-aed="{{ $pQuad250 }}" data-is-addon="true">+AED {{ $pQuad250 }}</span> <span class="text-slate-400 font-normal text-xs">{{ __('ui.customizer.per_guest') }}</span></div>
                         </div>
 
-                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="sports" data-name="60-Min 400cc Quad Biking" data-price="220" data-type="per_person">
+                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="sports" data-key="quad_400" data-name="60-Min 400cc Quad Biking" data-price="{{ $pQuad400 }}" data-type="per_person">
                             <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-lightning-charge" aria-hidden="true"></i></div>
-                            <h3 class="font-bold text-slate-900 text-sm mb-1">60-Min 400cc Quad</h3>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">{{ __('ui.customizer.addon_quad400_title') }}</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 Open red dunes exploration with high-power Yamaha 400cc automatic ATV.
                             </p>
-                            <div class="font-black text-primary text-sm"><span data-aed="220" data-is-addon="true">+AED 220</span> <span class="text-slate-400 font-normal text-xs">/ guest</span></div>
+                            <div class="font-black text-primary text-sm"><span data-aed="{{ $pQuad400 }}" data-is-addon="true">+AED {{ $pQuad400 }}</span> <span class="text-slate-400 font-normal text-xs">{{ __('ui.customizer.per_guest') }}</span></div>
                         </div>
 
-                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="sports" data-name="1000cc Can-Am Buggy (2-Seater)" data-price="550" data-type="flat">
+                        <div class="custom-card p-4 rounded-2xl cursor-pointer transition-all bg-white border-2 border-slate-200 hover:border-primary/50 shadow-xs" data-group="sports" data-key="buggy_1000" data-name="1000cc Can-Am Buggy (2-Seater)" data-price="{{ $pBuggy1000 }}" data-type="per_2_seater">
                             <div class="text-2xl text-amber-500 mb-2"><i class="bi bi-speedometer2" aria-hidden="true"></i></div>
-                            <h3 class="font-bold text-slate-900 text-sm mb-1">1000cc Can-Am Buggy</h3>
+                            <h3 class="font-bold text-slate-900 text-sm mb-1">{{ __('ui.customizer.addon_buggy_title') }}</h3>
                             <p class="text-slate-500 text-xs mb-3 leading-relaxed">
                                 2-Seater Can-Am Maverick Turbo buggy with roll cage & 4-point racing harness.
                             </p>
-                            <div class="font-black text-primary text-sm"><span data-aed="550" data-is-addon="true">+AED 550</span> <span class="text-slate-400 font-normal text-xs">/ 2-seater buggy</span></div>
+                            <div class="font-black text-primary text-sm"><span data-aed="{{ $pBuggy1000 }}" data-is-addon="true">+AED {{ $pBuggy1000 }}</span> <span class="text-slate-400 font-normal text-xs">/ 2-seater buggy</span></div>
                         </div>
                     </div>
                 </div>
@@ -447,7 +462,7 @@
                         <div class="flex justify-between items-baseline mb-1">
                             <span class="text-slate-300 text-xs">Estimated Total:</span>
                             <div class="text-end">
-                                <span class="text-3xl font-black text-amber-400" id="customizerTotalDisplay" data-aed="300">{{ __('ui.common.aed') }} 300</span>
+                                <span class="text-3xl font-black text-amber-400" id="customizerTotalDisplay" data-aed="{{ $pInitialTotal }}">{{ __('ui.common.aed') }} {{ $pInitialTotal }}</span>
                                 <span class="text-slate-300 block text-[10px] mt-0.5">inclusive of all taxes & DTCM fees</span>
                             </div>
                         </div>
@@ -493,7 +508,7 @@
 <div x-data x-show="!$store.modal.active && !$store.mobileNav.open" x-cloak class="fixed bottom-0 inset-x-0 bg-slate-950/95 backdrop-blur-md px-4 py-3 border-t border-white/15 shadow-2xl lg:hidden flex items-center justify-between z-40 pb-safe" style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));">
     <div>
         <span class="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">Estimated Total</span>
-        <div class="text-xl font-black text-amber-400" id="customizerMobileTotalDisplay" data-aed="300">{{ __('ui.common.aed') }} 300</div>
+        <div class="text-xl font-black text-amber-400" id="customizerMobileTotalDisplay" data-aed="{{ $pInitialTotal }}">{{ __('ui.common.aed') }} {{ $pInitialTotal }}</div>
     </div>
     <div class="flex items-center gap-2">
         <a href="#" target="_blank" rel="noopener" class="w-11 h-11 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs cursor-pointer" id="customizerMobileWhatsAppBtn" aria-label="Inquire via WhatsApp">
@@ -511,9 +526,9 @@
 document.addEventListener('DOMContentLoaded', function() {
     // State
     const state = {
-        base: { name: 'Sunset Evening Red Dunes', price: 79, tourId: 1 },
-        transfer: { name: 'Shared 4x4 Pickup', price: 0, type: 'flat' },
-        sports: { name: 'Scenic Only', price: 0, type: 'per_person' },
+        base: { key: 'evening_classic', name: @js(__('ui.customizer.base_std_evening_title')), price: {{ $pEveningClassic }}, tourId: 1 },
+        transfer: { key: 'shared_4x4', name: @js(__('ui.customizer.vehicle_shared_title')), price: 0, type: 'flat' },
+        sports: { key: 'none', name: @js(__('ui.customizer.sports_none_title')), price: 0, type: 'per_person' },
         addons: [],
         adults: 2,
         children: 0,
@@ -531,8 +546,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const transferTotal = (state.transfer.type === 'flat') ? state.transfer.price : (state.transfer.price * totalGuests);
         let sportsTotal = 0;
         if (state.sports.price > 0) {
-            if (state.sports.name && (state.sports.name.includes('Buggy') || state.sports.name.includes('Can-Am'))) {
-                sportsTotal = 550 * Math.max(1, Math.ceil(state.adults / 2));
+            if (state.sports.key === 'buggy_1000' || state.sports.type === 'per_2_seater') {
+                sportsTotal = state.sports.price * Math.max(1, Math.ceil(state.adults / 2));
             } else if (state.sports.type === 'flat') {
                 sportsTotal = state.sports.price;
             } else {
@@ -573,6 +588,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 this.classList.add('border-primary', 'bg-primary/5', 'selected');
 
                 state[group] = {
+                    key: this.getAttribute('data-key') || '',
                     name: this.getAttribute('data-name'),
                     price: parseFloat(this.getAttribute('data-price') || 0),
                     type: this.getAttribute('data-type') || 'per_person',
@@ -580,7 +596,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 };
 
                 if (group === 'base') {
-                    const isOvernight = (state.base.tourId == 3 || (state.base.name && state.base.name.toLowerCase().includes('overnight')));
+                    const isOvernight = (state.base.key === 'overnight' || state.base.tourId == 3);
                     if (isOvernight) {
                         if (state.adults < 2) {
                             state.adults = 2;
@@ -839,12 +855,15 @@ document.addEventListener('DOMContentLoaded', function() {
             const calcAed = parseInt(totalDisplayEl.getAttribute('data-aed') || totalDisplayEl.innerText.replace(/[^0-9]/g, ''), 10) || subtotalVal;
             const customQuote = {
                 is_custom_builder: 1,
+                base_key: state.base.key || undefined,
                 base_tour_id: state.base.tourId,
                 base_name: state.base.name,
                 base_price: state.base.price,
+                transfer_key: state.transfer.key || undefined,
                 transfer_name: state.transfer.name,
                 transfer_price: state.transfer.price,
                 transfer_type: state.transfer.type,
+                sports_key: state.sports.key || undefined,
                 sports_name: state.sports.name,
                 sports_price: state.sports.price,
                 sports_type: state.sports.type,
@@ -908,8 +927,9 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Initial calculation
+    // Initial calculation & live currency sync
     updateCalculation();
+    window.addEventListener('currencyChanged', updateCalculation);
 });
 </script>
 @endpush

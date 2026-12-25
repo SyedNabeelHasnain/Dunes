@@ -7,6 +7,7 @@ use App\Models\Page;
 use App\Models\PageSection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class CmsContentService
 {
@@ -50,7 +51,7 @@ class CmsContentService
 
             return null;
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('CmsContentService::getPage failed: '.$e->getMessage());
+            Log::warning('CmsContentService::getPage failed: '.$e->getMessage());
 
             return null;
         }
@@ -150,7 +151,7 @@ class CmsContentService
                 ->map(fn (array $attrs) => (new MenuItem)->newFromBuilder($attrs))
                 ->values();
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("CmsContentService::getMenuItems({$location}) failed: ".$e->getMessage());
+            Log::warning("CmsContentService::getMenuItems({$location}) failed: ".$e->getMessage());
 
             return collect();
         }
@@ -174,13 +175,13 @@ class CmsContentService
                 $dbLocations = MenuItem::query()->distinct()->pluck('location')->filter()->all();
                 $locations = array_values(array_unique(array_merge($locations, $dbLocations)));
             } catch (\Throwable $e) {
-                // Keep static defaults
+                Log::debug('CmsContentService menu location lookup failed during cache clear', ['error' => $e->getMessage()]);
             }
             foreach ($locations as $loc) {
                 Cache::forget("cms_menu_{$loc}_cache");
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('CmsContentService::clearCache failed: '.$e->getMessage());
+            Log::warning('CmsContentService::clearCache failed: '.$e->getMessage());
         }
     }
 }

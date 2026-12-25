@@ -27,6 +27,7 @@ class AddonSeeder extends Seeder
                     'name' => $a['name'],
                     'description' => $a['description'],
                     'icon' => $a['icon'],
+                    'image' => $a['image'] ?? null,
                     'default_price' => (float) $a['default_price'],
                     'status' => $a['status'] ?: 'active',
                     'priority' => (int) $a['priority'],

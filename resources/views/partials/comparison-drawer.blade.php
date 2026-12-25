@@ -1,79 +1,39 @@
 @php
-    if (!function_exists('try_get_compare_tours')) {
-        function try_get_compare_tours() {
-            try {
-                return \App\Models\Tour::where('status', 'active')->with(['tiers', 'category'])->orderBy('priority', 'asc')->get();
-            } catch (\Throwable $e) {
-                return collect();
-            }
-        }
-    }
-    $sourceTours = (isset($allTours) && count($allTours)) ? $allTours : try_get_compare_tours();
-    $glanceService = app(\App\Services\TourGlanceService::class);
-    $compareToursData = $sourceTours->map(function($t) use ($glanceService) {
-        $computedMinPrice = $t->getAttribute('computed_min_price');
-        if ($computedMinPrice !== null && (float)$computedMinPrice > 0) {
-            $minPrice = (float)$computedMinPrice;
-        } else {
-            $minPrice = ($t->relationLoaded('tiers') && $t->tiers)
-                ? $t->tiers->pluck('pivot.price')->filter(fn($p) => (float)$p > 0)->min()
-                : ($t->tiers ? $t->tiers->pluck('pivot.price')->filter(fn($p) => (float)$p > 0)->min() : 99);
-            $minPrice = $minPrice ? (float)$minPrice : 99;
-        }
-
-        $cmp = $glanceService->forComparison($t);
-        $thumb = $t->getAttribute('computed_thumb') ?: resolve_tour_image($t->thumb_image ?: $t->hero_image);
-
-        return [
-            'id' => (string)$t->id,
-            'name' => $t->name,
-            'slug' => $t->slug,
-            'thumb' => $thumb,
-            'duration' => $cmp['duration'],
-            'rating' => (float)($t->rating ?: 4.9),
-            'min_price' => $minPrice,
-            'is_bestseller' => (bool)$t->is_bestseller,
-            'vehicle' => $cmp['vehicle'],
-            'dune_bashing' => $cmp['dune_bashing'],
-            'dining' => $cmp['dining'],
-            'shows' => $cmp['shows'],
-            'inclusions' => $cmp['inclusions'],
-        ];
-    });
+    $compareToursData = $compareToursData ?? app(\App\Services\FrontendLayoutDataService::class)->getCompareToursData();
 @endphp
 
 <!-- Comparison Dataset Script -->
-<script id="dunesCompareTourData" type="application/json">
-{!! json_encode($compareToursData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
-</script>
+<script id="dunesCompareTourData" type="application/json">{!! json_encode($compareToursData, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 
-<!-- Floating Comparison Bar (Sticky Bottom Pill) -->
-<div id="compareFloatingBar" 
-     x-data="{}" 
-     x-show="$store.compare.items && $store.compare.items.length > 0" 
+<!-- Floating Comparison Bar (Sticky Bottom Pill — Lazy-mounted inner pill when items > 0) -->
+<div id="compareFloatingBar"
+     x-data="{}"
+     x-show="$store.compare.items && $store.compare.items.length > 0"
      x-cloak
      style="display: none;"
      class="fixed bottom-20 sm:bottom-6 inset-x-0 mx-auto z-40 mb-safe max-w-[94%] w-fit transition-all">
+    <template x-if="$store.compare.items && $store.compare.items.length > 0">
     <div class="flex items-center gap-3 px-4 py-2.5 rounded-full shadow-2xl bg-slate-950/95 border border-primary backdrop-blur-md">
         <div class="flex items-center -space-x-2 rtl:space-x-reverse" id="compareThumbBubbles"></div>
         <div class="text-white text-xs font-bold pe-2 border-e border-slate-700 hidden sm:block">
             <span id="compareCountLabel" x-text="$store.compare.items ? $store.compare.items.length : 0">0</span>/3
         </div>
-        <button type="button" 
-                class="px-4 py-2 min-h-[44px] rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-xs shadow-sm hover:shadow-md transition-all whitespace-nowrap cursor-pointer flex items-center justify-center gap-1.5" 
-                id="openCompareDrawerBtn" 
+        <button type="button"
+                class="px-4 py-2 min-h-[44px] rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-xs shadow-sm hover:shadow-md transition-all whitespace-nowrap cursor-pointer flex items-center justify-center gap-1.5"
+                id="openCompareDrawerBtn"
                 @click="$store.modal.open('compare')">
             <i class="bi bi-shuffle" aria-hidden="true"></i>
             <span>{{ __('ui.common.compare_safaris') }}</span>
         </button>
-        <button type="button" 
-                class="text-slate-400 hover:text-white p-2 min-w-[44px] min-h-[44px] text-xs transition-colors cursor-pointer flex items-center justify-center" 
-                id="clearCompareBtn" 
-                @click="$store.compare.clear()" 
+        <button type="button"
+                class="text-slate-400 hover:text-white p-2 min-w-[44px] min-h-[44px] text-xs transition-colors cursor-pointer flex items-center justify-center"
+                id="clearCompareBtn"
+                @click="$store.compare.clear()"
                 title="{{ __('ui.comparison.clear') }}">
             <i class="bi bi-x-circle-fill text-base" aria-hidden="true"></i>
         </button>
     </div>
+    </template>
 </div>
 
 <!-- Comparison Drawer (Lazy-mounted on first open) -->
@@ -126,16 +86,16 @@
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <button type="button" 
-                        class="px-3.5 py-2 min-h-[44px] rounded-full border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-white text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer flex items-center justify-center gap-1.5" 
+                <button type="button"
+                        class="px-3.5 py-2 min-h-[44px] rounded-full border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-white text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                         id="drawerPresetBtn"
                         @click="$store.compare.loadBestsellers()">
                     <i class="bi bi-lightning-fill text-amber-400" aria-hidden="true"></i>
                     <span>{{ __('ui.comparison.compare_top_3') }}</span>
                 </button>
-                <button type="button" 
-                        class="w-11 h-11 rounded-full bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer" 
-                        @click="$store.modal.close()" 
+                <button type="button"
+                        class="w-11 h-11 rounded-full bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+                        @click="$store.modal.close()"
                         aria-label="Close">
                     <i class="bi bi-x-lg text-sm" aria-hidden="true"></i>
                 </button>
@@ -153,8 +113,8 @@
                 <p class="text-slate-300 text-xs sm:text-sm max-w-md mx-auto mb-6">
                     {{ __('ui.comparison.empty_msg') }}
                 </p>
-                <button type="button" 
-                        class="px-5 py-2.5 min-h-[44px] rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-xs sm:text-sm shadow-md transition-all cursor-pointer inline-flex items-center justify-center gap-2" 
+                <button type="button"
+                        class="px-5 py-2.5 min-h-[44px] rounded-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-extrabold text-xs sm:text-sm shadow-md transition-all cursor-pointer inline-flex items-center justify-center gap-2"
                         @click="$store.compare.loadBestsellers()">
                     <i class="bi bi-stars" aria-hidden="true"></i>
                     <span>{{ __('ui.comparison.compare_bestsellers') }}</span>
@@ -204,15 +164,3 @@
     </div>
 </div>
 </template>
-
-@push('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    // Bridge window.DunesCompare with Alpine store
-    if (window.Alpine && Alpine.store('compare')) {
-        window.DunesCompare = Alpine.store('compare');
-        window.DunesCompare.init();
-    }
-});
-</script>
-@endpush

@@ -8,8 +8,7 @@ use App\Models\RequestLog;
 use App\Models\Tour;
 use App\Models\WhatsappInquiry;
 use Carbon\Carbon;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class LiveVisitorTelemetryService
 {
@@ -300,7 +299,7 @@ class LiveVisitorTelemetryService
                     'tour_name' => $draft->tour_name,
                     'tier_name' => $draft->tier_name,
                     'tour_date' => $draft->tour_date ? Carbon::parse($draft->tour_date)->format('M d, Y') : 'Not Chosen',
-                    'guests' => "{$draft->adults} Adults" . ($draft->children ? ", {$draft->children} Children" : ''),
+                    'guests' => "{$draft->adults} Adults".($draft->children ? ", {$draft->children} Children" : ''),
                     'subtotal' => (float) $draft->subtotal,
                     'total' => (float) $draft->total,
                     'url' => route('admin.bookings.drafts', ['search' => $draft->reference]),
@@ -314,7 +313,7 @@ class LiveVisitorTelemetryService
                 if ($wa) {
                     $lead = [
                         'type' => 'whatsapp_inquiry',
-                        'reference' => $wa->ref_code ?: ('WA-#' . $wa->id),
+                        'reference' => $wa->ref_code ?: ('WA-#'.$wa->id),
                         'name' => $wa->name ?: 'WhatsApp Guest',
                         'email' => $wa->email,
                         'phone' => $wa->phone,
@@ -335,7 +334,7 @@ class LiveVisitorTelemetryService
                     if ($contact) {
                         $lead = [
                             'type' => 'contact_inquiry',
-                            'reference' => 'INQ-#' . $contact->id,
+                            'reference' => 'INQ-#'.$contact->id,
                             'name' => $contact->name,
                             'email' => $contact->email,
                             'phone' => $contact->phone,
@@ -351,7 +350,7 @@ class LiveVisitorTelemetryService
                 }
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('LiveVisitorTelemetryService lead resolution error: ' . $e->getMessage());
+            Log::warning('LiveVisitorTelemetryService lead resolution error: '.$e->getMessage());
         }
 
         // 3. Resolve Current Live Screen Data
@@ -370,7 +369,7 @@ class LiveVisitorTelemetryService
                 'severity' => 'amber',
                 'icon' => 'bi-cart-x-fill',
                 'title' => 'Incomplete Checkout Draft Abandoned',
-                'message' => "Guest began booking for {$draft->tour_name} (AED " . number_format($draft->total, 2) . ") but stopped before payment completion.",
+                'message' => "Guest began booking for {$draft->tour_name} (AED ".number_format($draft->total, 2).') but stopped before payment completion.',
                 'action_label' => 'Inspect Draft in CMS',
                 'action_url' => route('admin.bookings.drafts', ['search' => $draft->reference]),
             ];
@@ -514,9 +513,9 @@ class LiveVisitorTelemetryService
             $parts = explode('/', str_replace('tours/', '', $clean));
             $tourSlug = $parts[0] ?? null;
         } elseif (! empty($clean) && ! in_array($clean, [
-            'about', 'contact', 'faq', 'faqs', 'gallery', 'blog', 'blogs', 'rate-card', 
-            'pricing', 'wiki', 'tours', 'thankyou', 'login', 'security', 'terms-condition', 
-            'privacy-policy', 'cookie-policy', 'press-kit', 'dubai-desert-sunset-times'
+            'about', 'contact', 'faq', 'faqs', 'gallery', 'blog', 'blogs', 'rate-card',
+            'pricing', 'wiki', 'tours', 'thankyou', 'login', 'security', 'terms-condition',
+            'privacy-policy', 'cookie-policy', 'press-kit', 'dubai-desert-sunset-times',
         ])) {
             $tourSlug = explode('/', $clean)[0] ?? null;
         }
@@ -534,6 +533,7 @@ class LiveVisitorTelemetryService
                         }
                     }
                 } catch (\Throwable $e) {
+                    Log::debug('LiveVisitorTelemetryService tour starting price lookup failed', ['tour_id' => $tour->id ?? null, 'error' => $e->getMessage()]);
                 }
 
                 $tourData = [
@@ -546,8 +546,8 @@ class LiveVisitorTelemetryService
                     'rating' => (float) ($tour->rating ?: 4.9),
                     'review_count' => (int) ($tour->review_count ?: 120),
                     'starting_price' => $startingPrice,
-                    'edit_url' => url('/admin/tours/' . $tour->id . '/edit'),
-                    'live_url' => url('/' . ltrim($tour->slug, '/')),
+                    'edit_url' => url('/admin/tours/'.$tour->id.'/edit'),
+                    'live_url' => url('/'.ltrim($tour->slug, '/')),
                 ];
                 $liveAction = "Comparing package tiers & checking inclusions for {$tour->name}";
             }
@@ -568,31 +568,31 @@ class LiveVisitorTelemetryService
                     'status' => $draft->status,
                     'customer_name' => $draft->name,
                 ];
-                $liveAction = "In Active Booking Funnel for {$draft->tour_name} (AED " . number_format($draft->total, 2) . ") — Entering traveler details";
+                $liveAction = "In Active Booking Funnel for {$draft->tour_name} (AED ".number_format($draft->total, 2).') — Entering traveler details';
             } else {
-                $liveAction = "In Checkout Process — Selecting dates and customizing tour package";
+                $liveAction = 'In Checkout Process — Selecting dates and customizing tour package';
             }
         } elseif (empty($clean)) {
             $screenType = 'home';
-            $liveAction = "Exploring Dunes Discovery Tourism Homepage & Top Desert Experiences";
+            $liveAction = 'Exploring Dunes Discovery Tourism Homepage & Top Desert Experiences';
         } elseif ($clean === 'tours') {
             $screenType = 'catalog';
-            $liveAction = "Browsing All Desert Safari Tours & Adventure Packages";
+            $liveAction = 'Browsing All Desert Safari Tours & Adventure Packages';
         } elseif ($clean === 'contact') {
             $screenType = 'contact';
-            $liveAction = "On Contact Desk — Reviewing Office Address & Inquiry Form";
+            $liveAction = 'On Contact Desk — Reviewing Office Address & Inquiry Form';
         } elseif ($clean === 'gallery') {
             $screenType = 'gallery';
-            $liveAction = "Viewing Desert Safari High-Res Photo & Video Gallery";
+            $liveAction = 'Viewing Desert Safari High-Res Photo & Video Gallery';
         } elseif ($clean === 'faq') {
             $screenType = 'faq';
-            $liveAction = "Reading Trip FAQs & Safety Guidelines";
+            $liveAction = 'Reading Trip FAQs & Safety Guidelines';
         } elseif ($clean === 'rate-card') {
             $screenType = 'rate_card';
-            $liveAction = "Inspecting Official Rate Card & Pricing Structure";
+            $liveAction = 'Inspecting Official Rate Card & Pricing Structure';
         } elseif ($entityType === 'error_404') {
             $screenType = 'error_404';
-            $liveAction = "Encountered 404 Broken Page — Looking for assistance or redirected link";
+            $liveAction = 'Encountered 404 Broken Page — Looking for assistance or redirected link';
         }
 
         return [
@@ -636,6 +636,7 @@ class LiveVisitorTelemetryService
 
         if (str_starts_with($clean, 'tours/')) {
             $slug = str_replace('tours/', '', $clean);
+
             return ucwords(str_replace('-', ' ', $slug));
         }
 

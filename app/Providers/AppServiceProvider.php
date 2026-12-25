@@ -2,14 +2,34 @@
 
 namespace App\Providers;
 
+use App\Models\BlogPost;
+use App\Models\Booking;
+use App\Models\Contact;
 use App\Models\Language;
+use App\Models\Review;
+use App\Models\Tour;
+use App\Models\UnblockRequest;
+use App\Models\WhatsappInquiry;
+use App\Observers\BlogPostObserver;
+use App\Observers\TourObserver;
+use App\Services\CmsContentService;
+use App\Services\FrontendLayoutDataService;
+use App\Services\IndexNowService;
+use App\Services\Localization\LocaleManager;
 use App\Services\Routing\LocalizedUrlGenerator;
 use App\Services\SettingsService;
+use App\Support\SchemaCache;
 use App\Validation\AppValidator;
+use App\View\Composers\FrontendLayoutComposer;
+use Illuminate\Database\Events\MigrationsEnded;
+use Illuminate\Database\Events\MigrationsStarted;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,9 +43,10 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $this->app->singleton(SettingsService::class, fn () => new SettingsService);
-        $this->app->singleton(\App\Services\CmsContentService::class);
-        $this->app->singleton(\App\Services\Localization\LocaleManager::class);
-        $this->app->singleton(\App\Services\IndexNowService::class);
+        $this->app->singleton(CmsContentService::class);
+        $this->app->singleton(FrontendLayoutDataService::class);
+        $this->app->singleton(LocaleManager::class);
+        $this->app->singleton(IndexNowService::class);
 
         $this->app->singleton('url', function ($app) {
             $routes = $app['router']->getRoutes();
@@ -62,9 +83,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Flush memoized schema checks before and after migrations run
+        Event::listen([MigrationsStarted::class, MigrationsEnded::class], static function (): void {
+            SchemaCache::flush();
+        });
+
         // Register model observers for real-time IndexNow search engine dissemination
-        \App\Models\Tour::observe(\App\Observers\TourObserver::class);
-        \App\Models\BlogPost::observe(\App\Observers\BlogPostObserver::class);
+        Tour::observe(TourObserver::class);
+        BlogPost::observe(BlogPostObserver::class);
 
         // Support AVIF in Laravel's built-in 'image' validator
         Validator::resolver(function ($translator, $data, $rules, $messages, $customAttributes) {
@@ -72,8 +98,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Enforce OWASP ASVS password baseline (stronger in production while keeping test fixtures valid)
-        \Illuminate\Validation\Rules\Password::defaults(function () {
-            $rule = \Illuminate\Validation\Rules\Password::min(10);
+        Password::defaults(function () {
+            $rule = Password::min(10);
 
             return $this->app->isProduction()
                 ? $rule->mixedCase()->numbers()->symbols()->uncompromised()
@@ -114,31 +140,46 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        View::composer([
+            'layouts.app',
+            'partials.layout.*',
+            'partials.booking-modal',
+            'partials.comparison-drawer',
+            'partials.search-modal',
+            'partials.top-banner',
+            'partials.welcome-offer-modal',
+            'partials.custom-safari-modal',
+            'tours.customizer',
+        ], FrontendLayoutComposer::class);
+
         View::composer(['layouts.admin', 'admin.*'], function ($view) {
             try {
-                $sidebarCounts = \Illuminate\Support\Facades\Cache::remember('admin_sidebar_counts', 15, function () {
-                    $pendingBookings = \App\Models\Booking::where('status', 'pending')->whereNull('deleted_at')->count();
-                    $draftBookings = \App\Models\Booking::where('status', 'draft')->whereNull('deleted_at')->count();
-                    $newInquiries = \Illuminate\Support\Facades\Schema::hasColumn('contacts', 'is_spam')
-                        ? \App\Models\Contact::clean()->where('status', 'new')->whereNull('deleted_at')->count()
-                        : \App\Models\Contact::where('status', 'new')->whereNull('deleted_at')->count();
+                $sidebarCounts = Cache::remember('admin_sidebar_counts', 15, function () {
+                    $pendingBookings = Booking::where('status', 'pending')->whereNull('deleted_at')->count();
+                    $draftBookings = Booking::where('status', 'draft')->whereNull('deleted_at')->count();
+                    $newInquiries = SchemaCache::hasColumn('contacts', 'is_spam')
+                        ? Contact::clean()->where('status', 'new')->whereNull('deleted_at')->count()
+                        : Contact::where('status', 'new')->whereNull('deleted_at')->count();
 
                     $unreadWhatsapp = 0;
                     try {
-                        $unreadWhatsapp = \App\Models\WhatsappInquiry::where(function ($q) {
+                        $unreadWhatsapp = WhatsappInquiry::where(function ($q) {
                             $q->where('is_read', false)->orWhereNull('is_read');
                         })->count();
-                    } catch (\Throwable $ex) {}
+                    } catch (\Throwable $ex) {
+                    }
 
                     $pendingReviews = 0;
                     try {
-                        $pendingReviews = \App\Models\Review::where('status', 'pending')->count();
-                    } catch (\Throwable $ex) {}
+                        $pendingReviews = Review::where('status', 'pending')->count();
+                    } catch (\Throwable $ex) {
+                    }
 
                     $pendingAppeals = 0;
                     try {
-                        $pendingAppeals = \App\Models\UnblockRequest::where('status', 'pending')->count();
-                    } catch (\Throwable $ex) {}
+                        $pendingAppeals = UnblockRequest::where('status', 'pending')->count();
+                    } catch (\Throwable $ex) {
+                    }
 
                     return [
                         'pending_bookings' => $pendingBookings,

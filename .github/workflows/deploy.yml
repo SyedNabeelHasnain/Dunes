@@ -46,9 +46,71 @@ jobs:
           export APP_KEY
           php -d memory_limit=512M vendor/bin/phpunit --no-progress
 
+  verify-mysql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: dunes_testing
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: dunes_testing
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, pdo_mysql, bcmath, gd, intl
+          coverage: none
+      - name: Install dependencies and build assets
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+          npm run build
+      - name: Run MySQL 8 strict-mode migrations and tests
+        env:
+          HTTP_PROXY: http://127.0.0.1:1
+          HTTPS_PROXY: http://127.0.0.1:1
+          ALL_PROXY: http://127.0.0.1:1
+          NO_PROXY: localhost,127.0.0.1
+        run: |
+          APP_KEY=$(php -r 'echo "base64:".base64_encode(random_bytes(32));')
+          export APP_KEY
+          php artisan migrate:fresh --force --no-interaction
+          php -d memory_limit=512M vendor/bin/phpunit --no-progress \
+            tests/Feature/BookingEngineTest.php \
+            tests/Feature/CommercialCatalogueAndDepositTest.php \
+            tests/Feature/ZiinaReconciliationTest.php \
+            tests/Feature/EnterprisePlatformComplianceTest.php \
+            tests/Feature/EnterprisePlatformWave2ComplianceTest.php \
+            tests/Feature/ForensicAuditRemediationTest.php \
+            tests/Feature/MultiLanguageArchitectureTest.php \
+            tests/Feature/AuditWaveRemediationVerificationTest.php
+
   deploy:
     if: github.event_name == 'push'
-    needs: verify
+    needs: [verify, verify-mysql]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     concurrency:

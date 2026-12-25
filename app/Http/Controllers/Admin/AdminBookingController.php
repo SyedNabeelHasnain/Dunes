@@ -13,19 +13,24 @@ use App\Models\BookingPayment;
 use App\Models\Coupon;
 use App\Models\CouponUsage;
 use App\Models\Driver;
-use App\Models\Vehicle;
 use App\Models\RequestLog;
 use App\Models\Review;
 use App\Models\Setting;
 use App\Models\Tier;
 use App\Models\Tour;
+use App\Models\Vehicle;
 use App\Models\VerifiedEmail;
 use App\Services\EmailMarketingService;
+use App\Services\IpSecurityService;
+use App\Services\Mail\SmtpDiagnosticService;
+use App\Services\NotificationManagementService;
+use App\Services\QrCodeService;
 use App\Services\SettingsService;
 use App\Services\ZiinaPaymentService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -33,7 +38,6 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class AdminBookingController extends Controller
 {
@@ -151,7 +155,7 @@ class AdminBookingController extends Controller
         $fromDate = $request->input('from_date');
         $toDate = $request->input('to_date');
 
-        $ignoredIps = app(\App\Services\IpSecurityService::class)->getIgnoredIpsList();
+        $ignoredIps = app(IpSecurityService::class)->getIgnoredIpsList();
 
         $query = Booking::with(['tour', 'tier'])
             ->where('status', 'draft');
@@ -363,7 +367,9 @@ class AdminBookingController extends Controller
             if (! app()->environment('testing')) {
                 try {
                     app(EmailMarketingService::class)->applySmtpConfig();
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                    Log::warning('AdminBookingController SMTP config apply failed before draft recovery email', ['draft_id' => $draft->id ?? null, 'error' => $e->getMessage()]);
+                }
             }
 
             $mailable = new AbandonedBookingRecoveryMail(
@@ -373,7 +379,7 @@ class AdminBookingController extends Controller
             );
 
             Mail::to($toEmail)->send($mailable);
-            app(\App\Services\Mail\SmtpDiagnosticService::class)->recordSuccess('draft_recovery');
+            app(SmtpDiagnosticService::class)->recordSuccess('draft_recovery');
 
             $existingRequests = (string) $draft->special_requests;
             $dispatchTag = '[RECOVERY_DISPATCHED: '.now()->format('Y-m-d H:i:s').' to '.$toEmail.']';
@@ -393,7 +399,7 @@ class AdminBookingController extends Controller
             return redirect()->back()->with('success', "Recovery email sent to {$toEmail}.");
         } catch (\Throwable $e) {
             Log::error("Failed to send draft recovery email for draft #{$draft->id}: ".$e->getMessage());
-            $diagnosis = app(\App\Services\Mail\SmtpDiagnosticService::class)->recordFailure('draft_recovery', $e, $toEmail);
+            $diagnosis = app(SmtpDiagnosticService::class)->recordFailure('draft_recovery', $e, $toEmail);
             $friendlyMessage = $diagnosis['title'].' — '.$diagnosis['summary'].' (SMTP details: '.$e->getMessage().')';
 
             if ($request->ajax() || $request->wantsJson()) {
@@ -448,8 +454,8 @@ class AdminBookingController extends Controller
     public function consolidateDrafts(Request $request)
     {
         try {
-            \Illuminate\Support\Facades\Artisan::call('bookings:consolidate-drafts');
-            $output = trim(\Illuminate\Support\Facades\Artisan::output());
+            Artisan::call('bookings:consolidate-drafts');
+            $output = trim(Artisan::output());
 
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
@@ -518,7 +524,7 @@ class AdminBookingController extends Controller
     {
         $fileName = 'dunes-abandoned-drafts-'.date('Y-m-d-His').'.csv';
 
-        $ignoredIps = app(\App\Services\IpSecurityService::class)->getIgnoredIpsList();
+        $ignoredIps = app(IpSecurityService::class)->getIgnoredIpsList();
         $query = Booking::with(['tour', 'tier'])
             ->where('status', 'draft');
         if (! empty($ignoredIps)) {
@@ -989,7 +995,7 @@ class AdminBookingController extends Controller
         // Optional Guest Confirmation Email
         if ($request->boolean('send_confirmation_email') && ! empty($booking->email)) {
             try {
-                $notificationService = app(\App\Services\NotificationManagementService::class);
+                $notificationService = app(NotificationManagementService::class);
                 $sender = $notificationService->getSenderIdentity();
                 $customerPdfEnabled = app(SettingsService::class)->get('notification_booking_customer_attach_pdf', '1') === '1';
 
@@ -1280,14 +1286,14 @@ class AdminBookingController extends Controller
             $drv = Driver::find($effectiveDriverId);
             $veh = $effectiveVehicleId ? Vehicle::find($effectiveVehicleId) : null;
             $dispInfo = array_filter([
-                $effectivePickupTime ? 'Pickup: ' . $effectivePickupTime : null,
-                $drv ? 'Driver: ' . $drv->name : null,
-                $drv ? 'Phone: ' . $drv->phone : null,
-                $veh ? 'Plate: ' . $veh->short_plate : null,
+                $effectivePickupTime ? 'Pickup: '.$effectivePickupTime : null,
+                $drv ? 'Driver: '.$drv->name : null,
+                $drv ? 'Phone: '.$drv->phone : null,
+                $veh ? 'Plate: '.$veh->short_plate : null,
             ]);
             $baseNotes = array_key_exists('special_requests', $updateData) ? ($updateData['special_requests'] ?? '') : ($booking->special_requests ?? '');
             $cleanNotes = preg_replace('/\[DISPATCH:.*?\]/s', '', $baseNotes);
-            $updateData['special_requests'] = trim($cleanNotes . "\n[DISPATCH: " . implode(' | ', $dispInfo) . ']');
+            $updateData['special_requests'] = trim($cleanNotes."\n[DISPATCH: ".implode(' | ', $dispInfo).']');
         } elseif ($request->has('driver_id')) {
             $baseNotes = array_key_exists('special_requests', $updateData) ? ($updateData['special_requests'] ?? '') : ($booking->special_requests ?? '');
             $cleanNotes = trim((string) preg_replace('/\[DISPATCH:.*?\]/s', '', $baseNotes));
@@ -1302,7 +1308,7 @@ class AdminBookingController extends Controller
         // If status changed to confirmed or cancelled, trigger notifications
         if ($oldStatus !== $booking->status) {
             try {
-                $notificationService = app(\App\Services\NotificationManagementService::class);
+                $notificationService = app(NotificationManagementService::class);
                 $sender = $notificationService->getSenderIdentity();
                 $customerPdfEnabled = app(SettingsService::class)->get('notification_booking_customer_attach_pdf', '1') === '1';
 
@@ -1519,6 +1525,7 @@ class AdminBookingController extends Controller
                     try {
                         app(EmailMarketingService::class)->applySmtpConfig();
                     } catch (\Throwable $e) {
+                        Log::warning('AdminBookingController SMTP config apply failed before payment link email', ['booking_id' => $booking->id ?? null, 'error' => $e->getMessage()]);
                     }
                 }
                 $fromEmail = app(SettingsService::class)->getFromEmail();
@@ -1565,6 +1572,7 @@ class AdminBookingController extends Controller
                 try {
                     app(EmailMarketingService::class)->applySmtpConfig();
                 } catch (\Throwable $e) {
+                    Log::warning('AdminBookingController SMTP config apply failed before payment link resend', ['booking_id' => $booking->id ?? null, 'error' => $e->getMessage()]);
                 }
             }
             $fromEmail = app(SettingsService::class)->getFromEmail();
@@ -1592,7 +1600,7 @@ class AdminBookingController extends Controller
         }
 
         try {
-            $notificationService = app(\App\Services\NotificationManagementService::class);
+            $notificationService = app(NotificationManagementService::class);
             $sender = $notificationService->getSenderIdentity();
             $customerPdfEnabled = app(SettingsService::class)->get('notification_booking_customer_attach_pdf', '1') === '1';
             $emailType = ($booking->status === 'cancelled') ? 'booking_cancelled' : 'booking_confirmed';
@@ -1679,23 +1687,23 @@ class AdminBookingController extends Controller
     {
         try {
             $booking = Booking::with(['addons', 'tier', 'tour'])->findOrFail($id);
-            $fileName = 'Dunes-Discovery-Voucher-' . $booking->reference . '.pdf';
+            $fileName = 'Dunes-Discovery-Voucher-'.$booking->reference.'.pdf';
 
             // Check if pre-cached PDF exists on disk from notification service
-            $cachedPath = storage_path('app/vouchers/' . $booking->reference . '.pdf');
+            $cachedPath = storage_path('app/vouchers/'.$booking->reference.'.pdf');
             if (file_exists($cachedPath) && filesize($cachedPath) > 500) {
                 return response()->download($cachedPath, $fileName, [
                     'Content-Type' => 'application/pdf',
                 ]);
             }
 
-            $notificationService = app(\App\Services\NotificationManagementService::class);
+            $notificationService = app(NotificationManagementService::class);
             $binary = $notificationService->generateVoucherPdfBinary($booking);
 
             if ($binary && strlen($binary) > 500) {
                 return response($binary, 200, [
                     'Content-Type' => 'application/pdf',
-                    'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+                    'Content-Disposition' => 'attachment; filename="'.$fileName.'"',
                 ]);
             }
 
@@ -1709,10 +1717,10 @@ class AdminBookingController extends Controller
             $qrCodeUrl = null;
 
             try {
-                $qrSvg = (string) QrCode::format('svg')->size(140)->margin(1)->generate($verificationUrl);
-                $qrCodeUrl = 'data:image/svg+xml;base64,' . base64_encode($qrSvg);
+                $qrSvg = app(QrCodeService::class)->generateSvg($verificationUrl, 140, 1);
+                $qrCodeUrl = 'data:image/svg+xml;base64,'.base64_encode($qrSvg);
             } catch (\Throwable $qrEx) {
-                \Log::warning('QR generation failed for booking #' . $booking->reference . ': ' . $qrEx->getMessage());
+                Log::warning('QR generation failed for booking #'.$booking->reference.': '.$qrEx->getMessage());
             }
 
             $pdf = Pdf::loadView('booking.ticket-pdf', compact('booking', 'qrCodeUrl', 'qrSvg'))
@@ -1730,7 +1738,7 @@ class AdminBookingController extends Controller
 
             return $pdf->download($fileName);
         } catch (\Throwable $e) {
-            \Log::error('Admin Booking ticket PDF generation failed: ' . $e->getMessage(), [
+            \Log::error('Admin Booking ticket PDF generation failed: '.$e->getMessage(), [
                 'booking_id' => $id,
                 'trace' => $e->getTraceAsString(),
             ]);

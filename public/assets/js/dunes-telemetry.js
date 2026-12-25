@@ -11,16 +11,28 @@
         return;
     }
 
-    // Don't record inside admin CMS or authentication routes
+    // Don't record inside admin CMS, customer/driver portals, or authentication routes (including localized prefixes)
     const pathLower = (window.location.pathname || '').toLowerCase();
+    const cleanPath = pathLower.replace(/^\/(en|ar|ru|es|it)(?=\/|$)/, '') || '/';
     if (
         pathLower.startsWith('/admin') ||
         pathLower === '/login' ||
-        pathLower === '/register' ||
-        pathLower === '/forgot-password' ||
-        pathLower.startsWith('/reset-password') ||
-        pathLower === '/confirm-password' ||
-        pathLower === '/two-factor-challenge'
+        cleanPath.startsWith('/admin') ||
+        cleanPath === '/login' ||
+        cleanPath.startsWith('/login/') ||
+        cleanPath === '/register' ||
+        cleanPath === '/forgot-password' ||
+        cleanPath.startsWith('/reset-password') ||
+        cleanPath === '/confirm-password' ||
+        cleanPath === '/password' ||
+        cleanPath.startsWith('/password/') ||
+        cleanPath.startsWith('/verify-email') ||
+        cleanPath === '/two-factor-challenge' ||
+        cleanPath === '/profile' ||
+        cleanPath.startsWith('/profile/') ||
+        cleanPath === '/driver' ||
+        cleanPath.startsWith('/driver/') ||
+        cleanPath.startsWith('/security/blocked')
     ) {
         return;
     }
@@ -511,7 +523,7 @@
                 inlineStylesheet: true,
                 maskAllInputs: false,
                 maskInputOptions: {
-                    password: false,
+                    password: true,
                     color: false,
                     date: false,
                     'datetime-local': false,
@@ -648,11 +660,6 @@
 
     window.addEventListener('pagehide', function (e) {
         flushBuffer(!e || !e.persisted);
-        flushScrollDepth();
-    });
-
-    window.addEventListener('beforeunload', function () {
-        flushBuffer(true);
         flushScrollDepth();
     });
 })();

@@ -13,6 +13,7 @@
      x-data="{
          activeIdx: 0,
          count: {{ min($totalCount, 6) }},
+         extraSlides: @js(array_values(array_slice($cardImages, 1, 5))),
          hasInteracted: false,
          startX: 0,
          prev(e) { if (e) { e.preventDefault(); e.stopPropagation(); } this.hasInteracted = true; this.activeIdx = (this.activeIdx - 1 + this.count) % this.count; },
@@ -48,17 +49,16 @@
         @if($totalCount >= 2)
             <template x-if="hasInteracted">
                 <div class="contents">
-                    @foreach(array_slice($cardImages, 1, 5) as $offset => $imgUrl)
-                        @php $idx = $offset + 1; @endphp
-                        <img src="{{ $imgUrl }}"
+                    <template x-for="(imgUrl, offset) in extraSlides" :key="offset">
+                        <img :src="imgUrl"
                              width="400" height="250"
-                             alt="{{ $tour->name }} Dubai Desert Safari photo {{ $idx + 1 }}"
+                             :alt="@js($tour->name . ' Dubai Desert Safari photo ') + (offset + 2)"
                              loading="lazy"
                              decoding="async"
                              class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-opacity duration-300 ease-out"
-                             :style="activeIdx === {{ $idx }} ? 'opacity: 1; z-index: 10; pointer-events: auto;' : 'opacity: 0; z-index: 1; pointer-events: none;'"
+                             :style="activeIdx === (offset + 1) ? 'opacity: 1; z-index: 10; pointer-events: auto;' : 'opacity: 0; z-index: 1; pointer-events: none;'"
                              style="opacity: 0; z-index: 1; pointer-events: none;">
-                    @endforeach
+                    </template>
                 </div>
             </template>
         @endif

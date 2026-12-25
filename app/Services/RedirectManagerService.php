@@ -2,13 +2,17 @@
 
 namespace App\Services;
 
+use App\Http\Controllers\SitemapController;
 use App\Models\RedirectRule;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class RedirectManagerService
 {
     protected const CACHE_KEY = 'cms_active_redirect_rules_map';
+
     protected const CACHE_TTL = 86400; // 24 hours
 
     /**
@@ -20,7 +24,7 @@ class RedirectManagerService
         $normalized = RedirectRule::normalizePath($rawPath);
         $map = $this->getActiveMap();
 
-        if (!isset($map[$normalized])) {
+        if (! isset($map[$normalized])) {
             return null;
         }
 
@@ -64,7 +68,7 @@ class RedirectManagerService
                     ->where('id', $ruleData['id'])
                     ->increment('hit_count', 1, ['last_hit_at' => now()]);
             } catch (\Throwable $e) {
-                // Non-blocking
+                Log::debug('RedirectManagerService hit count increment failed', ['rule_id' => $ruleData['id'] ?? null, 'error' => $e->getMessage()]);
             }
         }
 
@@ -83,7 +87,7 @@ class RedirectManagerService
         ?string $targetPath,
         ?int $ignoreId = null,
         int $statusCode = 301,
-        ?\Illuminate\Support\Collection $preloadedRules = null
+        ?Collection $preloadedRules = null
     ): array {
         if ($statusCode === 410) {
             return [
@@ -178,8 +182,8 @@ class RedirectManagerService
             'final_target' => $finalTarget,
             'hops' => $chain,
             'message' => $isLoop
-                ? 'Redirect loop detected: ' . implode(' -> ', $chain)
-                : ($isChain ? 'Redirect chain detected: ' . implode(' -> ', $chain) . '. We recommend redirecting directly to ' . $finalTarget : 'Clean direct redirect.'),
+                ? 'Redirect loop detected: '.implode(' -> ', $chain)
+                : ($isChain ? 'Redirect chain detected: '.implode(' -> ', $chain).'. We recommend redirecting directly to '.$finalTarget : 'Clean direct redirect.'),
         ];
     }
 
@@ -197,7 +201,7 @@ class RedirectManagerService
             $target = RedirectRule::normalizePath($target);
         }
 
-        $rule = $id ? RedirectRule::findOrFail($id) : new RedirectRule();
+        $rule = $id ? RedirectRule::findOrFail($id) : new RedirectRule;
         $rule->source_path = $source;
         $rule->target_path = $target;
         $rule->status_code = $statusCode;
@@ -253,8 +257,8 @@ class RedirectManagerService
     public function flushCache(): void
     {
         Cache::forget(self::CACHE_KEY);
-        if (class_exists(\App\Http\Controllers\SitemapController::class) && method_exists(\App\Http\Controllers\SitemapController::class, 'flushAllSitemapCaches')) {
-            \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
+        if (class_exists(SitemapController::class) && method_exists(SitemapController::class, 'flushAllSitemapCaches')) {
+            SitemapController::flushAllSitemapCaches();
         }
     }
 

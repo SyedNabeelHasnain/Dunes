@@ -6,8 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Governance\ConfigAuditService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class AdminUserRoleController extends Controller
 {
@@ -31,7 +36,7 @@ class AdminUserRoleController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:160', 'unique:users,email'],
-            'password' => ['required', 'string', \Illuminate\Validation\Rules\Password::min(12)->mixedCase()->numbers()->symbols()],
+            'password' => ['required', 'string', Password::min(12)->mixedCase()->numbers()->symbols()],
             'role' => ['required', Rule::in($roles)],
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['string', Rule::in(array_keys(User::availablePermissions()))],
@@ -125,17 +130,17 @@ class AdminUserRoleController extends Controller
         $newState = ! $oldState;
         $user->forceFill([
             'is_active' => $newState,
-            'remember_token' => $newState ? $user->remember_token : \Illuminate\Support\Str::random(60),
+            'remember_token' => $newState ? $user->remember_token : Str::random(60),
         ])->save();
 
         // Immediately terminate all active server-side DB sessions when deactivating a staff user
         if (! $newState) {
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
-                    \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $user->id)->delete();
+                if (Schema::hasTable('sessions')) {
+                    DB::table('sessions')->where('user_id', $user->id)->delete();
                 }
-            } catch (\Throwable) {
-                // Non-blocking if using non-database session driver
+            } catch (\Throwable $e) {
+                Log::warning('AdminUserRoleController failed to purge user database sessions', ['user_id' => $user->id, 'error' => $e->getMessage()]);
             }
         }
 

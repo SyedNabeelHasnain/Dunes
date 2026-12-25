@@ -23,9 +23,9 @@ use App\Services\Audit\Checkers\StructuredDataChecker;
 use App\Services\Audit\Checkers\TechnicalSeoChecker;
 use App\Services\Audit\Checkers\UxChecker;
 use App\Services\Http\InternalHttpProbeService;
+use App\Support\SchemaCache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 
 class WebsiteAuditService
 {
@@ -190,16 +190,16 @@ class WebsiteAuditService
         $scannedEntities = count($probedPages)
             + Tour::where('status', 'active')->count()
             + BlogPost::where('status', 'published')->count()
-            + (Schema::hasTable('wiki_articles') ? WikiArticle::where('status', 'published')->count() : 0)
-            + (Schema::hasTable('pages') ? Page::where('status', 'published')->count() : 0)
-            + (Schema::hasTable('legal_pages') ? LegalPage::count() : 0);
+            + (SchemaCache::hasTable('wiki_articles') ? WikiArticle::where('status', 'published')->count() : 0)
+            + (SchemaCache::hasTable('pages') ? Page::where('status', 'published')->count() : 0)
+            + (SchemaCache::hasTable('legal_pages') ? LegalPage::count() : 0);
 
         // Load previous run issues by fingerprint to carry over triage state (assigned_to, notes, in_progress/ignored)
         $prevByFp = [];
-        $hasFingerprintCol = Schema::hasColumn('audit_issues', 'issue_fingerprint');
-        $hasSubcategoryCol = Schema::hasColumn('audit_issues', 'subcategory');
-        $hasChecksSummaryCol = Schema::hasColumn('audit_runs', 'checks_summary');
-        $hasEventsTable = Schema::hasTable('audit_issue_events');
+        $hasFingerprintCol = SchemaCache::hasColumn('audit_issues', 'issue_fingerprint');
+        $hasSubcategoryCol = SchemaCache::hasColumn('audit_issues', 'subcategory');
+        $hasChecksSummaryCol = SchemaCache::hasColumn('audit_runs', 'checks_summary');
+        $hasEventsTable = SchemaCache::hasTable('audit_issue_events');
 
         if ($previousRun) {
             foreach ($previousRun->issues()->get() as $prevIss) {
@@ -430,7 +430,7 @@ class WebsiteAuditService
             'remediated_by' => $actorId ?? $issue->remediated_by,
             'resolved_at' => $newStatus === 'resolved' ? ($issue->resolved_at ?? now()) : null,
         ];
-        if (Schema::hasColumn('audit_issues', 'verified_at')) {
+        if (SchemaCache::hasColumn('audit_issues', 'verified_at')) {
             $updates['verified_at'] = now();
             $updates['verified_by'] = $actorId;
             $updates['verification_status'] = $verStatus;
@@ -440,7 +440,7 @@ class WebsiteAuditService
         }
         $issue->update($updates);
 
-        if (Schema::hasTable('audit_issue_events')) {
+        if (SchemaCache::hasTable('audit_issue_events')) {
             $actorName = $actorId ? (User::where('id', $actorId)->value('name') ?: 'Staff') : 'System';
             AuditIssueEvent::create([
                 'audit_issue_id' => $issue->id,
@@ -593,7 +593,7 @@ class WebsiteAuditService
                 ];
             }
 
-            $hasFingerprintCol = Schema::hasColumn('audit_issues', 'issue_fingerprint');
+            $hasFingerprintCol = SchemaCache::hasColumn('audit_issues', 'issue_fingerprint');
             $run = DB::transaction(function () use (
                 $pageScore,
                 $categoryScores,
@@ -800,7 +800,7 @@ class WebsiteAuditService
             foreach (BlogPost::where('status', 'published')->latest('id')->limit($blogLimit)->pluck('slug') as $slug) {
                 $paths[] = '/blog/'.ltrim((string) $slug, '/');
             }
-            if (! app()->runningUnitTests() && Schema::hasTable('wiki_articles')) {
+            if (! app()->runningUnitTests() && SchemaCache::hasTable('wiki_articles')) {
                 foreach (WikiArticle::where('status', 'published')->with('pillar')->latest('id')->limit(2)->get() as $wa) {
                     if ($wa->pillar) {
                         $paths[] = '/wiki/'.ltrim((string) $wa->pillar->slug, '/').'/'.ltrim((string) $wa->slug, '/');

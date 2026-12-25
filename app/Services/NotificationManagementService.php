@@ -13,11 +13,13 @@ use App\Models\Contact;
 use App\Models\Review;
 use App\Models\Tour;
 use App\Models\WhatsappInquiry;
+use App\Services\Mail\SmtpDiagnosticService;
+use App\Services\Security\ContactSpamGuardService;
+use App\Services\Security\SafeUrlValidator;
 use App\Services\SyntheticTesting\SyntheticVisitorSession;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class NotificationManagementService
 {
@@ -44,7 +46,7 @@ class NotificationManagementService
             try {
                 $this->emailMarketing->applySmtpConfig();
             } catch (\Throwable $e) {
-                Log::warning('Failed applying dynamic SMTP settings: ' . $e->getMessage());
+                Log::warning('Failed applying dynamic SMTP settings: '.$e->getMessage());
             }
         }
     }
@@ -54,15 +56,15 @@ class NotificationManagementService
      */
     public function getSenderIdentity(): array
     {
-        $name = $this->settings->get('notification_from_name') 
-            ?: ($this->settings->get('smtp_from_name') 
+        $name = $this->settings->get('notification_from_name')
+            ?: ($this->settings->get('smtp_from_name')
             ?: ($this->settings->get('site_name', 'Dunes Discovery Tourism')));
 
-        $email = $this->settings->get('notification_from_email') 
-            ?: ($this->settings->get('smtp_from_address') 
+        $email = $this->settings->get('notification_from_email')
+            ?: ($this->settings->get('smtp_from_address')
             ?: $this->settings->getFromEmail());
 
-        $replyTo = $this->settings->get('notification_reply_to') 
+        $replyTo = $this->settings->get('notification_reply_to')
             ?: ($this->settings->get('smtp_reply_to') ?: $email);
 
         return [
@@ -118,10 +120,10 @@ class NotificationManagementService
             $qrCodeUrl = null;
 
             try {
-                $qrSvg = (string) QrCode::format('svg')->size(140)->margin(1)->generate($verificationUrl);
-                $qrCodeUrl = 'data:image/svg+xml;base64,' . base64_encode($qrSvg);
+                $qrSvg = app(QrCodeService::class)->generateSvg($verificationUrl, 140, 1);
+                $qrCodeUrl = 'data:image/svg+xml;base64,'.base64_encode($qrSvg);
             } catch (\Throwable $qrEx) {
-                Log::warning("QR generation skipped for in-memory voucher PDF #{$booking->reference}: " . $qrEx->getMessage());
+                Log::warning("QR generation skipped for in-memory voucher PDF #{$booking->reference}: ".$qrEx->getMessage());
             }
 
             $pdf = Pdf::loadView('booking.ticket-pdf', compact('booking', 'qrCodeUrl', 'qrSvg'))
@@ -150,12 +152,12 @@ class NotificationManagementService
                 || str_starts_with((string) $booking->reference, 'DT-VERIFY-');
 
             if (! $isSyntheticDemo) {
-                @file_put_contents($vouchersDir . '/' . $booking->reference . '.pdf', $output);
+                @file_put_contents($vouchersDir.'/'.$booking->reference.'.pdf', $output);
             }
 
             return $output;
         } catch (\Throwable $e) {
-            Log::error("In-memory Voucher PDF generation failed for booking #{$booking->reference}: " . $e->getMessage(), [
+            Log::error("In-memory Voucher PDF generation failed for booking #{$booking->reference}: ".$e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
             ]);
 
@@ -170,7 +172,7 @@ class NotificationManagementService
     {
         $this->prepareMailEnvironment();
         $sender = $this->getSenderIdentity();
-        $diagnostics = app(\App\Services\Mail\SmtpDiagnosticService::class);
+        $diagnostics = app(SmtpDiagnosticService::class);
         $suppressDiagnostics = SyntheticVisitorSession::shouldSuppressExternalSideEffects();
         $result = [
             'customer_sent' => false,
@@ -180,7 +182,7 @@ class NotificationManagementService
 
         // 1. In-memory PDF Voucher Generation
         $pdfBinary = null;
-        $pdfFileName = 'Dunes-Discovery-Ticket-Voucher-' . $booking->reference . '.pdf';
+        $pdfFileName = 'Dunes-Discovery-Ticket-Voucher-'.$booking->reference.'.pdf';
 
         $customerPdfEnabled = $this->settings->get('notification_booking_customer_attach_pdf', '1') === '1';
         $adminPdfEnabled = $this->settings->get('notification_booking_admin_attach_pdf', '1') === '1';
@@ -210,7 +212,7 @@ class NotificationManagementService
                 }
                 $result['customer_sent'] = true;
             } catch (\Throwable $e) {
-                Log::error("Failed sending customer booking email for {$booking->reference}: " . $e->getMessage());
+                Log::error("Failed sending customer booking email for {$booking->reference}: ".$e->getMessage());
                 if (! $suppressDiagnostics) {
                     $diagnostics->recordFailure('booking_customer_confirmation', $e, $booking->email);
                 }
@@ -248,7 +250,7 @@ class NotificationManagementService
                 }
                 $result['admin_sent'] = true;
             } catch (\Throwable $e) {
-                Log::error("Failed sending admin booking alert for {$booking->reference}: " . $e->getMessage());
+                Log::error("Failed sending admin booking alert for {$booking->reference}: ".$e->getMessage());
                 if (! $suppressDiagnostics) {
                     $diagnostics->recordFailure('booking_admin_alert', $e, $primaryRecipient ?? null);
                 }
@@ -284,7 +286,7 @@ class NotificationManagementService
 
         $this->prepareMailEnvironment();
         $sender = $this->getSenderIdentity();
-        $diagnostics = app(\App\Services\Mail\SmtpDiagnosticService::class);
+        $diagnostics = app(SmtpDiagnosticService::class);
         $suppressDiagnostics = SyntheticVisitorSession::shouldSuppressExternalSideEffects();
 
         try {
@@ -302,11 +304,11 @@ class NotificationManagementService
                 trafficChannel: $inquiry->traffic_channel ?: 'Direct',
                 location: $location,
                 deviceType: $inquiry->device_type ?: 'Mobile',
-                refCode: $inquiry->ref_code ?? ('WA-' . $inquiry->id),
+                refCode: $inquiry->ref_code ?? ('WA-'.$inquiry->id),
                 inquiryId: (int) $inquiry->id
             ))
-            ->from($sender['email'], $sender['name'])
-            ->replyTo($sender['reply_to'], $sender['name']);
+                ->from($sender['email'], $sender['name'])
+                ->replyTo($sender['reply_to'], $sender['name']);
 
             $ccList = array_merge($recipients, $this->settings->getCcEmails());
             if (! empty($ccList)) {
@@ -337,7 +339,7 @@ class NotificationManagementService
 
             return true;
         } catch (\Throwable $e) {
-            Log::error("Failed to send WhatsApp lead email for lead #{$inquiry->id}: " . $e->getMessage());
+            Log::error("Failed to send WhatsApp lead email for lead #{$inquiry->id}: ".$e->getMessage());
             if (! $suppressDiagnostics) {
                 $diagnostics->recordFailure('whatsapp_admin_alert', $e, $primaryRecipient ?? null);
             }
@@ -365,7 +367,7 @@ class NotificationManagementService
 
         $this->prepareMailEnvironment();
         $sender = $this->getSenderIdentity();
-        $diagnostics = app(\App\Services\Mail\SmtpDiagnosticService::class);
+        $diagnostics = app(SmtpDiagnosticService::class);
         $suppressDiagnostics = SyntheticVisitorSession::shouldSuppressExternalSideEffects();
 
         // 1. Admin Alert
@@ -382,8 +384,8 @@ class NotificationManagementService
                     $contact->subject ?: 'Contact Inquiry',
                     $contact->message
                 ))
-                ->from($sender['email'], $sender['name'])
-                ->replyTo($contact->email, \App\Services\Security\ContactSpamGuardService::sanitizeGreetingName($contact->name));
+                    ->from($sender['email'], $sender['name'])
+                    ->replyTo($contact->email, ContactSpamGuardService::sanitizeGreetingName($contact->name));
 
                 $ccList = array_merge($recipients, $this->settings->getCcEmails());
                 if (! empty($ccList)) {
@@ -401,7 +403,7 @@ class NotificationManagementService
                 }
                 $result['admin_sent'] = true;
             } catch (\Throwable $e) {
-                Log::error("Failed sending admin contact notification for inquiry #{$contact->id}: " . $e->getMessage());
+                Log::error("Failed sending admin contact notification for inquiry #{$contact->id}: ".$e->getMessage());
                 if (! $suppressDiagnostics) {
                     $diagnostics->recordFailure('contact_admin_notification', $e, $primaryRecipient ?? null);
                 }
@@ -419,7 +421,7 @@ class NotificationManagementService
 
         if ($eligibleForCustomerAck) {
             try {
-                $safeName = \App\Services\Security\ContactSpamGuardService::sanitizeGreetingName($contact->name);
+                $safeName = ContactSpamGuardService::sanitizeGreetingName($contact->name);
                 $ackMail = (new ContactAcknowledgement($safeName))
                     ->from($sender['email'], $sender['name'])
                     ->replyTo($sender['reply_to'], $sender['name']);
@@ -430,7 +432,7 @@ class NotificationManagementService
                 }
                 $result['customer_sent'] = true;
             } catch (\Throwable $e) {
-                Log::error("Failed sending customer contact acknowledgement to {$contact->email}: " . $e->getMessage());
+                Log::error("Failed sending customer contact acknowledgement to {$contact->email}: ".$e->getMessage());
                 if (! $suppressDiagnostics) {
                     $diagnostics->recordFailure('contact_customer_ack', $e, $contact->email);
                 }
@@ -499,7 +501,7 @@ class NotificationManagementService
 
             return true;
         } catch (\Throwable $e) {
-            Log::error("Failed to send review alert for review #{$review->id}: " . $e->getMessage());
+            Log::error("Failed to send review alert for review #{$review->id}: ".$e->getMessage());
 
             return false;
         }
@@ -541,14 +543,14 @@ class NotificationManagementService
                 $headers['X-Dunes-Signature'] = hash_hmac('sha256', $jsonBody, $secret);
             }
 
-            \App\Services\Security\SafeUrlValidator::assertSafeUrl($url);
+            SafeUrlValidator::assertSafeUrl($url);
 
-            \App\Services\Security\SafeUrlValidator::httpClient(5, 3)
+            SafeUrlValidator::httpClient(5, 3)
                 ->withHeaders($headers)
                 ->withBody((string) $jsonBody, 'application/json')
                 ->post($url);
         } catch (\Throwable $e) {
-            Log::warning("Failed to dispatch outgoing notification webhook ({$event}): " . $e->getMessage());
+            Log::warning("Failed to dispatch outgoing notification webhook ({$event}): ".$e->getMessage());
         }
     }
 
@@ -572,7 +574,7 @@ class NotificationManagementService
                 case 'booking_customer':
                     $firstTour = Tour::where('status', 'active')->first() ?: Tour::first();
                     $tier = $firstTour?->tiers()->first();
-                    $ref = 'DT-TEST-' . strtoupper(substr(uniqid(), -5));
+                    $ref = 'DT-TEST-'.strtoupper(substr(uniqid(), -5));
 
                     $testBooking = new Booking([
                         'id' => 0,
@@ -614,7 +616,7 @@ class NotificationManagementService
                         ];
                     }
 
-                    $pdfFileName = 'Dunes-Discovery-Ticket-Voucher-' . $testBooking->reference . '.pdf';
+                    $pdfFileName = 'Dunes-Discovery-Ticket-Voucher-'.$testBooking->reference.'.pdf';
                     $mail = (new BookingNotification('booking_confirmed', $testBooking))
                         ->from($sender['email'], $sender['name'])
                         ->replyTo($sender['reply_to'], $sender['name'])
@@ -631,7 +633,7 @@ class NotificationManagementService
                 case 'booking_admin':
                     $firstTour = Tour::where('status', 'active')->first() ?: Tour::first();
                     $tier = $firstTour?->tiers()->first();
-                    $ref = 'DT-ADMIN-' . strtoupper(substr(uniqid(), -5));
+                    $ref = 'DT-ADMIN-'.strtoupper(substr(uniqid(), -5));
 
                     $testBooking = new Booking([
                         'id' => 0,
@@ -673,7 +675,7 @@ class NotificationManagementService
                         ];
                     }
 
-                    $pdfFileName = 'Dunes-Discovery-Ticket-Voucher-' . $testBooking->reference . '.pdf';
+                    $pdfFileName = 'Dunes-Discovery-Ticket-Voucher-'.$testBooking->reference.'.pdf';
                     $mail = (new BookingAdminNotification($testBooking))
                         ->from($sender['email'], $sender['name'])
                         ->replyTo($sender['reply_to'], $sender['name'])
@@ -700,7 +702,7 @@ class NotificationManagementService
                         refCode: 'WA-TEST',
                         inquiryId: 777
                     ))->from($sender['email'], $sender['name'])
-                      ->replyTo($sender['reply_to'], $sender['name']);
+                        ->replyTo($sender['reply_to'], $sender['name']);
 
                     Mail::mailer($targetMailer)->to($recipientEmail)->send($mail);
 
@@ -717,7 +719,7 @@ class NotificationManagementService
                         'Corporate Team Building Desert Safari (50 Guests)',
                         'We would like a full buyout of the VIP desert camp on November 15th with private entertainment.'
                     ))->from($sender['email'], $sender['name'])
-                      ->replyTo($sender['reply_to'], $sender['name']);
+                        ->replyTo($sender['reply_to'], $sender['name']);
 
                     Mail::mailer($targetMailer)->to($recipientEmail)->send($mail);
 
@@ -751,11 +753,11 @@ class NotificationManagementService
                     return ['success' => false, 'message' => "Unrecognized test event type: {$event}"];
             }
         } catch (\Throwable $e) {
-            Log::error("Test notification dispatch failed ({$event}): " . $e->getMessage());
+            Log::error("Test notification dispatch failed ({$event}): ".$e->getMessage());
 
             return [
                 'success' => false,
-                'message' => 'Live SMTP Delivery Failed: ' . $e->getMessage(),
+                'message' => 'Live SMTP Delivery Failed: '.$e->getMessage(),
             ];
         }
     }

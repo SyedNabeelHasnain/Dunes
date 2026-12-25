@@ -17,6 +17,7 @@ use App\Models\WhatsappInquiry;
 use App\Models\WikiArticle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class AdminSpotlightController extends Controller
@@ -62,9 +63,9 @@ class AdminSpotlightController extends Controller
                         ->orWhereRaw("phone LIKE ? ESCAPE '!'", [$like])
                         ->orWhereRaw("tour_name LIKE ? ESCAPE '!'", [$like]);
                 })
-                ->orderBy('created_at', 'desc')
-                ->take(6)
-                ->get();
+                    ->orderBy('created_at', 'desc')
+                    ->take(6)
+                    ->get();
 
                 if ($bookings->isNotEmpty()) {
                     $items = $bookings->map(function ($b) {
@@ -76,12 +77,12 @@ class AdminSpotlightController extends Controller
                         };
 
                         $dateStr = $b->tour_date ? $b->tour_date->format('d M Y') : 'Date N/A';
-                        $priceStr = $b->total ? 'AED ' . number_format($b->total, 0) : 'AED 0';
+                        $priceStr = $b->total ? 'AED '.number_format($b->total, 0) : 'AED 0';
 
                         return [
                             'id' => $b->id,
-                            'title' => '#' . ($b->reference ?: $b->id) . ' — ' . ($b->name ?: 'Guest'),
-                            'subtitle' => ($b->tour_name ?: 'Tour') . ' • ' . $dateStr . ' • ' . $priceStr,
+                            'title' => '#'.($b->reference ?: $b->id).' — '.($b->name ?: 'Guest'),
+                            'subtitle' => ($b->tour_name ?: 'Tour').' • '.$dateStr.' • '.$priceStr,
                             'url' => route('admin.bookings.show', $b->id),
                             'badge' => ucfirst($b->status ?: 'Unknown'),
                             'badge_color' => $badgeColor,
@@ -99,7 +100,7 @@ class AdminSpotlightController extends Controller
                     $totalResults += $bookings->count();
                 }
             } catch (\Throwable $e) {
-                // Ignore gracefully
+                Log::debug('AdminSpotlightController bookings search failed', ['error' => $e->getMessage()]);
             }
         }
 
@@ -119,14 +120,14 @@ class AdminSpotlightController extends Controller
                     $items = $tours->map(function ($t) {
                         $badgeColor = $t->status === 'active' ? 'emerald' : 'slate';
                         $catName = $t->category?->name ?? 'Desert Safari';
-                        $dur = $t->duration ? ' • ' . $t->duration : '';
+                        $dur = $t->duration ? ' • '.$t->duration : '';
 
                         return [
                             'id' => $t->id,
                             'title' => $t->name,
-                            'subtitle' => $catName . $dur . ' (/' . $t->slug . ')',
+                            'subtitle' => $catName.$dur.' (/'.$t->slug.')',
                             'url' => route('admin.tours.edit', $t->id),
-                            'preview_url' => url('/' . $t->slug),
+                            'preview_url' => url('/'.$t->slug),
                             'badge' => ucfirst($t->status ?: 'Draft'),
                             'badge_color' => $badgeColor,
                             'icon' => 'bi bi-compass-fill text-primary',
@@ -143,7 +144,7 @@ class AdminSpotlightController extends Controller
                     $totalResults += $tours->count();
                 }
             } catch (\Throwable $e) {
-                // Ignore gracefully
+                Log::debug('AdminSpotlightController tours search failed', ['error' => $e->getMessage()]);
             }
         }
 
@@ -157,9 +158,9 @@ class AdminSpotlightController extends Controller
                         ->orWhereRaw("subject LIKE ? ESCAPE '!'", [$like])
                         ->orWhereRaw("message LIKE ? ESCAPE '!'", [$like]);
                 })
-                ->orderBy('created_at', 'desc')
-                ->take(5)
-                ->get();
+                    ->orderBy('created_at', 'desc')
+                    ->take(5)
+                    ->get();
 
                 if ($inquiries->isNotEmpty()) {
                     $items = $inquiries->map(function ($c) {
@@ -167,8 +168,8 @@ class AdminSpotlightController extends Controller
 
                         return [
                             'id' => $c->id,
-                            'title' => ($c->name ?: 'Guest') . ' — ' . ($c->subject ?: 'General Inquiry'),
-                            'subtitle' => ($c->email ?: 'No email') . ($c->phone ? ' • ' . $c->phone : '') . ' • ' . ($c->created_at ? $c->created_at->diffForHumans() : ''),
+                            'title' => ($c->name ?: 'Guest').' — '.($c->subject ?: 'General Inquiry'),
+                            'subtitle' => ($c->email ?: 'No email').($c->phone ? ' • '.$c->phone : '').' • '.($c->created_at ? $c->created_at->diffForHumans() : ''),
                             'url' => route('admin.inquiries.show', $c->id),
                             'badge' => ucfirst($c->status ?: 'New'),
                             'badge_color' => $badgeColor,
@@ -186,7 +187,7 @@ class AdminSpotlightController extends Controller
                     $totalResults += $inquiries->count();
                 }
             } catch (\Throwable $e) {
-                // Ignore gracefully
+                Log::debug('AdminSpotlightController inquiries search failed', ['error' => $e->getMessage()]);
             }
         }
 
@@ -199,17 +200,17 @@ class AdminSpotlightController extends Controller
                         ->orWhereRaw("tour_name LIKE ? ESCAPE '!'", [$like])
                         ->orWhereRaw("message_text LIKE ? ESCAPE '!'", [$like]);
                 })
-                ->orderBy('id', 'desc')
-                ->take(5)
-                ->get();
+                    ->orderBy('id', 'desc')
+                    ->take(5)
+                    ->get();
 
                 if ($leads->isNotEmpty()) {
                     $items = $leads->map(function ($w) {
                         return [
                             'id' => $w->id,
-                            'title' => ($w->name ? $w->name . ' (' . $w->phone . ')' : $w->phone),
-                            'subtitle' => ($w->tour_name ?: 'Direct WhatsApp') . ($w->message_text ? ' • ' . Str::limit($w->message_text, 45) : ''),
-                            'url' => route('admin.whatsapp.leads') . '?search=' . urlencode($w->phone),
+                            'title' => ($w->name ? $w->name.' ('.$w->phone.')' : $w->phone),
+                            'subtitle' => ($w->tour_name ?: 'Direct WhatsApp').($w->message_text ? ' • '.Str::limit($w->message_text, 45) : ''),
+                            'url' => route('admin.whatsapp.leads').'?search='.urlencode($w->phone),
                             'badge' => 'Lead',
                             'badge_color' => 'emerald',
                             'icon' => 'bi bi-whatsapp text-emerald-500',
@@ -226,7 +227,7 @@ class AdminSpotlightController extends Controller
                     $totalResults += $leads->count();
                 }
             } catch (\Throwable $e) {
-                // Ignore gracefully
+                Log::debug('AdminSpotlightController WhatsApp leads search failed', ['error' => $e->getMessage()]);
             }
         }
 
@@ -238,21 +239,21 @@ class AdminSpotlightController extends Controller
                         ->orWhereRaw("name LIKE ? ESCAPE '!'", [$like])
                         ->orWhereRaw("description LIKE ? ESCAPE '!'", [$like]);
                 })
-                ->orderBy('created_at', 'desc')
-                ->take(5)
-                ->get();
+                    ->orderBy('created_at', 'desc')
+                    ->take(5)
+                    ->get();
 
                 if ($coupons->isNotEmpty()) {
                     $items = $coupons->map(function ($cp) {
                         $badgeColor = $cp->status === 'active' ? 'rose' : 'slate';
                         $disc = $cp->discount_type === 'percentage'
-                            ? ($cp->discount_value . '% OFF')
-                            : ('AED ' . number_format((float) $cp->discount_value, 0) . ' OFF');
+                            ? ($cp->discount_value.'% OFF')
+                            : ('AED '.number_format((float) $cp->discount_value, 0).' OFF');
 
                         return [
                             'id' => $cp->id,
-                            'title' => 'Coupon: ' . strtoupper($cp->code),
-                            'subtitle' => $disc . ($cp->name ? ' • ' . $cp->name : ''),
+                            'title' => 'Coupon: '.strtoupper($cp->code),
+                            'subtitle' => $disc.($cp->name ? ' • '.$cp->name : ''),
                             'url' => route('admin.coupons.edit', $cp->id),
                             'badge' => ucfirst($cp->status ?: 'Active'),
                             'badge_color' => $badgeColor,
@@ -270,7 +271,7 @@ class AdminSpotlightController extends Controller
                     $totalResults += $coupons->count();
                 }
             } catch (\Throwable $e) {
-                // Ignore gracefully
+                Log::debug('AdminSpotlightController coupons search failed', ['error' => $e->getMessage()]);
             }
         }
 
@@ -281,9 +282,9 @@ class AdminSpotlightController extends Controller
                     $query->whereRaw("title LIKE ? ESCAPE '!'", [$like])
                         ->orWhereRaw("slug LIKE ? ESCAPE '!'", [$like]);
                 })
-                ->orderBy('created_at', 'desc')
-                ->take(5)
-                ->get();
+                    ->orderBy('created_at', 'desc')
+                    ->take(5)
+                    ->get();
 
                 if ($posts->isNotEmpty()) {
                     $items = $posts->map(function ($p) {
@@ -293,9 +294,9 @@ class AdminSpotlightController extends Controller
                         return [
                             'id' => $p->id,
                             'title' => $p->title,
-                            'subtitle' => '/blog/' . $p->slug . ' • ' . $pubStr,
+                            'subtitle' => '/blog/'.$p->slug.' • '.$pubStr,
                             'url' => route('admin.blogs.edit', $p->id),
-                            'preview_url' => url('/blog/' . $p->slug),
+                            'preview_url' => url('/blog/'.$p->slug),
                             'badge' => ucfirst($p->status ?: 'Draft'),
                             'badge_color' => $badgeColor,
                             'icon' => 'bi bi-journal-richtext text-emerald-500',
@@ -312,7 +313,7 @@ class AdminSpotlightController extends Controller
                     $totalResults += $posts->count();
                 }
             } catch (\Throwable $e) {
-                // Ignore gracefully
+                Log::debug('AdminSpotlightController blog posts search failed', ['error' => $e->getMessage()]);
             }
         }
 
@@ -324,9 +325,9 @@ class AdminSpotlightController extends Controller
                         ->orWhereRaw("review_text LIKE ? ESCAPE '!'", [$like])
                         ->orWhereRaw("review_title LIKE ? ESCAPE '!'", [$like]);
                 })
-                ->orderBy('created_at', 'desc')
-                ->take(5)
-                ->get();
+                    ->orderBy('created_at', 'desc')
+                    ->take(5)
+                    ->get();
 
                 if ($reviews->isNotEmpty()) {
                     $items = $reviews->map(function ($r) {
@@ -336,9 +337,9 @@ class AdminSpotlightController extends Controller
 
                         return [
                             'id' => $r->id,
-                            'title' => ($r->reviewer_name ?: 'Guest') . ' — ' . $ratingStr,
-                            'subtitle' => $snippet . ' (' . ucfirst($r->source ?: 'website') . ')',
-                            'url' => route('admin.reviews.index') . '?search=' . urlencode($r->reviewer_name),
+                            'title' => ($r->reviewer_name ?: 'Guest').' — '.$ratingStr,
+                            'subtitle' => $snippet.' ('.ucfirst($r->source ?: 'website').')',
+                            'url' => route('admin.reviews.index').'?search='.urlencode($r->reviewer_name),
                             'badge' => ucfirst($r->status ?: 'Approved'),
                             'badge_color' => $badgeColor,
                             'icon' => 'bi bi-star-half text-amber-400',
@@ -355,7 +356,7 @@ class AdminSpotlightController extends Controller
                     $totalResults += $reviews->count();
                 }
             } catch (\Throwable $e) {
-                // Ignore gracefully
+                Log::debug('AdminSpotlightController reviews search failed', ['error' => $e->getMessage()]);
             }
         }
 
@@ -367,20 +368,20 @@ class AdminSpotlightController extends Controller
                         ->orWhereRaw("first_name LIKE ? ESCAPE '!'", [$like])
                         ->orWhereRaw("last_name LIKE ? ESCAPE '!'", [$like]);
                 })
-                ->orderBy('created_at', 'desc')
-                ->take(5)
-                ->get();
+                    ->orderBy('created_at', 'desc')
+                    ->take(5)
+                    ->get();
 
                 if ($subscribers->isNotEmpty()) {
                     $items = $subscribers->map(function ($s) {
                         $badgeColor = $s->status === 'subscribed' ? 'sky' : 'slate';
-                        $fullName = trim(($s->first_name ?? '') . ' ' . ($s->last_name ?? ''));
+                        $fullName = trim(($s->first_name ?? '').' '.($s->last_name ?? ''));
 
                         return [
                             'id' => $s->id,
                             'title' => $s->email,
-                            'subtitle' => ($fullName ? $fullName . ' • ' : '') . ucfirst($s->source ?: 'Website Footer'),
-                            'url' => route('admin.subscribers.index') . '?search=' . urlencode($s->email),
+                            'subtitle' => ($fullName ? $fullName.' • ' : '').ucfirst($s->source ?: 'Website Footer'),
+                            'url' => route('admin.subscribers.index').'?search='.urlencode($s->email),
                             'badge' => ucfirst($s->status ?: 'Subscribed'),
                             'badge_color' => $badgeColor,
                             'icon' => 'bi bi-people-fill text-sky-400',
@@ -397,7 +398,7 @@ class AdminSpotlightController extends Controller
                     $totalResults += $subscribers->count();
                 }
             } catch (\Throwable $e) {
-                // Ignore gracefully
+                Log::debug('AdminSpotlightController subscribers search failed', ['error' => $e->getMessage()]);
             }
         }
 
@@ -421,11 +422,11 @@ class AdminSpotlightController extends Controller
 
                 foreach ($legal as $l) {
                     $cmsItems->push([
-                        'id' => 'legal_' . $l->id,
-                        'title' => 'Legal: ' . ($l->title ?: ucfirst(str_replace('-', ' ', $l->slug))),
-                        'subtitle' => '/' . $l->slug . ' • Policy document',
+                        'id' => 'legal_'.$l->id,
+                        'title' => 'Legal: '.($l->title ?: ucfirst(str_replace('-', ' ', $l->slug))),
+                        'subtitle' => '/'.$l->slug.' • Policy document',
                         'url' => route('admin.legal.edit', $l->id),
-                        'preview_url' => url('/' . $l->slug),
+                        'preview_url' => url('/'.$l->slug),
                         'badge' => 'Legal',
                         'badge_color' => 'indigo',
                         'icon' => 'bi bi-shield-check text-indigo-500',
@@ -435,11 +436,11 @@ class AdminSpotlightController extends Controller
 
                 foreach ($pages as $p) {
                     $cmsItems->push([
-                        'id' => 'page_' . $p->id,
-                        'title' => 'Page: ' . ($p->title ?: $p->name),
-                        'subtitle' => '/' . $p->slug . ' • Dynamic CMS page',
+                        'id' => 'page_'.$p->id,
+                        'title' => 'Page: '.($p->title ?: $p->name),
+                        'subtitle' => '/'.$p->slug.' • Dynamic CMS page',
                         'url' => route('admin.pages.edit', $p->id),
-                        'preview_url' => url('/' . $p->slug),
+                        'preview_url' => url('/'.$p->slug),
                         'badge' => 'Page',
                         'badge_color' => 'amber',
                         'icon' => 'bi bi-file-earmark-richtext-fill text-amber-500',
@@ -457,7 +458,7 @@ class AdminSpotlightController extends Controller
                     $totalResults += $cmsItems->count();
                 }
             } catch (\Throwable $e) {
-                // Ignore gracefully
+                Log::debug('AdminSpotlightController CMS pages search failed', ['error' => $e->getMessage()]);
             }
         }
 
@@ -492,7 +493,8 @@ class AdminSpotlightController extends Controller
                     ];
                     $totalResults += $wikiArticles->count();
                 }
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                Log::debug('AdminSpotlightController wiki articles search failed', ['error' => $e->getMessage()]);
             }
         }
 
@@ -527,7 +529,8 @@ class AdminSpotlightController extends Controller
                     ];
                     $totalResults += $assets->count();
                 }
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                Log::debug('AdminSpotlightController media assets search failed', ['error' => $e->getMessage()]);
             }
         }
 

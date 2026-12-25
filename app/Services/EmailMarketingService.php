@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\EmailCampaign;
 use App\Models\EmailCampaignLog;
 use App\Models\Subscriber;
+use App\Services\Mail\SmtpDiagnosticService;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -111,6 +112,7 @@ class EmailMarketingService
                 Mail::purge($driver);
             }
         } catch (\Throwable $e) {
+            Log::warning('EmailMarketingService failed to purge mailer instance during SMTP reconfiguration', ['error' => $e->getMessage()]);
         }
     }
 
@@ -376,7 +378,7 @@ class EmailMarketingService
     {
         $this->applySmtpConfig();
 
-        $diagnostics = app(\App\Services\Mail\SmtpDiagnosticService::class);
+        $diagnostics = app(SmtpDiagnosticService::class);
 
         $fromAddress = $this->settings->get('smtp_from_address', config('mail.from.address'));
         $fromName = $this->settings->get('smtp_from_name', $this->settings->get('site_name', 'Dunes Discovery Tourism'));

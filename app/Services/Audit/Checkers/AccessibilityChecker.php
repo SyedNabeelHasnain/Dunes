@@ -4,6 +4,7 @@ namespace App\Services\Audit\Checkers;
 
 use App\Models\MediaAsset;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 
 class AccessibilityChecker implements AuditCheckerInterface
 {
@@ -15,7 +16,7 @@ class AccessibilityChecker implements AuditCheckerInterface
         $appBladePath = resource_path('views/layouts/app.blade.php');
         if (File::exists($appBladePath)) {
             $content = File::get($appBladePath);
-            if (!str_contains($content, 'href="#main"') && !str_contains($content, 'href="#main-content"')) {
+            if (! str_contains($content, 'href="#main"') && ! str_contains($content, 'href="#main-content"')) {
                 $issues[] = [
                     'category' => 'accessibility',
                     'check_key' => 'a11y_missing_skip_link',
@@ -28,7 +29,7 @@ class AccessibilityChecker implements AuditCheckerInterface
                     'recommended_action' => 'Add <a href="#main" class="sr-only focus:not-sr-only">Skip to main content</a> as the first child of the body tag.',
                 ];
             }
-            if (!str_contains($content, 'id="main"') && !str_contains($content, 'id="main-content"')) {
+            if (! str_contains($content, 'id="main"') && ! str_contains($content, 'id="main-content"')) {
                 $issues[] = [
                     'category' => 'accessibility',
                     'check_key' => 'a11y_missing_main_landmark_id',
@@ -58,7 +59,7 @@ class AccessibilityChecker implements AuditCheckerInterface
                 'category' => 'accessibility',
                 'check_key' => 'a11y_missing_image_alt_text',
                 'title' => "Missing Descriptive Alt Text - '{$img->filename}'",
-                'description' => "Image is actively embedded in public pages but lacks an alt attribute description for visually impaired visitors using assistive screen readers.",
+                'description' => 'Image is actively embedded in public pages but lacks an alt attribute description for visually impaired visitors using assistive screen readers.',
                 'severity' => 'medium',
                 'verification_type' => 'automated',
                 'affected_url' => $img->public_url,
@@ -136,7 +137,7 @@ class AccessibilityChecker implements AuditCheckerInterface
             // DOM-based Form Labels & Empty Interactive Controls Audit (WCAG 2.2 SC 1.3.1, 2.4.4, 4.1.2)
             try {
                 $prevLibxml = libxml_use_internal_errors(true);
-                $dom = new \DOMDocument();
+                $dom = new \DOMDocument;
                 $dom->loadHTML('<?xml encoding="utf-8" ?>'.$html, LIBXML_NOWARNING | LIBXML_NOERROR);
                 libxml_clear_errors();
                 libxml_use_internal_errors($prevLibxml);
@@ -240,7 +241,8 @@ class AccessibilityChecker implements AuditCheckerInterface
                         'recommended_action' => 'Add aria-label="..." to every icon-only button and anchor element.',
                     ];
                 }
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                Log::warning('AccessibilityChecker DOM inspection failed', ['path' => $path, 'error' => $e->getMessage()]);
             }
         }
 

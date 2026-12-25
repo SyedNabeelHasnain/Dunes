@@ -42,7 +42,8 @@ class RunWebsiteAuditJob implements ShouldQueue
                     'status' => 'failed',
                     'summary_notes' => 'Queued audit failed: '.mb_substr($exception->getMessage(), 0, 450),
                 ]);
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                Log::warning('RunWebsiteAuditJob failed to persist failed status', ['run_id' => $this->pendingRunId, 'error' => $e->getMessage()]);
             }
         }
     }

@@ -7,9 +7,11 @@ use App\Models\Booking;
 use App\Models\Driver;
 use App\Models\Vehicle;
 use App\Services\FleetDefaultAssignment;
+use App\Services\MediaManagerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -22,16 +24,16 @@ class AdminDriverController extends Controller
     {
         $query = Driver::with(['defaultVehicle', 'bookings' => function ($q) {
             $q->whereDate('tour_date', now()->format('Y-m-d'))
-              ->whereIn('status', ['confirmed', 'completed', 'pending']);
+                ->whereIn('status', ['confirmed', 'completed', 'pending']);
         }]);
 
         if ($request->filled('search')) {
             $s = trim($request->input('search'));
             $query->where(function ($q) use ($s) {
                 $q->where('name', 'like', "%{$s}%")
-                  ->orWhere('phone', 'like', "%{$s}%")
-                  ->orWhere('license_number', 'like', "%{$s}%")
-                  ->orWhere('email', 'like', "%{$s}%");
+                    ->orWhere('phone', 'like', "%{$s}%")
+                    ->orWhere('license_number', 'like', "%{$s}%")
+                    ->orWhere('email', 'like', "%{$s}%");
             });
         }
 
@@ -90,12 +92,14 @@ class AdminDriverController extends Controller
                 @mkdir($uploadDir, 0755, true);
             }
             $ext = safe_uploaded_image_ext($file, 'jpg');
-            $filename = 'captain-' . Str::slug($data['name']) . '-' . time() . '.' . $ext;
+            $filename = 'captain-'.Str::slug($data['name']).'-'.time().'.'.$ext;
             $file->move($uploadDir, $filename);
-            $data['photo'] = 'images/drivers/' . $filename;
+            $data['photo'] = 'images/drivers/'.$filename;
             try {
-                app(\App\Services\MediaManagerService::class)->scanAndSyncFile($uploadDir . '/' . $filename, 'general');
-            } catch (\Throwable $e) {}
+                app(MediaManagerService::class)->scanAndSyncFile($uploadDir.'/'.$filename, 'general');
+            } catch (\Throwable $e) {
+                Log::debug('AdminDriverController driver photo media sync failed on create', ['error' => $e->getMessage()]);
+            }
         } elseif ($request->filled('photo')) {
             $data['photo'] = ltrim(trim($request->input('photo')), '/');
         }
@@ -195,12 +199,14 @@ class AdminDriverController extends Controller
                 @mkdir($uploadDir, 0755, true);
             }
             $ext = safe_uploaded_image_ext($file, 'jpg');
-            $filename = 'captain-' . Str::slug($data['name']) . '-' . time() . '.' . $ext;
+            $filename = 'captain-'.Str::slug($data['name']).'-'.time().'.'.$ext;
             $file->move($uploadDir, $filename);
-            $data['photo'] = 'images/drivers/' . $filename;
+            $data['photo'] = 'images/drivers/'.$filename;
             try {
-                app(\App\Services\MediaManagerService::class)->scanAndSyncFile($uploadDir . '/' . $filename, 'general');
-            } catch (\Throwable $e) {}
+                app(MediaManagerService::class)->scanAndSyncFile($uploadDir.'/'.$filename, 'general');
+            } catch (\Throwable $e) {
+                Log::debug('AdminDriverController driver photo media sync failed on update', ['error' => $e->getMessage()]);
+            }
         } elseif ($request->filled('photo')) {
             $data['photo'] = ltrim(trim($request->input('photo')), '/');
         }
@@ -240,7 +246,7 @@ class AdminDriverController extends Controller
 
         $driver->delete();
 
-        return redirect()->route('admin.drivers.index')->with('success', "Driver record archived successfully.");
+        return redirect()->route('admin.drivers.index')->with('success', 'Driver record archived successfully.');
     }
 
     /**

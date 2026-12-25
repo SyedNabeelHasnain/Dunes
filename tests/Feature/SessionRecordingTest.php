@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\IpRule;
 use App\Models\RequestLog;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\VisitorHeatmapClick;
 use App\Models\VisitorHeatmapScroll;
 use App\Models\VisitorSessionRecording;
+use App\Models\WhatsappInquiry;
 use App\Services\IpSecurityService;
 use App\Services\SessionRecordingService;
+use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -20,7 +23,9 @@ class SessionRecordingTest extends TestCase
     use RefreshDatabase;
 
     protected User $admin;
+
     protected SessionRecordingService $recordingService;
+
     protected IpSecurityService $ipSecurity;
 
     protected function setUp(): void
@@ -33,7 +38,7 @@ class SessionRecordingTest extends TestCase
 
     public function test_human_session_recording_batch_is_ingested_and_compressed_to_disk(): void
     {
-        $sessionId = 'test-session-human-' . uniqid();
+        $sessionId = 'test-session-human-'.uniqid();
         $events = [
             ['type' => 0, 'data' => ['href' => 'http://localhost/'], 'timestamp' => 1730600000000],
             ['type' => 2, 'data' => ['node' => ['tag' => 'div']], 'timestamp' => 1730600010000],
@@ -70,7 +75,7 @@ class SessionRecordingTest extends TestCase
         $this->assertNotEmpty($recording->storage_path);
 
         // Assert file exists on disk and is gzipped
-        $filePath = storage_path('app/' . $recording->storage_path);
+        $filePath = storage_path('app/'.$recording->storage_path);
         $this->assertTrue(File::exists($filePath));
 
         // Read and decompress
@@ -84,7 +89,7 @@ class SessionRecordingTest extends TestCase
 
     public function test_automated_bots_are_strictly_rejected_and_never_recorded(): void
     {
-        $sessionId = 'bot-session-' . uniqid();
+        $sessionId = 'bot-session-'.uniqid();
         $events = [
             ['type' => 0, 'data' => [], 'timestamp' => 1730600000000],
         ];
@@ -104,7 +109,7 @@ class SessionRecordingTest extends TestCase
 
         // 2. Webdriver flag
         $response2 = $this->postJson('/api/telemetry/recordings/batch', [
-            'session_id' => 'bot-webdriver-' . uniqid(),
+            'session_id' => 'bot-webdriver-'.uniqid(),
             'events' => $events,
             'is_webdriver' => true,
         ]);
@@ -124,7 +129,7 @@ class SessionRecordingTest extends TestCase
         ]);
         $this->ipSecurity->clearRulesCache();
 
-        $sessionId = 'ignored-ip-session-' . uniqid();
+        $sessionId = 'ignored-ip-session-'.uniqid();
         $response = $this->postJson('/api/telemetry/recordings/batch', [
             'session_id' => $sessionId,
             'events' => [['type' => 0, 'timestamp' => 1730600000000]],
@@ -140,7 +145,7 @@ class SessionRecordingTest extends TestCase
 
     public function test_admin_can_retrieve_session_events_for_replay(): void
     {
-        $sessionId = 'replay-test-' . uniqid();
+        $sessionId = 'replay-test-'.uniqid();
         $events = [
             ['type' => 0, 'data' => ['node' => 'html'], 'timestamp' => 1730600000000],
             ['type' => 2, 'data' => ['node' => 'body'], 'timestamp' => 1730600010000],
@@ -177,7 +182,7 @@ class SessionRecordingTest extends TestCase
     public function test_admin_can_access_recordings_index_page(): void
     {
         VisitorSessionRecording::create([
-            'session_id' => 'view-test-' . uniqid(),
+            'session_id' => 'view-test-'.uniqid(),
             'client_ip' => '198.51.100.11',
             'country' => 'United Arab Emirates',
             'city' => 'Dubai',
@@ -197,7 +202,7 @@ class SessionRecordingTest extends TestCase
     public function test_admin_can_toggle_starred_status_on_recording(): void
     {
         $recording = VisitorSessionRecording::create([
-            'session_id' => 'star-test-' . uniqid(),
+            'session_id' => 'star-test-'.uniqid(),
             'client_ip' => '198.51.100.77',
             'is_starred' => false,
             'started_at' => now(),
@@ -214,27 +219,27 @@ class SessionRecordingTest extends TestCase
     {
         // 1. Old unstarred recording (20 days old)
         $oldUnstarred = VisitorSessionRecording::create([
-            'session_id' => 'old-unstarred-' . uniqid(),
+            'session_id' => 'old-unstarred-'.uniqid(),
             'client_ip' => '198.51.100.11',
             'is_starred' => false,
         ]);
-        \Illuminate\Support\Facades\DB::table('visitor_session_recordings')
+        DB::table('visitor_session_recordings')
             ->where('id', $oldUnstarred->id)
             ->update(['created_at' => now()->subDays(20)->toDateTimeString()]);
 
         // 2. Old starred recording (20 days old) - MUST be preserved!
         $oldStarred = VisitorSessionRecording::create([
-            'session_id' => 'old-starred-' . uniqid(),
+            'session_id' => 'old-starred-'.uniqid(),
             'client_ip' => '198.51.100.12',
             'is_starred' => true,
         ]);
-        \Illuminate\Support\Facades\DB::table('visitor_session_recordings')
+        DB::table('visitor_session_recordings')
             ->where('id', $oldStarred->id)
             ->update(['created_at' => now()->subDays(20)->toDateTimeString()]);
 
         // 3. Fresh recording (2 days old)
         $freshRec = VisitorSessionRecording::create([
-            'session_id' => 'fresh-rec-' . uniqid(),
+            'session_id' => 'fresh-rec-'.uniqid(),
             'client_ip' => '198.51.100.13',
             'is_starred' => false,
         ]);
@@ -255,7 +260,7 @@ class SessionRecordingTest extends TestCase
 
     public function test_gzip_base64_payload_and_out_of_order_batches_sort_meta_before_fullsnapshot(): void
     {
-        $sessionId = 'gz-multipage-' . uniqid();
+        $sessionId = 'gz-multipage-'.uniqid();
 
         // Batch B (later incremental scroll) arrives BEFORE Batch A (initial Meta + FullSnapshot sharing identical timestamp)
         $batchLater = [
@@ -309,7 +314,7 @@ class SessionRecordingTest extends TestCase
 
     public function test_incomplete_stream_without_fullsnapshot_is_flagged_unreplayable_and_missing_meta_is_synthesized(): void
     {
-        $orphanId = 'orphan-inc-' . uniqid();
+        $orphanId = 'orphan-inc-'.uniqid();
         $orphan = $this->recordingService->ingestBatch($orphanId, [
             ['type' => 3, 'data' => ['source' => 1], 'timestamp' => 1730600001000],
             ['type' => 3, 'data' => ['source' => 1], 'timestamp' => 1730600002000],
@@ -325,7 +330,7 @@ class SessionRecordingTest extends TestCase
         $this->recordingService->deleteRecording($orphan);
 
         // Stream with FullSnapshot + trailing incremental, preceded by orphan type 3 and missing Meta
-        $noMetaId = 'no-meta-' . uniqid();
+        $noMetaId = 'no-meta-'.uniqid();
         $noMeta = $this->recordingService->ingestBatch($noMetaId, [
             ['type' => 3, 'data' => ['source' => 1], 'timestamp' => 1730600000500],
             ['type' => 2, 'data' => ['node' => ['id' => 1]], 'timestamp' => 1730600001000],
@@ -356,7 +361,7 @@ class SessionRecordingTest extends TestCase
         $headers = ['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'];
 
         // 1. Google Ads via gclid & campaign
-        $gadsSid = 'gads-' . uniqid();
+        $gadsSid = 'gads-'.uniqid();
         $this->postJson('/api/telemetry/recordings/batch', [
             'session_id' => $gadsSid,
             'events' => $events,
@@ -372,7 +377,7 @@ class SessionRecordingTest extends TestCase
         $this->assertSame('dubai_safari_search', $gadsRec->utm_campaign);
 
         // 2. Instagram via referrer & igshid
-        $igSid = 'ig-' . uniqid();
+        $igSid = 'ig-'.uniqid();
         $this->postJson('/api/telemetry/recordings/batch', [
             'session_id' => $igSid,
             'events' => $events,
@@ -384,7 +389,7 @@ class SessionRecordingTest extends TestCase
         $this->assertSame('Instagram', $igRec->traffic_channel);
 
         // 3. Facebook via fbclid without paid medium
-        $fbSid = 'fb-' . uniqid();
+        $fbSid = 'fb-'.uniqid();
         $this->postJson('/api/telemetry/recordings/batch', [
             'session_id' => $fbSid,
             'events' => $events,
@@ -398,7 +403,7 @@ class SessionRecordingTest extends TestCase
         $this->assertSame('IwAR_fb_999', $fbRec->fbclid);
 
         // 4. Organic Search
-        $orgSid = 'org-' . uniqid();
+        $orgSid = 'org-'.uniqid();
         $this->postJson('/api/telemetry/recordings/batch', [
             'session_id' => $orgSid,
             'events' => $events,
@@ -422,7 +427,7 @@ class SessionRecordingTest extends TestCase
             'utm_campaign' => 'morning_campaign',
         ]);
 
-        $fbkSid = 'fbk-' . uniqid();
+        $fbkSid = 'fbk-'.uniqid();
         $this->postJson('/api/telemetry/recordings/batch', [
             'session_id' => $fbkSid,
             'events' => $events,
@@ -440,7 +445,7 @@ class SessionRecordingTest extends TestCase
 
     public function test_engagement_metrics_sync_from_batch_and_heatmap_endpoints(): void
     {
-        $sid = 'eng-' . uniqid();
+        $sid = 'eng-'.uniqid();
         $headers = ['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'REMOTE_ADDR' => '198.51.100.81'];
 
         $this->postJson('/api/telemetry/recordings/batch', [
@@ -491,7 +496,7 @@ class SessionRecordingTest extends TestCase
 
     public function test_backfill_migration_populates_legacy_attribution_and_engagement(): void
     {
-        $sid = 'legacy-' . uniqid();
+        $sid = 'legacy-'.uniqid();
         $ip = '198.51.100.85';
         $created = now()->subHours(2);
 
@@ -550,7 +555,7 @@ class SessionRecordingTest extends TestCase
         $this->assertSame(2, $rec->pages_count);
 
         // Also verify fallback attribution from bookings (uses `referrer`, NOT `initial_referrer`)
-        $bookingSid = 'legacy-booking-' . uniqid();
+        $bookingSid = 'legacy-booking-'.uniqid();
         $bookingIp = '198.51.100.86';
         $rec2 = VisitorSessionRecording::create([
             'session_id' => $bookingSid,
@@ -565,7 +570,7 @@ class SessionRecordingTest extends TestCase
 
         $tourId = DB::table('tours')->value('id');
         DB::table('bookings')->insert([
-            'reference' => 'DDT-MIG-' . strtoupper(substr(uniqid(), -6)),
+            'reference' => 'DDT-MIG-'.strtoupper(substr(uniqid(), -6)),
             'tour_id' => $tourId,
             'tour_name' => 'Evening Desert Safari Dubai',
             'tour_date' => now()->addDays(2)->toDateString(),
@@ -600,7 +605,7 @@ class SessionRecordingTest extends TestCase
     public function test_admin_recordings_hub_displays_source_insights_columns_filters_and_event_meta(): void
     {
         $gadsRec = VisitorSessionRecording::create([
-            'session_id' => 'hub-gads-' . uniqid(),
+            'session_id' => 'hub-gads-'.uniqid(),
             'client_ip' => '198.51.100.91',
             'country' => 'United Arab Emirates',
             'city' => 'Dubai',
@@ -618,7 +623,7 @@ class SessionRecordingTest extends TestCase
         ]);
 
         $fbRec = VisitorSessionRecording::create([
-            'session_id' => 'hub-fb-' . uniqid(),
+            'session_id' => 'hub-fb-'.uniqid(),
             'client_ip' => '198.51.100.92',
             'country' => 'United Kingdom',
             'city' => 'London',
@@ -635,7 +640,7 @@ class SessionRecordingTest extends TestCase
         ]);
 
         $igRec = VisitorSessionRecording::create([
-            'session_id' => 'hub-ig-' . uniqid(),
+            'session_id' => 'hub-ig-'.uniqid(),
             'client_ip' => '198.51.100.93',
             'country' => 'Saudi Arabia',
             'city' => 'Riyadh',
@@ -651,7 +656,7 @@ class SessionRecordingTest extends TestCase
         ]);
 
         $directRec = VisitorSessionRecording::create([
-            'session_id' => 'hub-direct-' . uniqid(),
+            'session_id' => 'hub-direct-'.uniqid(),
             'client_ip' => '198.51.100.94',
             'country' => 'India',
             'city' => 'Mumbai',
@@ -725,26 +730,29 @@ class SessionRecordingTest extends TestCase
         $this->assertStringContainsString('text: false', $telemetryJs);
         $this->assertStringContainsString('textarea: false', $telemetryJs);
         $this->assertStringContainsString('number: false', $telemetryJs);
-        $this->assertStringContainsString('password: false', $telemetryJs);
+        $this->assertStringContainsString('password: true', $telemetryJs);
         $this->assertStringContainsString('maskTextSelector: null', $telemetryJs);
         $this->assertStringContainsString("pathLower === '/login'", $telemetryJs);
+        $this->assertStringContainsString("cleanPath.startsWith('/profile/')", $telemetryJs);
+        $this->assertStringContainsString("cleanPath.startsWith('/driver/')", $telemetryJs);
+        $this->assertStringNotContainsString("addEventListener('beforeunload'", $telemetryJs);
 
         // Verify CMS session_recordings_enabled toggle propagates into frontend DunesConfig
-        \App\Models\Setting::updateOrCreate(
+        Setting::updateOrCreate(
             ['setting_key' => 'session_recordings_enabled'],
             ['setting_value' => '0']
         );
-        app(\App\Services\SettingsService::class)->clearCache();
+        app(SettingsService::class)->clearCache();
 
         $homeDisabled = $this->get('/');
         $homeDisabled->assertStatus(200);
         $homeDisabled->assertSee('recordings_enabled: false', false);
 
-        \App\Models\Setting::updateOrCreate(
+        Setting::updateOrCreate(
             ['setting_key' => 'session_recordings_enabled'],
             ['setting_value' => '1']
         );
-        app(\App\Services\SettingsService::class)->clearCache();
+        app(SettingsService::class)->clearCache();
 
         $homeEnabled = $this->get('/');
         $homeEnabled->assertStatus(200);
@@ -754,7 +762,7 @@ class SessionRecordingTest extends TestCase
     public function test_recordings_replay_modal_and_table_expose_responsive_controls_without_masking_notice(): void
     {
         VisitorSessionRecording::create([
-            'session_id' => 'resp-ctrl-' . uniqid(),
+            'session_id' => 'resp-ctrl-'.uniqid(),
             'client_ip' => '198.51.100.98',
             'country' => 'United Arab Emirates',
             'city' => 'Dubai',
@@ -786,11 +794,11 @@ class SessionRecordingTest extends TestCase
 
     public function test_replay_events_api_returns_enriched_insights_interactions_and_linked_lead_for_mp4_export(): void
     {
-        $sessionId = 'mp4-insights-' . uniqid();
+        $sessionId = 'mp4-insights-'.uniqid();
         $ip = '198.51.100.144';
 
         // Create a linked WhatsApp lead on the same IP within session window
-        \App\Models\WhatsappInquiry::create([
+        WhatsappInquiry::create([
             'ref_code' => 'WA-MP41',
             'name' => 'Amina Al Mansoori',
             'phone' => '+971501234567',

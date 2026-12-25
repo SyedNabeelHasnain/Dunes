@@ -7,6 +7,7 @@ use App\Models\BlogPost;
 use App\Models\Page;
 use App\Models\Tour;
 use App\Models\WikiArticle;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -564,7 +565,8 @@ class KeywordIntelligenceService
                     break;
                 }
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('KeywordIntelligenceService internal link suggestion scan failed', ['error' => $e->getMessage()]);
         }
 
         return $suggestions;

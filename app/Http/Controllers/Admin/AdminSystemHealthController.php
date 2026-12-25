@@ -4,15 +4,20 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\RumVitalsController;
+use App\Models\Contact;
 use App\Models\RequestLog;
 use App\Models\SyntheticTestRun;
 use App\Models\WebVitalsMetric;
 use App\Services\Governance\ConfigAuditService;
+use App\Services\Mail\SmtpDiagnosticService;
+use App\Services\Security\ContactSpamGuardService;
+use App\Support\SchemaCache;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class AdminSystemHealthController extends Controller
@@ -22,12 +27,13 @@ class AdminSystemHealthController extends Controller
         $vitalsSummary = [];
         $hasVitalsTable = false;
         try {
-            $hasVitalsTable = Schema::hasTable('web_vitals_metrics');
-        } catch (\Throwable) {
+            $hasVitalsTable = SchemaCache::hasTable('web_vitals_metrics');
+        } catch (\Throwable $e) {
+            Log::debug('AdminSystemHealthController web_vitals_metrics table probe failed', ['error' => $e->getMessage()]);
         }
 
         $budgets = RumVitalsController::resolveBudgets();
-        $hasSourceCol = $hasVitalsTable && Schema::hasColumn('web_vitals_metrics', 'source');
+        $hasSourceCol = $hasVitalsTable && SchemaCache::hasColumn('web_vitals_metrics', 'source');
 
         foreach ($budgets as $metric => $bounds) {
             $count = 0;
@@ -95,7 +101,7 @@ class AdminSystemHealthController extends Controller
         $recentFailedJobs = collect();
 
         try {
-            if (Schema::hasTable('jobs')) {
+            if (SchemaCache::hasTable('jobs')) {
                 $jobCounts = DB::table('jobs')
                     ->selectRaw('queue, COUNT(*) AS job_count')
                     ->groupBy('queue')
@@ -103,11 +109,12 @@ class AdminSystemHealthController extends Controller
                 $heldEmailJobs = (int) $jobCounts->pull('hold-stale-email', 0);
                 $pendingJobs = (int) $jobCounts->sum();
             }
-            if (Schema::hasTable('failed_jobs')) {
+            if (SchemaCache::hasTable('failed_jobs')) {
                 $failedJobsCount = DB::table('failed_jobs')->count();
                 $recentFailedJobs = DB::table('failed_jobs')->orderByDesc('failed_at')->limit(10)->get();
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('AdminSystemHealthController queue tables check failed', ['error' => $e->getMessage()]);
         }
 
         $lastHeartbeat = null;
@@ -115,7 +122,7 @@ class AdminSystemHealthController extends Controller
         try {
             $lastHeartbeat = Cache::get('scheduler_last_heartbeat');
             if ($lastHeartbeat) {
-                $cronActive = \Carbon\Carbon::parse((string) $lastHeartbeat)->diffInMinutes(now()) <= 5;
+                $cronActive = Carbon::parse((string) $lastHeartbeat)->diffInMinutes(now()) <= 5;
             }
         } catch (\Throwable) {
             $cronActive = false;
@@ -123,12 +130,13 @@ class AdminSystemHealthController extends Controller
 
         $error404Count = 0;
         try {
-            if (class_exists(RequestLog::class) && Schema::hasTable('request_logs')) {
+            if (class_exists(RequestLog::class) && SchemaCache::hasTable('request_logs')) {
                 $error404Count = RequestLog::where('entity_type', 'error_404')
                     ->where('request_timestamp', '>=', now()->subDays(7))
                     ->count();
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('AdminSystemHealthController 404 request_logs probe failed', ['error' => $e->getMessage()]);
         }
 
         $logPath = storage_path('logs/laravel.log');
@@ -140,7 +148,8 @@ class AdminSystemHealthController extends Controller
                 $logSizeMb = round($size / 1048576, 2);
                 $recentLogErrors = $this->readRecentLogErrors($logPath, $size);
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('AdminSystemHealthController laravel.log probe failed', ['error' => $e->getMessage()]);
         }
 
         $diskFreeGb = null;
@@ -151,7 +160,8 @@ class AdminSystemHealthController extends Controller
                     $diskFreeGb = round(((float) $free) / 1073741824, 2);
                 }
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('AdminSystemHealthController disk_free_space probe failed', ['error' => $e->getMessage()]);
         }
 
         $smtpHealth = [
@@ -164,12 +174,13 @@ class AdminSystemHealthController extends Controller
         $quarantinedInquiries = 0;
 
         try {
-            $smtpHealth = app(\App\Services\Mail\SmtpDiagnosticService::class)->getHealthStatus();
-            $spamTelemetry = app(\App\Services\Security\ContactSpamGuardService::class)->getTelemetrySummary();
-            if (Schema::hasTable('contacts') && Schema::hasColumn('contacts', 'is_spam')) {
-                $quarantinedInquiries = \App\Models\Contact::quarantined()->count();
+            $smtpHealth = app(SmtpDiagnosticService::class)->getHealthStatus();
+            $spamTelemetry = app(ContactSpamGuardService::class)->getTelemetrySummary();
+            if (SchemaCache::hasTable('contacts') && SchemaCache::hasColumn('contacts', 'is_spam')) {
+                $quarantinedInquiries = Contact::quarantined()->count();
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('AdminSystemHealthController SMTP/spam telemetry probe failed', ['error' => $e->getMessage()]);
         }
 
         $dbLatencyMs = null;
@@ -177,7 +188,8 @@ class AdminSystemHealthController extends Controller
             $t0 = microtime(true);
             DB::select('SELECT 1');
             $dbLatencyMs = round((microtime(true) - $t0) * 1000, 2);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('AdminSystemHealthController database ping failed', ['error' => $e->getMessage()]);
         }
 
         $opcacheEnabled = function_exists('opcache_get_status') && is_array(@opcache_get_status(false));
@@ -209,10 +221,11 @@ class AdminSystemHealthController extends Controller
 
         $latestSyntheticRun = null;
         try {
-            if (Schema::hasTable('synthetic_test_runs')) {
+            if (SchemaCache::hasTable('synthetic_test_runs')) {
                 $latestSyntheticRun = SyntheticTestRun::latest('id')->first();
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('AdminSystemHealthController synthetic_test_runs probe failed', ['error' => $e->getMessage()]);
         }
 
         return view('admin.health.index', compact('vitalsSummary', 'poorPages', 'recentFailedJobs', 'recentLogErrors', 'system', 'smtpHealth', 'spamTelemetry', 'latestSyntheticRun'));

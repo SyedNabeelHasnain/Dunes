@@ -9,12 +9,15 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class RunAutoBlogPipelineJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $tries = 1;
+
     public int $timeout = 300;
 
     public function __construct(
@@ -33,7 +36,7 @@ class RunAutoBlogPipelineJob implements ShouldQueue
 
     public function failed(\Throwable $exception): void
     {
-        \Illuminate\Support\Facades\Log::error('RunAutoBlogPipelineJob failed', [
+        Log::error('RunAutoBlogPipelineJob failed', [
             'run_id' => $this->runId,
             'error' => $exception->getMessage(),
         ]);
@@ -43,12 +46,12 @@ class RunAutoBlogPipelineJob implements ShouldQueue
             if ($run && ! $run->isTerminal()) {
                 $run->update([
                     'status' => 'failed',
-                    'error_message' => \Illuminate\Support\Str::limit($exception->getMessage(), 500),
+                    'error_message' => Str::limit($exception->getMessage(), 500),
                     'completed_at' => now(),
                 ]);
             }
-        } catch (\Throwable) {
-            // Best-effort status persistence
+        } catch (\Throwable $e) {
+            Log::warning('RunAutoBlogPipelineJob failed to persist failed status', ['run_id' => $this->runId, 'error' => $e->getMessage()]);
         }
     }
 }

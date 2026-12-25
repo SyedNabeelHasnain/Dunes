@@ -2,9 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
+use App\Services\Governance\ConfigAuditService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -196,17 +199,17 @@ class EnforceAdminRbac
     {
         try {
             $actor = $request->user();
-            app(\App\Services\Governance\ConfigAuditService::class)->log(
+            app(ConfigAuditService::class)->log(
                 section: 'security',
                 action: 'rbac_denied',
                 settingKey: mb_substr(trim($request->path(), '/'), 0, 120),
                 oldValue: null,
                 newValue: ['method' => $request->method(), 'path' => $request->path(), 'role' => method_exists($actor, 'normalizedRole') ? $actor->normalizedRole() : 'unknown'],
                 summary: "RBAC 403 denied on {$request->method()} /{$request->path()}",
-                actor: $actor instanceof \App\Models\User ? $actor : null,
+                actor: $actor instanceof User ? $actor : null,
             );
-        } catch (\Throwable) {
-            // Non-blocking security telemetry
+        } catch (\Throwable $e) {
+            Log::warning('EnforceAdminRbac security audit logging failed', ['path' => $request->path(), 'error' => $e->getMessage()]);
         }
 
         if ($request->expectsJson()) {

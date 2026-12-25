@@ -10,6 +10,7 @@ use App\Services\Localization\LocaleManager;
 use App\Services\Translation\Drivers\DeepLTranslationDriver;
 use App\Services\Translation\Drivers\GoogleTranslationDriver;
 use App\Services\Translation\TranslationManager;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -255,22 +256,53 @@ class MultiLanguageArchitectureTest extends TestCase
      */
     public function test_fallback_resiliency_when_languages_table_is_missing(): void
     {
-        Schema::dropIfExists('languages');
-        Language::clearLanguageCache();
+        try {
+            Schema::dropIfExists('languages');
+            Language::clearLanguageCache();
 
-        $active = Language::getActive();
-        $this->assertNotEmpty($active);
-        $this->assertEquals('en', $active->first()->code);
+            $active = Language::getActive();
+            $this->assertNotEmpty($active);
+            $this->assertEquals('en', $active->first()->code);
 
-        $default = Language::getDefault();
-        $this->assertNotNull($default);
-        $this->assertEquals('en', $default->code);
+            $default = Language::getDefault();
+            $this->assertNotNull($default);
+            $this->assertEquals('en', $default->code);
 
-        $codes = Language::getActiveCodes();
-        $this->assertEquals(['en'], $codes);
+            $codes = Language::getActiveCodes();
+            $this->assertEquals(['en'], $codes);
 
-        $switchUrl = switch_locale_url('ar');
-        $this->assertStringContainsString('/ar', $switchUrl);
+            $switchUrl = switch_locale_url('ar');
+            $this->assertStringContainsString('/ar', $switchUrl);
+        } finally {
+            // Schema::dropIfExists causes an implicit DDL commit on MySQL 8;
+            // recreate and reseed languages so subsequent tests remain intact.
+            if (! Schema::hasTable('languages')) {
+                Schema::create('languages', function (Blueprint $table) {
+                    $table->increments('id');
+                    $table->string('code', 10)->unique()->index();
+                    $table->string('name', 100);
+                    $table->string('native_name', 100);
+                    $table->string('direction', 10)->default('ltr');
+                    $table->string('flag', 50)->nullable();
+                    $table->boolean('is_default')->default(false)->index();
+                    $table->boolean('is_active')->default(true)->index();
+                    $table->integer('sort_order')->default(0);
+                    $table->timestamps();
+                });
+            }
+
+            foreach ([
+                ['code' => 'en', 'name' => 'English', 'native_name' => 'English', 'direction' => 'ltr', 'flag' => '🇬🇧', 'is_default' => true, 'is_active' => true, 'sort_order' => 1],
+                ['code' => 'ar', 'name' => 'Arabic', 'native_name' => 'العربية', 'direction' => 'rtl', 'flag' => '🇦🇪', 'is_default' => false, 'is_active' => true, 'sort_order' => 2],
+                ['code' => 'ru', 'name' => 'Russian', 'native_name' => 'Русский', 'direction' => 'ltr', 'flag' => '🇷🇺', 'is_default' => false, 'is_active' => true, 'sort_order' => 3],
+                ['code' => 'es', 'name' => 'Spanish', 'native_name' => 'Español', 'direction' => 'ltr', 'flag' => '🇪🇸', 'is_default' => false, 'is_active' => true, 'sort_order' => 4],
+                ['code' => 'it', 'name' => 'Italian', 'native_name' => 'Italiano', 'direction' => 'ltr', 'flag' => '🇮🇹', 'is_default' => false, 'is_active' => true, 'sort_order' => 5],
+            ] as $langData) {
+                Language::updateOrCreate(['code' => $langData['code']], $langData);
+            }
+
+            Language::clearLanguageCache();
+        }
     }
 
     /**
@@ -297,8 +329,6 @@ class MultiLanguageArchitectureTest extends TestCase
      */
     public function test_five_global_languages_seeded_and_active(): void
     {
-        $this->artisan('migrate');
-
         $expected = [
             'en' => ['dir' => 'ltr', 'default' => true],
             'ar' => ['dir' => 'rtl', 'default' => false],
@@ -351,8 +381,6 @@ class MultiLanguageArchitectureTest extends TestCase
      */
     public function test_multilingual_routes_render_with_expected_direction_and_language(): void
     {
-        $this->artisan('migrate');
-
         // English root
         $resEn = $this->get('/');
         $resEn->assertStatus(200);
@@ -402,8 +430,6 @@ class MultiLanguageArchitectureTest extends TestCase
      */
     public function test_translate_catalog_command_runs_successfully(): void
     {
-        $this->artisan('migrate');
-
         // When DeepL key is not set, it exits gracefully with info
         Setting::where('setting_key', 'deepl_auth_key')->delete();
         $this->artisan('app:translate-catalog')
@@ -473,8 +499,6 @@ class MultiLanguageArchitectureTest extends TestCase
      */
     public function test_navigation_preserves_locale_across_pages(): void
     {
-        $this->artisan('migrate');
-
         // 1. Visit Arabic homepage
         $responseAr = $this->get('/ar');
         $responseAr->assertStatus(200);

@@ -732,122 +732,130 @@
                     </div>
                     @endif
 
-                    <!-- Itinerary Tab -->
-                    @if(isset($tabs['itinerary']))
-                    <div x-show="currentTab === 'itinerary'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-1" x-transition:enter-end="opacity-100 translate-y-0">
-                        <div class="relative ps-6 border-s-2 border-primary/30 space-y-6 ms-3">
-                            @foreach($tour->itineraries->sortBy('priority') as $it)
-                            <div class="relative pb-2">
-                                <div class="absolute -start-[33px] top-1.5 w-4 h-4 rounded-full bg-primary border-4 border-white shadow-xs"></div>
-                                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                                    <span class="bg-primary/10 text-primary text-xs font-bold rounded-full px-3 py-0.5">{{ $it->time }}</span>
-                                    @if($it->duration)
-                                    <span class="text-slate-400 text-xs font-medium"><i class="bi bi-clock me-1 text-primary" aria-hidden="true"></i>{{ $it->duration }}</span>
-                                    @endif
-                                </div>
-                                <h3 class="text-base font-bold text-slate-900 mb-1">{{ resolve_pricing_tokens($it->title, $tour) }}</h3>
-                                <p class="text-slate-600 text-xs sm:text-sm leading-relaxed">{{ resolve_pricing_tokens($it->description, $tour) }}</p>
-                            </div>
-                            @endforeach
-                        </div>
-                    </div>
-                    @endif
+                     <!-- Itinerary Tab -->
+                     @if(isset($tabs['itinerary']))
+                     <template x-if="currentTab === 'itinerary'">
+                     <div>
+                         <div class="relative ps-6 border-s-2 border-primary/30 space-y-6 ms-3">
+                             @foreach($tour->itineraries->sortBy('priority') as $it)
+                             <div class="relative pb-2">
+                                 <div class="absolute -start-[33px] top-1.5 w-4 h-4 rounded-full bg-primary border-4 border-white shadow-xs"></div>
+                                 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                     <span class="bg-primary/10 text-primary text-xs font-bold rounded-full px-3 py-0.5">{{ $it->time }}</span>
+                                     @if($it->duration)
+                                     <span class="text-slate-400 text-xs font-medium"><i class="bi bi-clock me-1 text-primary" aria-hidden="true"></i>{{ $it->duration }}</span>
+                                     @endif
+                                 </div>
+                                 <h3 class="text-base font-bold text-slate-900 mb-1">{{ resolve_pricing_tokens($it->title, $tour) }}</h3>
+                                 <p class="text-slate-600 text-xs sm:text-sm leading-relaxed">{{ resolve_pricing_tokens($it->description, $tour) }}</p>
+                             </div>
+                             @endforeach
+                         </div>
+                     </div>
+                     </template>
+                     @endif
 
-                    <!-- Inclusion & Exclusion Tab -->
-                    @if(isset($tabs['inex']))
-                    <div x-show="currentTab === 'inex'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-1" x-transition:enter-end="opacity-100 translate-y-0">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                            @if($inclusions->count())
-                            <div class="bg-emerald-50/70 border-s-4 border-emerald-500 p-5 rounded-2xl">
-                                <h3 class="text-sm font-bold text-emerald-800 mb-4 flex items-center gap-2">
-                                    <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>{{ __('ui.tour.inclusions') }}
-                                </h3>
-                                <ul class="space-y-2.5 text-xs sm:text-sm text-slate-700">
-                                    @foreach($inclusions as $inc)
-                                    <li class="flex items-start gap-2">
-                                        <i class="bi bi-check-lg text-emerald-600 font-bold mt-0.5 shrink-0" aria-hidden="true"></i>
-                                        <span>{{ resolve_pricing_tokens($inc->title, $tour) }}</span>
-                                    </li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                            @endif
+                     <!-- Inclusion & Exclusion Tab -->
+                     @if(isset($tabs['inex']))
+                     <template x-if="currentTab === 'inex'">
+                     <div>
+                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                             @if($inclusions->count())
+                             <div class="bg-emerald-50/70 border-s-4 border-emerald-500 p-5 rounded-2xl">
+                                 <h3 class="text-sm font-bold text-emerald-800 mb-4 flex items-center gap-2">
+                                     <i class="bi bi-check-circle-fill text-emerald-600" aria-hidden="true"></i>{{ __('ui.tour.inclusions') }}
+                                 </h3>
+                                 <ul class="space-y-2.5 text-xs sm:text-sm text-slate-700">
+                                     @foreach($inclusions as $inc)
+                                     <li class="flex items-start gap-2">
+                                         <i class="bi bi-check-lg text-emerald-600 font-bold mt-0.5 shrink-0" aria-hidden="true"></i>
+                                         <span>{{ resolve_pricing_tokens($inc->title, $tour) }}</span>
+                                     </li>
+                                     @endforeach
+                                 </ul>
+                             </div>
+                             @endif
 
-                            @if($exclusions->count())
-                            <div class="bg-red-50/70 border-s-4 border-red-500 p-5 rounded-2xl">
-                                <h3 class="text-sm font-bold text-red-800 mb-4 flex items-center gap-2">
-                                    <i class="bi bi-x-circle-fill text-red-600" aria-hidden="true"></i>{{ __('ui.tour.exclusions') }}
-                                </h3>
-                                <ul class="space-y-2.5 text-xs sm:text-sm text-slate-700">
-                                    @foreach($exclusions as $exc)
-                                    <li class="flex items-start gap-2">
-                                        <i class="bi bi-x-lg text-red-600 font-bold mt-0.5 shrink-0" aria-hidden="true"></i>
-                                        <span>{{ resolve_pricing_tokens($exc->title, $tour) }}</span>
-                                    </li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                            @endif
-                        </div>
-                    </div>
-                    @endif
+                             @if($exclusions->count())
+                             <div class="bg-red-50/70 border-s-4 border-red-500 p-5 rounded-2xl">
+                                 <h3 class="text-sm font-bold text-red-800 mb-4 flex items-center gap-2">
+                                     <i class="bi bi-x-circle-fill text-red-600" aria-hidden="true"></i>{{ __('ui.tour.exclusions') }}
+                                 </h3>
+                                 <ul class="space-y-2.5 text-xs sm:text-sm text-slate-700">
+                                     @foreach($exclusions as $exc)
+                                     <li class="flex items-start gap-2">
+                                         <i class="bi bi-x-lg text-red-600 font-bold mt-0.5 shrink-0" aria-hidden="true"></i>
+                                         <span>{{ resolve_pricing_tokens($exc->title, $tour) }}</span>
+                                     </li>
+                                     @endforeach
+                                 </ul>
+                             </div>
+                             @endif
+                         </div>
+                     </div>
+                     </template>
+                     @endif
 
-                    <!-- Important Information Tab -->
-                    @if(isset($tabs['info']))
-                    <div x-show="currentTab === 'info'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-1" x-transition:enter-end="opacity-100 translate-y-0">
-                        <div class="bg-amber-50/70 border-s-4 border-amber-500 p-5 rounded-2xl">
-                            <h3 class="text-sm font-bold text-amber-800 mb-3 flex items-center gap-2">
-                                <i class="bi bi-exclamation-triangle-fill text-amber-600" aria-hidden="true"></i>{{ __('ui.tour.important_info') }}
-                            </h3>
-                            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-700">
-                                @foreach($notAllowed as $na)
-                                <li class="flex items-start gap-2">
-                                    <i class="bi bi-info-circle-fill text-amber-600 shrink-0 mt-0.5" aria-hidden="true"></i>
-                                    <span>
-                                        <strong>{{ resolve_pricing_tokens($na->title, $tour) }}</strong>
-                                        @if($na->description) - {{ resolve_pricing_tokens($na->description, $tour) }} @endif
-                                    </span>
-                                </li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    </div>
-                    @endif
+                     <!-- Important Information Tab -->
+                     @if(isset($tabs['info']))
+                     <template x-if="currentTab === 'info'">
+                     <div>
+                         <div class="bg-amber-50/70 border-s-4 border-amber-500 p-5 rounded-2xl">
+                             <h3 class="text-sm font-bold text-amber-800 mb-3 flex items-center gap-2">
+                                 <i class="bi bi-exclamation-triangle-fill text-amber-600" aria-hidden="true"></i>{{ __('ui.tour.important_info') }}
+                             </h3>
+                             <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-700">
+                                 @foreach($notAllowed as $na)
+                                 <li class="flex items-start gap-2">
+                                     <i class="bi bi-info-circle-fill text-amber-600 shrink-0 mt-0.5" aria-hidden="true"></i>
+                                     <span>
+                                         <strong>{{ resolve_pricing_tokens($na->title, $tour) }}</strong>
+                                         @if($na->description) - {{ resolve_pricing_tokens($na->description, $tour) }} @endif
+                                     </span>
+                                 </li>
+                                 @endforeach
+                             </ul>
+                         </div>
+                     </div>
+                     </template>
+                     @endif
 
-                    <!-- FAQs Tab -->
-                    @if(isset($tabs['faqs']))
-                    <div x-show="currentTab === 'faqs'" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-1" x-transition:enter-end="opacity-100 translate-y-0">
-                        <div x-data="{ openFaq: null }" class="space-y-3">
-                            @foreach($faqs as $index => $f)
-                            <div class="bg-slate-50 rounded-2xl border border-slate-200/80 overflow-hidden">
-                                <button type="button" 
-                                        id="tour-faq-btn-{{ $index }}"
-                                        class="w-full text-start px-5 py-4 font-bold text-slate-900 flex items-center justify-between gap-4 cursor-pointer min-h-[48px]"
-                                        @click="openFaq = (openFaq === {{ $index }} ? null : {{ $index }})"
-                                        :aria-expanded="openFaq === {{ $index }} ? 'true' : 'false'"
-                                        aria-controls="tour-faq-panel-{{ $index }}">
-                                    <span class="inline-flex items-center gap-2.5 text-sm sm:text-base">
-                                        <i class="bi bi-question-circle-fill text-primary" aria-hidden="true"></i>
-                                        <span>{{ resolve_pricing_tokens($f->question, $tour) }}</span>
-                                    </span>
-                                    <i class="bi bi-chevron-down transition-transform duration-300 text-slate-400 shrink-0"
-                                       :class="openFaq === {{ $index }} ? 'rotate-180 text-primary' : ''"
-                                       aria-hidden="true"></i>
-                                </button>
-                                <div id="tour-faq-panel-{{ $index }}"
-                                     role="region"
-                                     aria-labelledby="tour-faq-btn-{{ $index }}"
-                                     x-show="openFaq === {{ $index }}" 
-                                     x-collapse 
-                                     x-cloak 
-                                     class="px-5 pb-5 text-slate-600 text-xs sm:text-sm leading-relaxed border-t border-slate-200/60 pt-3">
-                                    {{ resolve_pricing_tokens($f->answer, $tour) }}
-                                </div>
-                            </div>
-                            @endforeach
-                        </div>
-                    </div>
-                    @endif
+                     <!-- FAQs Tab -->
+                     @if(isset($tabs['faqs']))
+                     <template x-if="currentTab === 'faqs'">
+                     <div>
+                         <div x-data="{ openFaq: null }" class="space-y-3">
+                             @foreach($faqs as $index => $f)
+                             <div class="bg-slate-50 rounded-2xl border border-slate-200/80 overflow-hidden">
+                                 <button type="button" 
+                                         id="tour-faq-btn-{{ $index }}"
+                                         class="w-full text-start px-5 py-4 font-bold text-slate-900 flex items-center justify-between gap-4 cursor-pointer min-h-[48px]"
+                                         @click="openFaq = (openFaq === {{ $index }} ? null : {{ $index }})"
+                                         :aria-expanded="openFaq === {{ $index }} ? 'true' : 'false'"
+                                         aria-controls="tour-faq-panel-{{ $index }}">
+                                     <span class="inline-flex items-center gap-2.5 text-sm sm:text-base">
+                                         <i class="bi bi-question-circle-fill text-primary" aria-hidden="true"></i>
+                                         <span>{{ resolve_pricing_tokens($f->question, $tour) }}</span>
+                                     </span>
+                                     <i class="bi bi-chevron-down transition-transform duration-300 text-slate-400 shrink-0"
+                                        :class="openFaq === {{ $index }} ? 'rotate-180 text-primary' : ''"
+                                        aria-hidden="true"></i>
+                                 </button>
+                                 <div id="tour-faq-panel-{{ $index }}"
+                                      role="region"
+                                      aria-labelledby="tour-faq-btn-{{ $index }}"
+                                      x-show="openFaq === {{ $index }}" 
+                                      x-collapse 
+                                      x-cloak 
+                                      class="px-5 pb-5 text-slate-600 text-xs sm:text-sm leading-relaxed border-t border-slate-200/60 pt-3">
+                                     {{ resolve_pricing_tokens($f->answer, $tour) }}
+                                 </div>
+                             </div>
+                             @endforeach
+                         </div>
+                     </div>
+                     </template>
+                     @endif
                 </div>
                 @endif
 
@@ -1264,13 +1272,19 @@
 
 <!-- ── Verified Guest Video Reviews for This Tour ────────────────────────────── -->
 @if(!empty($tourVideoReviews) && count($tourVideoReviews) > 0)
+<script id="tourVideoReviewsData" type="application/json">{!! json_encode(array_values($tourVideoReviews), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 <section class="py-12 sm:py-16 bg-white border-t border-slate-200" id="guest-video-reviews"
     x-data="{
-        videos: @js($tourVideoReviews),
+        videos: [],
         activeVideo: null,
         modalOpen: false,
+        init() {
+            const el = document.getElementById('tourVideoReviewsData');
+            if (el) { try { this.videos = JSON.parse(el.textContent || '[]'); } catch (e) { this.videos = []; } }
+        },
         openModal(v) {
             this.activeVideo = v;
+            if (!this.activeVideo) return;
             this.modalOpen = true;
             document.body.classList.add('overflow-hidden');
         },
@@ -1306,7 +1320,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             @foreach($tourVideoReviews as $v)
                 <div class="group relative bg-slate-900 rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 border border-slate-200 flex flex-col cursor-pointer"
-                     @click="openModal(@js($v))">
+                     @click="openModal(videos[{{ $loop->index }}])">
                     
                     <div class="relative w-full aspect-16/10 overflow-hidden bg-slate-950">
                         <img src="{{ $v['poster_url'] ?? asset('images/video-posters/'.$v['poster_filename']) }}" 
@@ -1355,10 +1369,9 @@
         </div>
     </div>
 
-    <!-- Tour Video Modal Player -->
-    <div x-show="modalOpen" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 select-none bg-slate-950/90 backdrop-blur-md"
+    <!-- Tour Video Modal Player (Lazy-mounted on open) -->
+    <template x-if="modalOpen">
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 select-none bg-slate-950/90 backdrop-blur-md"
          role="dialog" 
          aria-modal="true"
          @click="closeModal()">
@@ -1415,21 +1428,27 @@
             </div>
         </div>
     </div>
+    </template>
 
 </section>
 @endif
 
 <!-- ── Tour Guest Photos & Experience Media Gallery ───────────────────────────── -->
 @if(!empty($tourGalleryItems) && count($tourGalleryItems) > 0)
+<script id="tourGalleryItemsData" type="application/json">{!! json_encode(array_values($tourGalleryItems), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
 <section class="py-10 sm:py-14 bg-slate-900 text-white relative overflow-hidden" 
     id="tour-gallery"
     x-data="{
-        items: @js($tourGalleryItems),
+        items: [],
         reportedBroken: {},
         activeItem: null,
         lightboxOpen: false,
         currentIndex: 0,
         touchStartX: 0,
+        init() {
+            const el = document.getElementById('tourGalleryItemsData');
+            if (el) { try { this.items = JSON.parse(el.textContent || '[]'); } catch (e) { this.items = []; } }
+        },
         openLightbox(item) {
             this.currentIndex = this.items.findIndex(i => i.id === item.id);
             if (this.currentIndex === -1) this.currentIndex = 0;
@@ -1563,16 +1582,9 @@
         </div>
     </div>
 
-    <!-- Tour Lightbox Modal -->
-    <div x-show="lightboxOpen" 
-         x-cloak 
-         class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 select-none"
-         x-transition:enter="ease-out duration-200"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="ease-in duration-150"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0"
+    <!-- Tour Lightbox Modal (Lazy-mounted on open) -->
+    <template x-if="lightboxOpen">
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 select-none"
          @touchstart.passive="touchStartX = $event.changedTouches[0].screenX"
          @touchend.passive="const diff = $event.changedTouches[0].screenX - touchStartX; if (diff > 45) prevItem(); else if (diff < -45) nextItem();"
          role="dialog"
@@ -1677,6 +1689,7 @@
             </div>
         </div>
     </div>
+    </template>
 </section>
 @endif
 

@@ -4,18 +4,21 @@ namespace App\Services\Seo;
 
 use App\Models\BlogPost;
 use App\Models\Language;
+use App\Models\LegalPage;
 use App\Models\Page;
 use App\Models\SeoMetadata;
 use App\Models\SeoTemplate;
 use App\Models\Tour;
 use App\Models\WikiArticle;
 use App\Models\WikiPillar;
+use App\Services\DynamicPricingTokenService;
 use App\Services\SettingsService;
+use App\Support\SchemaCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -37,20 +40,30 @@ class SeoResolverService
     public static function flushCache(): void
     {
         self::$tableExistsMemo = [];
+        SchemaCache::flush();
         Cache::forget('seo_resolver_templates_v1');
         Cache::forget('seo_resolver_pages_slug_map_v1');
     }
 
     protected function tableExistsCached(string $table): bool
     {
-        if (array_key_exists($table, self::$tableExistsMemo)) {
+        if (! app()->runningUnitTests() && array_key_exists($table, self::$tableExistsMemo)) {
             return self::$tableExistsMemo[$table];
         }
 
         try {
-            return self::$tableExistsMemo[$table] = Schema::hasTable($table);
+            $exists = SchemaCache::hasTable($table);
+            if (! app()->runningUnitTests()) {
+                self::$tableExistsMemo[$table] = $exists;
+            }
+
+            return $exists;
         } catch (\Throwable) {
-            return self::$tableExistsMemo[$table] = false;
+            if (! app()->runningUnitTests()) {
+                self::$tableExistsMemo[$table] = false;
+            }
+
+            return false;
         }
     }
 
@@ -136,7 +149,7 @@ class SeoResolverService
         $request ??= app()->bound('request') ? request() : null;
         $locale ??= app()->getLocale();
         $rawSiteSettings = $this->settingsService->all();
-        $siteSettings = $rawSiteSettings instanceof \Illuminate\Support\Collection ? $rawSiteSettings->all() : (is_array($rawSiteSettings) ? $rawSiteSettings : []);
+        $siteSettings = $rawSiteSettings instanceof Collection ? $rawSiteSettings->all() : (is_array($rawSiteSettings) ? $rawSiteSettings : []);
         $siteName = trim((string) ($siteSettings['site_name'] ?? 'Dunes Discovery Tourism')) ?: 'Dunes Discovery Tourism';
         $currentYear = date('Y');
 
@@ -280,7 +293,7 @@ class SeoResolverService
         $twitterCard = trim((string) ($seoMeta?->twitter_card ?: 'summary_large_image'));
         $schemaType = trim((string) ($seoMeta?->schema_type_override ?: ($entity?->schema_type ?: ($template?->schema_type_default ?: '')))) ?: null;
 
-        $tokenSvc = app(\App\Services\DynamicPricingTokenService::class);
+        $tokenSvc = app(DynamicPricingTokenService::class);
         $tourContext = $entity instanceof Tour ? $entity : null;
 
         $title = $tokenSvc->resolve(trim($title), $tourContext, $locale);
@@ -322,7 +335,7 @@ class SeoResolverService
         $request ??= app()->bound('request') ? request() : null;
         $locale = (string) ($vars['currentLocale'] ?? app()->getLocale());
         $rawSettings = $vars['settings'] ?? $this->settingsService->all();
-        $settings = $rawSettings instanceof \Illuminate\Support\Collection
+        $settings = $rawSettings instanceof Collection
             ? $rawSettings->all()
             : (is_array($rawSettings) ? $rawSettings : []);
 
@@ -340,7 +353,7 @@ class SeoResolverService
             $candidateEntity = $vars['article'];
         } elseif (in_array($routeName, ['wiki.pillar', 'locale.wiki.pillar'], true) && isset($vars['pillar']) && $vars['pillar'] instanceof WikiPillar) {
             $candidateEntity = $vars['pillar'];
-        } elseif (isset($vars['page']) && ($vars['page'] instanceof Page || $vars['page'] instanceof \App\Models\LegalPage)) {
+        } elseif (isset($vars['page']) && ($vars['page'] instanceof Page || $vars['page'] instanceof LegalPage)) {
             $candidateEntity = $vars['page'];
         } elseif ($routeName === '') {
             $candidateEntity = $vars['tour']
@@ -357,7 +370,7 @@ class SeoResolverService
             $entity instanceof BlogPost => 'blog_post',
             $entity instanceof WikiArticle => 'wiki_article',
             $entity instanceof WikiPillar => 'wiki_pillar',
-            $entity instanceof \App\Models\LegalPage => 'legal_page',
+            $entity instanceof LegalPage => 'legal_page',
             in_array($routeName, ['tours.location', 'locale.tours.location'], true) => 'location_landing',
             in_array($routeName, ['home', 'locale.home'], true) || ($request && trim($request->path(), '/') === '') => 'home',
             $entity instanceof Page => 'page',
@@ -527,7 +540,7 @@ class SeoResolverService
         }
 
         // Resolve live dynamic pricing tokens across all layout SEO variables (both overrides & controller-supplied)
-        $tokenSvc = app(\App\Services\DynamicPricingTokenService::class);
+        $tokenSvc = app(DynamicPricingTokenService::class);
         $tourContext = $entity instanceof Tour
             ? $entity
             : (isset($vars['tour']) && $vars['tour'] instanceof Tour ? $vars['tour'] : null);
@@ -546,7 +559,7 @@ class SeoResolverService
     /**
      * Centralized robots helper preserving GSC query-variant hygiene while letting CMS toggle marketing params.
      */
-    public function applyQueryParamRobotsPolicy(string $baseRobots, ?Request $request = null, array|\Illuminate\Support\Collection|null $siteSettings = null): string
+    public function applyQueryParamRobotsPolicy(string $baseRobots, ?Request $request = null, array|Collection|null $siteSettings = null): string
     {
         if (! $request) {
             return $baseRobots;
@@ -559,8 +572,8 @@ class SeoResolverService
 
         if ($siteSettings === null) {
             $raw = $this->settingsService->all();
-            $siteSettings = $raw instanceof \Illuminate\Support\Collection ? $raw->all() : (is_array($raw) ? $raw : []);
-        } elseif ($siteSettings instanceof \Illuminate\Support\Collection) {
+            $siteSettings = $raw instanceof Collection ? $raw->all() : (is_array($raw) ? $raw : []);
+        } elseif ($siteSettings instanceof Collection) {
             $siteSettings = $siteSettings->all();
         }
 
@@ -589,7 +602,7 @@ class SeoResolverService
     public function loadTemplate(string $contentType): ?SeoTemplate
     {
         try {
-            if (! Schema::hasTable('seo_templates')) {
+            if (! SchemaCache::hasTable('seo_templates')) {
                 return null;
             }
             $template = SeoTemplate::where('content_type', $contentType)->first();

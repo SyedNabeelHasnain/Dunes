@@ -71,14 +71,14 @@ class IndexNowService
             return;
         }
 
-        $filePath = public_path($key . '.txt');
+        $filePath = public_path($key.'.txt');
 
         try {
-            if (!file_exists($filePath) || trim((string) @file_get_contents($filePath)) !== $key) {
+            if (! file_exists($filePath) || trim((string) @file_get_contents($filePath)) !== $key) {
                 @file_put_contents($filePath, $key);
             }
         } catch (\Throwable $e) {
-            Log::warning('IndexNow: Could not write physical verification key file: ' . $e->getMessage());
+            Log::warning('IndexNow: Could not write physical verification key file: '.$e->getMessage());
         }
     }
 
@@ -102,7 +102,7 @@ class IndexNowService
      */
     public function getKeyLocation(): string
     {
-        return 'https://' . $this->getHost() . '/' . $this->getKey() . '.txt';
+        return 'https://'.$this->getHost().'/'.$this->getKey().'.txt';
     }
 
     /**
@@ -145,9 +145,9 @@ class IndexNowService
 
             // Re-normalize URL to canonical https://{host}{path}
             if ($parsedHost === $host || $parsedHost === 'dunesdiscoverytourism.com' || $parsedHost === 'localhost' || $parsedHost === '127.0.0.1' || empty($parsedHost)) {
-                $fullUrl = 'https://' . $host . $normalizedPath;
-                if (!empty($parsedQuery)) {
-                    $fullUrl .= '?' . $parsedQuery;
+                $fullUrl = 'https://'.$host.$normalizedPath;
+                if (! empty($parsedQuery)) {
+                    $fullUrl .= '?'.$parsedQuery;
                 }
                 $cleanUrls[] = $fullUrl;
             }
@@ -189,7 +189,7 @@ class IndexNowService
 
             $isVerificationPending = false;
             if ($isSuccess) {
-                $message = 'Successfully submitted ' . count($cleanUrls) . ' URLs to search engines (Bing, Yandex, etc.) via IndexNow.';
+                $message = 'Successfully submitted '.count($cleanUrls).' URLs to search engines (Bing, Yandex, etc.) via IndexNow.';
             } elseif ($status === 403 || str_contains($body, 'SiteVerificationNotCompleted')) {
                 $isVerificationPending = true;
                 $message = "Site verification is in progress with IndexNow / Bing. Your verification key is published at {$keyLocation}. Search engines typically take 10–30 minutes to complete initial validation. Once validated, all future submissions succeed automatically.";
@@ -218,20 +218,20 @@ class IndexNowService
                 );
                 $this->settings->clearCache();
             } catch (\Throwable $e) {
-                // Non-blocking
+                Log::debug('IndexNowService failed to persist last submission metadata', ['error' => $e->getMessage()]);
             }
 
-            Log::info('IndexNow submitted ' . count($cleanUrls) . " URLs (HTTP {$status}).");
+            Log::info('IndexNow submitted '.count($cleanUrls)." URLs (HTTP {$status}).");
 
             return $result;
         } catch (\Throwable $e) {
-            Log::warning('IndexNow submission failed: ' . $e->getMessage());
+            Log::warning('IndexNow submission failed: '.$e->getMessage());
 
             return [
                 'success' => false,
                 'is_verification_pending' => false,
                 'status' => 500,
-                'message' => 'Network error connecting to IndexNow API: ' . $e->getMessage(),
+                'message' => 'Network error connecting to IndexNow API: '.$e->getMessage(),
                 'count' => count($cleanUrls),
                 'submitted_at' => now()->toIso8601String(),
             ];
@@ -269,23 +269,25 @@ class IndexNowService
         ];
 
         foreach (LocationLandingService::getLocations() as $loc) {
-            $paths[] = '/' . $loc['slug'];
+            $paths[] = '/'.$loc['slug'];
         }
 
         try {
             $tourSlugs = Tour::where('status', 'active')->pluck('slug');
             foreach ($tourSlugs as $slug) {
-                $paths[] = '/' . $slug;
+                $paths[] = '/'.$slug;
             }
         } catch (\Throwable $e) {
+            Log::debug('IndexNowService::submitAll tour slug query failed', ['error' => $e->getMessage()]);
         }
 
         try {
             $blogSlugs = BlogPost::where('status', 'published')->pluck('slug');
             foreach ($blogSlugs as $slug) {
-                $paths[] = '/blog/' . $slug;
+                $paths[] = '/blog/'.$slug;
             }
         } catch (\Throwable $e) {
+            Log::debug('IndexNowService::submitAll blog slug query failed', ['error' => $e->getMessage()]);
         }
 
         try {
@@ -293,12 +295,13 @@ class IndexNowService
             $paths[] = '/wiki/glossary';
             $activePillars = WikiPillar::where('status', 'active')->with(['articles' => fn ($q) => $q->where('status', 'published')])->get();
             foreach ($activePillars as $pillar) {
-                $paths[] = '/wiki/' . $pillar->slug;
+                $paths[] = '/wiki/'.$pillar->slug;
                 foreach ($pillar->articles as $article) {
-                    $paths[] = '/wiki/' . $pillar->slug . '/' . $article->slug;
+                    $paths[] = '/wiki/'.$pillar->slug.'/'.$article->slug;
                 }
             }
         } catch (\Throwable $e) {
+            Log::debug('IndexNowService::submitAll wiki slug query failed', ['error' => $e->getMessage()]);
         }
 
         try {
@@ -312,12 +315,12 @@ class IndexNowService
         $urls = [];
         foreach ($paths as $path) {
             $cleanPath = $path === '/' ? '' : $path;
-            $urls[] = $scheme . $host . $cleanPath;
+            $urls[] = $scheme.$host.$cleanPath;
             foreach ($languages as $lang) {
                 if (! $lang->is_default) {
                     $urls[] = $path === '/'
-                        ? $scheme . $host . '/' . $lang->code
-                        : $scheme . $host . '/' . $lang->code . $path;
+                        ? $scheme.$host.'/'.$lang->code
+                        : $scheme.$host.'/'.$lang->code.$path;
                 }
             }
         }
@@ -347,33 +350,33 @@ class IndexNowService
                 ->where('updated_at', '>=', $since)
                 ->pluck('slug');
             foreach ($recentTours as $slug) {
-                $urls[] = $scheme . $host . '/' . $slug;
+                $urls[] = $scheme.$host.'/'.$slug;
                 foreach ($languages as $lang) {
                     if (! $lang->is_default) {
-                        $urls[] = $scheme . $host . '/' . $lang->code . '/' . $slug;
+                        $urls[] = $scheme.$host.'/'.$lang->code.'/'.$slug;
                     }
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('IndexNow::submitRecent tour query failed: ' . $e->getMessage());
+            Log::warning('IndexNow::submitRecent tour query failed: '.$e->getMessage());
         }
 
         try {
             $recentBlogs = BlogPost::where('updated_at', '>=', $since)->where('status', 'published')->pluck('slug');
             foreach ($recentBlogs as $slug) {
-                $urls[] = $scheme . $host . '/blog/' . $slug;
+                $urls[] = $scheme.$host.'/blog/'.$slug;
                 foreach ($languages as $lang) {
                     if (! $lang->is_default) {
-                        $urls[] = $scheme . $host . '/' . $lang->code . '/blog/' . $slug;
+                        $urls[] = $scheme.$host.'/'.$lang->code.'/blog/'.$slug;
                     }
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('IndexNow::submitRecent blog query failed: ' . $e->getMessage());
+            Log::warning('IndexNow::submitRecent blog query failed: '.$e->getMessage());
         }
 
         try {
-            $recentWikis = \App\Models\WikiArticle::where('status', 'published')
+            $recentWikis = WikiArticle::where('status', 'published')
                 ->where('updated_at', '>=', $since)
                 ->whereHas('pillar', fn ($q) => $q->where('status', 'active'))
                 ->with('pillar:id,slug')
@@ -382,16 +385,16 @@ class IndexNowService
                 if (! $article->pillar) {
                     continue;
                 }
-                $wikiPath = '/wiki/' . $article->pillar->slug . '/' . $article->slug;
-                $urls[] = $scheme . $host . $wikiPath;
+                $wikiPath = '/wiki/'.$article->pillar->slug.'/'.$article->slug;
+                $urls[] = $scheme.$host.$wikiPath;
                 foreach ($languages as $lang) {
                     if (! $lang->is_default) {
-                        $urls[] = $scheme . $host . '/' . $lang->code . $wikiPath;
+                        $urls[] = $scheme.$host.'/'.$lang->code.$wikiPath;
                     }
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('IndexNow::submitRecent wiki query failed: ' . $e->getMessage());
+            Log::warning('IndexNow::submitRecent wiki query failed: '.$e->getMessage());
         }
 
         if (empty($urls)) {
@@ -399,7 +402,7 @@ class IndexNowService
                 'success' => true,
                 'is_verification_pending' => false,
                 'status' => 200,
-                'message' => 'No content modified in the last ' . $hours . ' hours. Preserved streaming mode with 0 batch submissions.',
+                'message' => 'No content modified in the last '.$hours.' hours. Preserved streaming mode with 0 batch submissions.',
                 'count' => 0,
                 'submitted_at' => now()->toIso8601String(),
             ];

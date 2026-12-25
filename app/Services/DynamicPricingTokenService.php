@@ -3,9 +3,10 @@
 namespace App\Services;
 
 use App\Models\Tour;
+use App\Support\SchemaCache;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Centralized Single-Source-of-Truth Dynamic Pricing Token Resolver.
@@ -181,7 +182,8 @@ class DynamicPricingTokenService
 
         try {
             Cache::forget(self::CACHE_KEY);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('DynamicPricingTokenService cache flush failed', ['error' => $e->getMessage()]);
         }
     }
 
@@ -522,7 +524,8 @@ class DynamicPricingTokenService
 
                 return $snapshot;
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('DynamicPricingTokenService snapshot cache read failed', ['error' => $e->getMessage()]);
         }
 
         $built = $this->buildSnapshot();
@@ -547,7 +550,7 @@ class DynamicPricingTokenService
         ];
 
         try {
-            if (! Schema::hasTable('tours') || ! Schema::hasTable('tiers') || ! Schema::hasTable('tour_tiers')) {
+            if (! SchemaCache::hasTable('tours') || ! SchemaCache::hasTable('tiers') || ! SchemaCache::hasTable('tour_tiers')) {
                 return $empty;
             }
 
@@ -576,8 +579,8 @@ class DynamicPricingTokenService
                 ];
             }
 
-            $hasPivotGuestCount = Schema::hasColumn('tour_tiers', 'guest_count');
-            $hasTierGuestCount = Schema::hasColumn('tiers', 'guest_count');
+            $hasPivotGuestCount = SchemaCache::hasColumn('tour_tiers', 'guest_count');
+            $hasTierGuestCount = SchemaCache::hasColumn('tiers', 'guest_count');
 
             $select = [
                 'tour_tiers.tour_id',
@@ -668,7 +671,7 @@ class DynamicPricingTokenService
             }
 
             $addonsBySlug = [];
-            if (Schema::hasTable('addons')) {
+            if (SchemaCache::hasTable('addons')) {
                 $addonRows = DB::table('addons')
                     ->where('status', 'active')
                     ->get(['id', 'slug', 'default_price']);
@@ -685,7 +688,7 @@ class DynamicPricingTokenService
                     }
                 }
 
-                if (Schema::hasTable('tour_addons')) {
+                if (SchemaCache::hasTable('tour_addons')) {
                     $tourAddonRows = DB::table('tour_addons')->get(['tour_id', 'addon_id', 'price']);
                     foreach ($tourAddonRows as $ta) {
                         $tSlug = $slugByTourId[(int) $ta->tour_id] ?? null;

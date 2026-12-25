@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\SitemapController;
 use App\Models\Language;
 use App\Models\Page;
 use App\Models\PageSection;
 use App\Services\CmsContentService;
 use App\Traits\NormalizesLocalizedInputs;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class AdminPageController extends Controller
 {
@@ -69,11 +71,12 @@ class AdminPageController extends Controller
                 $page->refresh();
                 $page->recordRevision('Updated page metadata via CMS editor');
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('AdminPageController revision recording failed', ['page_id' => $page->id ?? null, 'error' => $e->getMessage()]);
         }
 
         app(CmsContentService::class)->clearCache();
-        \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
+        SitemapController::flushAllSitemapCaches();
 
         return redirect()->route('admin.pages.edit', $id)->with('success', 'Page content updated successfully.');
     }

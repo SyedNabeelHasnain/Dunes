@@ -2,6 +2,8 @@
 
 namespace App\Observers;
 
+use App\Http\Controllers\GoogleThingsToDoFeedController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SyndicationFeedController;
 use App\Models\Language;
 use App\Models\Tour;
@@ -37,8 +39,8 @@ class TourObserver
             Cache::forget('site_tours_header_cache');
             Cache::forget(SyndicationFeedController::TOURS_CACHE_KEY);
             Cache::forget('site_home_cache');
-            \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
-            \App\Http\Controllers\GoogleThingsToDoFeedController::flushCache();
+            SitemapController::flushAllSitemapCaches();
+            GoogleThingsToDoFeedController::flushCache();
 
             $activeCodes = ['en', 'ar', 'ru', 'es', 'it'];
             try {
@@ -46,14 +48,16 @@ class TourObserver
                 if (! empty($dbCodes)) {
                     $activeCodes = array_values(array_unique(array_merge($activeCodes, $dbCodes)));
                 }
-            } catch (\Throwable) {
+            } catch (\Throwable $e) {
+                Log::debug('TourObserver active locale lookup failed during cache invalidation', ['error' => $e->getMessage()]);
             }
 
             foreach ($activeCodes as $code) {
-                Cache::forget('site_active_tours_search_' . $code);
-                Cache::forget('site_search_modal_catalog_v4_' . $code);
-                Cache::forget('site_home_general_faqs_' . $code);
-                Cache::forget('site_home_general_faqs_v2_' . $code);
+                Cache::forget('site_active_tours_search_'.$code);
+                Cache::forget('site_search_modal_catalog_v4_'.$code);
+                Cache::forget('site_compare_tours_v1_'.$code);
+                Cache::forget('site_home_general_faqs_'.$code);
+                Cache::forget('site_home_general_faqs_v2_'.$code);
             }
 
             // Never submit unpublished/draft tours; during tests only submit if IndexNowService is explicitly bound/mocked
@@ -69,10 +73,10 @@ class TourObserver
                 return;
             }
 
-            $urls = [url('/' . $tour->slug)];
+            $urls = [url('/'.$tour->slug)];
             foreach ($activeCodes as $code) {
                 if ($code !== 'en') {
-                    $urls[] = url('/' . $code . '/' . $tour->slug);
+                    $urls[] = url('/'.$code.'/'.$tour->slug);
                 }
             }
 
@@ -86,13 +90,13 @@ class TourObserver
                         try {
                             app(IndexNowService::class)->submit($urls);
                         } catch (\Throwable $ex) {
-                            Log::warning('TourObserver async IndexNow failed: ' . $ex->getMessage());
+                            Log::warning('TourObserver async IndexNow failed: '.$ex->getMessage());
                         }
                     })->afterResponse();
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('TourObserver IndexNow submission notice: ' . $e->getMessage());
+            Log::warning('TourObserver IndexNow submission notice: '.$e->getMessage());
         }
     }
 }

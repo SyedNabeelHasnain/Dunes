@@ -17,6 +17,7 @@ use Cron\CronExpression;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -158,7 +159,8 @@ class AdminSyntheticTestController extends Controller
                 entityId: $run->id,
                 summary: "Executed E2E Visitor Simulator Run #{$run->id} ({$run->summary})",
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('AdminSyntheticTestController audit log failed after simulator run', ['run_id' => $run->id, 'error' => $e->getMessage()]);
         }
 
         if ($request->wantsJson()) {
@@ -265,7 +267,8 @@ class AdminSyntheticTestController extends Controller
                 newValue: $payload,
                 summary: 'Updated automated E2E QA Simulator schedule & runtime preferences',
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('AdminSyntheticTestController audit log failed after schedule update', ['error' => $e->getMessage()]);
         }
 
         return redirect()

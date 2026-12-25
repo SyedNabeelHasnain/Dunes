@@ -1,48 +1,7 @@
 @php
-    try {
-        $searchCatalogArray = \Illuminate\Support\Facades\Cache::remember('site_search_modal_catalog_v4_' . app()->getLocale(), 3600, function() {
-            return \App\Models\Tour::where('status', 'active')
-                ->with(['tiers', 'category'])
-                ->orderBy('priority', 'asc')
-                ->get()
-                ->map(function($t) {
-                    $minPrice = $t->tiers->min('pivot.price') ?? 0;
-                    $thumb = resolve_tour_image($t->thumb_image ?: $t->hero_image);
-                    return [
-                        'id' => (int) $t->id,
-                        'name' => (string) $t->name,
-                        'slug' => (string) $t->slug,
-                        'url' => localized_route('tours.show', $t->slug),
-                        'category' => $t->category ? (string) $t->category->name : 'Desert Safari',
-                        'category_slug' => $t->category ? (string) $t->category->slug : 'desert-safari',
-                        'duration' => (string) ($t->duration ?: '4-6 Hours'),
-                        'rating' => (float) ($t->rating ?: 4.9),
-                        'reviews_count' => (int) ($t->review_count ?: 850),
-                        'price' => (float) $minPrice,
-                        'price_formatted' => $minPrice > 0 ? 'From AED ' . number_format($minPrice) : 'Best Rates',
-                        'image' => $thumb,
-                        'is_bestseller' => (bool) $t->is_bestseller,
-                        'is_featured' => (bool) $t->is_featured,
-                        'badge' => $t->is_bestseller ? 'Bestseller' : ($t->is_featured ? 'Popular' : ($t->category ? (string) $t->category->name : 'Safari')),
-                        'highlights' => $t->short_desc ? \Illuminate\Support\Str::limit(strip_tags($t->short_desc), 85) : 'Luxury 4x4 Transfers, Red Dunes & BBQ Dinner',
-                        'keywords' => mb_strtolower($t->name . ' ' . ($t->meta_keywords ?? '') . ' ' . ($t->category ? (string) $t->category->name : '') . ' ' . ($t->short_desc ?? ''), 'UTF-8'),
-                    ];
-                })->values()->all();
-        });
-        if (!is_array($searchCatalogArray)) {
-            $searchCatalogArray = [];
-        }
-    } catch (\Throwable $e) {
-        $searchCatalogArray = [];
-    }
+    $detLicenseNum = $detLicenseNum ?? ($settings['company_license_number'] ?? ($settings['site_det_license'] ?? '1430583'));
 @endphp
-
-<!-- Preloaded Catalog JSON Script for 0ms Client Matching (Clean and Safe from Attribute Quotes) -->
-<script type="application/json" id="siteSearchCatalogData">
-{!! json_encode($searchCatalogArray, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!}
-</script>
-
-<!-- Global Interactive Search Modal (Tailwind v4 + Alpine.js) -->
+<!-- Global Interactive Search Modal (Tailwind v4 + Alpine.js — Catalog lazy-fetched on open) -->
 <div id="globalSearchModal"
      x-data="globalSearchModal({
          searchUrl: '{{ localized_route('tours.search') }}',
@@ -52,10 +11,10 @@
      x-cloak
      style="display: none;"
      class="fixed inset-0 z-50 overflow-y-auto"
-     aria-labelledby="globalSearchModalLabel" 
-     role="dialog" 
+     aria-labelledby="globalSearchModalLabel"
+     role="dialog"
      aria-modal="true">
-     
+
     <!-- Backdrop -->
     <div x-show="$store.modal.active === 'search'"
          x-transition:enter="ease-out duration-200"
@@ -72,7 +31,7 @@
     <div class="relative z-10 min-h-full flex items-center justify-center p-2.5 sm:p-4 text-center">
         <div class="relative z-10 w-full max-w-2xl transform overflow-hidden rounded-3xl bg-white text-start align-middle shadow-2xl transition-all border border-slate-200"
              @click.stop>
-            
+
             <!-- Luxury Orange & Gold Ambient Top Accent Bar -->
             <div class="h-1.5 w-full bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-500"></div>
 
@@ -82,11 +41,11 @@
                     <span id="globalSearchModalLabel" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-primary/10 text-primary border border-primary/20">
                         <i class="bi bi-search" aria-hidden="true"></i> {{ __('ui.nav.search') }}
                     </span>
-                    <span class="hidden sm:inline-block text-[11px] font-semibold text-slate-400">{{ __('ui.reviews_section.det_license', ['license' => '1430583']) }}</span>
+                    <span class="hidden sm:inline-block text-[11px] font-semibold text-slate-400">{{ __('ui.reviews_section.det_license', ['license' => $detLicenseNum]) }}</span>
                 </div>
-                <button type="button" 
-                        @click="$store.modal.close()" 
-                        class="w-11 h-11 rounded-full bg-slate-100 text-slate-400 hover:text-slate-800 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer" 
+                <button type="button"
+                        @click="$store.modal.close()"
+                        class="w-11 h-11 rounded-full bg-slate-100 text-slate-400 hover:text-slate-800 hover:bg-slate-200 flex items-center justify-center transition-colors cursor-pointer"
                         aria-label="{{ __('ui.common.close') }}">
                     <i class="bi bi-x-lg text-sm" aria-hidden="true"></i>
                 </button>
@@ -98,9 +57,9 @@
                 <form action="{{ localized_route('tours.search') }}" method="GET" id="globalSearchForm" @submit="handleEnter($event)">
                     <div class="relative mb-3.5">
                         <i class="bi bi-search absolute start-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg sm:text-xl" aria-hidden="true"></i>
-                        <input type="text" 
-                               name="q" 
-                               id="globalSearchModalInput" 
+                        <input type="text"
+                               name="q"
+                               id="globalSearchModalInput"
                                aria-label="{{ __('ui.nav.search_placeholder') }}"
                                x-ref="searchInput"
                                x-model="query"
@@ -109,20 +68,20 @@
                                @keydown.arrow-up.prevent="navigateUp"
                                @keydown.enter="handleEnter($event)"
                                @keydown.escape.prevent="handleEscape"
-                               class="w-full ps-11 sm:ps-12 pe-28 sm:pe-32 py-3.5 sm:py-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-primary focus:bg-white text-base sm:text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none transition-all shadow-2xs" 
-                               placeholder="{{ __('ui.nav.search_placeholder') }}" 
-                               autocomplete="off" 
+                               class="w-full ps-11 sm:ps-12 pe-28 sm:pe-32 py-3.5 sm:py-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-primary focus:bg-white text-base sm:text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none transition-all shadow-2xs"
+                               placeholder="{{ __('ui.nav.search_placeholder') }}"
+                               autocomplete="off"
                                required>
-                        
+
                         <!-- Input Action Controls (Clear + Loading Indicator) -->
                         <div class="absolute end-20 sm:end-24 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
                             <span x-show="loading" class="text-primary text-sm inline-flex items-center animate-spin" title="{{ __('ui.nav.search') }}...">
                                 <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
                             </span>
-                            <button type="button" 
-                                    x-show="query.length > 0" 
-                                    @click="clearQuery" 
-                                    class="w-11 h-11 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors text-xs cursor-pointer" 
+                            <button type="button"
+                                    x-show="query.length > 0"
+                                    @click="clearQuery"
+                                    class="w-11 h-11 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors text-xs cursor-pointer"
                                     aria-label="{{ __('ui.common.clear_search') }}">
                                 <i class="bi bi-x-lg text-xs" aria-hidden="true"></i>
                             </button>
@@ -136,7 +95,6 @@
 
                 <!-- STATE 1: INITIAL STATE (query.length < 2) -->
                 <div x-show="!isSearching" class="space-y-4">
-                    <!-- Popular Searches -->
                     <div class="trending-searches-wrapper">
                         <div class="flex items-center justify-between mb-2.5">
                             <span class="text-[11px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
@@ -175,33 +133,31 @@
 
                 <!-- STATE 2: LIVE SEARCH RESULTS & FILTERS (query.length >= 2) -->
                 <div x-show="isSearching" class="space-y-3">
-                    <!-- Real-Time Category Narrowing Filters Bar -->
                     <div x-show="availableCategories.length > 1" class="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                        <button type="button" 
+                        <button type="button"
                                 @click="selectCategory('all')"
                                 class="px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 inline-flex items-center gap-1"
                                 :class="categoryFilter === 'all' ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'">
                             <span>All</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded-full" 
-                                  :class="categoryFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'" 
+                            <span class="text-[10px] px-1.5 py-0.5 rounded-full"
+                                  :class="categoryFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'"
                                   x-text="totalMatchCount"></span>
                         </button>
                         <template x-for="cat in availableCategories" :key="cat.slug">
-                            <button type="button" 
+                            <button type="button"
                                     @click="selectCategory(cat.slug)"
                                     aria-label="Filter search results by category"
                                     :aria-label="'Filter by ' + cat.name"
                                     class="px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 inline-flex items-center gap-1"
                                     :class="categoryFilter === cat.slug ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'">
                                 <span x-text="cat.name"></span>
-                                <span class="text-[10px] px-1.5 py-0.5 rounded-full" 
-                                      :class="categoryFilter === cat.slug ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'" 
+                                <span class="text-[10px] px-1.5 py-0.5 rounded-full"
+                                      :class="categoryFilter === cat.slug ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'"
                                       x-text="cat.count"></span>
                             </button>
                         </template>
                     </div>
 
-                    <!-- Results Count & Keyboard Navigation Hint -->
                     <div class="flex items-center justify-between text-xs text-slate-500 px-1 pt-0.5">
                         <span class="font-semibold" role="status" aria-live="polite">
                             Showing <strong class="text-slate-900" x-text="filteredResults.length"></strong> matching experience<span x-show="filteredResults.length !== 1">s</span>
@@ -211,23 +167,20 @@
                         </span>
                     </div>
 
-                    <!-- Scrollable Live Results List -->
                     <div x-ref="resultsList" class="max-h-[50vh] sm:max-h-[400px] overflow-y-auto space-y-2 pe-1 divide-y divide-slate-100 scrollbar-thin">
                         <template x-for="(tour, index) in filteredResults" :key="tour.id || index">
-                            <a :href="tour.url" 
+                            <a :href="tour.url"
                                :data-selected="selectedIndex === index"
                                class="group flex items-center justify-between p-2.5 sm:p-3 rounded-2xl transition-all cursor-pointer border pt-2.5"
                                :class="selectedIndex === index ? 'bg-orange-50/80 border-orange-300 ring-2 ring-primary/20 shadow-2xs' : 'bg-white hover:bg-slate-50 border-transparent hover:border-slate-200'">
                                 <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
-                                    <!-- Tour Thumbnail -->
                                     <div class="w-16 h-14 sm:w-20 sm:h-16 rounded-xl overflow-hidden bg-slate-100 shrink-0 relative border border-slate-200/80 shadow-2xs">
                                         <img :src="tour.image" :alt="tour.name" width="80" height="64" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
-                                        <span x-show="tour.badge" 
+                                        <span x-show="tour.badge"
                                               class="absolute bottom-1 start-1 px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-white shadow-2xs"
                                               :class="tour.is_bestseller ? 'bg-orange-500' : 'bg-slate-900/80'"
                                               x-text="tour.badge"></span>
                                     </div>
-                                    <!-- Tour Metadata -->
                                     <div class="min-w-0">
                                         <div class="flex items-center gap-1.5 sm:gap-2 mb-0.5">
                                             <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 truncate max-w-[120px] sm:max-w-none" x-text="tour.category"></span>
@@ -245,10 +198,9 @@
                                         <p class="text-[11px] text-slate-500 truncate hidden sm:block mt-0.5" x-text="tour.highlights"></p>
                                     </div>
                                 </div>
-                                <!-- Price & Action CTA -->
                                 <div class="text-end shrink-0 ps-3">
                                     <span class="text-[9px] sm:text-[10px] text-slate-400 block font-bold uppercase tracking-wider">{{ __('ui.common.starting_from') }}</span>
-                                    <div class="text-xs sm:text-sm font-black text-primary font-mono whitespace-nowrap" x-text="tour.price_formatted"></div>
+                                    <div class="text-xs sm:text-sm font-black text-primary font-mono whitespace-nowrap" x-text="tour.price > 0 && $store.currency ? $store.currency.formatDisplayPrice(tour.price) : tour.price_formatted"></div>
                                     <div class="text-[10px] font-bold text-slate-400 group-hover:text-primary flex items-center justify-end gap-1 mt-0.5 transition-colors">
                                         <span class="hidden sm:inline">{{ __('ui.common.view_details') }}</span>
                                         <i class="bi bi-arrow-right rtl:rotate-180 text-xs group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 transition-transform" aria-hidden="true"></i>
@@ -257,7 +209,6 @@
                             </a>
                         </template>
 
-                        <!-- Matching Blog & Knowledge Base Guides (Unified Search) -->
                         <div x-show="serverArticles.length > 0" class="pt-3 mt-2 border-t border-slate-100 space-y-1.5">
                             <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">Guides &amp; Travel Articles</div>
                             <template x-for="(art, aIdx) in serverArticles" :key="'art-' + aIdx">
@@ -272,7 +223,6 @@
                             </template>
                         </div>
 
-                        <!-- Matching Dubai Pickup Hubs -->
                         <div x-show="serverLocations.length > 0" class="pt-3 mt-2 border-t border-slate-100 space-y-1.5">
                             <div class="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1">Hotel Pickup Areas</div>
                             <div class="flex flex-wrap gap-1.5 px-1">
@@ -285,7 +235,6 @@
                             </div>
                         </div>
 
-                        <!-- Zero Results Empty State -->
                         <div x-show="filteredResults.length === 0 && serverArticles.length === 0 && serverLocations.length === 0 && !loading" class="py-8 px-4 text-center">
                             <div class="w-12 h-12 rounded-2xl bg-amber-50 text-primary border border-amber-200/60 flex items-center justify-center mx-auto mb-3 text-xl shadow-2xs">
                                 <i class="bi bi-search" aria-hidden="true"></i>
@@ -297,7 +246,7 @@
                                 Try searching for terms like <button type="button" @click="setQuery('safari')" class="text-primary font-bold hover:underline">safari</button>, <button type="button" @click="setQuery('buggy')" class="text-primary font-bold hover:underline">buggy</button>, <button type="button" @click="setQuery('quad')" class="text-primary font-bold hover:underline">quad</button>, or <button type="button" @click="setQuery('dinner')" class="text-primary font-bold hover:underline">dinner</button>.
                             </p>
                             <div class="inline-flex items-center gap-2">
-                                <button type="button" 
+                                <button type="button"
                                         class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
                                         :data-tour-name="query || 'Desert Safari Search'"
                                         @click.prevent.stop="if(window.openWhatsApp){ window.openWhatsApp(query || 'Desert Safari'); } else if(window.App && typeof window.App.openWhatsApp === 'function'){ window.App.openWhatsApp(query || 'Desert Safari'); }">
@@ -308,7 +257,6 @@
                         </div>
                     </div>
 
-                    <!-- View All Results on Full Page Button -->
                     <div x-show="filteredResults.length > 0" class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
                         <span class="text-slate-400 text-[11px]">Instant live match</span>
                         <a :href="searchUrl + '?q=' + encodeURIComponent(query)" class="font-bold text-primary hover:text-primary-dark transition-colors inline-flex items-center gap-1">
@@ -333,18 +281,3 @@
     </div>
     </template>
 </div>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    document.addEventListener('keydown', function(e) {
-        if ((e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) && 
-            !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '') &&
-            !document.activeElement?.isContentEditable) {
-            e.preventDefault();
-            if (window.Alpine && Alpine.store('modal')) {
-                Alpine.store('modal').open('search');
-            }
-        }
-    });
-});
-</script>

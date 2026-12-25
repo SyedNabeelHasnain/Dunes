@@ -7,7 +7,8 @@ use App\Models\Tour;
 use App\Services\AdLandingPageService;
 use App\Services\CityAdLandingPageService;
 use App\Services\DynamicPricingTokenService;
-use Illuminate\Support\Facades\Schema;
+use App\Support\SchemaCache;
+use Illuminate\Support\Facades\Log;
 
 class AdLandingController extends Controller
 {
@@ -41,7 +42,7 @@ class AdLandingController extends Controller
             ? $tour->tiers->filter(fn ($t) => ($t->pivot?->price ?? 0) > 0)->sortBy('priority')->values()
             : collect();
 
-        $landing = app(\App\Services\DynamicPricingTokenService::class)->resolveArray($landing, $tour);
+        $landing = app(DynamicPricingTokenService::class)->resolveArray($landing, $tour);
 
         $preferredTier = null;
         if (! empty($landing['preferred_tier_slug']) && $tiers->isNotEmpty()) {
@@ -61,7 +62,7 @@ class AdLandingController extends Controller
         $reviewCount = 495;
         $reviewAvg = 5.0;
         try {
-            if (Schema::hasTable('reviews')) {
+            if (SchemaCache::hasTable('reviews')) {
                 $approvedCount = Review::where('status', 'approved')->count();
                 if ($approvedCount > 0) {
                     $reviewCount = $approvedCount;
@@ -74,7 +75,8 @@ class AdLandingController extends Controller
                     ->limit(3)
                     ->get();
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('AdLandingController safari landing reviews load failed', ['slug' => $slug, 'error' => $e->getMessage()]);
         }
 
         $pageTitle = $landing['meta_title'];
@@ -152,7 +154,7 @@ class AdLandingController extends Controller
         $reviewCount = 495;
         $reviewAvg = 5.0;
         try {
-            if (Schema::hasTable('reviews')) {
+            if (SchemaCache::hasTable('reviews')) {
                 $approvedCount = Review::where('status', 'approved')->count();
                 if ($approvedCount > 0) {
                     $reviewCount = $approvedCount;
@@ -165,7 +167,8 @@ class AdLandingController extends Controller
                     ->limit(3)
                     ->get();
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('AdLandingController city landing reviews load failed', ['slug' => $slug, 'error' => $e->getMessage()]);
         }
 
         $pageTitle = $landing['meta_title'];

@@ -38,7 +38,7 @@ class SendReviewRequestsCommand extends Command
             try {
                 app(EmailMarketingService::class)->applySmtpConfig();
             } catch (\Throwable $e) {
-                // Fallback to default mail config
+                Log::warning('SendReviewRequestsCommand SMTP config apply failed, falling back to default mail config', ['error' => $e->getMessage()]);
             }
         }
 

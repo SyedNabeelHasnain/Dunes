@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\SitemapController;
 use App\Models\Language;
 use App\Models\Tour;
 use App\Models\WikiArticle;
@@ -11,6 +12,7 @@ use App\Models\WikiPillar;
 use App\Traits\NormalizesLocalizedInputs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class AdminWikiController extends Controller
@@ -36,7 +38,7 @@ class AdminWikiController extends Controller
         Cache::forget('sitemap_images_xml');
         Cache::forget('site_wiki_hub_pillars');
         Cache::forget('site_wiki_glossary_all');
-        \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
+        SitemapController::flushAllSitemapCaches();
     }
 
     /**
@@ -86,6 +88,7 @@ class AdminWikiController extends Controller
     public function pillars()
     {
         $pillars = WikiPillar::withCount('articles')->orderBy('priority', 'asc')->get();
+
         return view('admin.wiki.pillars', compact('pillars'));
     }
 
@@ -124,7 +127,7 @@ class AdminWikiController extends Controller
 
         $request->validate([
             'name' => 'required',
-            'slug' => 'nullable|string|max:100|unique:wiki_pillars,slug,' . $pillar->id,
+            'slug' => 'nullable|string|max:100|unique:wiki_pillars,slug,'.$pillar->id,
             'headline' => 'nullable',
             'description' => 'nullable',
             'icon' => 'nullable|string|max:50',
@@ -160,6 +163,7 @@ class AdminWikiController extends Controller
 
         $pillar->delete();
         $this->clearWikiCaches();
+
         return redirect()->route('admin.wiki.pillars')->with('success', 'Pillar deleted successfully.');
     }
 
@@ -250,7 +254,7 @@ class AdminWikiController extends Controller
         $request->validate([
             'pillar_id' => 'required|exists:wiki_pillars,id',
             'title' => 'required',
-            'slug' => 'nullable|string|max:120|unique:wiki_articles,slug,' . $article->id,
+            'slug' => 'nullable|string|max:120|unique:wiki_articles,slug,'.$article->id,
             'excerpt' => 'required',
             'content' => 'required',
             'status' => 'required|in:draft,published',
@@ -283,7 +287,7 @@ class AdminWikiController extends Controller
         $data['reading_time_minutes'] = (int) $request->input('reading_time_minutes', 5);
         $data['reviewed_by_name'] = $request->input('reviewed_by_name', $article->reviewed_by_name);
         $data['reviewed_by_title'] = $request->input('reviewed_by_title', $article->reviewed_by_title);
-        
+
         if ($request->boolean('verify_now')) {
             $data['last_reviewed_at'] = now();
         }
@@ -295,7 +299,8 @@ class AdminWikiController extends Controller
                 $article->refresh();
                 $article->recordRevision('Updated wiki article via CMS editor');
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('AdminWikiController revision recording failed', ['article_id' => $article->id ?? null, 'error' => $e->getMessage()]);
         }
 
         if ($request->has('tours') || $request->has('tours_submitted')) {
@@ -360,7 +365,7 @@ class AdminWikiController extends Controller
 
         $request->validate([
             'term' => 'required',
-            'term_key' => 'nullable|string|max:80|unique:wiki_glossary_terms,term_key,' . $term->id,
+            'term_key' => 'nullable|string|max:80|unique:wiki_glossary_terms,term_key,'.$term->id,
             'definition' => 'required',
             'wiki_article_id' => 'nullable|exists:wiki_articles,id',
         ]);

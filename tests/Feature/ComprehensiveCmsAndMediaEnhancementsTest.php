@@ -8,6 +8,7 @@ use App\Models\PageSection;
 use App\Models\User;
 use App\Services\MediaManagerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class ComprehensiveCmsAndMediaEnhancementsTest extends TestCase
@@ -24,9 +25,6 @@ class ComprehensiveCmsAndMediaEnhancementsTest extends TestCase
 
     public function test_homepage_has_all_sections_including_video_reviews(): void
     {
-        // Run migration to seed sections
-        $this->artisan('migrate');
-
         $homePage = Page::where('slug', 'home')->first();
         $this->assertNotNull($homePage, 'Homepage should exist in pages table');
 
@@ -64,15 +62,13 @@ class ComprehensiveCmsAndMediaEnhancementsTest extends TestCase
 
     public function test_admin_settings_index_route_is_defined_and_accessible(): void
     {
-        $this->assertTrue(\Illuminate\Support\Facades\Route::has('admin.settings.index'));
+        $this->assertTrue(Route::has('admin.settings.index'));
         $response = $this->actingAs($this->admin)->get(route('admin.settings.index'));
         $response->assertStatus(200);
     }
 
     public function test_contact_faq_and_tours_views_render_dynamic_cms_content(): void
     {
-        $this->artisan('migrate');
-
         $contactRes = $this->get('/contact');
         $contactRes->assertStatus(200);
         $contactRes->assertSee('Contact Dunes Discovery Tourism');

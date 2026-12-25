@@ -9,6 +9,7 @@ use App\Models\Tour;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class SyndicationController extends Controller
 {
@@ -28,7 +29,7 @@ class SyndicationController extends Controller
         $limit = $request->filled('limit') ? max(1, min(50, (int) $request->input('limit'))) : 0;
 
         // Exclude partner_id from cache key so arbitrary partner strings cannot flood cache storage
-        $cacheKey = 'syndication_current_tours_' . md5("{$category}_{$slug}_{$limit}");
+        $cacheKey = 'syndication_current_tours_'.md5("{$category}_{$slug}_{$limit}");
 
         $data = Cache::remember($cacheKey, $this->cacheTtl, function () use ($category, $slug, $limit) {
             return $this->buildSyndicationPayload($category, $slug, '', $limit);
@@ -36,11 +37,11 @@ class SyndicationController extends Controller
 
         if ($partnerId !== '' && ! empty($data['tours']) && is_array($data['tours'])) {
             foreach ($data['tours'] as &$item) {
-                $baseTourUrl = $item['url'] ?? url('/' . ($item['slug'] ?? ''));
-                $item['booking_url'] = $baseTourUrl . '?' . http_build_query([
+                $baseTourUrl = $item['url'] ?? url('/'.($item['slug'] ?? ''));
+                $item['booking_url'] = $baseTourUrl.'?'.http_build_query([
                     'utm_source' => $partnerId,
                     'utm_medium' => 'syndication_api',
-                    'utm_campaign' => 'partner_' . ($item['slug'] ?? 'tour'),
+                    'utm_campaign' => 'partner_'.($item['slug'] ?? 'tour'),
                 ]);
             }
             unset($item);
@@ -76,7 +77,7 @@ class SyndicationController extends Controller
             $providerReviewCount = (int) $summary->review_count;
             $providerRating = $providerReviewCount > 0 ? round($summary->rating, 1) : null;
         } catch (\Throwable $e) {
-            // The feed can still publish catalogue data without reviews.
+            Log::debug('SyndicationController provider review summary lookup failed', ['error' => $e->getMessage()]);
         }
 
         $query = Tour::forSyndication()->with(['category', 'tiers'])->orderBy('priority', 'asc');
@@ -113,12 +114,12 @@ class SyndicationController extends Controller
             $timings = $this->resolveAuthoritativeTimings($tour);
 
             // Build tracking URL
-            $bookingUrl = url('/' . $tour->slug);
+            $bookingUrl = url('/'.$tour->slug);
             if ($partnerId !== '') {
-                $bookingUrl .= '?' . http_build_query([
+                $bookingUrl .= '?'.http_build_query([
                     'utm_source' => $partnerId,
                     'utm_medium' => 'syndication_api',
-                    'utm_campaign' => 'partner_' . $tour->slug,
+                    'utm_campaign' => 'partner_'.$tour->slug,
                 ]);
             }
 
@@ -172,8 +173,8 @@ class SyndicationController extends Controller
                 'short_description' => strip_tags((string) $tour->short_desc),
                 'hero_image' => $images[0] ?? url('/images/placeholder.webp'),
                 'gallery_images' => array_slice($images, 1, 5),
-                'url' => url('/' . $tour->slug),
-                'canonical_url' => url('/' . $tour->slug),
+                'url' => url('/'.$tour->slug),
+                'canonical_url' => url('/'.$tour->slug),
                 'booking_url' => $bookingUrl,
                 'schema_org' => [
                     '@context' => 'https://schema.org',
@@ -203,13 +204,13 @@ class SyndicationController extends Controller
             ],
             'provider' => [
                 'brand' => 'Dunes Discovery Tourism LLC',
-                'license' => 'DET Tourism License #' . $license,
+                'license' => 'DET Tourism License #'.$license,
                 'verified_operator' => true,
                 'rating' => $providerRating,
                 'review_count' => $providerReviewCount,
                 'website' => url('/'),
                 'phone' => $phone,
-                'whatsapp' => 'https://wa.me/' . preg_replace('/[^0-9]/', '', $whatsapp),
+                'whatsapp' => 'https://wa.me/'.preg_replace('/[^0-9]/', '', $whatsapp),
                 'currency' => 'AED',
             ],
             'count' => count($items),

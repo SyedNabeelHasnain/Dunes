@@ -6,6 +6,7 @@ use App\Models\WebVitalsMetric;
 use App\Services\SettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
@@ -46,7 +47,8 @@ class RumVitalsController extends Controller
                     }
                 }
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('RumVitalsController custom budget resolution failed, using defaults', ['error' => $e->getMessage()]);
         }
 
         return $budgets;

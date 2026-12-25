@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\DynamicPricingTokenService;
 use App\Traits\HasTranslations;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,7 @@ class Addon extends Model
         'description',
     ];
 
-    protected $fillable = ['slug', 'name', 'description', 'icon', 'default_price', 'price_type', 'status', 'priority'];
+    protected $fillable = ['slug', 'name', 'description', 'icon', 'image', 'default_price', 'price_type', 'status', 'priority'];
 
     protected $casts = [
         'default_price' => 'float',
@@ -25,10 +26,10 @@ class Addon extends Model
     protected static function booted(): void
     {
         static::saved(static function (): void {
-            \App\Services\DynamicPricingTokenService::flushCache();
+            DynamicPricingTokenService::flushCache();
         });
         static::deleted(static function (): void {
-            \App\Services\DynamicPricingTokenService::flushCache();
+            DynamicPricingTokenService::flushCache();
         });
     }
 

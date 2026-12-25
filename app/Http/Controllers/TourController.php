@@ -9,14 +9,17 @@ use App\Models\Faq;
 use App\Models\FaqAssignment;
 use App\Models\Review;
 use App\Models\SearchLog;
+use App\Models\Tier;
 use App\Models\Tour;
+use App\Models\WikiArticle;
 use App\Services\ReviewMediaGalleryService;
 use App\Services\SettingsService;
 use App\Services\TourGlanceService;
+use App\Support\SchemaCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class TourController extends Controller
@@ -77,7 +80,7 @@ class TourController extends Controller
     protected function getRecentTourBookingCounts(): array
     {
         try {
-            if (! Schema::hasTable('bookings')) {
+            if (! SchemaCache::hasTable('bookings')) {
                 return [];
             }
 
@@ -103,7 +106,7 @@ class TourController extends Controller
     {
         try {
             $normalized = mb_strtolower(trim($rawQuery), 'UTF-8');
-            if (mb_strlen($normalized, 'UTF-8') < 2 || ! Schema::hasTable('search_logs')) {
+            if (mb_strlen($normalized, 'UTF-8') < 2 || ! SchemaCache::hasTable('search_logs')) {
                 return;
             }
 
@@ -117,7 +120,8 @@ class TourController extends Controller
                 'client_ip_hash' => hash('sha256', (string) $request->ip().'|'.(string) config('app.key')),
                 'searched_at' => now(),
             ]);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('TourController search log persistence failed', ['error' => $e->getMessage()]);
         }
     }
 
@@ -546,12 +550,12 @@ class TourController extends Controller
                     $allActiveTours = collect($cached)->map(function (array $entry) {
                         $tour = (new Tour)->newFromBuilder($entry['attributes']);
                         if (! empty($entry['category']) && is_array($entry['category'])) {
-                            $tour->setRelation('category', (new \App\Models\Category)->newFromBuilder($entry['category']));
+                            $tour->setRelation('category', (new Category)->newFromBuilder($entry['category']));
                         } else {
                             $tour->setRelation('category', null);
                         }
                         $tiers = collect($entry['tiers'] ?? [])->map(function (array $tierEntry) use ($tour) {
-                            $tier = (new \App\Models\Tier)->newFromBuilder($tierEntry['attributes']);
+                            $tier = (new Tier)->newFromBuilder($tierEntry['attributes']);
                             if (! empty($tierEntry['pivot']) && is_array($tierEntry['pivot'])) {
                                 $tier->setRelation('pivot', $tier->newPivot($tour, $tierEntry['pivot'], 'tour_tiers', true));
                             }
@@ -587,7 +591,7 @@ class TourController extends Controller
                     })->all();
                     Cache::put($cacheKey, $serializable, 600);
                 } catch (\Throwable $e) {
-                    // Ignore cache write failure
+                    Log::debug('TourController liveSearch catalog cache write failed', ['error' => $e->getMessage()]);
                 }
             }
 
@@ -679,7 +683,7 @@ class TourController extends Controller
                         ];
                     }
 
-                    $matchedWiki = \App\Models\WikiArticle::published()
+                    $matchedWiki = WikiArticle::published()
                         ->whereHas('pillar', fn ($pq) => $pq->where('status', 'active'))
                         ->where(function ($qBuilder) use ($likeQuery) {
                             $qBuilder->whereRaw("title LIKE ? ESCAPE '!'", [$likeQuery])
@@ -720,7 +724,7 @@ class TourController extends Controller
                         }
                     }
                 } catch (\Throwable $suppEx) {
-                    \Illuminate\Support\Facades\Log::debug('liveSearch supplementary enrichment failed: '.$suppEx->getMessage());
+                    Log::debug('liveSearch supplementary enrichment failed: '.$suppEx->getMessage());
                 }
             }
 
@@ -739,7 +743,7 @@ class TourController extends Controller
                 'locations' => $locations,
             ]);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('liveSearch unexpected error: '.$e->getMessage(), [
+            Log::error('liveSearch unexpected error: '.$e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
             ]);
 

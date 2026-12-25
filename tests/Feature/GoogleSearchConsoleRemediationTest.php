@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\SitemapController;
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use App\Models\Booking;
 use App\Models\Review;
 use App\Models\Tour;
+use App\Models\WikiArticle;
+use App\Services\ReviewMediaGalleryService;
+use App\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -290,9 +294,35 @@ class GoogleSearchConsoleRemediationTest extends TestCase
 
         $index = simplexml_load_string($this->get('/sitemap_index.xml')->assertOk()->getContent());
         $index->registerXPathNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+
+        $pageMaps = $index->xpath('//s:sitemap[s:loc="'.url('/sitemap-pages.xml').'"]');
+        $this->assertCount(1, $pageMaps);
+        $this->assertTrue(isset($pageMaps[0]->lastmod));
+        $this->assertSame($datedAt->toAtomString(), (string) $pageMaps[0]->lastmod);
+
         $videoMaps = $index->xpath('//s:sitemap[s:loc="'.url('/sitemap-videos.xml').'"]');
         $this->assertCount(1, $videoMaps);
-        $this->assertFalse(isset($videoMaps[0]->lastmod));
+        $this->assertTrue(isset($videoMaps[0]->lastmod));
+        $videoLastmod = (string) $videoMaps[0]->lastmod;
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/', $videoLastmod);
+        $this->assertNotSame(now()->toDateString(), substr($videoLastmod, 0, 10), 'Video sitemap lastmod must reflect content dates, not fabricated today timestamp');
+
+        // Verify unknown/undated entries are never fabricated when no dated content exists
+        SitemapController::flushAllSitemapCaches();
+        $this->mock(ReviewMediaGalleryService::class, function ($mock) {
+            $mock->shouldReceive('getCustomerVideoReviews')->andReturn([]);
+        });
+        WikiArticle::query()->delete();
+
+        $emptyIndex = simplexml_load_string($this->get('/sitemap_index.xml')->assertOk()->getContent());
+        $emptyIndex->registerXPathNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+        $emptyVideoMaps = $emptyIndex->xpath('//s:sitemap[s:loc="'.url('/sitemap-videos.xml').'"]');
+        $this->assertCount(1, $emptyVideoMaps);
+        $this->assertFalse(isset($emptyVideoMaps[0]->lastmod));
+
+        $emptyWikiMaps = $emptyIndex->xpath('//s:sitemap[s:loc="'.url('/sitemap-wiki.xml').'"]');
+        $this->assertCount(1, $emptyWikiMaps);
+        $this->assertFalse(isset($emptyWikiMaps[0]->lastmod));
     }
 
     /**
@@ -419,8 +449,8 @@ class GoogleSearchConsoleRemediationTest extends TestCase
         $response->assertStatus(200);
 
         $content = $response->getContent();
-        $lat = app(\App\Services\SettingsService::class)->get('site_latitude', '25.2528');
-        $lng = app(\App\Services\SettingsService::class)->get('site_longitude', '55.2972');
+        $lat = app(SettingsService::class)->get('site_latitude', '25.2528');
+        $lng = app(SettingsService::class)->get('site_longitude', '55.2972');
         $this->assertStringContainsString('"hasMap": "https://maps.google.com/?q='.$lat.','.$lng.'"', $content);
     }
 

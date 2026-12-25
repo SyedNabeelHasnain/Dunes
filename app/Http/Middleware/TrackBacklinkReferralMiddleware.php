@@ -7,6 +7,7 @@ use App\Services\Http\InternalHttpProbeService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 class TrackBacklinkReferralMiddleware
@@ -21,7 +22,7 @@ class TrackBacklinkReferralMiddleware
             try {
                 $this->detectAndAttributeReferral($request);
             } catch (\Throwable $e) {
-                // Fail silently so referral tracking never interferes with user experience
+                Log::debug('TrackBacklinkReferralMiddleware attribution failed', ['error' => $e->getMessage()]);
             }
         }
 
@@ -66,7 +67,7 @@ class TrackBacklinkReferralMiddleware
         // 3. If backlink is matched, record visit and persist attribution
         if ($matchedBacklink) {
             $ip = $request->ip() ?: 'unknown';
-            $debounceKey = 'backlink_ref_visit_' . $matchedBacklink->id . '_' . md5($ip . '_' . $request->header('user-agent'));
+            $debounceKey = 'backlink_ref_visit_'.$matchedBacklink->id.'_'.md5($ip.'_'.$request->header('user-agent'));
 
             // Debounce visit increment to 1 per 30 minutes per client
             if (! Cache::has($debounceKey)) {

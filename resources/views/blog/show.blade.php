@@ -337,26 +337,7 @@
 
                     <!-- Categories Sidebar -->
                     @php
-                        $cats = \Illuminate\Support\Facades\Cache::remember('blog_sidebar_categories_counts_v2_' . $currentLocale, 3600, function () {
-                            $countsByCat = \App\Models\BlogPost::where('status', 'published')
-                                ->whereNotNull('category_id')
-                                ->selectRaw('category_id, COUNT(*) as cnt')
-                                ->groupBy('category_id')
-                                ->pluck('cnt', 'category_id')
-                                ->all();
-
-                            return \App\Models\BlogCategory::where('status', 'active')
-                                ->orderBy('priority', 'asc')
-                                ->get()
-                                ->map(fn ($c) => [
-                                    'id' => (int) $c->id,
-                                    'slug' => (string) $c->slug,
-                                    'name' => (string) $c->name,
-                                    'posts_count' => (int) ($countsByCat[$c->id] ?? 0),
-                                ])
-                                ->values()
-                                ->all();
-                        });
+                        $cats = $sidebarCategories ?? [];
                     @endphp
                     @if (count($cats) > 0)
                     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">

@@ -8,6 +8,7 @@ use App\Models\CouponUsage;
 use App\Models\Setting;
 use App\Models\Tier;
 use App\Models\Tour;
+use App\Services\Governance\ConfigAuditService;
 use App\Services\SettingsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -527,7 +528,7 @@ class AdminCouponController extends Controller
             );
         }
 
-        app(\App\Services\Governance\ConfigAuditService::class)->log(
+        app(ConfigAuditService::class)->log(
             section: 'promotions',
             action: 'update',
             newValue: ['keys' => array_keys($data)],
@@ -584,6 +585,7 @@ class AdminCouponController extends Controller
                 'status' => $topBannerActive ? 'active' : 'inactive',
             ]);
         } catch (\Throwable $e) {
+            Log::debug('AdminCouponController top banner coupon status sync failed', ['code' => $topBannerCode, 'error' => $e->getMessage()]);
         }
 
         // Synchronize welcome popup coupon code status
@@ -595,6 +597,7 @@ class AdminCouponController extends Controller
                 ]);
             }
         } catch (\Throwable $e) {
+            Log::debug('AdminCouponController welcome popup coupon status sync failed', ['error' => $e->getMessage()]);
         }
 
         Cache::forget('site_settings_cache');

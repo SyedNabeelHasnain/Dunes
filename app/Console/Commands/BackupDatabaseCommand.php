@@ -223,8 +223,8 @@ class BackupDatabaseCommand extends Command
                 if ($result->successful() && filesize($sqlPath) > 0) {
                     return $client;
                 }
-            } catch (\Throwable) {
-                // Try the alternate native client if the first one is unavailable.
+            } catch (\Throwable $e) {
+                Log::warning("BackupDatabaseCommand native client [{$client}] attempt failed: ".$e->getMessage());
             }
         }
 
@@ -323,9 +323,12 @@ class BackupDatabaseCommand extends Command
 
             $args = [
                 'mysqldump',
+                '--no-defaults',
                 '--single-transaction',
                 '--quick',
                 '--skip-lock-tables',
+                '--no-tablespaces',
+                '--skip-add-locks',
                 ...$this->nativeConnectionOptions($database, $cfg),
                 '--user='.(string) $cfg['username'],
                 (string) $cfg['database'],
@@ -338,8 +341,8 @@ class BackupDatabaseCommand extends Command
             if ($process->successful() && trim($process->output()) !== '') {
                 return "-- Dunes Discovery Database Backup (mysqldump)\n-- Generated: ".now()->toIso8601String()."\n\n".$process->output();
             }
-        } catch (\Throwable) {
-            // Fall back to portable PDO SQL dump
+        } catch (\Throwable $e) {
+            Log::warning('BackupDatabaseCommand mysqldump failed, falling back to portable PDO dump: '.$e->getMessage());
         }
 
         return null;
@@ -363,7 +366,8 @@ class BackupDatabaseCommand extends Command
                 $tables[] = (string) $r->name;
             }
         } else {
-            foreach (Schema::connection($connection)->getTableListing() as $t) {
+            $schemaName = (string) config("database.connections.{$connection}.database", '');
+            foreach (Schema::connection($connection)->getTableListing($schemaName !== '' ? $schemaName : null, schemaQualified: false) as $t) {
                 $tables[] = (string) $t;
             }
         }

@@ -7,9 +7,16 @@ use App\Http\Controllers\Api\EmailVerificationController;
 use App\Models\Booking;
 use App\Models\LegalPage;
 use App\Models\Tour;
+use App\Services\Security\ContactSpamGuardService;
+use App\Services\SettingsService;
+use App\Services\SyntheticTesting\SyntheticVisitorSession;
+use App\Support\SchemaCache;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AjaxGatewayController extends Controller
 {
@@ -37,7 +44,7 @@ class AjaxGatewayController extends Controller
     {
         $action = (string) $request->input('action', '');
 
-        // Enforce POST-only on all state-changing actions & apply per-action rate limits
+        // Enforce POST-only, same-origin anti-CSRF protection, honeypot guard & per-action rate limits
         $mutatingActions = [
             'booking' => 20,
             'contact' => 6,
@@ -57,16 +64,32 @@ class AjaxGatewayController extends Controller
                 ], 405);
             }
 
+            $originBlock = $this->verifySameOriginMutation($request);
+            if ($originBlock !== null) {
+                return $originBlock;
+            }
+
+            if (in_array($action, ['booking', 'logWhatsApp', 'log_whatsapp'], true)) {
+                foreach (ContactSpamGuardService::HONEYPOT_FIELDS as $honeypot) {
+                    if (trim((string) $request->input($honeypot, '')) !== '') {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Unable to process request.',
+                        ], 422);
+                    }
+                }
+            }
+
             if (! app()->runningUnitTests()) {
-                $rateKey = 'ajax_action:' . $action . ':' . ($request->ip() ?: '0.0.0.0');
+                $rateKey = 'ajax_action:'.$action.':'.($request->ip() ?: '0.0.0.0');
                 $maxAttempts = $mutatingActions[$action];
-                if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($rateKey, $maxAttempts)) {
+                if (RateLimiter::tooManyAttempts($rateKey, $maxAttempts)) {
                     return response()->json([
                         'success' => false,
                         'message' => 'Too many requests. Please wait a moment and try again.',
                     ], 429);
                 }
-                \Illuminate\Support\Facades\RateLimiter::hit($rateKey, 60);
+                RateLimiter::hit($rateKey, 60);
             }
         }
 
@@ -133,6 +156,113 @@ class AjaxGatewayController extends Controller
         }
     }
 
+    /**
+     * Protect CSRF-exempt /ajax.php state-changing endpoints against cross-origin forgery
+     * and headerless bot abuse while keeping LiteSpeed-cached guest pages 419-free.
+     */
+    protected function verifySameOriginMutation(Request $request): ?JsonResponse
+    {
+        $allowedHosts = $this->resolveAllowedHosts($request);
+
+        $secFetchSite = strtolower(trim((string) $request->headers->get('Sec-Fetch-Site', '')));
+        if ($secFetchSite !== '' && ! in_array($secFetchSite, ['same-origin', 'same-site', 'none'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Cross-origin request forbidden.',
+            ], 403);
+        }
+
+        $origin = trim((string) $request->headers->get('Origin', ''));
+        $referer = trim((string) $request->headers->get('Referer', ''));
+
+        if ($origin !== '') {
+            if (strtolower($origin) === 'null') {
+                $refHost = strtolower((string) parse_url($referer, PHP_URL_HOST));
+                if (($refHost === '' || ! in_array($refHost, $allowedHosts, true)) && ! $this->hasValidSessionCsrfToken($request)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Untrusted request origin.',
+                    ], 403);
+                }
+
+                return null;
+            }
+
+            $scheme = strtolower((string) parse_url($origin, PHP_URL_SCHEME));
+            $originHost = strtolower((string) parse_url($origin, PHP_URL_HOST));
+            if (! in_array($scheme, ['http', 'https'], true) || $originHost === '' || ! in_array($originHost, $allowedHosts, true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Cross-origin request forbidden.',
+                ], 403);
+            }
+
+            return null;
+        }
+
+        if ($referer !== '') {
+            $refHost = strtolower((string) parse_url($referer, PHP_URL_HOST));
+            if ($refHost === '' || ! in_array($refHost, $allowedHosts, true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Cross-origin referer forbidden.',
+                ], 403);
+            }
+
+            return null;
+        }
+
+        // Neither Origin nor Referer sent (non-browser HTTP client): require valid session CSRF token in production
+        if (! app()->runningUnitTests() && ! SyntheticVisitorSession::isSimulating()) {
+            if (! $this->hasValidSessionCsrfToken($request)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Missing origin verification headers.',
+                ], 403);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function resolveAllowedHosts(Request $request): array
+    {
+        $seeds = array_filter([
+            strtolower((string) $request->getHost()),
+            strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST)),
+            'dunesdiscoverytourism.com',
+        ]);
+
+        $hosts = [];
+        foreach ($seeds as $host) {
+            $bare = preg_replace('/^www\./', '', trim($host));
+            if ($bare === '') {
+                continue;
+            }
+            $hosts[] = $bare;
+            if (! in_array($bare, ['localhost', '127.0.0.1', '::1'], true)) {
+                $hosts[] = 'www.'.$bare;
+            }
+        }
+
+        return array_values(array_unique($hosts));
+    }
+
+    protected function hasValidSessionCsrfToken(Request $request): bool
+    {
+        if (! $request->hasSession()) {
+            return false;
+        }
+
+        $sessionToken = (string) $request->session()->token();
+        $provided = (string) ($request->header('X-CSRF-TOKEN') ?: $request->input('_token', ''));
+
+        return $sessionToken !== '' && $provided !== '' && hash_equals($sessionToken, $provided);
+    }
+
     public function getTiers(Request $request)
     {
         $tourId = (int) $request->input('tour_id');
@@ -143,10 +273,10 @@ class AjaxGatewayController extends Controller
 
         $tiersQuery = $tour->tiers()->where('status', 'active');
         $withPivot = ['price', 'old_price', 'price_type'];
-        if (Schema::hasColumn('tour_tiers', 'child_price')) {
+        if (SchemaCache::hasColumn('tour_tiers', 'child_price')) {
             $withPivot[] = 'child_price';
         }
-        if (Schema::hasColumn('tour_tiers', 'guest_count')) {
+        if (SchemaCache::hasColumn('tour_tiers', 'guest_count')) {
             $withPivot[] = 'guest_count';
         }
         $tiersQuery->withPivot($withPivot);
@@ -156,11 +286,17 @@ class AjaxGatewayController extends Controller
             ->map(function ($tier) {
                 $guestCount = (int) ($tier->pivot->guest_count ?: ($tier->guest_count ?: 1));
                 if ($guestCount <= 0) {
-                    if (preg_match('/(6|six)/i', $tier->name ?? '')) $guestCount = 6;
-                    elseif (preg_match('/(4|four)/i', $tier->name ?? '')) $guestCount = 4;
-                    elseif (preg_match('/(2|two)/i', $tier->name ?? '')) $guestCount = 2;
-                    else $guestCount = 1;
+                    if (preg_match('/(6|six)/i', $tier->name ?? '')) {
+                        $guestCount = 6;
+                    } elseif (preg_match('/(4|four)/i', $tier->name ?? '')) {
+                        $guestCount = 4;
+                    } elseif (preg_match('/(2|two)/i', $tier->name ?? '')) {
+                        $guestCount = 2;
+                    } else {
+                        $guestCount = 1;
+                    }
                 }
+
                 return [
                     'id' => $tier->id,
                     'name' => $tier->name,
@@ -188,7 +324,7 @@ class AjaxGatewayController extends Controller
             return $t;
         })->values();
 
-        $addonImages = [
+        $fallbackAddonImages = [
             'camel-ride' => 'addon-camel-ride-dubai-desert-running-caravan-sunset.webp',
             'falcon-photo' => 'addon-falcon-photo-dubai-desert-safari-camp-falconer.webp',
             'sandboarding' => 'addon-sandboarding-dubai-desert-boards-on-red-dune.webp',
@@ -203,7 +339,9 @@ class AjaxGatewayController extends Controller
         $addons = $tour->addons()
             ->where('status', 'active')
             ->get()
-            ->map(function ($addon) use ($addonImages) {
+            ->map(function ($addon) use ($fallbackAddonImages) {
+                $dbImage = ! empty($addon->image) ? trim((string) $addon->image) : null;
+
                 return [
                     'id' => $addon->id,
                     'name' => $addon->name,
@@ -211,7 +349,7 @@ class AjaxGatewayController extends Controller
                     'icon' => $addon->icon ?: 'plus-circle',
                     'price' => (float) $addon->pivot->price,
                     'price_type' => $addon->price_type ?: 'per_person',
-                    'image' => $addonImages[$addon->slug] ?? null,
+                    'image' => $dbImage ?: ($fallbackAddonImages[$addon->slug] ?? null),
                 ];
             });
 
@@ -233,11 +371,12 @@ class AjaxGatewayController extends Controller
 
     /**
      * Return non-intrusive live booking social proof items with authentic fallbacks.
+     * Excludes unpaid/abandoned online checkouts while keeping confirmed cash & paid bookings.
      */
     public function getSocialProof()
     {
         try {
-            $settings = app(\App\Services\SettingsService::class)->all();
+            $settings = app(SettingsService::class)->all();
             if ((string) ($settings->get('social_proof_enabled', '1')) === '0') {
                 return response()->json([
                     'success' => true,
@@ -248,13 +387,22 @@ class AjaxGatewayController extends Controller
             $source = (string) ($settings->get('social_proof_source', 'all'));
             $localeKey = app()->getLocale() ?: 'en';
 
-            $proofs = Cache::remember('site_social_proof_feed_' . $source . '_' . $localeKey, 600, function () use ($source) {
+            $proofs = Cache::remember('site_social_proof_feed_'.$source.'_'.$localeKey, 600, function () use ($source, $localeKey) {
                 $list = [];
 
                 if ($source !== 'custom_only') {
                     try {
-                        $recentBookings = Booking::whereIn('status', ['confirmed', 'completed', 'paid', 'advance_paid', 'pending'])
-                            ->whereNotNull('tour_id')
+                        $recentBookings = Booking::whereNotNull('tour_id')
+                            ->where(function ($q) {
+                                $q->whereIn('status', ['confirmed', 'completed', 'paid', 'advance_paid'])
+                                    ->orWhere(function ($cashPending) {
+                                        $cashPending->where('status', 'pending')
+                                            ->where(function ($pm) {
+                                                $pm->where('payment_method', 'cash')
+                                                    ->orWhereIn('payment_status', ['paid', 'partial', 'completed']);
+                                            });
+                                    });
+                            })
                             ->with('tour:id,name,slug,hero_image')
                             ->latest()
                             ->take(12)
@@ -270,16 +418,11 @@ class AjaxGatewayController extends Controller
                             $initial = isset($nameParts[1]) && ! empty($nameParts[1]) ? strtoupper(substr($nameParts[1], 0, 1)).'.' : '';
                             $displayName = $initial ? "{$firstName} {$initial}" : $firstName;
 
-                            $diffMins = max(1, (int) ($b->created_at ? $b->created_at->diffInMinutes(now()) : 1));
-                            if ($diffMins < 60) {
-                                $timeAgo = "{$diffMins} ".($diffMins === 1 ? 'minute' : 'minutes').' ago';
-                            } elseif ($diffMins < 1440) {
-                                $hrs = (int) floor($diffMins / 60);
-                                $timeAgo = "{$hrs} ".($hrs === 1 ? 'hour' : 'hours').' ago';
-                            } else {
-                                $days = (int) floor($diffMins / 1440);
-                                $timeAgo = "{$days} ".($days === 1 ? 'day' : 'days').' ago';
+                            $createdAt = $b->created_at ? Carbon::instance($b->created_at) : now()->subMinute();
+                            if ($createdAt->greaterThan(now()->subMinute())) {
+                                $createdAt = now()->subMinute();
                             }
+                            $timeAgo = $createdAt->copy()->locale($localeKey)->diffForHumans();
 
                             $list[] = [
                                 'name' => $displayName,
@@ -291,7 +434,7 @@ class AjaxGatewayController extends Controller
                             ];
                         }
                     } catch (\Throwable $e) {
-                        // DB query failed or remote host unreachable
+                        Log::debug('Social proof query skipped: '.$e->getMessage());
                     }
                 }
 
@@ -304,6 +447,8 @@ class AjaxGatewayController extends Controller
                 'items' => $proofs,
             ]);
         } catch (\Throwable $e) {
+            Log::debug('Social proof endpoint fallback: '.$e->getMessage());
+
             return response()->json([
                 'success' => true,
                 'items' => [],

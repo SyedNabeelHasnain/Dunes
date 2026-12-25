@@ -62,6 +62,36 @@ rsync "${core_options[@]}" --dry-run "$stage/core/" ./
 rsync -a --dry-run "$stage/public/" "$public/"
 rsync -a --dry-run "$stage/public/" "$mirror/"
 
+# Pre-sync immutable fingerprinted Vite assets and additive media directories
+# while the site is live so maintenance mode stays as brief as possible.
+if [[ -d "$stage/public/build/assets" ]]; then
+    mkdir -p "$public/build/assets" "$mirror/build/assets"
+    rsync -a "$stage/public/build/assets/" "$public/build/assets/"
+    rsync -a "$stage/public/build/assets/" "$mirror/build/assets/"
+fi
+for media_dir in images videos; do
+    if [[ -d "$stage/public/$media_dir" ]]; then
+        mkdir -p "$public/$media_dir" "$mirror/$media_dir"
+        rsync -a "$stage/public/$media_dir/" "$public/$media_dir/"
+        rsync -a "$stage/public/$media_dir/" "$mirror/$media_dir/"
+    fi
+done
+
+pending_migrations=0
+pending_output=$(cd "$stage/core" && "$php_bin" artisan migrate:status --pending --no-interaction)
+if [[ "$pending_output" == *Pending* ]]; then
+    pending_migrations=1
+fi
+
+if (( ! pending_migrations )); then
+    # No schema migrations pending: take the verified InnoDB --single-transaction
+    # release backup online before entering maintenance mode.
+    (
+        cd "$stage/core"
+        LARAVEL_STORAGE_PATH="$core/storage" "$php_bin" artisan app:backup-database --release --prune=0
+    )
+fi
+
 rebuild_caches() {
     "$php_bin" artisan clear-compiled &&
     "$php_bin" artisan config:clear &&
@@ -92,12 +122,15 @@ restore_if_safe() {
 }
 
 trap restore_if_safe ERR
-"$php_bin" artisan down --retry=30
+"$php_bin" artisan down --retry=15
 maintenance_started=1
-(
-    cd "$stage/core"
-    LARAVEL_STORAGE_PATH="$core/storage" "$php_bin" artisan app:backup-database --release --prune=0
-)
+"$php_bin" artisan queue:restart || true
+if (( pending_migrations )); then
+    (
+        cd "$stage/core"
+        LARAVEL_STORAGE_PATH="$core/storage" "$php_bin" artisan app:backup-database --release --prune=0
+    )
+fi
 core_changed=1
 rsync "${core_options[@]}" --delay-updates "$stage/core/" ./
 rebuild_caches
@@ -118,7 +151,8 @@ migration_started=1
     }
 '
 
-# Keep existing uploads, runtime media and old fingerprinted assets available.
+# Fast final public flip (manifest.json, revision.txt, index.php, .htaccess, etc.)
+# while preserving existing uploads, runtime media and fingerprinted assets.
 rsync -a --delay-updates --backup --backup-dir="$stage/rollback/public" "$stage/public/" "$public/"
 rsync -a --delay-updates --backup --backup-dir="$stage/rollback/mirror" "$stage/public/" "$mirror/"
 job_digest=$(sha256sum -- "$stage/core/app/Jobs/SendMetaCapiEvent.php")
@@ -129,3 +163,65 @@ mv -- "$deploy_dir/run-scheduler.next" "$deploy_dir/run-scheduler.sh"
 printf '%s %s\n' "$revision" "$job_hash" > "$deploy_dir/scheduler-release.next"
 "$php_bin" artisan up
 mv -- "$deploy_dir/scheduler-release.next" "$deploy_dir/scheduler-release"
+trap - ERR
+
+# Post-up non-fatal pruning of stale (>7 days) unreferenced Vite build assets.
+"$php_bin" -r '
+    $manifestPath = $argv[1] ?? "";
+    $assetDirs = array_slice($argv, 2);
+    if ($manifestPath === "" || !is_file($manifestPath) || !is_readable($manifestPath)) {
+        exit(0);
+    }
+    $raw = file_get_contents($manifestPath);
+    if ($raw === false || trim($raw) === "") {
+        exit(0);
+    }
+    $manifest = json_decode($raw, true);
+    if (!is_array($manifest) || $manifest === []) {
+        exit(0);
+    }
+    $active = [];
+    foreach ($manifest as $entry) {
+        if (!is_array($entry)) {
+            continue;
+        }
+        if (!empty($entry["file"]) && is_string($entry["file"])) {
+            $active[basename($entry["file"])] = true;
+        }
+        foreach (["css", "assets"] as $listKey) {
+            if (!empty($entry[$listKey]) && is_array($entry[$listKey])) {
+                foreach ($entry[$listKey] as $rel) {
+                    if (is_string($rel) && $rel !== "") {
+                        $active[basename($rel)] = true;
+                    }
+                }
+            }
+        }
+    }
+    if ($active === []) {
+        exit(0);
+    }
+    $cutoff = time() - (7 * 86400);
+    foreach ($assetDirs as $dir) {
+        if (!is_dir($dir) || is_link($dir)) {
+            continue;
+        }
+        $entries = @scandir($dir);
+        if (!is_array($entries)) {
+            continue;
+        }
+        foreach ($entries as $name) {
+            if ($name === "." || $name === ".." || isset($active[$name])) {
+                continue;
+            }
+            $full = rtrim($dir, "/")."/".$name;
+            if (!is_file($full) || is_link($full)) {
+                continue;
+            }
+            $mtime = @filemtime($full);
+            if ($mtime !== false && $mtime < $cutoff) {
+                @unlink($full);
+            }
+        }
+    }
+' "$public/build/manifest.json" "$public/build/assets" "$mirror/build/assets" || true

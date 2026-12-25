@@ -6,8 +6,13 @@ use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use App\Models\BlogTag;
 use App\Models\Tour;
+use App\Services\Security\HtmlSanitizerService;
 use App\Services\SettingsService;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class BlogController extends Controller
@@ -194,7 +199,7 @@ class BlogController extends Controller
             ->get();
 
         // Sanitize raw CMS HTML before injecting trusted server-side in-article tour card
-        $safeHtml = \App\Services\Security\HtmlSanitizerService::sanitize($post->content ?? '');
+        $safeHtml = HtmlSanitizerService::sanitize($post->content ?? '');
         $processedContent = $this->injectTourCardIntoContent($safeHtml, $matchedTour, $post);
 
         if (! empty($processedContent)) {
@@ -225,7 +230,28 @@ class BlogController extends Controller
             );
         }
 
-        return view('blog.show', compact('post', 'relatedPosts', 'matchedTour', 'recommendedTours', 'processedContent', 'pageTitle', 'pageDesc', 'pageKeys', 'canonical', 'ogImage', 'ogType', 'pageRobots'));
+        $sidebarCategories = Cache::remember('blog_sidebar_categories_counts_v2_'.$currentLocale, 3600, function () {
+            $countsByCat = BlogPost::where('status', 'published')
+                ->whereNotNull('category_id')
+                ->selectRaw('category_id, COUNT(*) as cnt')
+                ->groupBy('category_id')
+                ->pluck('cnt', 'category_id')
+                ->all();
+
+            return BlogCategory::where('status', 'active')
+                ->orderBy('priority', 'asc')
+                ->get()
+                ->map(fn ($c) => [
+                    'id' => (int) $c->id,
+                    'slug' => (string) $c->slug,
+                    'name' => (string) $c->name,
+                    'posts_count' => (int) ($countsByCat[$c->id] ?? 0),
+                ])
+                ->values()
+                ->all();
+        });
+
+        return view('blog.show', compact('post', 'relatedPosts', 'matchedTour', 'recommendedTours', 'processedContent', 'sidebarCategories', 'pageTitle', 'pageDesc', 'pageKeys', 'canonical', 'ogImage', 'ogType', 'pageRobots'));
     }
 
     /**
@@ -354,9 +380,9 @@ class BlogController extends Controller
 
             $latestPost = $posts->first();
             $lastBuildDate = $latestPost && $latestPost->published_at
-                ? ($latestPost->published_at instanceof \Carbon\CarbonInterface
+                ? ($latestPost->published_at instanceof CarbonInterface
                     ? $latestPost->published_at->toRfc2822String()
-                    : \Carbon\Carbon::parse($latestPost->published_at)->toRfc2822String())
+                    : Carbon::parse($latestPost->published_at)->toRfc2822String())
                 : now()->toRfc2822String();
 
             $content = view('blog.feed', [
@@ -374,9 +400,10 @@ class BlogController extends Controller
                 'Cache-Control' => 'public, max-age=3600',
             ]);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('RSS feed generation error: ' . $e->getMessage());
+            Log::error('RSS feed generation error: '.$e->getMessage());
 
-            $fallback = '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Dunes Discovery Tourism | Blog Feed</title><link>' . url('/blog') . '</link><description>Dubai Desert Safari and Travel Blog</description><lastBuildDate>' . now()->toRfc2822String() . '</lastBuildDate></channel></rss>';
+            $fallback = '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Dunes Discovery Tourism | Blog Feed</title><link>'.url('/blog').'</link><description>Dubai Desert Safari and Travel Blog</description><lastBuildDate>'.now()->toRfc2822String().'</lastBuildDate></channel></rss>';
+
             return response($fallback, 200, [
                 'Content-Type' => 'application/rss+xml; charset=utf-8',
                 'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',

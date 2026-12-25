@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\GoogleThingsToDoFeedController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SyndicationFeedController;
 use App\Models\Addon;
 use App\Models\Booking;
@@ -12,10 +14,15 @@ use App\Models\Itinerary;
 use App\Models\Language;
 use App\Models\Tier;
 use App\Models\Tour;
+use App\Services\DynamicPricingTokenService;
+use App\Services\MediaManagerService;
 use App\Traits\NormalizesLocalizedInputs;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class AdminTourController extends Controller
@@ -69,7 +76,7 @@ class AdminTourController extends Controller
             'gallery_images.*' => [
                 'nullable',
                 function (string $attribute, mixed $value, \Closure $fail): void {
-                    if ($value instanceof \Illuminate\Http\UploadedFile) {
+                    if ($value instanceof UploadedFile) {
                         $ext = strtolower((string) ($value->guessExtension() ?: $value->getClientOriginalExtension()));
                         $isImg = in_array($ext, ['jpeg', 'jpg', 'png', 'webp', 'avif'], true);
                         $isVid = in_array($ext, ['mp4', 'webm', 'mov', 'm4v', 'ogg'], true);
@@ -102,8 +109,10 @@ class AdminTourController extends Controller
         if ($request->hasFile('hero_image')) {
             $data['hero_image'] = $request->file('hero_image')->store('tours/hero', 'public');
             try {
-                app(\App\Services\MediaManagerService::class)->scanAndSyncFile(public_path('storage/' . $data['hero_image']), 'tours');
-            } catch (\Throwable $e) {}
+                app(MediaManagerService::class)->scanAndSyncFile(public_path('storage/'.$data['hero_image']), 'tours');
+            } catch (\Throwable $e) {
+                Log::debug('AdminTourController hero_image media sync failed on create', ['error' => $e->getMessage()]);
+            }
         } elseif ($request->filled('hero_image')) {
             $data['hero_image'] = ltrim(trim($request->input('hero_image')), '/');
         }
@@ -112,8 +121,10 @@ class AdminTourController extends Controller
         if ($request->hasFile('thumb_image')) {
             $data['thumb_image'] = $request->file('thumb_image')->store('tours/thumb', 'public');
             try {
-                app(\App\Services\MediaManagerService::class)->scanAndSyncFile(public_path('storage/' . $data['thumb_image']), 'tours');
-            } catch (\Throwable $e) {}
+                app(MediaManagerService::class)->scanAndSyncFile(public_path('storage/'.$data['thumb_image']), 'tours');
+            } catch (\Throwable $e) {
+                Log::debug('AdminTourController thumb_image media sync failed on create', ['error' => $e->getMessage()]);
+            }
         } elseif ($request->filled('thumb_image')) {
             $data['thumb_image'] = ltrim(trim($request->input('thumb_image')), '/');
         }
@@ -122,12 +133,14 @@ class AdminTourController extends Controller
         $galleryPaths = [];
         if ($request->has('gallery_images') && is_array($request->gallery_images)) {
             foreach ($request->gallery_images as $gItem) {
-                if ($gItem instanceof \Illuminate\Http\UploadedFile && $gItem->isValid()) {
+                if ($gItem instanceof UploadedFile && $gItem->isValid()) {
                     $path = $gItem->store('tours/gallery', 'public');
                     $galleryPaths[] = $path;
                     try {
-                        app(\App\Services\MediaManagerService::class)->scanAndSyncFile(public_path('storage/' . $path), 'tours');
-                    } catch (\Throwable $e) {}
+                        app(MediaManagerService::class)->scanAndSyncFile(public_path('storage/'.$path), 'tours');
+                    } catch (\Throwable $e) {
+                        Log::debug('AdminTourController gallery media sync failed on create', ['error' => $e->getMessage()]);
+                    }
                 } elseif (is_string($gItem) && ! empty(trim($gItem))) {
                     $galleryPaths[] = ltrim(trim($gItem), '/');
                 }
@@ -139,7 +152,7 @@ class AdminTourController extends Controller
 
         // Sync Tiers & Addons
         if ($request->has('tiers')) {
-            $hasChildPriceCol = \Illuminate\Support\Facades\Schema::hasColumn('tour_tiers', 'child_price');
+            $hasChildPriceCol = Schema::hasColumn('tour_tiers', 'child_price');
             $tiersData = [];
             foreach ($request->input('tiers') as $tierId => $pivot) {
                 if (isset($pivot['price']) && $pivot['price'] !== '' && $pivot['price'] !== null) {
@@ -217,7 +230,7 @@ class AdminTourController extends Controller
             'gallery_images.*' => [
                 'nullable',
                 function (string $attribute, mixed $value, \Closure $fail): void {
-                    if ($value instanceof \Illuminate\Http\UploadedFile) {
+                    if ($value instanceof UploadedFile) {
                         $ext = strtolower((string) ($value->guessExtension() ?: $value->getClientOriginalExtension()));
                         $isImg = in_array($ext, ['jpeg', 'jpg', 'png', 'webp', 'avif'], true);
                         $isVid = in_array($ext, ['mp4', 'webm', 'mov', 'm4v', 'ogg'], true);
@@ -257,8 +270,10 @@ class AdminTourController extends Controller
         if ($request->hasFile('hero_image')) {
             $data['hero_image'] = $request->file('hero_image')->store('tours/hero', 'public');
             try {
-                app(\App\Services\MediaManagerService::class)->scanAndSyncFile(public_path('storage/' . $data['hero_image']), 'tours');
-            } catch (\Throwable $e) {}
+                app(MediaManagerService::class)->scanAndSyncFile(public_path('storage/'.$data['hero_image']), 'tours');
+            } catch (\Throwable $e) {
+                Log::debug('AdminTourController hero_image media sync failed on update', ['error' => $e->getMessage()]);
+            }
         } elseif ($request->has('hero_image')) {
             $data['hero_image'] = ltrim(trim((string) $request->input('hero_image')), '/');
         }
@@ -266,8 +281,10 @@ class AdminTourController extends Controller
         if ($request->hasFile('thumb_image')) {
             $data['thumb_image'] = $request->file('thumb_image')->store('tours/thumb', 'public');
             try {
-                app(\App\Services\MediaManagerService::class)->scanAndSyncFile(public_path('storage/' . $data['thumb_image']), 'tours');
-            } catch (\Throwable $e) {}
+                app(MediaManagerService::class)->scanAndSyncFile(public_path('storage/'.$data['thumb_image']), 'tours');
+            } catch (\Throwable $e) {
+                Log::debug('AdminTourController thumb_image media sync failed on update', ['error' => $e->getMessage()]);
+            }
         } elseif ($request->has('thumb_image')) {
             $data['thumb_image'] = ltrim(trim((string) $request->input('thumb_image')), '/');
         }
@@ -276,12 +293,14 @@ class AdminTourController extends Controller
         if ($request->has('gallery_images') && is_array($request->gallery_images)) {
             $currentGallery = [];
             foreach ($request->gallery_images as $gItem) {
-                if ($gItem instanceof \Illuminate\Http\UploadedFile && $gItem->isValid()) {
+                if ($gItem instanceof UploadedFile && $gItem->isValid()) {
                     $path = $gItem->store('tours/gallery', 'public');
                     $currentGallery[] = $path;
                     try {
-                        app(\App\Services\MediaManagerService::class)->scanAndSyncFile(public_path('storage/' . $path), 'tours');
-                    } catch (\Throwable $e) {}
+                        app(MediaManagerService::class)->scanAndSyncFile(public_path('storage/'.$path), 'tours');
+                    } catch (\Throwable $e) {
+                        Log::debug('AdminTourController gallery media sync failed on update', ['error' => $e->getMessage()]);
+                    }
                 } elseif (is_string($gItem) && ! empty(trim($gItem))) {
                     $currentGallery[] = ltrim(trim($gItem), '/');
                 }
@@ -301,12 +320,13 @@ class AdminTourController extends Controller
                 $tour->refresh();
                 $tour->recordRevision('Updated tour content via CMS editor');
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('AdminTourController revision recording failed', ['tour_id' => $tour->id ?? null, 'error' => $e->getMessage()]);
         }
 
         // Sync Tiers & Addons
         if ($request->has('tiers')) {
-            $hasChildPriceCol = \Illuminate\Support\Facades\Schema::hasColumn('tour_tiers', 'child_price');
+            $hasChildPriceCol = Schema::hasColumn('tour_tiers', 'child_price');
             $tiersData = [];
             foreach ($request->input('tiers') as $tierId => $pivot) {
                 if (isset($pivot['price']) && $pivot['price'] !== '' && $pivot['price'] !== null) {
@@ -618,14 +638,14 @@ class AdminTourController extends Controller
         ]);
 
         $pricing = $request->input('pricing', []);
-        $hasChildPriceCol = \Illuminate\Support\Facades\Schema::hasColumn('tour_tiers', 'child_price');
+        $hasChildPriceCol = Schema::hasColumn('tour_tiers', 'child_price');
         $tourIds = array_map('intval', array_keys($pricing));
         $toursById = ! empty($tourIds) ? Tour::whereIn('id', $tourIds)->get()->keyBy('id') : collect();
 
         foreach ($pricing as $tourId => $tiers) {
             $tour = $toursById->get((int) $tourId);
             if ($tour) {
-                $existingPivots = \Illuminate\Support\Facades\DB::table('tour_tiers')
+                $existingPivots = DB::table('tour_tiers')
                     ->where('tour_id', $tour->id)
                     ->get()
                     ->keyBy('tier_id');
@@ -953,7 +973,7 @@ class AdminTourController extends Controller
      */
     protected function clearTourCaches(): void
     {
-        \App\Services\DynamicPricingTokenService::flushCache();
+        DynamicPricingTokenService::flushCache();
         Cache::forget('site_tours_header_cache');
         Cache::forget('site_home_cache');
         Cache::forget('site_active_tours_search');
@@ -970,7 +990,7 @@ class AdminTourController extends Controller
         Cache::forget('sitemap_tours_xml');
         Cache::forget('sitemap_images_xml');
         Cache::forget('sitemap_pages_xml');
-        \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
-        \App\Http\Controllers\GoogleThingsToDoFeedController::flushCache();
+        SitemapController::flushAllSitemapCaches();
+        GoogleThingsToDoFeedController::flushCache();
     }
 }

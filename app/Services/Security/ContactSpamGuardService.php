@@ -9,12 +9,12 @@ use App\Services\IpSecurityService;
 use App\Services\SettingsService;
 use App\Services\SyntheticTesting\SyntheticVisitorSession;
 use App\Services\VisitorTrackerService;
+use App\Support\SchemaCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -1043,7 +1043,7 @@ class ContactSpamGuardService
         }
 
         try {
-            if (! Schema::hasTable('ip_rules')) {
+            if (! SchemaCache::hasTable('ip_rules')) {
                 return false;
             }
 
@@ -1094,7 +1094,7 @@ class ContactSpamGuardService
         array $reasons,
     ): void {
         try {
-            if (! Schema::hasTable('spam_events')) {
+            if (! SchemaCache::hasTable('spam_events')) {
                 return;
             }
 
@@ -1122,7 +1122,7 @@ class ContactSpamGuardService
     public function getTelemetrySummary(): array
     {
         try {
-            if (! Schema::hasTable('spam_events')) {
+            if (! SchemaCache::hasTable('spam_events')) {
                 return ['blocked_24h' => 0, 'blocked_7d' => 0, 'auto_ip_blocked_7d' => 0, 'quarantined_7d' => 0];
             }
 
@@ -1267,7 +1267,8 @@ class ContactSpamGuardService
             if (! empty($resolved['client_ip'])) {
                 return (string) $resolved['client_ip'];
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('ContactSpamGuardService client IP resolution fallback triggered', ['error' => $e->getMessage()]);
         }
 
         return (string) ($request?->ip() ?: request()->ip() ?: '127.0.0.1');

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Log;
 
 class VerifiedEmail extends Model
 {
@@ -36,6 +37,7 @@ class VerifiedEmail extends Model
                     static::updateOrCreate(['email' => $email], ['verified_at' => now()]);
                 }
             } catch (\Throwable $e) {
+                Log::warning('VerifiedEmail session self-heal persistence failed', ['error' => $e->getMessage()]);
             }
 
             return true;
@@ -63,6 +65,7 @@ class VerifiedEmail extends Model
                 return true;
             }
         } catch (\Throwable $e) {
+            Log::warning('VerifiedEmail database verification lookup failed', ['error' => $e->getMessage()]);
         }
 
         return false;
@@ -86,6 +89,7 @@ class VerifiedEmail extends Model
                 ['verified_at' => now()]
             );
         } catch (\Throwable $e) {
+            Log::warning('VerifiedEmail markVerified persistence failed', ['error' => $e->getMessage()]);
         }
     }
 }

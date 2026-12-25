@@ -3,14 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\SitemapController;
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
 use App\Models\BlogPostFaq;
 use App\Models\BlogTag;
 use App\Models\Language;
+use App\Services\MediaManagerService;
 use App\Traits\NormalizesLocalizedInputs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class AdminBlogController extends Controller
@@ -70,8 +73,10 @@ class AdminBlogController extends Controller
         if ($request->hasFile('featured_image')) {
             $data['featured_image'] = $request->file('featured_image')->store('blogs', 'public');
             try {
-                app(\App\Services\MediaManagerService::class)->scanAndSyncFile(public_path('storage/' . $data['featured_image']), 'blogs');
-            } catch (\Throwable $e) {}
+                app(MediaManagerService::class)->scanAndSyncFile(public_path('storage/'.$data['featured_image']), 'blogs');
+            } catch (\Throwable $e) {
+                Log::debug('AdminBlogController featured_image media sync failed on create', ['error' => $e->getMessage()]);
+            }
         } elseif ($request->filled('featured_image')) {
             $data['featured_image'] = ltrim(trim($request->input('featured_image')), '/');
         }
@@ -79,8 +84,10 @@ class AdminBlogController extends Controller
         if ($request->hasFile('og_image')) {
             $data['og_image'] = $request->file('og_image')->store('blogs', 'public');
             try {
-                app(\App\Services\MediaManagerService::class)->scanAndSyncFile(public_path('storage/' . $data['og_image']), 'blogs');
-            } catch (\Throwable $e) {}
+                app(MediaManagerService::class)->scanAndSyncFile(public_path('storage/'.$data['og_image']), 'blogs');
+            } catch (\Throwable $e) {
+                Log::debug('AdminBlogController og_image media sync failed on create', ['error' => $e->getMessage()]);
+            }
         } elseif ($request->filled('og_image')) {
             $data['og_image'] = ltrim(trim($request->input('og_image')), '/');
         }
@@ -112,7 +119,7 @@ class AdminBlogController extends Controller
 
         Cache::forget('sitemap_blogs_xml');
         Cache::forget('sitemap_images_xml');
-        \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
+        SitemapController::flushAllSitemapCaches();
 
         return redirect()->route('admin.blogs.index')->with('success', 'Blog post created successfully.');
     }
@@ -169,8 +176,10 @@ class AdminBlogController extends Controller
         if ($request->hasFile('featured_image')) {
             $data['featured_image'] = $request->file('featured_image')->store('blogs', 'public');
             try {
-                app(\App\Services\MediaManagerService::class)->scanAndSyncFile(public_path('storage/' . $data['featured_image']), 'blogs');
-            } catch (\Throwable $e) {}
+                app(MediaManagerService::class)->scanAndSyncFile(public_path('storage/'.$data['featured_image']), 'blogs');
+            } catch (\Throwable $e) {
+                Log::debug('AdminBlogController featured_image media sync failed on update', ['post_id' => $post->id, 'error' => $e->getMessage()]);
+            }
         } elseif ($request->filled('featured_image')) {
             $data['featured_image'] = ltrim(trim($request->input('featured_image')), '/');
         }
@@ -178,8 +187,10 @@ class AdminBlogController extends Controller
         if ($request->hasFile('og_image')) {
             $data['og_image'] = $request->file('og_image')->store('blogs', 'public');
             try {
-                app(\App\Services\MediaManagerService::class)->scanAndSyncFile(public_path('storage/' . $data['og_image']), 'blogs');
-            } catch (\Throwable $e) {}
+                app(MediaManagerService::class)->scanAndSyncFile(public_path('storage/'.$data['og_image']), 'blogs');
+            } catch (\Throwable $e) {
+                Log::debug('AdminBlogController og_image media sync failed on update', ['post_id' => $post->id, 'error' => $e->getMessage()]);
+            }
         } elseif ($request->filled('og_image')) {
             $data['og_image'] = ltrim(trim($request->input('og_image')), '/');
         }
@@ -195,7 +206,8 @@ class AdminBlogController extends Controller
                 $post->refresh();
                 $post->recordRevision('Updated blog article via CMS editor');
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('AdminBlogController revision recording failed', ['post_id' => $post->id, 'error' => $e->getMessage()]);
         }
 
         // Sync tags
@@ -219,7 +231,7 @@ class AdminBlogController extends Controller
 
         Cache::forget('sitemap_blogs_xml');
         Cache::forget('sitemap_images_xml');
-        \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
+        SitemapController::flushAllSitemapCaches();
 
         return redirect()->route('admin.blogs.index')->with('success', 'Blog post updated successfully.');
     }
@@ -234,7 +246,7 @@ class AdminBlogController extends Controller
 
         Cache::forget('sitemap_blogs_xml');
         Cache::forget('sitemap_images_xml');
-        \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
+        SitemapController::flushAllSitemapCaches();
 
         return redirect()->route('admin.blogs.index')->with('success', 'Blog post deleted successfully.');
     }
@@ -253,7 +265,7 @@ class AdminBlogController extends Controller
 
         Cache::forget('sitemap_blogs_xml');
         Cache::forget('sitemap_images_xml');
-        \App\Http\Controllers\SitemapController::flushAllSitemapCaches();
+        SitemapController::flushAllSitemapCaches();
 
         return response()->json([
             'success' => true,

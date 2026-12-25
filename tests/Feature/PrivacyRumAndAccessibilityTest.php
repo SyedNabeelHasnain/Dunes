@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\AiCitationObservation;
 use App\Models\PrivacyConsent;
 use App\Models\Setting;
 use App\Models\Subscriber;
@@ -78,6 +77,7 @@ class PrivacyRumAndAccessibilityTest extends TestCase
     {
         Setting::setVal('google_active', '1');
         Setting::setVal('google_gtm_id', 'GTM-CONSENT');
+        Setting::setVal('google_tracking_mode', 'gtm_managed');
         Setting::setVal('meta_active', '1');
         Setting::setVal('meta_pixel_id', '1234567890');
         Setting::setVal('privacy_strict_consent_gating', '1');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SearchLog;
 use App\Models\Tour;
 use App\Models\WikiArticle;
 use App\Models\WikiGlossaryTerm;
@@ -9,6 +10,7 @@ use App\Models\WikiPillar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class WikiController extends Controller
@@ -91,9 +93,9 @@ class WikiController extends Controller
             ->withCount('activeArticles')
             ->get();
 
-        $pageTitle = $pillar->name . ' | Dubai Desert Knowledge Base';
+        $pageTitle = $pillar->name.' | Dubai Desert Knowledge Base';
         $pageDesc = $pillar->headline ?: $pillar->description;
-        $pageKeys = $pillar->slug . ', dubai desert guide, ' . $pillar->name;
+        $pageKeys = $pillar->slug.', dubai desert guide, '.$pillar->name;
         $canonical = localized_route('wiki.pillar', ['pillarSlug' => $pillar->slug]);
         $ogImage = resolve_og_image($pillar->hero_image, 'images/desert-safari-poster.avif');
         $pageRobots = ! empty($request->query()) ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
@@ -142,9 +144,9 @@ class WikiController extends Controller
             ->take(4)
             ->get();
 
-        $pageTitle = $article->meta_title ?: ($article->title . ' | Dubai Desert Knowledge Base');
+        $pageTitle = $article->meta_title ?: ($article->title.' | Dubai Desert Knowledge Base');
         $pageDesc = $article->meta_description ?: $article->excerpt;
-        $pageKeys = $article->meta_keywords ?: 'dubai desert safari, ' . $article->title;
+        $pageKeys = $article->meta_keywords ?: 'dubai desert safari, '.$article->title;
         $canonical = localized_route('wiki.article', [
             'pillarSlug' => $pillar->slug,
             'articleSlug' => $article->slug,
@@ -250,9 +252,9 @@ class WikiController extends Controller
             });
 
         $terms = WikiGlossaryTerm::where(function ($query) use ($likePattern) {
-                $query->whereRaw("term LIKE ? ESCAPE '!'", [$likePattern])
-                    ->orWhereRaw("definition LIKE ? ESCAPE '!'", [$likePattern]);
-            })
+            $query->whereRaw("term LIKE ? ESCAPE '!'", [$likePattern])
+                ->orWhereRaw("definition LIKE ? ESCAPE '!'", [$likePattern]);
+        })
             ->with('article.pillar')
             ->take(5)
             ->get()
@@ -273,9 +275,9 @@ class WikiController extends Controller
             });
 
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('search_logs')) {
+            if (Schema::hasTable('search_logs')) {
                 $totalFound = $articles->count() + $terms->count();
-                \App\Models\SearchLog::create([
+                SearchLog::create([
                     'query_normalized' => mb_strtolower(mb_substr($q, 0, 255, 'UTF-8'), 'UTF-8'),
                     'raw_query' => mb_substr($q, 0, 255, 'UTF-8'),
                     'scope' => 'wiki',
@@ -286,7 +288,8 @@ class WikiController extends Controller
                     'searched_at' => now(),
                 ]);
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('WikiController search log persistence failed', ['error' => $e->getMessage()]);
         }
 
         return response()->json([

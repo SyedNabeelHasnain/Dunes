@@ -6,17 +6,25 @@ use App\Models\Tour;
 use App\Models\TourGlanceBadge;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 class TourGlanceService
 {
     public const PROFILE_EVENING_SAFARI = 'evening_safari';
+
     public const PROFILE_MORNING_SAFARI = 'morning_safari';
+
     public const PROFILE_OVERNIGHT_SAFARI = 'overnight_safari';
+
     public const PROFILE_QUAD_SAFARI = 'quad_safari';
+
     public const PROFILE_DUBAI_CITY = 'dubai_city';
+
     public const PROFILE_ABU_DHABI_CITY = 'abu_dhabi_city';
+
     public const PROFILE_DINNER_CRUISE = 'dinner_cruise';
+
     public const PROFILE_DUNE_BUGGY = 'dune_buggy';
 
     /**
@@ -216,7 +224,8 @@ class TourGlanceService
             if ($configured !== null && trim($configured) !== '') {
                 $licenseNumber = trim($configured);
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('TourGlanceService license number setting lookup failed', ['error' => $e->getMessage()]);
         }
 
         $locale = app()->getLocale() ?: 'en';
@@ -258,7 +267,8 @@ class TourGlanceService
                     return $resolved;
                 }
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('TourGlanceService badge query failed, using fallback', ['error' => $e->getMessage()]);
         }
 
         // Graceful fallback when table is not yet migrated/seeded in isolated tests

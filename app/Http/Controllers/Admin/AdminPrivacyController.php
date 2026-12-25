@@ -12,6 +12,7 @@ use App\Models\WhatsappInquiry;
 use App\Services\Governance\ApprovalWorkflowService;
 use App\Services\Governance\ConfigAuditService;
 use App\Services\SettingsService;
+use App\Support\SchemaCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -253,7 +254,7 @@ class AdminPrivacyController extends Controller
                 $affected['whatsapp_leads_anonymized']++;
             }
 
-            if (\Illuminate\Support\Facades\Schema::hasTable('coupon_usages')) {
+            if (SchemaCache::hasTable('coupon_usages')) {
                 $affected['coupon_usages_anonymized'] = DB::table('coupon_usages')
                     ->whereRaw('LOWER(customer_email) = ?', [$email])
                     ->update([
@@ -263,13 +264,13 @@ class AdminPrivacyController extends Controller
                     ]);
             }
 
-            if (\Illuminate\Support\Facades\Schema::hasTable('reviews') && \Illuminate\Support\Facades\Schema::hasColumn('reviews', 'reviewer_email')) {
+            if (SchemaCache::hasTable('reviews') && SchemaCache::hasColumn('reviews', 'reviewer_email')) {
                 $affected['reviews_anonymized'] = DB::table('reviews')
                     ->whereRaw('LOWER(reviewer_email) = ?', [$email])
                     ->update(['reviewer_name' => 'Anonymous Guest', 'reviewer_email' => null]);
             }
 
-            if (\Illuminate\Support\Facades\Schema::hasTable('unblock_requests')) {
+            if (SchemaCache::hasTable('unblock_requests')) {
                 $affected['unblock_requests_anonymized'] = DB::table('unblock_requests')
                     ->whereRaw('LOWER(email) = ?', [$email])
                     ->update([
@@ -280,13 +281,13 @@ class AdminPrivacyController extends Controller
                     ]);
             }
 
-            if (\Illuminate\Support\Facades\Schema::hasTable('verified_emails')) {
+            if (SchemaCache::hasTable('verified_emails')) {
                 $affected['verified_emails_deleted'] = DB::table('verified_emails')
                     ->whereRaw('LOWER(email) = ?', [$email])
                     ->delete();
             }
 
-            if (\Illuminate\Support\Facades\Schema::hasTable('email_campaign_logs') && \Illuminate\Support\Facades\Schema::hasColumn('email_campaign_logs', 'email')) {
+            if (SchemaCache::hasTable('email_campaign_logs') && SchemaCache::hasColumn('email_campaign_logs', 'email')) {
                 $affected['campaign_logs_anonymized'] = DB::table('email_campaign_logs')
                     ->whereRaw('LOWER(email) = ?', [$email])
                     ->update(['email' => 'erased@erased.invalid']);
@@ -348,19 +349,19 @@ class AdminPrivacyController extends Controller
             ->whereRaw('LOWER(email) = ?', [$email])
             ->get(['id', 'reference', 'tour_name', 'tour_date', 'name', 'email', 'phone', 'total', 'currency', 'status', 'payment_status', 'created_at']);
 
-        $couponUsages = \Illuminate\Support\Facades\Schema::hasTable('coupon_usages')
+        $couponUsages = SchemaCache::hasTable('coupon_usages')
             ? DB::table('coupon_usages')->whereRaw('LOWER(customer_email) = ?', [$email])->get(['id', 'coupon_id', 'customer_name', 'customer_email', 'discount_amount', 'created_at'])
             : collect();
 
-        $unblockRequests = \Illuminate\Support\Facades\Schema::hasTable('unblock_requests')
+        $unblockRequests = SchemaCache::hasTable('unblock_requests')
             ? DB::table('unblock_requests')->whereRaw('LOWER(email) = ?', [$email])->get(['id', 'name', 'email', 'status', 'created_at'])
             : collect();
 
-        $verifiedEmails = \Illuminate\Support\Facades\Schema::hasTable('verified_emails')
+        $verifiedEmails = SchemaCache::hasTable('verified_emails')
             ? DB::table('verified_emails')->whereRaw('LOWER(email) = ?', [$email])->get(['id', 'email', 'verified_at'])
             : collect();
 
-        $campaignLogs = (\Illuminate\Support\Facades\Schema::hasTable('email_campaign_logs') && \Illuminate\Support\Facades\Schema::hasColumn('email_campaign_logs', 'email'))
+        $campaignLogs = (SchemaCache::hasTable('email_campaign_logs') && SchemaCache::hasColumn('email_campaign_logs', 'email'))
             ? DB::table('email_campaign_logs')->whereRaw('LOWER(email) = ?', [$email])->limit(200)->get(['id', 'campaign_id', 'email', 'status', 'created_at'])
             : collect();
 

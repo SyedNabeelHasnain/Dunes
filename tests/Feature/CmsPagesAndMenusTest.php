@@ -21,8 +21,6 @@ class CmsPagesAndMenusTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // Ensure migrations have run and seed default pages/menus if needed
-        $this->artisan('migrate');
     }
 
     public function test_admin_can_view_pages_index_and_edit_page(): void

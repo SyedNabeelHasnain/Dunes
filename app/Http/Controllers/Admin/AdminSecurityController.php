@@ -4,14 +4,17 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\IpRule;
+use App\Models\Setting;
 use App\Models\SpamEvent;
 use App\Models\UnblockRequest;
 use App\Models\VerifiedEmail;
+use App\Services\Governance\ApprovalWorkflowService;
 use App\Services\Governance\ConfigAuditService;
 use App\Services\IpSecurityService;
+use App\Services\SettingsService;
 use App\Services\VisitorTrackerService;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -19,6 +22,7 @@ use Illuminate\Support\Facades\Schema;
 class AdminSecurityController extends Controller
 {
     protected IpSecurityService $ipSecurity;
+
     protected VisitorTrackerService $tracker;
 
     public function __construct(IpSecurityService $ipSecurity, VisitorTrackerService $tracker)
@@ -53,8 +57,8 @@ class AdminSecurityController extends Controller
         if ($search = trim((string) $request->input('search', ''))) {
             $query->where(function ($q) use ($search) {
                 $q->where('ip_address', 'like', "%{$search}%")
-                  ->orWhere('label', 'like', "%{$search}%")
-                  ->orWhere('reason', 'like', "%{$search}%");
+                    ->orWhere('label', 'like', "%{$search}%")
+                    ->orWhere('reason', 'like', "%{$search}%");
             });
         }
 
@@ -73,7 +77,7 @@ class AdminSecurityController extends Controller
         // 3. Spam Events & Verified Emails (Security CRUD Tabs)
         $spamEvents = Schema::hasTable('spam_events')
             ? SpamEvent::latest()->paginate(20, ['*'], 'spam_page')->withQueryString()
-            : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 20);
+            : new LengthAwarePaginator([], 0, 20);
 
         $verifiedEmailSearch = trim((string) $request->input('verified_search', ''));
         $verifiedEmails = Schema::hasTable('verified_emails')
@@ -82,7 +86,7 @@ class AdminSecurityController extends Controller
                 ->orderByDesc('verified_at')
                 ->paginate(20, ['*'], 'verified_page')
                 ->withQueryString()
-            : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 20);
+            : new LengthAwarePaginator([], 0, 20);
 
         // 4. Summary Metrics
         $stats = [
@@ -95,7 +99,7 @@ class AdminSecurityController extends Controller
             'verified_emails_count' => Schema::hasTable('verified_emails') ? VerifiedEmail::count() : 0,
         ];
 
-        $allSettings = app(\App\Services\SettingsService::class)->all();
+        $allSettings = app(SettingsService::class)->all();
         $securityHeaders = [
             'security_referrer_policy' => (string) ($allSettings['security_referrer_policy'] ?? 'strict-origin-when-cross-origin'),
             'security_permissions_policy' => (string) ($allSettings['security_permissions_policy'] ?? 'camera=(), microphone=(), geolocation=(self)'),
@@ -148,13 +152,13 @@ class AdminSecurityController extends Controller
             'security_csp_extra' => $cspExtra,
         ];
 
-        $existing = \App\Models\Setting::whereIn('setting_key', array_keys($newPayload))
+        $existing = Setting::whereIn('setting_key', array_keys($newPayload))
             ->pluck('setting_value', 'setting_key')
             ->toArray();
 
         $user = $request->user();
         if ($user && method_exists($user, 'hasAnyPermission') && ! $user->hasAnyPermission(['governance.approve', '*'])) {
-            $approval = app(\App\Services\Governance\ApprovalWorkflowService::class)->propose(
+            $approval = app(ApprovalWorkflowService::class)->propose(
                 section: 'security',
                 targetKey: 'security_http_headers',
                 summary: 'Proposed HTTP Security Headers & CSP update',
@@ -167,9 +171,9 @@ class AdminSecurityController extends Controller
                 ->with('success', "HTTP Security Headers update submitted for peer approval (#{$approval->id}).");
         }
 
-        $audit = app(\App\Services\Governance\ConfigAuditService::class);
+        $audit = app(ConfigAuditService::class);
         foreach ($newPayload as $key => $val) {
-            \App\Models\Setting::setVal($key, $val, 'security');
+            Setting::setVal($key, $val, 'security');
             if ((string) ($existing[$key] ?? '') !== $val) {
                 $audit->log(
                     section: 'security',
@@ -183,8 +187,8 @@ class AdminSecurityController extends Controller
             }
         }
 
-        \Illuminate\Support\Facades\Cache::forget('site_settings_cache');
-        app(\App\Services\SettingsService::class)->clearCache();
+        Cache::forget('site_settings_cache');
+        app(SettingsService::class)->clearCache();
 
         return redirect()->route('admin.security.ip-rules', ['tab' => 'headers'])
             ->with('success', 'HTTP Security Headers & CSP policy updated and live immediately.');
@@ -241,7 +245,8 @@ class AdminSecurityController extends Controller
                 entityId: $rule->id,
                 summary: "Created IP security rule for {$ip} ({$mode})",
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('AdminSecurityController audit log failed after creating IP rule', ['ip' => $ip, 'error' => $e->getMessage()]);
         }
 
         $purgeNotice = '';
@@ -266,7 +271,7 @@ class AdminSecurityController extends Controller
             [
                 'ip_mask' => null,
                 'mode' => 'ignore_analytics',
-                'label' => 'Administrator Station (' . (auth()->user()->name ?? 'Admin') . ')',
+                'label' => 'Administrator Station ('.(auth()->user()->name ?? 'Admin').')',
                 'reason' => 'Automatically ignored via Quick 1-Click Action to prevent testing and QA visits from skewing analytics data.',
                 'status' => 'active',
                 'created_by' => auth()->id(),
@@ -285,7 +290,8 @@ class AdminSecurityController extends Controller
                 entityId: $rule->id,
                 summary: "Quick-ignored admin IP {$currentIp} from analytics",
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('AdminSecurityController audit log failed after quick-ignoring admin IP', ['ip' => $currentIp, 'error' => $e->getMessage()]);
         }
 
         $purgedCount = 0;
@@ -333,7 +339,8 @@ class AdminSecurityController extends Controller
                 entityId: $rule->id,
                 summary: "Switched IP rule mode for {$rule->ip_address} from {$oldMode} to {$newMode}",
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('AdminSecurityController audit log failed after toggling IP rule mode', ['ip' => $rule->ip_address, 'error' => $e->getMessage()]);
         }
 
         $modeLabel = $newMode === 'block' ? 'Access Blocked (Firewall Mode)' : 'Ignored from Analytics';
@@ -373,7 +380,8 @@ class AdminSecurityController extends Controller
                 entityId: $rule->id,
                 summary: "Switched IP rule status for {$rule->ip_address} from {$oldStatus} to {$newStatus}",
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('AdminSecurityController audit log failed after toggling IP rule status', ['ip' => $rule->ip_address, 'error' => $e->getMessage()]);
         }
 
         if ($request->ajax() || $request->wantsJson()) {
@@ -415,7 +423,8 @@ class AdminSecurityController extends Controller
                 entityId: $rule->id,
                 summary: "Updated IP security rule for {$rule->ip_address} ({$rule->mode})",
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('AdminSecurityController audit log failed after updating IP rule', ['ip' => $rule->ip_address, 'error' => $e->getMessage()]);
         }
 
         return back()->with('success', "Security rule for IP {$rule->ip_address} updated successfully.");
@@ -444,7 +453,8 @@ class AdminSecurityController extends Controller
                 entityId: $ruleId,
                 summary: "Deleted IP security rule for {$ip}",
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('AdminSecurityController audit log failed after deleting IP rule', ['ip' => $ip, 'error' => $e->getMessage()]);
         }
 
         if ($request->ajax() || $request->wantsJson()) {
@@ -528,7 +538,8 @@ class AdminSecurityController extends Controller
                 entityId: $appeal->id,
                 summary: "Approved unblock appeal for {$ip} ({$action})",
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('AdminSecurityController audit log failed after approving unblock appeal', ['ip' => $ip, 'error' => $e->getMessage()]);
         }
 
         if ($request->ajax() || $request->wantsJson()) {
@@ -567,7 +578,8 @@ class AdminSecurityController extends Controller
                 entityId: $appeal->id,
                 summary: "Rejected unblock appeal for {$appeal->ip_address}",
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('AdminSecurityController audit log failed after rejecting unblock appeal', ['ip' => $appeal->ip_address, 'error' => $e->getMessage()]);
         }
 
         if ($request->ajax() || $request->wantsJson()) {
@@ -622,7 +634,8 @@ class AdminSecurityController extends Controller
                 newValue: ['days' => $days, 'deleted' => $deleted],
                 summary: "Purged {$deleted} spam shield event log(s) older than {$days} day(s)",
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('AdminSecurityController audit log failed after purging spam events', ['days' => $days, 'error' => $e->getMessage()]);
         }
 
         return redirect()->route('admin.security.ip-rules', ['tab' => 'spam'])
@@ -657,7 +670,8 @@ class AdminSecurityController extends Controller
                 entityId: $record->id,
                 summary: "Manually verified customer email {$email}",
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('AdminSecurityController audit log failed after verifying customer email', ['error' => $e->getMessage()]);
         }
 
         return redirect()->route('admin.security.ip-rules', ['tab' => 'verified_emails'])
@@ -684,7 +698,8 @@ class AdminSecurityController extends Controller
                 entityId: $id,
                 summary: "Revoked verified status for customer email {$email}",
             );
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('AdminSecurityController audit log failed after revoking verified email', ['error' => $e->getMessage()]);
         }
 
         return redirect()->route('admin.security.ip-rules', ['tab' => 'verified_emails'])

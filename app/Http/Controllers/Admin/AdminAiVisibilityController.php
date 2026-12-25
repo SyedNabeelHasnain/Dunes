@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -21,6 +22,7 @@ class AdminAiVisibilityController extends Controller
         protected CrawlerLogAnalyzerService $crawlerAnalyzer,
         protected SearchConsoleIntegrationService $searchConsole,
     ) {}
+
     private const AI_BOT_TOKENS = [
         'GPTBot',
         'ChatGPT-User',
@@ -69,7 +71,8 @@ class AdminAiVisibilityController extends Controller
                     ->limit(25)
                     ->get();
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::debug('AdminAiVisibilityController AI crawler log query failed', ['days' => $days, 'error' => $e->getMessage()]);
         }
 
         $observations = AiCitationObservation::latest('observed_at')->paginate(20);

@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Coupon;
 use App\Models\Tier;
 use App\Models\Tour;
+use App\Services\VisitorTrackerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class CouponController extends Controller
 {
@@ -68,11 +70,13 @@ class CouponController extends Controller
 
         if (! $coupon) {
             try {
-                $tracker = app(\App\Services\VisitorTrackerService::class);
+                $tracker = app(VisitorTrackerService::class);
                 $ctx = $tracker->collectRequestContext('promo_validator');
-                $ctx['query_string'] = 'code=' . urlencode($code) . '&reason=' . urlencode('Invalid promo code');
+                $ctx['query_string'] = 'code='.urlencode($code).'&reason='.urlencode('Invalid promo code');
                 $tracker->logRequest('promo_failure', 0, 'promo_validator', $ctx);
-            } catch (\Throwable $trackEx) {}
+            } catch (\Throwable $trackEx) {
+                Log::debug('CouponController invalid promo failure tracking failed', ['error' => $trackEx->getMessage()]);
+            }
 
             return response()->json([
                 'success' => false,
@@ -84,11 +88,13 @@ class CouponController extends Controller
 
         if (! $check['valid']) {
             try {
-                $tracker = app(\App\Services\VisitorTrackerService::class);
+                $tracker = app(VisitorTrackerService::class);
                 $ctx = $tracker->collectRequestContext('promo_validator');
-                $ctx['query_string'] = 'code=' . urlencode($code) . '&reason=' . urlencode($check['message']);
+                $ctx['query_string'] = 'code='.urlencode($code).'&reason='.urlencode($check['message']);
                 $tracker->logRequest('promo_failure', $coupon->id, 'promo_validator', $ctx);
-            } catch (\Throwable $trackEx) {}
+            } catch (\Throwable $trackEx) {
+                Log::debug('CouponController rejected promo failure tracking failed', ['coupon_id' => $coupon->id ?? null, 'error' => $trackEx->getMessage()]);
+            }
 
             return response()->json([
                 'success' => false,

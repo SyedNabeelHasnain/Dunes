@@ -39,7 +39,7 @@ class RecoverAbandonedBookingsCommand extends Command
             try {
                 app(EmailMarketingService::class)->applySmtpConfig();
             } catch (\Throwable $e) {
-                // Fallback to default mail config
+                Log::warning('RecoverAbandonedBookingsCommand SMTP config apply failed, falling back to default mail config', ['error' => $e->getMessage()]);
             }
         }
 

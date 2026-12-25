@@ -3,7 +3,6 @@
 namespace App\Services\SyntheticTesting;
 
 use App\Mail\SyntheticTestAlertMail;
-use App\Models\Addon;
 use App\Models\Booking;
 use App\Models\BookingAddon;
 use App\Models\BookingPayment;
@@ -1291,7 +1290,8 @@ class SyntheticJourneyRunner
                     if ($run->hasUncleanedArtifacts()) {
                         try {
                             $this->cleanupRun($run);
-                        } catch (\Throwable) {
+                        } catch (\Throwable $e) {
+                            Log::debug('SyntheticJourneyRunner stale run cleanup failed during prune', ['run_id' => $run->id ?? null, 'error' => $e->getMessage()]);
                         }
                     }
                     $run->delete();

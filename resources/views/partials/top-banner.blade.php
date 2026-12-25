@@ -1,40 +1,11 @@
 @php
-    $settingsService = app(\App\Services\SettingsService::class);
-    $bannerEnabled = $settingsService->get('promo_top_banner_enabled');
-    $bannerActive = $settingsService->get('top_promo_banner_active');
-
-    // If either setting explicitly says '0', it is definitively disabled
-    $topBannerActive = true;
-    if ($bannerEnabled === '0' || $bannerActive === '0') {
-        $topBannerActive = false;
-    } elseif ($bannerEnabled !== '1' && $bannerActive !== '1') {
-        // If neither is explicitly enabled as '1', default to false
-        $topBannerActive = false;
+    if (!isset($topBannerActive)) {
+        $bannerState = app(\App\Services\FrontendLayoutDataService::class)->resolveTopBannerState($settings ?? []);
+        $topBannerActive = $bannerState['topBannerActive'];
+        $topBannerCode = $bannerState['topBannerCode'];
+        $topBannerBadge = $bannerState['topBannerBadge'];
+        $topBannerText = $bannerState['topBannerText'];
     }
-
-    $topBannerCode = trim($settingsService->get('promo_top_banner_code', $settingsService->get('top_promo_banner_code', 'DUNESWELCOME')));
-
-    // If promo code exists in DB and is marked inactive, do NOT display banner (cached 300s to avoid per-request SQL)
-    if ($topBannerActive && !empty($topBannerCode)) {
-        try {
-            $couponStatuses = \Illuminate\Support\Facades\Cache::remember('site_promo_coupon_status_v1', 300, function () {
-                return \App\Models\Coupon::whereIn('code', ['DUNESWELCOME', 'FIRST25', 'MATCH5', 'SAVE5'])
-                    ->pluck('status', 'code')
-                    ->all();
-            });
-            $upperCode = strtoupper($topBannerCode);
-            $status = is_array($couponStatuses) && array_key_exists($upperCode, $couponStatuses)
-                ? $couponStatuses[$upperCode]
-                : \App\Models\Coupon::where('code', $topBannerCode)->value('status');
-            if ($status !== null && $status !== 'active') {
-                $topBannerActive = false;
-            }
-        } catch (\Throwable $e) {}
-    }
-
-    $topBannerBadge = $settingsService->get('promo_top_banner_badge', 'Limited Time Offer');
-    $rawBannerText = $settingsService->get('promo_top_banner_text', $settingsService->get('top_promo_banner_text', 'Special Online Exclusive: Get 25% OFF on all Desert Safari Tours! • 100% Free 24h Cancellation'));
-    $topBannerText = trim(preg_replace('/[\x{1F300}-\x{1F64F}\x{1F680}-\x{1F6FF}\x{1F900}-\x{1F9FF}\x{2600}-\x{26FF}\x{2700}-\x{27BF}]/u', '', $rawBannerText));
 @endphp
 
 @if($topBannerActive)
@@ -54,27 +25,4 @@
         <i class="bi bi-x-lg" aria-hidden="true"></i>
     </button>
 </div>
-<script>
-document.addEventListener('click', function(e) {
-    var btn = e.target.closest('.top-banner-copy-btn');
-    if (!btn) return;
-    e.preventDefault();
-    var code = btn.dataset.code || 'FIRST25';
-    var openBooking = function() {
-        if (window.Alpine && Alpine.store('modal')) {
-            Alpine.store('modal').open('booking', { promo: code });
-        }
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).then(function() {
-            var orig = btn.innerHTML;
-            btn.innerHTML = '<span class="text-emerald-950 font-bold">COPIED!</span> <i class="bi bi-check-lg text-emerald-950" aria-hidden="true"></i>';
-            setTimeout(function() { btn.innerHTML = orig; }, 2000);
-            openBooking();
-        }).catch(openBooking);
-    } else {
-        openBooking();
-    }
-});
-</script>
 @endif
