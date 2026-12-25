@@ -28,35 +28,43 @@ class TourSeeder extends Seeder
             $category = Category::where('slug', $categorySlug)->first();
             $categoryId = $category ? $category->id : null;
 
-            $tour = Tour::firstOrCreate(
-                ['slug' => $t['slug']],
-                [
-                    'slug' => $t['slug'],
-                    'name' => $t['name'],
-                    'category_id' => $categoryId,
-                    'short_desc' => $t['short_desc'],
-                    'full_desc' => $t['full_desc'],
-                    'duration' => $t['duration'],
-                    'pickup_time' => $t['pickup_time'],
-                    'dropoff_time' => $t['dropoff_time'],
-                    'min_age' => (int) ($t['min_age'] ?? 3),
-                    'group_size' => $t['group_size'],
-                    'languages' => $t['languages'] ?: 'English, Arabic',
-                    'hero_image' => $t['hero_image'],
-                    'thumb_image' => $t['thumb_image'],
-                    'og_image' => $t['og_image'],
-                    'video_url' => $t['video_url'],
-                    'rating' => (float) ($t['rating'] ?? 4.8),
-                    'review_count' => (int) ($t['review_count'] ?? 0),
-                    'is_bestseller' => (bool) $t['is_bestseller'],
-                    'is_featured' => (bool) $t['is_featured'],
-                    'status' => $t['status'] ?: 'active',
-                    'priority' => (int) $t['priority'],
-                    'meta_title' => $t['meta_title'],
-                    'meta_desc' => $t['meta_desc'],
-                    'meta_keywords' => $t['meta_keywords'],
-                ]
-            );
+            $attributes = [
+                'slug' => $t['slug'],
+                'name' => $t['name'],
+                'category_id' => $categoryId,
+                'short_desc' => $t['short_desc'],
+                'full_desc' => $t['full_desc'],
+                'duration' => $t['duration'],
+                'pickup_time' => $t['pickup_time'],
+                'dropoff_time' => $t['dropoff_time'],
+                'min_age' => (int) ($t['min_age'] ?? 3),
+                'group_size' => $t['group_size'],
+                'languages' => $t['languages'] ?: 'English, Arabic',
+                'hero_image' => $t['hero_image'],
+                'thumb_image' => $t['thumb_image'],
+                'og_image' => $t['og_image'],
+                'video_url' => $t['video_url'],
+                'rating' => (float) ($t['rating'] ?? 4.8),
+                'review_count' => (int) ($t['review_count'] ?? 0),
+                'is_bestseller' => (bool) $t['is_bestseller'],
+                'is_featured' => (bool) $t['is_featured'],
+                'status' => $t['status'] ?: 'active',
+                'priority' => (int) $t['priority'],
+                'meta_title' => $t['meta_title'],
+                'meta_desc' => $t['meta_desc'],
+                'meta_keywords' => $t['meta_keywords'],
+            ];
+
+            $tour = Tour::where('slug', $t['slug'])->first();
+            if (! $tour) {
+                $targetId = isset($t['id']) ? (int) $t['id'] : 0;
+                if ($targetId > 0 && ! Tour::whereKey($targetId)->exists()) {
+                    $tour = new Tour;
+                    $tour->forceFill(array_merge(['id' => $targetId], $attributes))->save();
+                } else {
+                    $tour = Tour::create($attributes);
+                }
+            }
 
             $toursByJsonId[$t['id']] = $tour->id;
         }
