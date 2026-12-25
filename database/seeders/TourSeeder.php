@@ -69,34 +69,52 @@ class TourSeeder extends Seeder
             $toursByJsonId[$t['id']] = $tour->id;
         }
 
-        // Seed Tour Tiers Relationships (insertOrIgnore prevents overwriting admin custom prices)
+        // Seed Tour Tiers Relationships (preserve canonical IDs & avoid overwriting admin custom prices)
         $tourTiersPath = database_path('seeders/data/tour_tiers.json');
         if (File::exists($tourTiersPath)) {
             $tourTiers = json_decode(File::get($tourTiersPath), true);
             foreach ($tourTiers as $tt) {
                 $actualTourId = $toursByJsonId[$tt['tour_id']] ?? $tt['tour_id'];
-                DB::table('tour_tiers')->insertOrIgnore([
+                if (DB::table('tour_tiers')->where('tour_id', $actualTourId)->where('tier_id', $tt['tier_id'])->exists()) {
+                    continue;
+                }
+
+                $payload = [
                     'tour_id' => $actualTourId,
                     'tier_id' => $tt['tier_id'],
                     'price' => (float) $tt['price'],
                     'old_price' => $tt['old_price'] ? (float) $tt['old_price'] : null,
                     'price_type' => $tt['price_type'] ?: 'per person',
                     'guest_count' => isset($tt['guest_count']) ? (int) $tt['guest_count'] : null,
-                ]);
+                ];
+                if (! empty($tt['id']) && ! DB::table('tour_tiers')->where('id', (int) $tt['id'])->exists()) {
+                    $payload = array_merge(['id' => (int) $tt['id']], $payload);
+                }
+
+                DB::table('tour_tiers')->insertOrIgnore($payload);
             }
         }
 
-        // Seed Tour Addons Relationships (insertOrIgnore prevents overwriting admin custom addon prices)
+        // Seed Tour Addons Relationships (preserve canonical IDs & avoid overwriting admin custom addon prices)
         $tourAddonsPath = database_path('seeders/data/tour_addons.json');
         if (File::exists($tourAddonsPath)) {
             $tourAddons = json_decode(File::get($tourAddonsPath), true);
             foreach ($tourAddons as $ta) {
                 $actualTourId = $toursByJsonId[$ta['tour_id']] ?? $ta['tour_id'];
-                DB::table('tour_addons')->insertOrIgnore([
+                if (DB::table('tour_addons')->where('tour_id', $actualTourId)->where('addon_id', $ta['addon_id'])->exists()) {
+                    continue;
+                }
+
+                $payload = [
                     'tour_id' => $actualTourId,
                     'addon_id' => $ta['addon_id'],
                     'price' => (float) $ta['price'],
-                ]);
+                ];
+                if (! empty($ta['id']) && ! DB::table('tour_addons')->where('id', (int) $ta['id'])->exists()) {
+                    $payload = array_merge(['id' => (int) $ta['id']], $payload);
+                }
+
+                DB::table('tour_addons')->insertOrIgnore($payload);
             }
         }
     }
