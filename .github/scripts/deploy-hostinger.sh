@@ -93,12 +93,10 @@ if (( ! pending_migrations )); then
 fi
 
 rebuild_caches() {
-    "$php_bin" artisan clear-compiled &&
-    "$php_bin" artisan config:clear &&
-    "$php_bin" artisan route:clear &&
-    "$php_bin" artisan event:clear &&
-    "$php_bin" artisan package:discover &&
-    "$php_bin" artisan optimize
+    rm -f -- bootstrap/cache/*.php &&
+    "$php_bin" artisan view:clear --no-interaction &&
+    "$php_bin" artisan package:discover --no-interaction &&
+    "$php_bin" artisan optimize --no-interaction
 }
 
 maintenance_started=0
