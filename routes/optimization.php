@@ -2,23 +2,27 @@
 
 use App\Http\Controllers\Admin\AdminAiVisibilityController;
 use App\Http\Controllers\Admin\AdminAuditController;
+use App\Http\Controllers\Admin\AdminCroController;
 use App\Http\Controllers\Admin\AdminEditorialController;
 use App\Http\Controllers\Admin\AdminGovernanceController;
 use App\Http\Controllers\Admin\AdminKeywordController;
+use App\Http\Controllers\Admin\AdminMfaController;
 use App\Http\Controllers\Admin\AdminPrivacyController;
 use App\Http\Controllers\Admin\AdminRedirectController;
 use App\Http\Controllers\Admin\AdminRobotsController;
 use App\Http\Controllers\Admin\AdminSecurityController;
 use App\Http\Controllers\Admin\AdminSeoTemplatesController;
 use App\Http\Controllers\Admin\AdminSystemHealthController;
+use App\Http\Controllers\Admin\AdminTranslationSettingController;
 use App\Http\Controllers\Admin\AdminUserRoleController;
 use App\Http\Controllers\RobotsTxtController;
+use App\Http\Controllers\VideoCaptionController;
 use App\Http\Middleware\AdminNoCacheMiddleware;
 use Illuminate\Support\Facades\Route;
 
 // ── Public Dynamic robots.txt & WCAG WebVTT Video Captions ────────────────
 Route::get('/robots.txt', [RobotsTxtController::class, 'show'])->name('robots.txt');
-Route::get('/video-captions/{id}.vtt', [\App\Http\Controllers\VideoCaptionController::class, 'show'])->name('video.captions');
+Route::get('/video-captions/{id}.vtt', [VideoCaptionController::class, 'show'])->name('video.captions');
 
 // ── Admin Governance, RBAC, Audit Logs & Approval Workflows ─────────────────
 Route::prefix('admin')->name('admin.')->middleware(['auth', AdminNoCacheMiddleware::class])->group(function () {
@@ -43,11 +47,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminNoCacheMiddlewa
         ->name('governance.approvals.rollback');
 
     // ── Staff TOTP Two-Factor Authentication (MFA) ──────────────────────────
-    Route::get('/security/mfa', [\App\Http\Controllers\Admin\AdminMfaController::class, 'show'])
+    Route::get('/security/mfa', [AdminMfaController::class, 'show'])
         ->name('security.mfa.show');
-    Route::post('/security/mfa/enable', [\App\Http\Controllers\Admin\AdminMfaController::class, 'enable'])
+    Route::post('/security/mfa/enable', [AdminMfaController::class, 'enable'])
         ->name('security.mfa.enable');
-    Route::post('/security/mfa/disable', [\App\Http\Controllers\Admin\AdminMfaController::class, 'disable'])
+    Route::post('/security/mfa/disable', [AdminMfaController::class, 'disable'])
         ->name('security.mfa.disable');
 
     Route::prefix('governance/users')->name('governance.users.')->middleware('permission:governance.rbac')->group(function () {
@@ -93,12 +97,20 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminNoCacheMiddlewa
     Route::post('/editorial/revisions/{revisionId}/restore', [AdminEditorialController::class, 'restoreRevision'])
         ->middleware('permission:content.edit,content.publish')
         ->name('editorial.revisions.restore');
+    Route::get('/editorial/revisions/{revisionId}/diff', [AdminEditorialController::class, 'revisionDiff'])
+        ->whereNumber('revisionId')
+        ->middleware('permission:seo.item_edit,content.edit,content.publish')
+        ->name('editorial.revisions.diff');
+    Route::match(['get', 'post'], '/editorial/{type}/{id}/preview-link', [AdminEditorialController::class, 'previewLink'])
+        ->whereNumber('id')
+        ->middleware('permission:seo.item_edit,content.edit,content.publish')
+        ->name('editorial.preview-link');
 
     // ── Translation Review Queue Promotion / Rejection ──────────────────────
-    Route::post('/settings/translations/drafts/{id}/approve', [\App\Http\Controllers\Admin\AdminTranslationSettingController::class, 'approveDraft'])
+    Route::post('/settings/translations/drafts/{id}/approve', [AdminTranslationSettingController::class, 'approveDraft'])
         ->middleware('permission:content.publish,seo.manage')
         ->name('settings.translations.drafts.approve');
-    Route::post('/settings/translations/drafts/{id}/reject', [\App\Http\Controllers\Admin\AdminTranslationSettingController::class, 'rejectDraft'])
+    Route::post('/settings/translations/drafts/{id}/reject', [AdminTranslationSettingController::class, 'rejectDraft'])
         ->middleware('permission:content.publish,seo.manage')
         ->name('settings.translations.drafts.reject');
 
@@ -158,16 +170,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminNoCacheMiddlewa
         ->name('ai-visibility.observations.destroy');
 
     // ── CRO, Conversion Goals, SEO-Safe A/B Experiments & Search Analytics ──
-    Route::get('/cro', [\App\Http\Controllers\Admin\AdminCroController::class, 'index'])
+    Route::get('/cro', [AdminCroController::class, 'index'])
         ->middleware('permission:cro.manage,analytics.view')
         ->name('cro.index');
-    Route::post('/cro/goals', [\App\Http\Controllers\Admin\AdminCroController::class, 'storeGoal'])
+    Route::post('/cro/goals', [AdminCroController::class, 'storeGoal'])
         ->middleware('permission:cro.manage')
         ->name('cro.goals.store');
-    Route::post('/cro/experiments', [\App\Http\Controllers\Admin\AdminCroController::class, 'storeExperiment'])
+    Route::post('/cro/experiments', [AdminCroController::class, 'storeExperiment'])
         ->middleware('permission:cro.manage')
         ->name('cro.experiments.store');
-    Route::post('/cro/experiments/{id}/status', [\App\Http\Controllers\Admin\AdminCroController::class, 'updateExperimentStatus'])
+    Route::post('/cro/experiments/{id}/status', [AdminCroController::class, 'updateExperimentStatus'])
         ->middleware('permission:cro.manage')
         ->name('cro.experiments.status');
 });

@@ -52,8 +52,9 @@ class EnforceAdminRbac
             return $next($request);
         }
 
-        // Viewer role: strict read-only and blocked from sensitive config/RBAC/firewall modules.
-        if ($user->normalizedRole() === 'viewer' && $isMutation) {
+        // Viewer role: strict read-only and blocked from sensitive config/RBAC/firewall modules
+        // (read-only POST query to admin.copilot.ask is permitted so domain-level intent RBAC evaluates cleanly).
+        if ($user->normalizedRole() === 'viewer' && $isMutation && ! $request->routeIs('admin.copilot.ask')) {
             return $this->deny($request, 'Read-only Viewer accounts cannot modify CMS data or settings.');
         }
 
@@ -67,6 +68,12 @@ class EnforceAdminRbac
             'admin/governance/approvals/*' => ['governance.approve'],
             'admin/governance/logs/*' => ['governance.audit_logs'],
             'admin/governance*' => ['governance.audit_logs', 'governance.approve', 'governance.rbac'],
+            'admin/platform/webhooks*' => ['security.manage'],
+            'admin/platform/api-keys*' => ['security.manage'],
+            'admin/platform/webhook-deliveries*' => ['security.manage'],
+            'admin/copilot/send-briefing*' => ['bookings.manage', 'security.manage'],
+            'admin/copilot*' => ['bookings.view', 'bookings.manage', 'crm.view', 'crm.manage', 'analytics.view', 'system_health.view', 'audit.view'],
+            'admin/api/copilot*' => ['bookings.view', 'bookings.manage', 'crm.view', 'crm.manage', 'analytics.view', 'system_health.view', 'audit.view'],
             'admin/security*' => ['security.manage'],
             'admin/run-migrations*' => ['security.manage'],
             'admin/clear-cache*' => ['security.manage', 'performance.manage', 'seo.manage'],
@@ -107,8 +114,14 @@ class EnforceAdminRbac
             'admin/whatsapp-leads*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
             'admin/whatsapp' => ['crm.view', 'crm.manage'],
             'admin/whatsapp/leads' => ['crm.view', 'crm.manage'],
+            'admin/crm/customers*' => ['crm.view', 'crm.manage', 'bookings.view', 'bookings.manage'],
+            'admin/crm/whatsapp-leads*' => ['crm.manage', 'bookings.manage'],
+            'admin/crm/whatsapp-templates*' => ['crm.manage', 'bookings.manage'],
             'admin/marketing/customer-match/suppressions*' => ['crm.manage', 'bookings.manage', 'privacy.manage'],
             'admin/marketing/customer-match*' => ['bookings.view', 'bookings.manage', 'crm.view', 'crm.manage'],
+            'admin/partners*' => $isMutation ? ['commerce.manage', 'bookings.manage'] : ['commerce.manage', 'bookings.view', 'bookings.manage', 'crm.view', 'crm.manage'],
+            'admin/inventory*' => $isMutation ? ['commerce.manage', 'content.publish'] : ['commerce.manage', 'content.edit', 'bookings.view', 'bookings.manage'],
+            'admin/finance*' => $isMutation ? ['commerce.manage', 'bookings.manage'] : ['commerce.manage', 'bookings.view', 'bookings.manage'],
             'admin/subscribers*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
             'admin/subscriber-groups*' => $isMutation ? ['crm.manage'] : ['crm.view', 'crm.manage'],
             'admin/email-templates*' => ['crm.manage', 'security.manage'],
@@ -157,14 +170,15 @@ class EnforceAdminRbac
             'admin/blog-automation/runs/*/approve*' => ['content.publish', 'governance.approve', 'seo.manage'],
             'admin/blog-automation/run*' => ['content.publish', 'seo.manage'],
             'admin/blog-automation*' => ['seo.view', 'seo.manage', 'content.publish'],
+            'admin/editorial/*' => ['seo.item_edit', 'content.edit', 'content.publish'],
             'admin/health*' => ['system_health.view', 'performance.manage'],
             'admin/ai-visibility*' => ['ai_visibility.manage', 'seo.view'],
             'admin/seo/crawl-analytics*' => ['seo.view', 'seo.manage', 'system_health.view'],
         ];
 
         // Block CSV/run-sheet PII exports for viewer accounts lacking explicit bookings/crm view rights
-        if ($request->is('admin/*/export*') || $request->is('admin/marketing/customer-match/export*') || $request->is('admin/marketing/customer-match/preview-csv*') || $request->is('admin/bookings/drafts/export*') || $request->is('admin/drivers/*/run-sheet*')) {
-            if (! $user->hasAnyPermission(['bookings.view', 'bookings.manage', 'crm.view', 'crm.manage', 'governance.audit_logs', 'audit.manage'])) {
+        if ($request->is('admin/*/export*') || $request->is('admin/finance/export-csv*') || $request->is('admin/finance/bookings/*/tax-invoice*') || $request->is('admin/marketing/customer-match/export*') || $request->is('admin/marketing/customer-match/preview-csv*') || $request->is('admin/bookings/drafts/export*') || $request->is('admin/drivers/*/run-sheet*')) {
+            if (! $user->hasAnyPermission(['bookings.view', 'bookings.manage', 'crm.view', 'crm.manage', 'commerce.manage', 'governance.audit_logs', 'audit.manage'])) {
                 return $this->deny($request, 'Your role does not permit exporting customer PII records.');
             }
         }

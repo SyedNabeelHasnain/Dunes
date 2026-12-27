@@ -101,6 +101,24 @@
                 <input type="date" name="date" class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-xs outline-none focus:border-primary transition" value="{{ $selectedDate }}" onchange="this.form.submit()">
             </form>
 
+            <!-- Smart Auto-Dispatch Unassigned -->
+            @php
+                $autoDispatchUrl = \Illuminate\Support\Facades\Route::has('admin.operations.auto-dispatch')
+                    ? route('admin.operations.auto-dispatch')
+                    : url('/admin/operations/auto-dispatch');
+            @endphp
+            @if(($stats['unassigned_count'] ?? 0) > 0)
+            <form method="POST" action="{{ $autoDispatchUrl }}" class="inline-flex" onsubmit="return confirm('Smart Auto-Dispatch will cluster and assign {{ $stats['unassigned_count'] }} unassigned booking(s) by Dubai zone & 4x4 seat capacity. Proceed?');">
+                @csrf
+                <input type="hidden" name="date" value="{{ $selectedDate }}">
+                <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary hover:bg-primary-dark text-white shadow-xs text-xs font-extrabold transition cursor-pointer" title="Auto-cluster unassigned bookings by Dubai pickup zone and vehicle capacity">
+                    <i class="bi bi-magic"></i>
+                    <span>Smart Auto-Dispatch Unassigned</span>
+                    <span class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-black">{{ $stats['unassigned_count'] }}</span>
+                </button>
+            </form>
+            @endif
+
             <!-- Quick Module Links -->
             <a href="{{ route('admin.drivers.index') }}" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white hover:bg-slate-50 border border-slate-200 shadow-xs text-xs font-bold text-slate-700 transition" title="Manage Safari Drivers">
                 <i class="bi bi-person-badge text-primary"></i>
@@ -355,7 +373,31 @@
                                 </td>
                                 <td class="py-3.5 px-4">
                                     <div class="font-bold text-slate-800 line-clamp-1">{{ $b->tour_name }}</div>
-                                    <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-primary border border-orange-200">{{ $b->tier_name }}</span>
+                                    <div class="flex flex-wrap items-center gap-1 mt-1">
+                                        <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-primary border border-orange-200">{{ $b->tier_name }}</span>
+                                        @php
+                                            $waiverCount = $b->waivers ? $b->waivers->count() : 0;
+                                            $paxCount = max(1, (int) $b->adults + (int) $b->children);
+                                        @endphp
+                                        @if ($waiverCount >= $paxCount)
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200" title="All participant safety waivers signed">
+                                                <i class="bi bi-shield-check"></i> Waiver {{ $waiverCount }}/{{ $paxCount }}
+                                            </span>
+                                        @elseif ($waiverCount > 0)
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200" title="Partial participant safety waivers signed">
+                                                <i class="bi bi-shield-exclamation"></i> Waiver {{ $waiverCount }}/{{ $paxCount }}
+                                            </span>
+                                        @elseif ($b->tour?->requires_waiver)
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200" title="Safety waiver required before departure">
+                                                <i class="bi bi-exclamation-diamond-fill"></i> Waiver Pending
+                                            </span>
+                                        @endif
+                                        @if ($b->checked_in_at)
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200" title="QR Checked In at {{ $b->checked_in_at->timezone('Asia/Dubai')->format('M j, g:i A') }} GST">
+                                                <i class="bi bi-qr-code-scan"></i> Checked In {{ $b->checked_in_at->timezone('Asia/Dubai')->format('H:i') }}
+                                            </span>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="py-3.5 px-4 text-center">
                                     <div class="font-black text-slate-900 text-sm">{{ (int)$b->adults + (int)$b->children }}</div>

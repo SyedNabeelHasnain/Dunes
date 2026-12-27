@@ -95,16 +95,16 @@ class MediaAsset extends Model
 
         // If the path contains full server directory prefixes, extract the canonical web path
         foreach (['images/', 'videos/', 'uploads/'] as $prefix) {
-            $pos = strpos($normalized, '/' . $prefix);
+            $pos = strpos($normalized, '/'.$prefix);
             if ($pos !== false) {
                 return substr($normalized, $pos);
             }
             if (str_starts_with($normalized, $prefix)) {
-                return '/' . $normalized;
+                return '/'.$normalized;
             }
         }
 
-        return Str::startsWith($normalized, '/') ? $normalized : ('/' . $normalized);
+        return Str::startsWith($normalized, '/') ? $normalized : ('/'.$normalized);
     }
 
     /**
@@ -135,7 +135,7 @@ class MediaAsset extends Model
 
         foreach ($candidates as $cand) {
             $rel = ltrim($cand, '/');
-            if (file_exists(public_path($rel)) || file_exists(base_path('../public_html/' . $rel))) {
+            if (file_exists(public_path($rel)) || file_exists(base_path('../public_html/'.$rel))) {
                 return $cand;
             }
         }
@@ -158,7 +158,7 @@ class MediaAsset extends Model
         $i = min($i, count($units) - 1);
         $val = round($bytes / pow(1024, $i), 1);
 
-        return $val . ' ' . $units[$i];
+        return $val.' '.$units[$i];
     }
 
     /**
@@ -219,6 +219,18 @@ class MediaAsset extends Model
     }
 
     /**
+     * CSS object-position value from DAM focal point (defaults to "50% 50%").
+     */
+    public function getObjectPositionAttribute(): string
+    {
+        $meta = is_array($this->extra_metadata) ? $this->extra_metadata : [];
+        $x = isset($meta['focal_x']) && is_numeric($meta['focal_x']) ? max(0, min(100, (float) $meta['focal_x'])) : 50;
+        $y = isset($meta['focal_y']) && is_numeric($meta['focal_y']) ? max(0, min(100, (float) $meta['focal_y'])) : 50;
+
+        return round($x, 1).'% '.round($y, 1).'%';
+    }
+
+    /**
      * Scope for images only.
      */
     public function scopeImages($query)
@@ -275,10 +287,10 @@ class MediaAsset extends Model
 
         return $query->where(function ($q) use ($term) {
             $q->where('filename', 'like', "%{$term}%")
-              ->orWhere('title', 'like', "%{$term}%")
-              ->orWhere('alt_text', 'like', "%{$term}%")
-              ->orWhere('original_name', 'like', "%{$term}%")
-              ->orWhere('file_path', 'like', "%{$term}%");
+                ->orWhere('title', 'like', "%{$term}%")
+                ->orWhere('alt_text', 'like', "%{$term}%")
+                ->orWhere('original_name', 'like', "%{$term}%")
+                ->orWhere('file_path', 'like', "%{$term}%");
         });
     }
 }

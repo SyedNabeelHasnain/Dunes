@@ -7,15 +7,19 @@ use App\Http\Controllers\Admin\AdminBacklinkController;
 use App\Http\Controllers\Admin\AdminBlogCategoryController;
 use App\Http\Controllers\Admin\AdminBlogController;
 use App\Http\Controllers\Admin\AdminBookingController;
+use App\Http\Controllers\Admin\AdminCopilotController;
 use App\Http\Controllers\Admin\AdminCouponController;
+use App\Http\Controllers\Admin\AdminCustomer360Controller;
 use App\Http\Controllers\Admin\AdminCustomerMatchController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminDriverController;
 use App\Http\Controllers\Admin\AdminEmailCampaignController;
 use App\Http\Controllers\Admin\AdminEmailTemplateController;
 use App\Http\Controllers\Admin\AdminFaqController;
+use App\Http\Controllers\Admin\AdminFinanceController;
 use App\Http\Controllers\Admin\AdminGoogleTagController;
 use App\Http\Controllers\Admin\AdminHeatmapController;
+use App\Http\Controllers\Admin\AdminInventoryYieldController;
 use App\Http\Controllers\Admin\AdminLanguageController;
 use App\Http\Controllers\Admin\AdminLegalController;
 use App\Http\Controllers\Admin\AdminMailSettingController;
@@ -23,6 +27,7 @@ use App\Http\Controllers\Admin\AdminMediaController;
 use App\Http\Controllers\Admin\AdminMenuController;
 use App\Http\Controllers\Admin\AdminOperationsController;
 use App\Http\Controllers\Admin\AdminPageController;
+use App\Http\Controllers\Admin\AdminPartnerController;
 use App\Http\Controllers\Admin\AdminRedirectController;
 use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminReviewController;
@@ -39,11 +44,13 @@ use App\Http\Controllers\Admin\AdminTranslationApiController;
 use App\Http\Controllers\Admin\AdminTranslationSettingController;
 use App\Http\Controllers\Admin\AdminVehicleController;
 use App\Http\Controllers\Admin\AdminVideoReviewController;
+use App\Http\Controllers\Admin\AdminWebhookApiController;
 use App\Http\Controllers\Admin\AdminWhatsappController;
 use App\Http\Controllers\Admin\AdminWikiController;
 use App\Http\Controllers\AjaxGatewayController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\BookingWaiverController;
 use App\Http\Controllers\DriverPortalController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\GoogleThingsToDoFeedController;
@@ -52,12 +59,15 @@ use App\Http\Controllers\IndexNowController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LlmsController;
 use App\Http\Controllers\LocationLandingController;
+use App\Http\Controllers\ManageBookingController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\PartnerPortalController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RateCardController;
 use App\Http\Controllers\RedirectAndWellKnownController;
 use App\Http\Controllers\SecurityAppealController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\StagingPreviewController;
 use App\Http\Controllers\SubscriberController;
 use App\Http\Controllers\SunsetGuideController;
 use App\Http\Controllers\SyndicationFeedController;
@@ -94,9 +104,15 @@ Route::redirect('/cron-status', '/api/v1/cron/status', 302);
 Route::get('/security/blocked', [SecurityAppealController::class, 'showBlocked'])->name('security.blocked');
 Route::post('/security/unblock-request', [SecurityAppealController::class, 'submitUnblockRequest'])->middleware('throttle:5,1')->name('security.unblock-request');
 
-// ── Driver Mobile Portal (Token-Based Run Sheet) ───────────────────────────
+// ── Driver Mobile Portal (Token-Based Run Sheet & QR Boarding Check-In) ─────
 Route::get('/driver/run-sheet/{token}', [DriverPortalController::class, 'showRunSheet'])->middleware('throttle:30,1')->name('driver.run-sheet');
 Route::post('/driver/run-sheet/{token}/update-status/{bookingId}', [DriverPortalController::class, 'updateStatus'])->middleware('throttle:30,1')->name('driver.update-status');
+Route::post('/driver/run-sheet/{token}/check-in/{bookingId?}', [DriverPortalController::class, 'checkIn'])->middleware('throttle:30,1')->name('driver.check-in');
+
+// ── B2B Hotel Concierge & Travel Agent Tokenized Desk + Signed Staging Previews ──
+Route::get('/partner/{token}', [PartnerPortalController::class, 'show'])->middleware('throttle:30,1')->name('partner.portal.show');
+Route::post('/partner/{token}/book', [PartnerPortalController::class, 'book'])->middleware('throttle:15,1')->name('partner.portal.book');
+Route::get('/preview/{type}/{id}', [StagingPreviewController::class, 'show'])->whereNumber('id')->middleware('throttle:30,1')->name('staging.preview.show');
 
 // ── Legal, Privacy & Compliance Policies ──────────────────────────────────
 Route::get('/terms-condition', [LegalController::class, 'terms'])->name('terms');
@@ -163,6 +179,18 @@ Route::post('/checkout/{reference}', [BookingController::class, 'processRecoverC
 Route::get('/booking/{reference}/voucher', [VoucherController::class, 'show'])->name('booking.voucher');
 Route::get('/booking/{reference}/ticket-pdf', [VoucherController::class, 'downloadPdf'])->name('booking.ticket.pdf');
 Route::get('/booking/{reference}/voucher-pdf', [VoucherController::class, 'downloadPdf'])->name('booking.voucher.pdf');
+Route::get('/booking/{reference}/waiver/{token}', [BookingWaiverController::class, 'show'])->middleware('throttle:30,1')->name('booking.waiver.show');
+Route::post('/booking/{reference}/waiver/{token}', [BookingWaiverController::class, 'store'])->middleware('throttle:15,1')->name('booking.waiver.store');
+
+// ── Guest Self-Service "Manage My Booking" Portal ──────────────────────────
+Route::get('/manage-booking', [ManageBookingController::class, 'showLookup'])->name('booking.manage.lookup');
+Route::post('/manage-booking/lookup', [ManageBookingController::class, 'verifyLookup'])->middleware('throttle:15,1')->name('booking.manage.verify');
+Route::get('/manage-booking/{reference}/{token}', [ManageBookingController::class, 'show'])->middleware('throttle:30,1')->name('booking.manage.show');
+Route::post('/manage-booking/{reference}/{token}/pickup', [ManageBookingController::class, 'updatePickup'])->middleware('throttle:15,1')->name('booking.manage.update-pickup');
+Route::post('/manage-booking/{reference}/{token}/addons', [ManageBookingController::class, 'addAddons'])->middleware('throttle:15,1')->name('booking.manage.add-addons');
+Route::post('/manage-booking/{reference}/{token}/reschedule', [ManageBookingController::class, 'reschedule'])->middleware('throttle:10,1')->name('booking.manage.reschedule');
+Route::post('/manage-booking/{reference}/{token}/cancel', [ManageBookingController::class, 'cancel'])->middleware('throttle:10,1')->name('booking.manage.cancel');
+Route::get('/manage-booking/{reference}/{token}/tax-invoice', [ManageBookingController::class, 'downloadInvoice'])->middleware('throttle:20,1')->name('booking.manage.invoice');
 Route::get('/review/{ref}', [PageController::class, 'reviewRate'])->name('review.rate');
 Route::post('/review/{ref}', [PageController::class, 'submitReview'])->middleware('throttle:10,1')->name('review.submit');
 Route::post('/review/{ref}/feedback', [PageController::class, 'submitFeedback'])->middleware('throttle:10,1')->name('review.feedback');
@@ -248,6 +276,7 @@ Route::middleware(['auth', AdminNoCacheMiddleware::class])->prefix('admin')->nam
 
     // Daily Tour Operations & Driver Dispatch Manifest
     Route::get('/operations', [AdminOperationsController::class, 'index'])->name('operations.index');
+    Route::post('/operations/auto-dispatch', [AdminOperationsController::class, 'autoDispatch'])->name('operations.auto-dispatch');
     Route::post('/operations/{id}/assign-driver', [AdminOperationsController::class, 'assignDriver'])->name('operations.assign-driver');
     Route::post('/operations/batch-assign', [AdminOperationsController::class, 'batchAssign'])->name('operations.batch-assign');
     Route::post('/operations/{id}/update-status', [AdminOperationsController::class, 'updatePickupStatus'])->name('operations.update-status');
@@ -512,12 +541,63 @@ Route::middleware(['auth', AdminNoCacheMiddleware::class])->prefix('admin')->nam
     Route::post('/campaigns/{id}/send-test', [AdminEmailCampaignController::class, 'sendTest'])->name('campaigns.send-test');
     Route::resource('campaigns', AdminEmailCampaignController::class);
 
-    // ── Google Ads Customer Match Audience Manager & CSV Export ─────────────
+    // ── Google Ads Customer Match, Offline Conversions (OCI) & Meta Audience Hub ──
     Route::get('/marketing/customer-match', [AdminCustomerMatchController::class, 'index'])->name('customer-match.index');
     Route::get('/marketing/customer-match/preview-csv', [AdminCustomerMatchController::class, 'previewCsv'])->name('customer-match.preview');
     Route::get('/marketing/customer-match/export', [AdminCustomerMatchController::class, 'exportCsv'])->name('customer-match.export');
+    Route::get('/marketing/customer-match/export-oci', [AdminCustomerMatchController::class, 'exportOfflineConversions'])->name('customer-match.export-oci');
+    Route::get('/marketing/customer-match/export-retractions', [AdminCustomerMatchController::class, 'exportOfflineRetractions'])->name('customer-match.export-retractions');
+    Route::get('/marketing/customer-match/export-meta', [AdminCustomerMatchController::class, 'exportMetaAudience'])->name('customer-match.export-meta');
     Route::post('/marketing/customer-match/suppressions', [AdminCustomerMatchController::class, 'storeSuppression'])->name('customer-match.suppressions.store');
     Route::delete('/marketing/customer-match/suppressions/{id}', [AdminCustomerMatchController::class, 'destroySuppression'])->name('customer-match.suppressions.destroy');
+
+    // ── Tour Inventory, Capacity, Cut-Offs & Dynamic Yield Pricing ──────────
+    Route::get('/inventory', [AdminInventoryYieldController::class, 'index'])->name('inventory.index');
+    Route::post('/inventory/tours/{tour}', [AdminInventoryYieldController::class, 'updateTourSettings'])->name('inventory.tour-settings');
+    Route::post('/inventory/availability-rules', [AdminInventoryYieldController::class, 'storeAvailabilityRule'])->name('inventory.availability.store');
+    Route::delete('/inventory/availability-rules/{id}', [AdminInventoryYieldController::class, 'destroyAvailabilityRule'])->whereNumber('id')->name('inventory.availability.destroy');
+    Route::post('/inventory/pricing-rules', [AdminInventoryYieldController::class, 'storePricingRule'])->name('inventory.pricing.store');
+    Route::post('/inventory/pricing-rules/{id}/toggle', [AdminInventoryYieldController::class, 'togglePricingRule'])->whereNumber('id')->name('inventory.pricing.toggle');
+    Route::delete('/inventory/pricing-rules/{id}', [AdminInventoryYieldController::class, 'destroyPricingRule'])->whereNumber('id')->name('inventory.pricing.destroy');
+
+    // ── True Net-Profit P&L Ledger, Costing & UAE 5% VAT Tax Invoices ───────
+    Route::get('/finance', [AdminFinanceController::class, 'index'])->name('finance.index');
+    Route::post('/finance/trn', [AdminFinanceController::class, 'updateTrn'])->name('finance.trn.update');
+    Route::post('/finance/cost-rules', [AdminFinanceController::class, 'storeCostRule'])->name('finance.cost-rules.store');
+    Route::delete('/finance/cost-rules/{id}', [AdminFinanceController::class, 'destroyCostRule'])->whereNumber('id')->name('finance.cost-rules.destroy');
+    Route::get('/finance/bookings/{booking}/tax-invoice', [AdminFinanceController::class, 'downloadTaxInvoice'])->name('finance.invoices.download');
+    Route::get('/finance/export-csv', [AdminFinanceController::class, 'exportCsv'])->name('finance.export-csv');
+
+    // ── Unified Customer 360° CRM, WhatsApp SLA Pipeline & Smart Templates ──
+    Route::get('/crm/customers', [AdminCustomer360Controller::class, 'index'])->name('crm.customers.index');
+    Route::get('/crm/customers/{clusterKey}', [AdminCustomer360Controller::class, 'show'])->name('crm.customers.show');
+    Route::post('/crm/whatsapp-leads/{id}/respond', [AdminCustomer360Controller::class, 'respond'])->whereNumber('id')->name('crm.whatsapp.respond');
+    Route::post('/crm/whatsapp-leads/{id}/convert-booking', [AdminCustomer360Controller::class, 'convert'])->whereNumber('id')->name('crm.whatsapp.convert');
+    Route::post('/crm/whatsapp-templates', [AdminCustomer360Controller::class, 'storeTemplate'])->name('crm.templates.store');
+    Route::put('/crm/whatsapp-templates/{id}', [AdminCustomer360Controller::class, 'updateTemplate'])->whereNumber('id')->name('crm.templates.update');
+    Route::delete('/crm/whatsapp-templates/{id}', [AdminCustomer360Controller::class, 'destroyTemplate'])->whereNumber('id')->name('crm.templates.destroy');
+
+    // ── B2B Hotel Concierge & Travel Agent Partner Hub ──────────────────────
+    Route::get('/partners', [AdminPartnerController::class, 'index'])->name('partners.index');
+    Route::post('/partners', [AdminPartnerController::class, 'store'])->name('partners.store');
+    Route::put('/partners/{id}', [AdminPartnerController::class, 'update'])->whereNumber('id')->name('partners.update');
+    Route::post('/partners/{id}/toggle', [AdminPartnerController::class, 'toggle'])->whereNumber('id')->name('partners.toggle');
+    Route::post('/partners/{id}/settle-commissions', [AdminPartnerController::class, 'settle'])->whereNumber('id')->name('partners.settle');
+
+    // ── Platform Extensibility: Scoped API Keys & Outbound HMAC Webhooks ────
+    Route::get('/platform/webhooks', [AdminWebhookApiController::class, 'index'])->name('webhooks.index');
+    Route::post('/platform/api-keys', [AdminWebhookApiController::class, 'storeApiKey'])->name('webhooks.api-keys.store');
+    Route::delete('/platform/api-keys/{id}', [AdminWebhookApiController::class, 'revokeApiKey'])->whereNumber('id')->name('webhooks.api-keys.revoke');
+    Route::post('/platform/webhooks', [AdminWebhookApiController::class, 'storeEndpoint'])->name('webhooks.endpoints.store');
+    Route::post('/platform/webhooks/{id}/toggle', [AdminWebhookApiController::class, 'toggleEndpoint'])->whereNumber('id')->name('webhooks.endpoints.toggle');
+    Route::post('/platform/webhooks/{id}/ping', [AdminWebhookApiController::class, 'pingEndpoint'])->whereNumber('id')->name('webhooks.endpoints.ping');
+    Route::delete('/platform/webhooks/{id}', [AdminWebhookApiController::class, 'destroyEndpoint'])->whereNumber('id')->name('webhooks.endpoints.destroy');
+    Route::post('/platform/webhook-deliveries/{id}/replay', [AdminWebhookApiController::class, 'replayDelivery'])->whereNumber('id')->name('webhooks.deliveries.replay');
+
+    // ── Embedded Executive AI Operations Copilot & Anomaly Briefing ─────────
+    Route::get('/copilot', [AdminCopilotController::class, 'index'])->name('copilot.index');
+    Route::post('/api/copilot/ask', [AdminCopilotController::class, 'ask'])->name('copilot.ask');
+    Route::post('/copilot/send-briefing', [AdminCopilotController::class, 'sendBriefing'])->name('copilot.send-briefing');
 
     // ── Mailer & SMTP Server Settings ───────────────────────────────────────
     Route::get('/settings/mail', [AdminMailSettingController::class, 'index'])->name('settings.mail');

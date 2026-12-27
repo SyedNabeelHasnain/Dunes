@@ -4,14 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\StagingPreviewController;
 use App\Models\BlogPost;
 use App\Models\ContentRevision;
+use App\Models\LegalPage;
 use App\Models\Page;
 use App\Models\SeoMetadata;
 use App\Models\Tour;
 use App\Models\WikiArticle;
+use App\Models\WikiPillar;
 use App\Services\Governance\ConfigAuditService;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -24,8 +28,8 @@ class AdminEditorialController extends Controller
         'blog_post' => BlogPost::class,
         'page' => Page::class,
         'wiki_article' => WikiArticle::class,
-        'wiki_pillar' => \App\Models\WikiPillar::class,
-        'legal_page' => \App\Models\LegalPage::class,
+        'wiki_pillar' => WikiPillar::class,
+        'legal_page' => LegalPage::class,
     ];
 
     public function __construct(
@@ -279,5 +283,148 @@ class AdminEditorialController extends Controller
         SitemapController::flushAllSitemapCaches();
 
         return back()->with('success', "Restored content & SEO state from Revision v{$revision->version_number}.");
+    }
+
+    /**
+     * Compare a stored revision snapshot (attributes + SEO metadata) against the live entity state.
+     */
+    public function revisionDiff(int $revisionId): JsonResponse
+    {
+        $revision = ContentRevision::findOrFail($revisionId);
+        $modelClass = $revision->entity_type;
+
+        if (! in_array($modelClass, array_values(self::ENTITY_MAP), true) || ! class_exists($modelClass)) {
+            abort(403, 'Revision entity type is not permitted for diff inspection.');
+        }
+
+        $entity = $modelClass::findOrFail($revision->entity_id);
+        $currentSeoMeta = SeoMetadata::where('entity_type', $modelClass)
+            ->where('entity_id', $entity->id)
+            ->first();
+
+        $snapshot = is_array($revision->snapshot) ? $revision->snapshot : [];
+        $revAttrs = is_array($snapshot['attributes'] ?? null) ? $snapshot['attributes'] : [];
+        $revSeo = is_array($snapshot['seo_meta'] ?? null) ? $snapshot['seo_meta'] : [];
+
+        $curAttrs = $entity->getAttributes();
+        $curSeo = $currentSeoMeta ? $currentSeoMeta->toArray() : [];
+
+        $ignoredAttrKeys = ['id', 'created_at', 'updated_at', 'deleted_at'];
+        $ignoredSeoKeys = ['id', 'entity_type', 'entity_id', 'created_at', 'updated_at'];
+
+        $diffs = [];
+
+        $attrKeys = array_values(array_diff(
+            array_unique(array_merge(array_keys($revAttrs), array_keys($curAttrs))),
+            $ignoredAttrKeys
+        ));
+
+        foreach ($attrKeys as $key) {
+            $revVal = $revAttrs[$key] ?? null;
+            $curVal = $curAttrs[$key] ?? null;
+
+            $diffs[] = [
+                'field' => (string) $key,
+                'revision_value' => $revVal,
+                'current_value' => $curVal,
+                'changed' => $this->diffValuesDiffer($revVal, $curVal),
+            ];
+        }
+
+        $seoKeys = array_values(array_diff(
+            array_unique(array_merge(array_keys($revSeo), array_keys($curSeo))),
+            $ignoredSeoKeys
+        ));
+
+        foreach ($seoKeys as $key) {
+            $revVal = $revSeo[$key] ?? null;
+            $curVal = $curSeo[$key] ?? null;
+
+            $diffs[] = [
+                'field' => 'seo_meta.'.$key,
+                'revision_value' => $revVal,
+                'current_value' => $curVal,
+                'changed' => $this->diffValuesDiffer($revVal, $curVal),
+            ];
+        }
+
+        return response()->json([
+            'success' => true,
+            'revision_id' => $revision->id,
+            'version_number' => $revision->version_number,
+            'entity_type' => $revision->entity_type,
+            'entity_id' => $revision->entity_id,
+            'diffs' => $diffs,
+        ]);
+    }
+
+    /**
+     * Issue a signed 120-minute staging preview URL for supported CMS content types.
+     */
+    public function previewLink(Request $request, string $type, int $id): JsonResponse|RedirectResponse
+    {
+        if (! array_key_exists($type, StagingPreviewController::PREVIEW_ENTITY_MAP)) {
+            abort(404, 'Unsupported staging preview entity type.');
+        }
+
+        $modelClass = StagingPreviewController::PREVIEW_ENTITY_MAP[$type];
+        $entity = $modelClass::findOrFail($id);
+
+        $ttlMinutes = 120;
+        $url = StagingPreviewController::generateSignedUrl($type, (int) $entity->id, $ttlMinutes);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'preview_url' => $url,
+                'expires_in_minutes' => $ttlMinutes,
+            ]);
+        }
+
+        return redirect()->to($url);
+    }
+
+    /**
+     * Normalize revision and live values before determining whether a field changed.
+     */
+    private function diffValuesDiffer(mixed $revisionValue, mixed $currentValue): bool
+    {
+        $normRev = $this->normalizeComparableValue($revisionValue);
+        $normCur = $this->normalizeComparableValue($currentValue);
+
+        return $normRev !== $normCur;
+    }
+
+    private function normalizeComparableValue(mixed $value): mixed
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_bool($value)) {
+            return $value ? '1' : '0';
+        }
+
+        if (is_int($value) || is_float($value)) {
+            return (string) $value;
+        }
+
+        if (is_string($value)) {
+            $trimmed = trim($value);
+            if ($trimmed !== '' && ($trimmed[0] === '[' || $trimmed[0] === '{')) {
+                $decoded = json_decode($trimmed, true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    return json_encode($decoded, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                }
+            }
+
+            return $value;
+        }
+
+        if (is_array($value) || is_object($value)) {
+            return json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }
+
+        return (string) $value;
     }
 }

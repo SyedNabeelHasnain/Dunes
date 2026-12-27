@@ -3,12 +3,12 @@
     $navUser = auth()->user();
     $canAny = static fn (array $perms): bool => $navUser ? $navUser->hasAnyPermission($perms) : false;
 
-    $isAnalyticsGroup = request()->routeIs('admin.analytics.*') || request()->routeIs('admin.reports.*') || request()->routeIs('admin.security.*') || request()->routeIs('admin.audit.*') || request()->routeIs('admin.qa-simulator.*') || request()->routeIs('admin.governance.*') || request()->routeIs('admin.health.*') || request()->routeIs('admin.ai-visibility.*') || request()->routeIs('admin.seo.crawl-analytics') || request()->routeIs('admin.settings.privacy*') || request()->routeIs('admin.cro.*');
-    $isBookingsGroup = request()->routeIs('admin.bookings.*') || request()->routeIs('admin.pricing.*');
+    $isAnalyticsGroup = request()->routeIs('admin.analytics.*') || request()->routeIs('admin.reports.*') || request()->routeIs('admin.security.*') || request()->routeIs('admin.audit.*') || request()->routeIs('admin.qa-simulator.*') || request()->routeIs('admin.governance.*') || request()->routeIs('admin.health.*') || request()->routeIs('admin.ai-visibility.*') || request()->routeIs('admin.seo.crawl-analytics') || request()->routeIs('admin.settings.privacy*') || request()->routeIs('admin.cro.*') || request()->routeIs('admin.copilot.*') || request()->routeIs('admin.webhooks.*');
+    $isBookingsGroup = request()->routeIs('admin.bookings.*') || request()->routeIs('admin.pricing.*') || request()->routeIs('admin.finance.*');
     $isOperationsGroup = request()->routeIs('admin.operations.*') || request()->routeIs('admin.drivers.*') || request()->routeIs('admin.vehicles.*');
-    $isCatalogGroup = request()->routeIs('admin.tours.*') || request()->routeIs('admin.addons.*') || request()->routeIs('admin.tiers.*') || request()->routeIs('admin.tour-badges.*');
-    $isCommunicationsGroup = request()->routeIs('admin.inquiries.*') || request()->routeIs('admin.whatsapp.*') || request()->routeIs('admin.reviews.*') || request()->routeIs('admin.video-reviews.*');
-    $isMarketingGroup = request()->routeIs('admin.coupons.*') || request()->routeIs('admin.subscribers.*') || request()->routeIs('admin.subscriber-groups.*') || request()->routeIs('admin.email-templates.*') || request()->routeIs('admin.campaigns.*') || request()->routeIs('admin.backlinks.*') || request()->routeIs('admin.customer-match.*');
+    $isCatalogGroup = request()->routeIs('admin.tours.*') || request()->routeIs('admin.addons.*') || request()->routeIs('admin.tiers.*') || request()->routeIs('admin.tour-badges.*') || request()->routeIs('admin.inventory.*');
+    $isCommunicationsGroup = request()->routeIs('admin.inquiries.*') || request()->routeIs('admin.whatsapp.*') || request()->routeIs('admin.reviews.*') || request()->routeIs('admin.video-reviews.*') || request()->routeIs('admin.crm.*');
+    $isMarketingGroup = request()->routeIs('admin.coupons.*') || request()->routeIs('admin.subscribers.*') || request()->routeIs('admin.subscriber-groups.*') || request()->routeIs('admin.email-templates.*') || request()->routeIs('admin.campaigns.*') || request()->routeIs('admin.backlinks.*') || request()->routeIs('admin.customer-match.*') || request()->routeIs('admin.partners.*');
     $isContentGroup = request()->routeIs('admin.blogs.*') || request()->routeIs('admin.blog-categories.*') || request()->routeIs('admin.blog-automation.*') || request()->routeIs('admin.wiki.*') || request()->routeIs('admin.pages.*') || request()->routeIs('admin.menus.*') || request()->routeIs('admin.faqs.*') || request()->routeIs('admin.legal.*');
     $isSettingsGroup = request()->routeIs('admin.settings.*') && ! request()->routeIs('admin.settings.privacy*');
 @endphp
@@ -66,6 +66,18 @@
              x-collapse 
              class="ps-3.5 ms-4 border-s-2 border-slate-800/80 space-y-1 mt-1">
             
+            <!-- Executive AI Operations Copilot & Morning Briefing -->
+            @if($canAny(['bookings.view', 'bookings.manage', 'crm.view', 'crm.manage', 'analytics.view', 'system_health.view']))
+            <a href="{{ route('admin.copilot.index') }}"
+               class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.copilot.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.copilot.*') ? 'bg-violet-400' : 'bg-slate-600' }}"></span>
+                    <span>Executive AI Copilot</span>
+                </div>
+                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-violet-500/20 text-violet-300 border border-violet-500/30">AI</span>
+            </a>
+            @endif
+
             <!-- Website Optimization & Audit Engine -->
             @if($canAny(['audit.view', 'audit.run']))
             <a href="{{ route('admin.audit.index') }}" 
@@ -208,6 +220,18 @@
             </a>
             @endif
 
+            <!-- API Keys & Outbound HMAC Webhooks -->
+            @if($canAny(['security.manage']))
+            <a href="{{ route('admin.webhooks.index') }}"
+               class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.webhooks.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.webhooks.*') ? 'bg-cyan-400' : 'bg-slate-600' }}"></span>
+                    <span>API Keys &amp; Webhooks</span>
+                </div>
+                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">OCTO</span>
+            </a>
+            @endif
+
             <!-- Staff 2FA / MFA -->
             <a href="{{ route('admin.security.mfa.show') }}" 
                class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.security.mfa.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
@@ -296,6 +320,16 @@
                class="relative flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.pricing*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
                 <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.pricing*') ? 'bg-primary' : 'bg-slate-600' }}"></span>
                 <span>Pricing Matrix</span>
+            </a>
+
+            <!-- Finance, UAE 5% VAT & P&L Ledger -->
+            <a href="{{ route('admin.finance.index') }}"
+               class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.finance.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.finance.*') ? 'bg-emerald-400' : 'bg-slate-600' }}"></span>
+                    <span>Finance, VAT &amp; P&amp;L</span>
+                </div>
+                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">VAT</span>
             </a>
         </div>
     </div>
@@ -396,6 +430,15 @@
                 <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.tour-badges.*') ? 'bg-emerald-400' : 'bg-slate-600' }}"></span>
                 <span>Glance Trust Badges</span>
             </a>
+
+            <a href="{{ route('admin.inventory.index') }}"
+               class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.inventory.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.inventory.*') ? 'bg-amber-400' : 'bg-slate-600' }}"></span>
+                    <span>Availability &amp; Yield</span>
+                </div>
+                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Live</span>
+            </a>
         </div>
     </div>
     @endif
@@ -428,6 +471,18 @@
              x-collapse 
              class="ps-3.5 ms-4 border-s-2 border-slate-800/80 space-y-1 mt-1">
             
+            <!-- Customer 360° Unified CRM & SLA Pipeline -->
+            @if($canAny(['crm.view', 'crm.manage', 'bookings.view', 'bookings.manage']))
+            <a href="{{ route('admin.crm.customers.index') }}"
+               class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.crm.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.crm.*') ? 'bg-teal-400' : 'bg-slate-600' }}"></span>
+                    <span>Customer 360° &amp; SLAs</span>
+                </div>
+                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">CRM</span>
+            </a>
+            @endif
+
             <!-- Contact Inquiries -->
             <a href="{{ route('admin.inquiries.index') }}" 
                class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.inquiries*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
@@ -549,6 +604,17 @@
                 <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
                     Ads
                 </span>
+            </a>
+            @endif
+
+            @if($canAny(['commerce.manage', 'bookings.view', 'bookings.manage', 'crm.view', 'crm.manage']))
+            <a href="{{ route('admin.partners.index') }}"
+               class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.partners.*') ? 'bg-primary/20 text-primary-light font-semibold ring-1 ring-primary/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.partners.*') ? 'bg-amber-400' : 'bg-slate-600' }}"></span>
+                    <span>B2B Partners &amp; Concierges</span>
+                </div>
+                <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">B2B</span>
             </a>
             @endif
 

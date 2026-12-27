@@ -17,6 +17,12 @@ Schedule::call(function () {
 // Dispatch post-tour review collection requests to yesterday's completed safari guests daily at 10:00 AM Dubai time
 Schedule::command('tours:send-review-requests')->dailyAt('10:00')->timezone('Asia/Dubai')->withoutOverlapping(30)->runInBackground();
 
+// Dispatch pre-tour 24h pickup, driver, self-service & digital safety waiver reminders hourly
+Schedule::command('tours:send-pickup-reminders')->hourly()->timezone('Asia/Dubai')->withoutOverlapping(30)->runInBackground();
+
+// Daily Executive Morning Briefing & Proactive Operational Anomaly Digest at 08:00 AM Dubai time
+Schedule::command('ops:morning-briefing')->dailyAt('08:00')->timezone('Asia/Dubai')->withoutOverlapping(30)->runInBackground();
+
 // Recover abandoned booking checkouts created in the last 24 hours (hourly frequency)
 Schedule::command('bookings:recover-abandoned')->hourly()->withoutOverlapping(30)->runInBackground();
 

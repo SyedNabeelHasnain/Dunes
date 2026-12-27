@@ -8,6 +8,7 @@ use App\Models\Driver;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class AdminOperationsController extends Controller
 {
@@ -25,7 +26,7 @@ class AdminOperationsController extends Controller
             $selectedDate = $targetDate->format('Y-m-d');
         }
 
-        $bookings = Booking::with(['tour', 'tier', 'addons', 'driver.defaultVehicle', 'vehicle'])
+        $bookings = Booking::with(['tour', 'tier', 'addons', 'driver.defaultVehicle', 'vehicle', 'waivers'])
             ->whereDate('tour_date', $selectedDate)
             ->whereIn('status', ['confirmed', 'completed', 'pending'])
             ->orderBy('pickup_location')
@@ -79,20 +80,8 @@ class AdminOperationsController extends Controller
                 $assignedCount++;
             }
 
-            $loc = strtolower($b->pickup_location.' '.($b->special_requests ?? ''));
-            if (str_contains($loc, 'marina') || str_contains($loc, 'jbr') || str_contains($loc, 'beach residence')) {
-                $zones['Dubai Marina & JBR'][] = $b;
-            } elseif (str_contains($loc, 'downtown') || str_contains($loc, 'burj') || str_contains($loc, 'business bay') || str_contains($loc, 'dubai mall')) {
-                $zones['Downtown & Business Bay'][] = $b;
-            } elseif (str_contains($loc, 'palm') || str_contains($loc, 'atlantis') || str_contains($loc, 'sufouh')) {
-                $zones['Palm Jumeirah & Al Sufouh'][] = $b;
-            } elseif (str_contains($loc, 'deira') || str_contains($loc, 'bur dubai') || str_contains($loc, 'creek') || str_contains($loc, 'gold souk')) {
-                $zones['Deira & Bur Dubai'][] = $b;
-            } elseif (str_contains($loc, 'barsha') || str_contains($loc, 'jlt') || str_contains($loc, 'lake towers') || str_contains($loc, 'emirates')) {
-                $zones['Al Barsha, JLT & Emirates Hills'][] = $b;
-            } else {
-                $zones['Other Dubai Areas'][] = $b;
-            }
+            $zoneKey = $this->resolvePickupZone($b);
+            $zones[$zoneKey][] = $b;
         }
 
         // Vehicles estimation (Standard 4x4 Land Cruiser capacity is 6 guests)
@@ -139,14 +128,14 @@ class AdminOperationsController extends Controller
         $pickupTime = $request->input('pickup_time_slot') ?: $request->input('pickup_time');
 
         // If driver selected without explicit vehicle, auto-assign their default vehicle
-        if ($driverId && !$vehicleId) {
+        if ($driverId && ! $vehicleId) {
             $driver = Driver::find($driverId);
             $vehicleId = $driver?->default_vehicle_id;
         }
 
         // Handle text fallback if driver_name was typed instead of selected
-        if (!$driverId && $request->filled('driver_name')) {
-            $foundDriver = Driver::where('name', 'like', '%' . trim($request->input('driver_name')) . '%')->first();
+        if (! $driverId && $request->filled('driver_name')) {
+            $foundDriver = Driver::where('name', 'like', '%'.trim($request->input('driver_name')).'%')->first();
             if ($foundDriver) {
                 $driverId = $foundDriver->id;
                 $vehicleId = $vehicleId ?: $foundDriver->default_vehicle_id;
@@ -175,16 +164,16 @@ class AdminOperationsController extends Controller
         $plateNum = $vehicleObj?->short_plate ?: $request->input('vehicle_plate');
 
         $driverInfo = array_filter([
-            $booking->pickup_time_slot ? 'Pickup: ' . $booking->pickup_time_slot : null,
-            $driverName ? 'Driver: ' . $driverName : null,
-            $driverPhone ? 'Phone: ' . $driverPhone : null,
-            $plateNum ? 'Plate: ' . $plateNum : null,
-            $booking->driver_notes ? 'Notes: ' . $booking->driver_notes : null,
+            $booking->pickup_time_slot ? 'Pickup: '.$booking->pickup_time_slot : null,
+            $driverName ? 'Driver: '.$driverName : null,
+            $driverPhone ? 'Phone: '.$driverPhone : null,
+            $plateNum ? 'Plate: '.$plateNum : null,
+            $booking->driver_notes ? 'Notes: '.$booking->driver_notes : null,
         ]);
 
         $cleanNotes = trim((string) preg_replace('/\[DISPATCH:.*?\]/s', '', $booking->special_requests ?: ''));
         if (! empty($driverInfo)) {
-            $booking->special_requests = trim($cleanNotes . "\n[DISPATCH: " . implode(' | ', $driverInfo) . ']');
+            $booking->special_requests = trim($cleanNotes."\n[DISPATCH: ".implode(' | ', $driverInfo).']');
         } else {
             $booking->special_requests = $cleanNotes !== '' ? $cleanNotes : null;
         }
@@ -218,7 +207,7 @@ class AdminOperationsController extends Controller
         ]);
 
         $driver = Driver::findOrFail($data['driver_id']);
-        $vehicleId = (!empty($data['vehicle_id'])) ? $data['vehicle_id'] : $driver->default_vehicle_id;
+        $vehicleId = (! empty($data['vehicle_id'])) ? $data['vehicle_id'] : $driver->default_vehicle_id;
         $vehicle = $vehicleId ? Vehicle::find($vehicleId) : null;
 
         $count = 0;
@@ -232,19 +221,282 @@ class AdminOperationsController extends Controller
             $booking->driver_assigned_at = now();
 
             $driverInfo = array_filter([
-                $booking->pickup_time ? 'Pickup: ' . $booking->pickup_time : null,
-                'Driver: ' . $driver->name,
-                'Phone: ' . $driver->phone,
-                $vehicle ? 'Plate: ' . $vehicle->short_plate : null,
+                $booking->pickup_time ? 'Pickup: '.$booking->pickup_time : null,
+                'Driver: '.$driver->name,
+                'Phone: '.$driver->phone,
+                $vehicle ? 'Plate: '.$vehicle->short_plate : null,
             ]);
 
             $cleanNotes = preg_replace('/\[DISPATCH:.*?\]/s', '', $booking->special_requests ?: '');
-            $booking->special_requests = trim($cleanNotes . "\n[DISPATCH: " . implode(' | ', $driverInfo) . ']');
+            $booking->special_requests = trim($cleanNotes."\n[DISPATCH: ".implode(' | ', $driverInfo).']');
             $booking->save();
             $count++;
         }
 
         return back()->with('success', "Assigned Captain {$driver->name} to {$count} booking(s) successfully.");
+    }
+
+    /**
+     * Intelligently cluster and auto-dispatch unassigned bookings by Dubai pickup zone & tour,
+     * respecting 6-seat vehicle capacities and private/large group allocations.
+     */
+    public function autoDispatch(Request $request)
+    {
+        $validated = $request->validate([
+            'date' => 'required|date',
+        ]);
+
+        $selectedDate = Carbon::parse($validated['date'])->format('Y-m-d');
+
+        $drivers = Driver::with('defaultVehicle')
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        if ($drivers->isEmpty()) {
+            return redirect()
+                ->route('admin.operations.index', ['date' => $selectedDate])
+                ->with('error', 'No active Safari Captains available for auto-dispatch.');
+        }
+
+        $unassigned = Booking::with(['tour', 'tier'])
+            ->whereDate('tour_date', $selectedDate)
+            ->whereNull('driver_id')
+            ->whereIn('status', ['confirmed', 'pending'])
+            ->orderBy('pickup_location')
+            ->get();
+
+        if ($unassigned->isEmpty()) {
+            return redirect()
+                ->route('admin.operations.index', ['date' => $selectedDate])
+                ->with('success', "All active bookings for {$selectedDate} are already assigned.");
+        }
+
+        $existingAssigned = Booking::with(['tier'])
+            ->whereDate('tour_date', $selectedDate)
+            ->whereNotNull('driver_id')
+            ->whereIn('status', ['confirmed', 'completed', 'pending'])
+            ->get();
+
+        // Build per-driver capacity & active cluster state
+        $driverState = [];
+        foreach ($drivers as $d) {
+            $cap = max(1, (int) ($d->defaultVehicle?->passenger_capacity ?: 6));
+            $driverState[$d->id] = [
+                'driver' => $d,
+                'vehicle' => $d->defaultVehicle,
+                'capacity' => $cap,
+                'load' => 0,
+                'locked_private' => false,
+                'tour_ids' => [],
+                'zones' => [],
+            ];
+        }
+
+        foreach ($existingAssigned as $existing) {
+            $dId = (int) $existing->driver_id;
+            if (! isset($driverState[$dId])) {
+                continue;
+            }
+            $pax = max(1, (int) $existing->adults + (int) $existing->children);
+            $driverState[$dId]['load'] += $pax;
+            if ($existing->tour_id) {
+                $driverState[$dId]['tour_ids'][(int) $existing->tour_id] = true;
+            }
+            $driverState[$dId]['zones'][$this->resolvePickupZone($existing)] = true;
+            if ($pax > 6 || $this->isPrivateTierBooking($existing)) {
+                $driverState[$dId]['locked_private'] = true;
+            }
+        }
+
+        // Cluster unassigned bookings by (zone, tour_id), largest groups first within each cluster
+        $clusters = [];
+        foreach ($unassigned as $b) {
+            $zone = $this->resolvePickupZone($b);
+            $tourKey = (int) ($b->tour_id ?? 0);
+            $clusterKey = $zone.'|'.$tourKey;
+            $clusters[$clusterKey][] = $b;
+        }
+
+        foreach ($clusters as &$clusterItems) {
+            usort($clusterItems, function (Booking $a, Booking $b): int {
+                $privA = $this->isPrivateTierBooking($a) ? 1 : 0;
+                $privB = $this->isPrivateTierBooking($b) ? 1 : 0;
+                if ($privA !== $privB) {
+                    return $privB <=> $privA;
+                }
+                $paxA = (int) $a->adults + (int) $a->children;
+                $paxB = (int) $b->adults + (int) $b->children;
+
+                return $paxB <=> $paxA;
+            });
+        }
+        unset($clusterItems);
+
+        $assignedCount = 0;
+        $unassignedRemaining = 0;
+
+        DB::transaction(function () use ($clusters, &$driverState, &$assignedCount, &$unassignedRemaining): void {
+            foreach ($clusters as $clusterItems) {
+                foreach ($clusterItems as $booking) {
+                    $pax = max(1, (int) $booking->adults + (int) $booking->children);
+                    $zone = $this->resolvePickupZone($booking);
+                    $tourId = (int) ($booking->tour_id ?? 0);
+                    $isDedicated = ($pax > 6) || $this->isPrivateTierBooking($booking);
+
+                    $chosenId = null;
+
+                    if ($isDedicated) {
+                        // Dedicated empty driver (prefer capacity >= pax; fallback to largest empty driver)
+                        $bestExactId = null;
+                        $bestExactCap = PHP_INT_MAX;
+                        $largestEmptyId = null;
+                        $largestEmptyCap = -1;
+
+                        foreach ($driverState as $dId => $state) {
+                            if ($state['load'] > 0 || $state['locked_private']) {
+                                continue;
+                            }
+                            if ($state['capacity'] >= $pax && $state['capacity'] < $bestExactCap) {
+                                $bestExactCap = $state['capacity'];
+                                $bestExactId = $dId;
+                            }
+                            if ($state['capacity'] > $largestEmptyCap) {
+                                $largestEmptyCap = $state['capacity'];
+                                $largestEmptyId = $dId;
+                            }
+                        }
+                        $chosenId = $bestExactId ?? $largestEmptyId;
+                    } else {
+                        // Priority 1: Same zone + same tour with available seats (tightest fit first)
+                        // Priority 2: Empty driver with capacity >= pax
+                        // Priority 3: Same tour (adjacent zone) with available seats
+                        $bestScore = -1;
+                        foreach ($driverState as $dId => $state) {
+                            if ($state['locked_private']) {
+                                continue;
+                            }
+                            if (($state['load'] + $pax) > $state['capacity']) {
+                                continue;
+                            }
+
+                            $isEmpty = ($state['load'] === 0);
+                            $sameTour = $tourId === 0 || isset($state['tour_ids'][$tourId]) || empty($state['tour_ids']);
+                            $sameZone = isset($state['zones'][$zone]);
+
+                            if (! $isEmpty && ! $sameTour) {
+                                continue;
+                            }
+
+                            $score = 0;
+                            if (! $isEmpty && $sameTour && $sameZone) {
+                                $score = 3000 + $state['load'];
+                            } elseif ($isEmpty) {
+                                $score = 2000 - $state['capacity'];
+                            } elseif ($sameTour) {
+                                $score = 1000 + $state['load'];
+                            }
+
+                            if ($score > $bestScore) {
+                                $bestScore = $score;
+                                $chosenId = $dId;
+                            }
+                        }
+                    }
+
+                    if ($chosenId === null) {
+                        $unassignedRemaining++;
+
+                        continue;
+                    }
+
+                    $driver = $driverState[$chosenId]['driver'];
+                    $vehicle = $driverState[$chosenId]['vehicle'];
+
+                    $booking->driver_id = $driver->id;
+                    $booking->vehicle_id = $vehicle?->id;
+                    $booking->driver_assigned_at = now();
+                    $booking->pickup_status = 'scheduled';
+
+                    $driverInfo = array_filter([
+                        $booking->pickup_time ? 'Pickup: '.$booking->pickup_time : null,
+                        'Driver: '.$driver->name,
+                        $driver->phone ? 'Phone: '.$driver->phone : null,
+                        $vehicle ? 'Plate: '.$vehicle->short_plate : null,
+                    ]);
+
+                    $cleanNotes = trim((string) preg_replace('/\[DISPATCH:.*?\]/s', '', (string) ($booking->special_requests ?? '')));
+                    $booking->special_requests = trim(($cleanNotes !== '' ? $cleanNotes."\n" : '').'[DISPATCH: '.implode(' | ', $driverInfo).']');
+                    $booking->save();
+
+                    $driverState[$chosenId]['load'] += $pax;
+                    if ($tourId > 0) {
+                        $driverState[$chosenId]['tour_ids'][$tourId] = true;
+                    }
+                    $driverState[$chosenId]['zones'][$zone] = true;
+                    if ($isDedicated) {
+                        $driverState[$chosenId]['locked_private'] = true;
+                    }
+
+                    $assignedCount++;
+                }
+            }
+        });
+
+        $message = "Smart Auto-Dispatch assigned {$assignedCount} booking(s) for {$selectedDate}.";
+        if ($unassignedRemaining > 0) {
+            $message .= " {$unassignedRemaining} booking(s) remained unassigned due to 4x4 vehicle seat capacity.";
+        }
+
+        return redirect()
+            ->route('admin.operations.index', ['date' => $selectedDate])
+            ->with($assignedCount > 0 ? 'success' : 'error', $message);
+    }
+
+    /**
+     * Resolve booking pickup text into one of the 6 Dubai logistics pickup zones.
+     */
+    protected function resolvePickupZone(Booking $booking): string
+    {
+        $loc = strtolower(($booking->pickup_location ?? '').' '.($booking->special_requests ?? ''));
+        if (str_contains($loc, 'marina') || str_contains($loc, 'jbr') || str_contains($loc, 'beach residence')) {
+            return 'Dubai Marina & JBR';
+        }
+        if (str_contains($loc, 'downtown') || str_contains($loc, 'burj') || str_contains($loc, 'business bay') || str_contains($loc, 'dubai mall')) {
+            return 'Downtown & Business Bay';
+        }
+        if (str_contains($loc, 'palm') || str_contains($loc, 'atlantis') || str_contains($loc, 'sufouh')) {
+            return 'Palm Jumeirah & Al Sufouh';
+        }
+        if (str_contains($loc, 'deira') || str_contains($loc, 'bur dubai') || str_contains($loc, 'creek') || str_contains($loc, 'gold souk')) {
+            return 'Deira & Bur Dubai';
+        }
+        if (str_contains($loc, 'barsha') || str_contains($loc, 'jlt') || str_contains($loc, 'lake towers') || str_contains($loc, 'emirates')) {
+            return 'Al Barsha, JLT & Emirates Hills';
+        }
+
+        return 'Other Dubai Areas';
+    }
+
+    /**
+     * Detect whether a booking requires a dedicated private 4x4 vehicle.
+     */
+    protected function isPrivateTierBooking(Booking $booking): bool
+    {
+        $haystack = strtolower(trim(implode(' ', array_filter([
+            $booking->tier_name,
+            $booking->tier?->name,
+            $booking->tier?->display_name,
+            $booking->tier?->slug,
+        ]))));
+
+        foreach (['private', 'exclusive', 'per vehicle', 'per_vehicle', 'per car', 'vip car', 'dedicated'] as $needle) {
+            if (str_contains($haystack, $needle)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -340,7 +592,7 @@ class AdminOperationsController extends Controller
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="dunes-driver-reconciliation-' . $fromDate . '-to-' . $toDate . '.csv"',
+            'Content-Disposition' => 'attachment; filename="dunes-driver-reconciliation-'.$fromDate.'-to-'.$toDate.'.csv"',
         ];
 
         $callback = function () use ($drivers, $bookingsByDriver) {

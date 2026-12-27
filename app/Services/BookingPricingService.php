@@ -12,10 +12,22 @@ class BookingPricingService
      * Calculate standard tour tier + add-ons pricing from authoritative database tables.
      *
      * @param  array<int>  $addonIds
-     * @return array{found: bool, subtotal: float, addons_total: float, selected_addons: array<int, array{id: int, name: string, quantity: int, price: float}>}
+     * @return array{
+     *     found: bool,
+     *     subtotal: float,
+     *     addons_total: float,
+     *     selected_addons: array<int, array{id: int, name: string, quantity: int, price: float}>,
+     *     applied_pricing_rules: list<string>
+     * }
      */
-    public function calculateStandardQuote(Tour $tour, Tier $tier, int $adults, int $children, array $addonIds = []): array
-    {
+    public function calculateStandardQuote(
+        Tour $tour,
+        Tier $tier,
+        int $adults,
+        int $children,
+        array $addonIds = [],
+        ?string $tourDate = null
+    ): array {
         $pricing = DB::table('tour_tiers')
             ->where('tour_id', $tour->id)
             ->where('tier_id', $tier->id)
@@ -27,15 +39,34 @@ class BookingPricingService
                 'subtotal' => 0.0,
                 'addons_total' => 0.0,
                 'selected_addons' => [],
+                'applied_pricing_rules' => [],
             ];
         }
 
-        $price = (float) $pricing->price;
+        $rawBasePrice = (float) $pricing->price;
+        $price = $rawBasePrice;
+        $appliedPricingRules = [];
+
+        if ($tourDate !== null && trim($tourDate) !== '') {
+            $yield = app(TourAvailabilityAndYieldService::class)->resolveAdjustedUnitPrice(
+                $rawBasePrice,
+                (int) $tour->id,
+                (int) $tier->id,
+                $tourDate
+            );
+            $price = (float) $yield['unit_price'];
+            $appliedPricingRules = $yield['applied_rules'];
+        }
+
         $priceType = Tier::normalizePriceType($pricing->price_type ?? 'per person', $tour);
 
-        $childPrice = (isset($pricing->child_price) && (float) $pricing->child_price > 0)
-            ? (float) $pricing->child_price
-            : round($price * 0.70, 2);
+        if (isset($pricing->child_price) && (float) $pricing->child_price > 0) {
+            $childPrice = ($tourDate !== null && trim($tourDate) !== '' && $rawBasePrice > 0 && $price !== $rawBasePrice)
+                ? max(1.0, round((float) $pricing->child_price * ($price / $rawBasePrice), 2))
+                : (float) $pricing->child_price;
+        } else {
+            $childPrice = round($price * 0.70, 2);
+        }
 
         if (Tier::isUnitPriceType($priceType, $tour)) {
             $capacity = Tier::resolveUnitCapacity($pricing, $tier, $priceType);
@@ -79,6 +110,7 @@ class BookingPricingService
             'subtotal' => round($subtotal, 2),
             'addons_total' => round($addonsTotal, 2),
             'selected_addons' => $selectedAddons,
+            'applied_pricing_rules' => $appliedPricingRules,
         ];
     }
 }

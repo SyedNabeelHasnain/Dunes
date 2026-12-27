@@ -107,7 +107,9 @@ jobs:
             tests/Feature/ForensicAuditRemediationTest.php \
             tests/Feature/MultiLanguageArchitectureTest.php \
             tests/Feature/AuditWaveRemediationVerificationTest.php \
-            tests/Feature/GoogleAdsCustomerMatchTest.php
+            tests/Feature/GoogleAdsCustomerMatchTest.php \
+            tests/Feature/EnterpriseTomsWaves1And2Test.php \
+            tests/Feature/EnterpriseTomsWaves3And4Test.php
 
   deploy:
     if: github.event_name == 'push'

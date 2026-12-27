@@ -4,13 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Exceptions\DuplicateMediaException;
 use App\Http\Controllers\Controller;
+use App\Jobs\OptimizeMediaAssetJob;
 use App\Models\MediaAsset;
 use App\Services\ImageOptimizationService;
 use App\Services\MediaManagerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -18,6 +19,7 @@ use Illuminate\View\View;
 class AdminMediaController extends Controller
 {
     protected MediaManagerService $mediaService;
+
     protected ImageOptimizationService $optService;
 
     public function __construct(MediaManagerService $mediaService, ImageOptimizationService $optService)
@@ -242,7 +244,7 @@ class AdminMediaController extends Controller
                             'target_format' => $converted['target_format'],
                         ];
                     } catch (\Throwable $e) {
-                        Log::warning('Image optimization failed for ' . $file->getClientOriginalName() . ': ' . $e->getMessage());
+                        Log::warning('Image optimization failed for '.$file->getClientOriginalName().': '.$e->getMessage());
                         $processedFiles[] = $file;
                     }
                 } else {
@@ -281,6 +283,7 @@ class AdminMediaController extends Controller
 
             if (! empty($detectedDuplicates)) {
                 $firstDup = $detectedDuplicates[0]['existing'];
+
                 return response()->json([
                     'success' => false,
                     'is_duplicate' => true,
@@ -289,7 +292,7 @@ class AdminMediaController extends Controller
                     'duplicates' => $detectedDuplicates,
                     'message' => count($detectedDuplicates) === 1
                         ? "Duplicate detected: '{$detectedDuplicates[0]['uploaded_name']}' already exists as '{$firstDup['filename']}' in the Media Library."
-                        : count($detectedDuplicates) . " uploaded file(s) already exist in the Media Library.",
+                        : count($detectedDuplicates).' uploaded file(s) already exist in the Media Library.',
                 ], 409);
             }
         }
@@ -309,7 +312,7 @@ class AdminMediaController extends Controller
                 ], $userId, $forceUpload);
 
                 if ($asset->is_image && ! $asset->is_optimized && ! app()->runningUnitTests()) {
-                    \App\Jobs\OptimizeMediaAssetJob::dispatch($asset->id)->afterResponse();
+                    OptimizeMediaAssetJob::dispatch($asset->id)->afterResponse();
                 }
 
                 $createdAssets[] = [
@@ -324,6 +327,7 @@ class AdminMediaController extends Controller
                 ];
             } catch (DuplicateMediaException $e) {
                 $dup = $e->getDuplicateAsset();
+
                 return response()->json([
                     'success' => false,
                     'is_duplicate' => true,
@@ -345,8 +349,8 @@ class AdminMediaController extends Controller
                     'message' => $e->getMessage(),
                 ], 409);
             } catch (\Throwable $e) {
-                Log::error('Media Upload Error: ' . $e->getMessage());
-                $errors[] = $file->getClientOriginalName() . ': Upload failed due to a server error.';
+                Log::error('Media Upload Error: '.$e->getMessage());
+                $errors[] = $file->getClientOriginalName().': Upload failed due to a server error.';
             }
         }
 
@@ -354,9 +358,9 @@ class AdminMediaController extends Controller
             Cache::forget('sitemap_images_xml');
         }
 
-        $message = count($createdAssets) . ' file(s) successfully uploaded.';
+        $message = count($createdAssets).' file(s) successfully uploaded.';
         if (! empty($conversionStats)) {
-            $message .= ' (' . count($conversionStats) . ' image(s) optimized to ' . strtoupper($convertFormat) . ')';
+            $message .= ' ('.count($conversionStats).' image(s) optimized to '.strtoupper($convertFormat).')';
         }
 
         return response()->json([
@@ -487,7 +491,7 @@ class AdminMediaController extends Controller
     }
 
     /**
-     * Update asset metadata (Title, Alt Text, Caption, Category).
+     * Update asset metadata (Title, Alt Text, Caption, Category, Focal Point).
      */
     public function update(Request $request, int $id): JsonResponse
     {
@@ -498,15 +502,34 @@ class AdminMediaController extends Controller
             'alt_text' => 'nullable|string|max:255',
             'caption' => 'nullable|string|max:1000',
             'category' => 'nullable|string|max:50',
+            'focal_x' => 'nullable|numeric|min:0|max:100',
+            'focal_y' => 'nullable|numeric|min:0|max:100',
         ]);
 
-        $asset->update($validated);
+        $updatePayload = Arr::except($validated, ['focal_x', 'focal_y']);
+
+        if ($request->has('focal_x') || $request->has('focal_y')) {
+            $extra = is_array($asset->extra_metadata) ? $asset->extra_metadata : [];
+            if ($request->has('focal_x') && array_key_exists('focal_x', $validated) && $validated['focal_x'] !== null && $validated['focal_x'] !== '') {
+                $extra['focal_x'] = round((float) $validated['focal_x'], 1);
+            }
+            if ($request->has('focal_y') && array_key_exists('focal_y', $validated) && $validated['focal_y'] !== null && $validated['focal_y'] !== '') {
+                $extra['focal_y'] = round((float) $validated['focal_y'], 1);
+            }
+            $updatePayload['extra_metadata'] = $extra;
+        }
+
+        $asset->update($updatePayload);
         Cache::forget('sitemap_images_xml');
+
+        $freshAsset = $asset->fresh();
+        $freshAsset->append('object_position');
 
         return response()->json([
             'success' => true,
             'message' => 'Media metadata updated successfully.',
-            'asset' => $asset,
+            'asset' => $freshAsset,
+            'object_position' => $freshAsset->object_position,
         ]);
     }
 
@@ -545,7 +568,7 @@ class AdminMediaController extends Controller
                 ],
             ]);
         } catch (\Throwable $e) {
-            Log::error("Media replacement failed for asset {$id}: " . $e->getMessage());
+            Log::error("Media replacement failed for asset {$id}: ".$e->getMessage());
 
             return response()->json([
                 'success' => false,
@@ -588,7 +611,7 @@ class AdminMediaController extends Controller
                 'stats' => $stats,
             ]);
         } catch (\Throwable $e) {
-            Log::error('Media auto-sync failed: ' . $e->getMessage());
+            Log::error('Media auto-sync failed: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
@@ -618,7 +641,7 @@ class AdminMediaController extends Controller
             $cat = $request->input('category', 'general');
             MediaAsset::whereIn('id', $ids)->update(['category' => $cat]);
 
-            return response()->json(['success' => true, 'message' => count($ids) . ' asset(s) moved to ' . $cat . '.']);
+            return response()->json(['success' => true, 'message' => count($ids).' asset(s) moved to '.$cat.'.']);
         }
 
         if ($action === 'refresh_usage') {
@@ -627,7 +650,7 @@ class AdminMediaController extends Controller
                 $this->mediaService->resolveAssetUsages($asset);
             }
 
-            return response()->json(['success' => true, 'message' => 'Refreshed usages for ' . count($ids) . ' asset(s).']);
+            return response()->json(['success' => true, 'message' => 'Refreshed usages for '.count($ids).' asset(s).']);
         }
 
         if ($action === 'delete') {
@@ -646,7 +669,7 @@ class AdminMediaController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => "Deleted {$deleted} asset(s)." . (count($inUseBlocked) > 0 ? " Blocked " . count($inUseBlocked) . " in-use asset(s)." : ""),
+                'message' => "Deleted {$deleted} asset(s).".(count($inUseBlocked) > 0 ? ' Blocked '.count($inUseBlocked).' in-use asset(s).' : ''),
                 'blocked' => $inUseBlocked,
             ]);
         }
@@ -667,6 +690,6 @@ class AdminMediaController extends Controller
         $i = min($i, count($units) - 1);
         $val = round($bytes / pow(1024, $i), 1);
 
-        return $val . ' ' . $units[$i];
+        return $val.' '.$units[$i];
     }
 }

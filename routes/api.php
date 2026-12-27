@@ -4,13 +4,18 @@ use App\Http\Controllers\Api\ApiController;
 use App\Http\Controllers\Api\CouponController;
 use App\Http\Controllers\Api\CronWebhookController;
 use App\Http\Controllers\Api\EmailVerificationController;
+use App\Http\Controllers\Api\McpServerController;
+use App\Http\Controllers\Api\OctoApiController;
 use App\Http\Controllers\Api\SessionTelemetryController;
 use App\Http\Controllers\Api\SyndicationController;
 use App\Http\Controllers\Api\TelemetryPageviewController;
+use App\Http\Controllers\Api\TourAvailabilityApiController;
 use App\Http\Controllers\Api\WelcomeOfferController;
 use App\Http\Controllers\Api\ZiinaWebhookController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\PrivacyConsentController;
+use App\Http\Controllers\RumVitalsController;
 use App\Http\Controllers\SubscriberController;
 use App\Http\Controllers\TourController;
 use Illuminate\Support\Facades\Route;
@@ -25,8 +30,13 @@ Route::prefix('v1')->group(function () {
     // Public Tour Syndication API (for partner portals, travel aggregators, and widgets)
     Route::get('/syndication/tours', [SyndicationController::class, 'tours'])->middleware('throttle:60,1');
 
-    // Tours Auto-complete Live Search
+    // Tours Auto-complete Live Search & Real-Time Date Availability
     Route::get('/tours/search', [TourController::class, 'liveSearch'])->middleware('throttle:60,1');
+    Route::get('/tours/{tourId}/availability', [TourAvailabilityApiController::class, 'show'])->whereNumber('tourId')->middleware('throttle:60,1');
+
+    // Direct Booking Model Context Protocol (MCP) JSON-RPC 2.0 Server
+    Route::get('/mcp', [McpServerController::class, 'info'])->middleware('throttle:60,1');
+    Route::post('/mcp', [McpServerController::class, 'handle'])->middleware('throttle:30,1');
 
     // GeoIP & IP utilities
     Route::get('/geoip', [ApiController::class, 'geoip'])->middleware('throttle:30,1');
@@ -59,8 +69,8 @@ Route::prefix('v1')->group(function () {
     Route::post('/subscribers/subscribe', [SubscriberController::class, 'subscribe'])->middleware('throttle:10,1');
 
     // Privacy Consent & Real-User Core Web Vitals (RUM) Telemetry
-    Route::post('/privacy/consent', [\App\Http\Controllers\PrivacyConsentController::class, 'store'])->middleware('throttle:30,1');
-    Route::post('/rum/vitals', [\App\Http\Controllers\RumVitalsController::class, 'store'])->middleware('throttle:120,1');
+    Route::post('/privacy/consent', [PrivacyConsentController::class, 'store'])->middleware('throttle:30,1');
+    Route::post('/rum/vitals', [RumVitalsController::class, 'store'])->middleware('throttle:120,1');
 
     // Self-Hosted Session Recording & Heatmap Ingestion (rrweb & click/scroll telemetry)
     Route::post('/telemetry/recordings/batch', [SessionTelemetryController::class, 'ingestRecordingBatch'])->middleware('throttle:180,1');
@@ -75,9 +85,19 @@ Route::prefix('v1')->group(function () {
     Route::match(['get', 'post'], '/cron/run', [CronWebhookController::class, 'run'])->middleware('throttle:10,1');
 });
 
+// Open OCTO v1 Core Central Reservation System (CRS) API (Bearer API Key Scoped)
+Route::prefix('octo/v1')->middleware('throttle:120,1')->group(function () {
+    Route::get('/supplier', [OctoApiController::class, 'supplier']);
+    Route::get('/products', [OctoApiController::class, 'products']);
+    Route::get('/products/{productId}', [OctoApiController::class, 'product']);
+    Route::post('/availability', [OctoApiController::class, 'availability']);
+    Route::post('/bookings', [OctoApiController::class, 'createBooking']);
+    Route::get('/bookings/{uuid}', [OctoApiController::class, 'getBooking']);
+    Route::delete('/bookings/{uuid}', [OctoApiController::class, 'cancelBooking']);
+});
+
 // Top-level aliases for direct /api/telemetry calls
 Route::post('/telemetry/recordings/batch', [SessionTelemetryController::class, 'ingestRecordingBatch'])->middleware('throttle:180,1');
 Route::post('/telemetry/heatmaps/click', [SessionTelemetryController::class, 'recordHeatmapClick'])->middleware('throttle:300,1');
 Route::post('/telemetry/heatmaps/scroll', [SessionTelemetryController::class, 'recordHeatmapScroll'])->middleware('throttle:120,1');
 Route::post('/telemetry/pageview', [TelemetryPageviewController::class, 'store'])->middleware('throttle:120,1');
-

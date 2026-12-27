@@ -59,6 +59,17 @@ class GoogleAdsCustomerMatchService
         'phone_only',
     ];
 
+    public const DEFAULT_OCI_CONVERSION_NAME = 'DDT - Confirmed Booking (Online & Cash)';
+
+    public const META_AUDIENCE_HEADERS = [
+        'email',
+        'phone',
+        'fn',
+        'ln',
+        'country',
+        'value',
+    ];
+
     /**
      * Source merge priority (higher wins for canonical name / best email / best phone).
      */
@@ -1235,6 +1246,458 @@ class GoogleAdsCustomerMatchService
         fclose($handle);
 
         return $csv;
+    }
+
+    /**
+     * Build Google Ads Offline Click Conversions (OCI) dataset from confirmed/completed GCLID-attributed bookings.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{
+     *   preamble: string,
+     *   timezone: string,
+     *   conversion_name: string,
+     *   headers: list<string>,
+     *   rows: list<list<string>>,
+     *   exported_count: int,
+     *   total_value_aed: float,
+     *   raw_records_scanned: int,
+     *   duplicates_merged: int,
+     *   excluded_count: int
+     * }
+     */
+    public function buildOfflineConversionsDataset(
+        array $filters = [],
+        string $conversionName = self::DEFAULT_OCI_CONVERSION_NAME
+    ): array {
+        $normalizedFilters = $this->normalizeFilters($filters);
+        $resolvedName = trim(ltrim($conversionName, "=+@\t\r"));
+        if ($resolvedName === '') {
+            $resolvedName = self::DEFAULT_OCI_CONVERSION_NAME;
+        }
+
+        $headers = [
+            'Google Click ID',
+            'Conversion Name',
+            'Conversion Time',
+            'Conversion Value',
+            'Conversion Currency',
+        ];
+
+        if (! SchemaCache::hasTable('bookings') || ! SchemaCache::hasColumn('bookings', 'gclid')) {
+            return [
+                'preamble' => 'Parameters:TimeZone=Asia/Dubai',
+                'timezone' => 'Asia/Dubai',
+                'conversion_name' => $resolvedName,
+                'headers' => $headers,
+                'rows' => [],
+                'exported_count' => 0,
+                'total_value_aed' => 0.0,
+                'raw_records_scanned' => 0,
+                'duplicates_merged' => 0,
+                'excluded_count' => 0,
+            ];
+        }
+
+        $excludeTestAndInternal = (bool) $normalizedFilters['exclude_test_and_internal'];
+        $ipSecurity = null;
+        if ($excludeTestAndInternal) {
+            try {
+                $ipSecurity = app(IpSecurityService::class);
+            } catch (\Throwable $e) {
+                Log::debug('GoogleAdsCustomerMatchService OCI IpSecurityService load skipped', ['error' => $e->getMessage()]);
+            }
+        }
+
+        $query = Booking::query()
+            ->whereNotNull('gclid')
+            ->where('gclid', '!=', '')
+            ->whereIn('status', ['confirmed', 'completed']);
+
+        if ($normalizedFilters['from_date'] !== null) {
+            $query->whereDate('created_at', '>=', $normalizedFilters['from_date']);
+        }
+        if ($normalizedFilters['to_date'] !== null) {
+            $query->whereDate('created_at', '<=', $normalizedFilters['to_date']);
+        }
+        if ($normalizedFilters['tour_id'] !== null) {
+            $query->where('tour_id', $normalizedFilters['tour_id']);
+        }
+
+        $bookings = $query->orderBy('created_at')->orderBy('id')->get();
+        $rawScanned = $bookings->count();
+
+        $rows = [];
+        $seenKeys = [];
+        $duplicatesMerged = 0;
+        $excludedCount = 0;
+        $totalValueAed = 0.0;
+
+        foreach ($bookings as $booking) {
+            $gclid = trim(ltrim((string) $booking->gclid, "=+@\t\r"));
+            if ($gclid === '' || in_array(strtolower($gclid), ['n/a', 'null', 'none', 'not available'], true)) {
+                $excludedCount++;
+
+                continue;
+            }
+
+            if ($excludeTestAndInternal) {
+                $ip = trim((string) ($booking->ip_address ?? ''));
+                if ($ip !== '' && $ipSecurity !== null && ($ipSecurity->isIpIgnoredFromAnalytics($ip) || $ipSecurity->isIpBlocked($ip))) {
+                    $excludedCount++;
+
+                    continue;
+                }
+
+                if ($this->isSyntheticQaRecord([
+                    'raw_name' => (string) ($booking->name ?? ''),
+                    'raw_email' => (string) ($booking->email ?? ''),
+                ]) || in_array(trim((string) ($booking->phone ?? '')), self::SYNTHETIC_TEST_PHONES, true)) {
+                    $excludedCount++;
+
+                    continue;
+                }
+            }
+
+            $refKey = strtoupper(trim((string) ($booking->reference ?: 'BK-'.$booking->id)));
+            $dedupeKey = $gclid.'|'.$refKey;
+            if (isset($seenKeys[$dedupeKey])) {
+                $duplicatesMerged++;
+
+                continue;
+            }
+            $seenKeys[$dedupeKey] = true;
+
+            $conversionTime = ($booking->created_at ? Carbon::parse($booking->created_at) : Carbon::now())
+                ->timezone('Asia/Dubai')
+                ->format('Y-m-d H:i:s');
+
+            $numericVal = max(1.0, (float) ($booking->total ?? 0));
+            $formattedValue = number_format($numericVal, 2, '.', '');
+            $totalValueAed += $numericVal;
+
+            $rows[] = [
+                $gclid,
+                $resolvedName,
+                $conversionTime,
+                $formattedValue,
+                'AED',
+            ];
+        }
+
+        return [
+            'preamble' => 'Parameters:TimeZone=Asia/Dubai',
+            'timezone' => 'Asia/Dubai',
+            'conversion_name' => $resolvedName,
+            'headers' => $headers,
+            'rows' => $rows,
+            'exported_count' => count($rows),
+            'total_value_aed' => round($totalValueAed, 2),
+            'raw_records_scanned' => $rawScanned,
+            'duplicates_merged' => $duplicatesMerged,
+            'excluded_count' => $excludedCount,
+        ];
+    }
+
+    /**
+     * Render Google Ads Offline Click Conversions (or Conversion Adjustments) CSV string:
+     * UTF-8 WITHOUT BOM, line 1 `Parameters:TimeZone=Asia/Dubai`, line 2 official header, followed by rows.
+     *
+     * @param  array<string, mixed>  $dataset
+     */
+    public function renderOfflineConversionsCsv(array $dataset): string
+    {
+        $preamble = (string) ($dataset['preamble'] ?? 'Parameters:TimeZone=Asia/Dubai');
+        $headers = is_array($dataset['headers'] ?? null) && ! empty($dataset['headers'])
+            ? array_values($dataset['headers'])
+            : ['Google Click ID', 'Conversion Name', 'Conversion Time', 'Conversion Value', 'Conversion Currency'];
+        $rows = is_array($dataset['rows'] ?? null) ? $dataset['rows'] : [];
+
+        $lines = [
+            $preamble,
+            $this->encodeRfc4180CsvLine($headers),
+        ];
+
+        foreach ($rows as $row) {
+            if (is_array($row)) {
+                $lines[] = $this->encodeRfc4180CsvLine($row);
+            }
+        }
+
+        return implode("\n", $lines)."\n";
+    }
+
+    /**
+     * Build Google Ads Conversion Adjustments (Cancellation / No-Show Retractions) dataset.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{
+     *   preamble: string,
+     *   timezone: string,
+     *   conversion_name: string,
+     *   headers: list<string>,
+     *   rows: list<list<string>>,
+     *   exported_count: int,
+     *   raw_records_scanned: int,
+     *   duplicates_merged: int,
+     *   excluded_count: int
+     * }
+     */
+    public function buildOfflineRetractionsDataset(
+        array $filters = [],
+        string $conversionName = self::DEFAULT_OCI_CONVERSION_NAME
+    ): array {
+        $normalizedFilters = $this->normalizeFilters($filters);
+        $resolvedName = trim(ltrim($conversionName, "=+@\t\r"));
+        if ($resolvedName === '') {
+            $resolvedName = self::DEFAULT_OCI_CONVERSION_NAME;
+        }
+
+        $headers = [
+            'Google Click ID',
+            'Conversion Name',
+            'Adjustment Time',
+            'Adjustment Type',
+        ];
+
+        if (! SchemaCache::hasTable('bookings') || ! SchemaCache::hasColumn('bookings', 'gclid')) {
+            return [
+                'preamble' => 'Parameters:TimeZone=Asia/Dubai',
+                'timezone' => 'Asia/Dubai',
+                'conversion_name' => $resolvedName,
+                'headers' => $headers,
+                'rows' => [],
+                'exported_count' => 0,
+                'raw_records_scanned' => 0,
+                'duplicates_merged' => 0,
+                'excluded_count' => 0,
+            ];
+        }
+
+        $excludeTestAndInternal = (bool) $normalizedFilters['exclude_test_and_internal'];
+        $ipSecurity = null;
+        if ($excludeTestAndInternal) {
+            try {
+                $ipSecurity = app(IpSecurityService::class);
+            } catch (\Throwable $e) {
+                Log::debug('GoogleAdsCustomerMatchService Retractions IpSecurityService load skipped', ['error' => $e->getMessage()]);
+            }
+        }
+
+        $hasPickupStatus = SchemaCache::hasColumn('bookings', 'pickup_status');
+
+        $query = Booking::query()
+            ->whereNotNull('gclid')
+            ->where('gclid', '!=', '')
+            ->where(function ($q) use ($hasPickupStatus): void {
+                $q->where('status', 'cancelled');
+                if ($hasPickupStatus) {
+                    $q->orWhere('pickup_status', 'no_show');
+                }
+            });
+
+        if ($normalizedFilters['from_date'] !== null) {
+            $query->whereDate('created_at', '>=', $normalizedFilters['from_date']);
+        }
+        if ($normalizedFilters['to_date'] !== null) {
+            $query->whereDate('created_at', '<=', $normalizedFilters['to_date']);
+        }
+        if ($normalizedFilters['tour_id'] !== null) {
+            $query->where('tour_id', $normalizedFilters['tour_id']);
+        }
+
+        $bookings = $query->orderBy('updated_at')->orderBy('id')->get();
+        $rawScanned = $bookings->count();
+
+        $rows = [];
+        $seenKeys = [];
+        $duplicatesMerged = 0;
+        $excludedCount = 0;
+
+        foreach ($bookings as $booking) {
+            $gclid = trim(ltrim((string) $booking->gclid, "=+@\t\r"));
+            if ($gclid === '' || in_array(strtolower($gclid), ['n/a', 'null', 'none', 'not available'], true)) {
+                $excludedCount++;
+
+                continue;
+            }
+
+            if ($excludeTestAndInternal) {
+                $ip = trim((string) ($booking->ip_address ?? ''));
+                if ($ip !== '' && $ipSecurity !== null && ($ipSecurity->isIpIgnoredFromAnalytics($ip) || $ipSecurity->isIpBlocked($ip))) {
+                    $excludedCount++;
+
+                    continue;
+                }
+
+                if ($this->isSyntheticQaRecord([
+                    'raw_name' => (string) ($booking->name ?? ''),
+                    'raw_email' => (string) ($booking->email ?? ''),
+                ]) || in_array(trim((string) ($booking->phone ?? '')), self::SYNTHETIC_TEST_PHONES, true)) {
+                    $excludedCount++;
+
+                    continue;
+                }
+            }
+
+            $refKey = strtoupper(trim((string) ($booking->reference ?: 'BK-'.$booking->id)));
+            $dedupeKey = $gclid.'|'.$refKey;
+            if (isset($seenKeys[$dedupeKey])) {
+                $duplicatesMerged++;
+
+                continue;
+            }
+            $seenKeys[$dedupeKey] = true;
+
+            $createdDubai = ($booking->created_at ? Carbon::parse($booking->created_at) : Carbon::now()->subMinute())
+                ->timezone('Asia/Dubai');
+            $updatedDubai = ($booking->updated_at ? Carbon::parse($booking->updated_at) : $createdDubai->copy()->addMinute())
+                ->timezone('Asia/Dubai');
+
+            // Google Ads requires Adjustment Time to be strictly after original Conversion Time
+            if ($updatedDubai->format('Y-m-d H:i:s') <= $createdDubai->format('Y-m-d H:i:s')) {
+                $updatedDubai = $createdDubai->copy()->addMinute();
+            }
+
+            $rows[] = [
+                $gclid,
+                $resolvedName,
+                $updatedDubai->format('Y-m-d H:i:s'),
+                'RETRACTION',
+            ];
+        }
+
+        return [
+            'preamble' => 'Parameters:TimeZone=Asia/Dubai',
+            'timezone' => 'Asia/Dubai',
+            'conversion_name' => $resolvedName,
+            'headers' => $headers,
+            'rows' => $rows,
+            'exported_count' => count($rows),
+            'raw_records_scanned' => $rawScanned,
+            'duplicates_merged' => $duplicatesMerged,
+            'excluded_count' => $excludedCount,
+        ];
+    }
+
+    /**
+     * Render Google Ads Conversion Adjustments (Retractions) CSV without UTF-8 BOM.
+     *
+     * @param  array<string, mixed>  $dataset
+     */
+    public function renderOfflineRetractionsCsv(array $dataset): string
+    {
+        if (empty($dataset['headers'])) {
+            $dataset['headers'] = ['Google Click ID', 'Conversion Name', 'Adjustment Time', 'Adjustment Type'];
+        }
+
+        return $this->renderOfflineConversionsCsv($dataset);
+    }
+
+    /**
+     * Build Meta (Facebook / Instagram) Custom Audience Multi-Key CSV dataset from deduplicated Customer Match contacts.
+     *
+     * Official Meta Custom Audience headers: `['email', 'phone', 'fn', 'ln', 'country', 'value']`.
+     * Per Meta's hashing spec, in `sha256` mode `country` is lowercased 2-letter ISO hashed while `value` stays plain numeric.
+     *
+     * @param  list<array<string, mixed>>  $contacts
+     * @return array{
+     *   headers: list<string>,
+     *   rows: list<list<string>>,
+     *   exported_count: int,
+     *   email_count: int,
+     *   phone_count: int,
+     *   both_count: int
+     * }
+     */
+    public function buildMetaCustomAudienceDataset(array $contacts, string $format = 'plain'): array
+    {
+        $format = in_array($format, self::VALID_FORMATS, true) ? $format : 'plain';
+        $hashed = ($format === 'sha256');
+        $headers = self::META_AUDIENCE_HEADERS;
+
+        $rows = [];
+        $emailCount = 0;
+        $phoneCount = 0;
+        $bothCount = 0;
+
+        foreach ($contacts as $c) {
+            $plainEmail = trim((string) ($c['email'] ?? ''));
+            $plainPhone = trim((string) ($c['phone'] ?? ''));
+            $plainFirst = trim((string) ($c['first_name'] ?? ''));
+            $plainLast = trim((string) ($c['last_name'] ?? ''));
+            $plainCountry = strtoupper(trim((string) ($c['country'] ?? '')));
+
+            if ($plainEmail === '' && $plainPhone === '') {
+                continue;
+            }
+
+            if ($hashed) {
+                $emailVal = $plainEmail !== ''
+                    ? (string) ($c['email_sha256'] ?? hash('sha256', mb_strtolower($plainEmail, 'UTF-8')))
+                    : '';
+                $phoneVal = $plainPhone !== ''
+                    ? (string) ($c['phone_sha256'] ?? hash('sha256', $plainPhone))
+                    : '';
+                $fnVal = $plainFirst !== ''
+                    ? (string) ($c['first_name_sha256'] ?? hash('sha256', mb_strtolower($plainFirst, 'UTF-8')))
+                    : '';
+                $lnVal = $plainLast !== ''
+                    ? (string) ($c['last_name_sha256'] ?? hash('sha256', mb_strtolower($plainLast, 'UTF-8')))
+                    : '';
+                $countryVal = $plainCountry !== ''
+                    ? hash('sha256', strtolower($plainCountry))
+                    : '';
+            } else {
+                $emailVal = $plainEmail;
+                $phoneVal = $plainPhone;
+                $fnVal = $plainFirst;
+                $lnVal = $plainLast;
+                $countryVal = $plainCountry;
+            }
+
+            $valueVal = number_format(max(0.0, (float) ($c['total_booking_value'] ?? 0)), 2, '.', '');
+
+            $rows[] = [$emailVal, $phoneVal, $fnVal, $lnVal, $countryVal, $valueVal];
+
+            if ($emailVal !== '') {
+                $emailCount++;
+            }
+            if ($phoneVal !== '') {
+                $phoneCount++;
+            }
+            if ($emailVal !== '' && $phoneVal !== '') {
+                $bothCount++;
+            }
+        }
+
+        return [
+            'headers' => $headers,
+            'rows' => $rows,
+            'exported_count' => count($rows),
+            'email_count' => $emailCount,
+            'phone_count' => $phoneCount,
+            'both_count' => $bothCount,
+        ];
+    }
+
+    /**
+     * Encode a single RFC 4180 CSV line without unnecessary quotes on plain headers/fields.
+     *
+     * @param  array<int|string, mixed>  $fields
+     */
+    protected function encodeRfc4180CsvLine(array $fields): string
+    {
+        $encoded = [];
+        foreach ($fields as $field) {
+            $str = (string) ($field ?? '');
+            if (str_contains($str, ',') || str_contains($str, '"') || str_contains($str, "\n") || str_contains($str, "\r")) {
+                $encoded[] = '"'.str_replace('"', '""', $str).'"';
+            } else {
+                $encoded[] = $str;
+            }
+        }
+
+        return implode(',', $encoded);
     }
 
     /**

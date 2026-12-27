@@ -67,10 +67,18 @@ class AdminCustomerMatchController extends Controller
             : collect();
 
         $googleAdsId = trim((string) $this->settings->get('google_ads_id', 'AW-17859624049'));
+        $ociDataset = $this->customerMatch->buildOfflineConversionsDataset($audience['filters']);
+        $retractionsDataset = $this->customerMatch->buildOfflineRetractionsDataset($audience['filters']);
 
         return view('admin.marketing.customer-match', [
             'filters' => $audience['filters'],
             'stats' => $audience['stats'],
+            'ociStats' => [
+                'exported_count' => $ociDataset['exported_count'],
+                'total_value_aed' => $ociDataset['total_value_aed'],
+                'retractions_count' => $retractionsDataset['exported_count'],
+                'conversion_name' => $ociDataset['conversion_name'],
+            ],
             'eligibleContacts' => $eligibleContacts,
             'excludedRecords' => $excludedRecords,
             'suppressions' => $suppressions,
@@ -156,6 +164,177 @@ class AdminCustomerMatchController extends Controller
                 'sources' => $audience['filters']['sources'],
             ],
             summary: "Exported Google Ads Customer Match CSV ({$csvData['exported_count']} unique contacts, {$template}, {$format})",
+        );
+
+        return response($csvContent, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
+        ]);
+    }
+
+    /**
+     * Download Google Ads Offline Click Conversions (OCI) CSV (UTF-8 without BOM, Asia/Dubai preamble).
+     */
+    public function exportOfflineConversions(Request $request): Response
+    {
+        $filters = $this->extractFilters($request);
+        $conversionName = trim((string) $request->input('conversion_name', GoogleAdsCustomerMatchService::DEFAULT_OCI_CONVERSION_NAME))
+            ?: GoogleAdsCustomerMatchService::DEFAULT_OCI_CONVERSION_NAME;
+
+        $dataset = $this->customerMatch->buildOfflineConversionsDataset($filters, $conversionName);
+        $csvContent = $this->customerMatch->renderOfflineConversionsCsv($dataset);
+
+        $timestamp = now('Asia/Dubai')->format('Y-m-d_Hi');
+        $filename = "google-ads-offline-conversions-{$timestamp}.csv";
+
+        $actor = Auth::user();
+        $this->customerMatch->recordExport(
+            $actor?->id,
+            $actor?->name,
+            'plain',
+            'gclid_oci',
+            $filters,
+            [
+                'raw_records_scanned' => $dataset['raw_records_scanned'],
+                'duplicates_merged' => $dataset['duplicates_merged'],
+                'excluded_count' => $dataset['excluded_count'],
+            ],
+            [
+                'exported_count' => $dataset['exported_count'],
+                'email_count' => 0,
+                'phone_count' => 0,
+                'both_count' => 0,
+            ],
+            $filename
+        );
+
+        $this->audit->log(
+            section: 'marketing',
+            action: 'google_ads_oci_exported',
+            settingKey: 'customer_match:gclid_oci',
+            oldValue: null,
+            newValue: [
+                'filename' => $filename,
+                'conversion_name' => $dataset['conversion_name'],
+                'exported_count' => $dataset['exported_count'],
+                'total_value_aed' => $dataset['total_value_aed'],
+            ],
+            summary: "Exported Google Ads Offline Click Conversions CSV ({$dataset['exported_count']} GCLID conversions, AED {$dataset['total_value_aed']})",
+        );
+
+        return response($csvContent, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
+        ]);
+    }
+
+    /**
+     * Download Google Ads Conversion Adjustments (Cancellation / No-Show Retractions) CSV.
+     */
+    public function exportOfflineRetractions(Request $request): Response
+    {
+        $filters = $this->extractFilters($request);
+        $conversionName = trim((string) $request->input('conversion_name', GoogleAdsCustomerMatchService::DEFAULT_OCI_CONVERSION_NAME))
+            ?: GoogleAdsCustomerMatchService::DEFAULT_OCI_CONVERSION_NAME;
+
+        $dataset = $this->customerMatch->buildOfflineRetractionsDataset($filters, $conversionName);
+        $csvContent = $this->customerMatch->renderOfflineRetractionsCsv($dataset);
+
+        $timestamp = now('Asia/Dubai')->format('Y-m-d_Hi');
+        $filename = "google-ads-conversion-retractions-{$timestamp}.csv";
+
+        $actor = Auth::user();
+        $this->customerMatch->recordExport(
+            $actor?->id,
+            $actor?->name,
+            'plain',
+            'gclid_retraction',
+            $filters,
+            [
+                'raw_records_scanned' => $dataset['raw_records_scanned'],
+                'duplicates_merged' => $dataset['duplicates_merged'],
+                'excluded_count' => $dataset['excluded_count'],
+            ],
+            [
+                'exported_count' => $dataset['exported_count'],
+                'email_count' => 0,
+                'phone_count' => 0,
+                'both_count' => 0,
+            ],
+            $filename
+        );
+
+        $this->audit->log(
+            section: 'marketing',
+            action: 'google_ads_retractions_exported',
+            settingKey: 'customer_match:gclid_retraction',
+            oldValue: null,
+            newValue: [
+                'filename' => $filename,
+                'conversion_name' => $dataset['conversion_name'],
+                'exported_count' => $dataset['exported_count'],
+            ],
+            summary: "Exported Google Ads Conversion Retractions CSV ({$dataset['exported_count']} cancelled/no-show adjustments)",
+        );
+
+        return response($csvContent, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
+        ]);
+    }
+
+    /**
+     * Download Meta (Facebook / Instagram) Custom Audience Multi-Key CSV (Plain or SHA-256).
+     */
+    public function exportMetaAudience(Request $request): Response
+    {
+        $format = in_array((string) $request->input('format', 'plain'), GoogleAdsCustomerMatchService::VALID_FORMATS, true)
+            ? (string) $request->input('format', 'plain')
+            : 'plain';
+
+        $audience = $this->customerMatch->buildAudience($this->extractFilters($request));
+        $csvData = $this->customerMatch->buildMetaCustomAudienceDataset($audience['contacts'], $format);
+        $csvContent = $this->customerMatch->renderCsvString($csvData['headers'], $csvData['rows']);
+
+        $timestamp = now('Asia/Dubai')->format('Y-m-d_Hi');
+        $filename = "meta-custom-audience-{$format}-{$timestamp}.csv";
+
+        $actor = Auth::user();
+        $this->customerMatch->recordExport(
+            $actor?->id,
+            $actor?->name,
+            $format,
+            'meta_multi_key',
+            $audience['filters'],
+            $audience['stats'],
+            $csvData,
+            $filename
+        );
+
+        $this->audit->log(
+            section: 'marketing',
+            action: 'meta_custom_audience_exported',
+            settingKey: "meta_custom_audience:{$format}",
+            oldValue: null,
+            newValue: [
+                'filename' => $filename,
+                'exported_count' => $csvData['exported_count'],
+                'duplicates_merged' => $audience['stats']['duplicates_merged'],
+                'format' => $format,
+            ],
+            summary: "Exported Meta Custom Audience CSV ({$csvData['exported_count']} unique contacts, {$format})",
         );
 
         return response($csvContent, 200, [

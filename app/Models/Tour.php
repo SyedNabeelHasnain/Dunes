@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\DynamicPricingTokenService;
 use App\Traits\HasSeoMetadata;
 use App\Traits\HasTranslations;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,6 +29,8 @@ class Tour extends Model
         'hero_image', 'thumb_image', 'og_image', 'video_url', 'gallery_images', 'rating',
         'review_count', 'is_bestseller', 'is_featured', 'status', 'priority',
         'meta_title', 'meta_desc', 'meta_keywords',
+        'daily_guest_capacity', 'daily_vehicle_capacity', 'cutoff_time_dubai',
+        'cutoff_hours_before', 'requires_waiver',
     ];
 
     protected $casts = [
@@ -38,15 +41,19 @@ class Tour extends Model
         'review_count' => 'integer',
         'min_age' => 'integer',
         'priority' => 'integer',
+        'daily_guest_capacity' => 'integer',
+        'daily_vehicle_capacity' => 'integer',
+        'cutoff_hours_before' => 'integer',
+        'requires_waiver' => 'boolean',
     ];
 
     protected static function booted(): void
     {
         static::saved(static function (): void {
-            \App\Services\DynamicPricingTokenService::flushCache();
+            DynamicPricingTokenService::flushCache();
         });
         static::deleted(static function (): void {
-            \App\Services\DynamicPricingTokenService::flushCache();
+            DynamicPricingTokenService::flushCache();
         });
     }
 
@@ -329,6 +336,21 @@ class Tour extends Model
         return $this->hasMany(Booking::class);
     }
 
+    public function availabilityRules()
+    {
+        return $this->hasMany(TourAvailabilityRule::class);
+    }
+
+    public function pricingRules()
+    {
+        return $this->hasMany(TourPricingRule::class);
+    }
+
+    public function costRules()
+    {
+        return $this->hasMany(TourCostRule::class);
+    }
+
     /**
      * Compute starting price across active tiers dynamically.
      */
@@ -346,7 +368,7 @@ class Tour extends Model
         }
 
         if (! empty($this->slug)) {
-            $snapshot = app(\App\Services\DynamicPricingTokenService::class)->getSnapshot();
+            $snapshot = app(DynamicPricingTokenService::class)->getSnapshot();
             $slugMin = $snapshot['tours_by_slug'][strtolower((string) $this->slug)]['min_price'] ?? null;
             if (is_numeric($slugMin) && (float) $slugMin > 0) {
                 return (float) $slugMin;

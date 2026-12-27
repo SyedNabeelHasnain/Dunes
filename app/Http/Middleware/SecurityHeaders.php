@@ -2,8 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\SettingsService;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
@@ -86,18 +88,20 @@ class SecurityHeaders
             'https://maps.googleapis.com',
         ];
         $referrerPolicy = 'strict-origin-when-cross-origin';
-        $permissionsPolicy = 'camera=(), microphone=(), geolocation=(self)';
+        $permissionsPolicy = $request->is('driver/*')
+            ? 'camera=(self), microphone=(), geolocation=(self)'
+            : 'camera=(), microphone=(), geolocation=(self)';
         $hstsEnabled = true;
         $cspExtra = '';
 
         try {
-            if (class_exists(\App\Services\SettingsService::class)) {
-                $rawSettings = app(\App\Services\SettingsService::class)->all();
-                $settings = $rawSettings instanceof \Illuminate\Support\Collection ? $rawSettings->all() : (is_array($rawSettings) ? $rawSettings : []);
+            if (class_exists(SettingsService::class)) {
+                $rawSettings = app(SettingsService::class)->all();
+                $settings = $rawSettings instanceof Collection ? $rawSettings->all() : (is_array($rawSettings) ? $rawSettings : []);
                 if (! empty($settings['security_referrer_policy'])) {
                     $referrerPolicy = preg_replace('/[\r\n]+/', '', trim((string) $settings['security_referrer_policy']));
                 }
-                if (! empty($settings['security_permissions_policy'])) {
+                if (! empty($settings['security_permissions_policy']) && ! $request->is('driver/*')) {
                     $permissionsPolicy = preg_replace('/[\r\n]+/', '', trim((string) $settings['security_permissions_policy']));
                 }
                 if (array_key_exists('security_hsts_enabled', $settings) && $settings['security_hsts_enabled'] !== '') {

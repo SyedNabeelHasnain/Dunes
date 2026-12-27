@@ -16,12 +16,28 @@
     $selectedSources = $filters['sources'] ?? [];
     $selectedBookingStatuses = $filters['booking_statuses'] ?? [];
     $selectedWaStatuses = $filters['whatsapp_statuses'] ?? [];
+    $ociExportUrl = \Illuminate\Support\Facades\Route::has('admin.customer-match.export-oci')
+        ? route('admin.customer-match.export-oci', $currentQuery)
+        : url('/admin/marketing/customer-match/export-oci'.($currentQuery ? '?'.http_build_query($currentQuery) : ''));
+    $retractionsExportUrl = \Illuminate\Support\Facades\Route::has('admin.customer-match.export-retractions')
+        ? route('admin.customer-match.export-retractions', $currentQuery)
+        : url('/admin/marketing/customer-match/export-retractions'.($currentQuery ? '?'.http_build_query($currentQuery) : ''));
+    $metaExportBaseUrl = \Illuminate\Support\Facades\Route::has('admin.customer-match.export-meta')
+        ? route('admin.customer-match.export-meta', $currentQuery)
+        : url('/admin/marketing/customer-match/export-meta'.($currentQuery ? '?'.http_build_query($currentQuery) : ''));
+    $ociStats = $ociStats ?? [
+        'exported_count' => 0,
+        'total_value_aed' => 0,
+        'retractions_count' => 0,
+        'conversion_name' => 'DDT - Confirmed Booking (Online & Cash)',
+    ];
 @endphp
 
 <div class="space-y-6"
      x-data="{
          exportTemplate: 'email_phone',
          exportFormat: 'plain',
+         metaFormat: 'plain',
          showGuide: false,
          previewOpen: false,
          previewLoading: false,
@@ -29,9 +45,14 @@
          previewData: null,
          baseExportUrl: @js(route('admin.customer-match.export', $currentQuery)),
          basePreviewUrl: @js(route('admin.customer-match.preview', $currentQuery)),
+         baseMetaExportUrl: @js($metaExportBaseUrl),
          buildUrl(base) {
              const sep = base.includes('?') ? '&' : '?';
              return base + sep + 'template=' + encodeURIComponent(this.exportTemplate) + '&format=' + encodeURIComponent(this.exportFormat);
+         },
+         buildMetaUrl() {
+             const sep = this.baseMetaExportUrl.includes('?') ? '&' : '?';
+             return this.baseMetaExportUrl + sep + 'format=' + encodeURIComponent(this.metaFormat);
          },
          async openPreview() {
              this.previewOpen = true;
@@ -216,6 +237,78 @@
             </div>
             <div class="text-2xl font-black text-emerald-700">{{ $stats['match_strength_score'] }}<span class="text-sm font-bold text-slate-400">/100</span></div>
             <div class="text-[11px] text-slate-500 mt-1">GCLID clicks: <strong class="text-slate-700">{{ number_format($stats['gclid_count']) }}</strong> · ISO Country: {{ number_format($stats['with_country_count']) }}</div>
+        </div>
+    </div>
+
+    <!-- Offline Click Conversions (OCI), Cancellation Retractions & Meta Custom Audience Export Cards -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Card 1: Google Ads Offline Click Conversions (OCI) -->
+        <div class="bg-white rounded-2xl border border-emerald-200/80 p-4 shadow-xs flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <i class="bi bi-bullseye"></i> Google Ads OCI (GCLID)
+                    </span>
+                    <span class="text-xs font-black text-emerald-700">AED {{ number_format((float) $ociStats['total_value_aed'], 0) }}</span>
+                </div>
+                <h3 class="text-sm font-black text-slate-900">Offline Click Conversions CSV</h3>
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                    Confirmed &amp; completed bookings with a captured <code>gclid</code>, formatted in <code>Asia/Dubai</code> with <code>{{ $ociStats['conversion_name'] }}</code>.
+                </p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                <span class="text-[11px] font-bold text-slate-600">{{ number_format((int) $ociStats['exported_count']) }} conversion(s)</span>
+                <a href="{{ $ociExportUrl }}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-2xs transition">
+                    <i class="bi bi-download"></i> Export OCI CSV
+                </a>
+            </div>
+        </div>
+
+        <!-- Card 2: Google Ads Conversion Adjustments (Retractions) -->
+        <div class="bg-white rounded-2xl border border-rose-200/80 p-4 shadow-xs flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200">
+                        <i class="bi bi-arrow-counterclockwise"></i> Conversion Adjustments
+                    </span>
+                    <span class="text-xs font-black text-rose-700">RETRACTION</span>
+                </div>
+                <h3 class="text-sm font-black text-slate-900">Cancellations &amp; No-Show Retractions</h3>
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                    Retracts cancelled or <code>no_show</code> GCLID bookings from Smart Bidding ROAS optimization with official <code>Adjustment Time</code>.
+                </p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                <span class="text-[11px] font-bold text-slate-600">{{ number_format((int) $ociStats['retractions_count']) }} retraction(s)</span>
+                <a href="{{ $retractionsExportUrl }}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-2xs transition">
+                    <i class="bi bi-download"></i> Export Retractions
+                </a>
+            </div>
+        </div>
+
+        <!-- Card 3: Meta (Facebook / Instagram) Multi-Key Custom Audience -->
+        <div class="bg-white rounded-2xl border border-indigo-200/80 p-4 shadow-xs flex flex-col justify-between gap-3">
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        <i class="bi bi-meta"></i> Meta Ads Manager
+                    </span>
+                    <span class="text-xs font-black text-indigo-700">6-Key + LTV</span>
+                </div>
+                <h3 class="text-sm font-black text-slate-900">Meta Custom Audience CSV</h3>
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                    Value-based Lookalike audience (<code>email,phone,fn,ln,country,value</code>) with Meta-compliant lowercase ISO-2 country hashing.
+                </p>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <select x-model="metaFormat" aria-label="Meta Audience Encoding" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 outline-hidden focus:border-indigo-500">
+                    <option value="plain">Plain Text</option>
+                    <option value="sha256">Pre-Hashed SHA-256</option>
+                </select>
+                <a :href="buildMetaUrl()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-2xs transition shrink-0">
+                    <i class="bi bi-download"></i> Export Meta CSV ({{ number_format($stats['eligible_unique_count']) }})
+                </a>
+            </div>
         </div>
     </div>
 

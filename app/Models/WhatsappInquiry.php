@@ -48,6 +48,11 @@ class WhatsappInquiry extends Model
         'status',
         'is_read',
         'read_at',
+        'assigned_to',
+        'converted_booking_id',
+        'first_responded_at',
+        'follow_up_at',
+        'internal_notes',
     ];
 
     protected $casts = [
@@ -58,6 +63,10 @@ class WhatsappInquiry extends Model
         'session_duration_seconds' => 'integer',
         'pages_viewed_count' => 'integer',
         'journey_timeline' => 'array',
+        'assigned_to' => 'integer',
+        'converted_booking_id' => 'integer',
+        'first_responded_at' => 'datetime',
+        'follow_up_at' => 'datetime',
     ];
 
     /**

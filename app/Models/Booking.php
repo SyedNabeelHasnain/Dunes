@@ -26,6 +26,9 @@ class Booking extends Model
         'platform', 'user_agent', 'referrer', 'traffic_channel', 'gclid', 'fbclid',
         'landing_page', 'draft_token', 'utm_source', 'utm_medium',
         'utm_campaign', 'utm_term', 'utm_content', 'is_verified',
+        'partner_id', 'partner_commission', 'partner_settled_at',
+        'boarding_token', 'checked_in_at', 'checked_in_by_driver_id',
+        'pickup_reminder_sent_at',
     ];
 
     protected $casts = [
@@ -45,6 +48,12 @@ class Booking extends Model
         'payment_amount' => 'float',
         'balance_due' => 'float',
         'is_verified' => 'boolean',
+        'partner_id' => 'integer',
+        'partner_commission' => 'float',
+        'partner_settled_at' => 'datetime',
+        'checked_in_at' => 'datetime',
+        'checked_in_by_driver_id' => 'integer',
+        'pickup_reminder_sent_at' => 'datetime',
     ];
 
     public function isVoucherEligible(): bool
@@ -160,5 +169,45 @@ class Booking extends Model
     public function backlink()
     {
         return $this->belongsTo(Backlink::class, 'backlink_id');
+    }
+
+    public function partner()
+    {
+        return $this->belongsTo(B2bPartner::class, 'partner_id');
+    }
+
+    public function waivers()
+    {
+        return $this->hasMany(BookingWaiver::class, 'booking_id');
+    }
+
+    public function taxInvoice()
+    {
+        return $this->hasOne(TaxInvoice::class, 'booking_id');
+    }
+
+    /**
+     * Generate a stateless HMAC-SHA256 guest access token bound to reference + email/phone.
+     */
+    public function generateSelfServiceToken(string $purpose = 'manage'): string
+    {
+        $secret = (string) config('app.key', 'dunes-fallback-key');
+        $payload = implode('|', [
+            $purpose,
+            (string) $this->id,
+            strtoupper(trim((string) $this->reference)),
+            strtolower(trim((string) $this->email)),
+        ]);
+
+        return substr(hash_hmac('sha256', $payload, $secret), 0, 32);
+    }
+
+    public function verifySelfServiceToken(string $token, string $purpose = 'manage'): bool
+    {
+        if (trim($token) === '') {
+            return false;
+        }
+
+        return hash_equals($this->generateSelfServiceToken($purpose), trim($token));
     }
 }

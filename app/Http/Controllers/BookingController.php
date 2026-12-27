@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\B2bPartner;
 use App\Models\Backlink;
 use App\Models\Booking;
 use App\Models\BookingAddon;
@@ -19,6 +20,7 @@ use App\Services\CustomSafariPricingService;
 use App\Services\MetaCapiService;
 use App\Services\NotificationManagementService;
 use App\Services\SettingsService;
+use App\Services\TourAvailabilityAndYieldService;
 use App\Services\VisitorTrackerService;
 use App\Services\ZiinaPaymentReconciliationService;
 use App\Services\ZiinaPaymentService;
@@ -70,6 +72,7 @@ class BookingController extends Controller
                 'addons' => 'nullable|array|max:30',
                 'addons.*' => 'integer',
                 'coupon_code' => 'nullable|string|max:50',
+                'partner_code' => 'nullable|string|max:40',
                 'idempotency_key' => 'nullable|string|max:64',
             ]);
         } catch (ValidationException $ve) {
@@ -144,6 +147,18 @@ class BookingController extends Controller
             return response()->json(['success' => false, 'message' => 'Invalid tour or package selection'], 400);
         }
 
+        $avail = app(TourAvailabilityAndYieldService::class)->checkAvailability($tour, (string) $date, $adults + $children);
+        if (! $avail['available']) {
+            $availMsg = $avail['message'] ?: 'Selected date is unavailable.';
+
+            return response()->json([
+                'success' => false,
+                'message' => $availMsg,
+                'reason_code' => $avail['reason_code'],
+                'errors' => ['date' => [$availMsg]],
+            ], 422);
+        }
+
         $customQuoteData = null;
         if ($isCustomBuilder) {
             $rawQuote = $request->input('custom_quote_data');
@@ -192,7 +207,8 @@ class BookingController extends Controller
                 $tier,
                 $adults,
                 $children,
-                (array) $request->input('addons', [])
+                (array) $request->input('addons', []),
+                (string) $date
             );
 
             if (! $stdQuote['found']) {
@@ -239,6 +255,21 @@ class BookingController extends Controller
                     'errors' => ['coupon_code' => ['Invalid promo coupon code.']],
                 ], 422);
             }
+        }
+
+        $b2bPartner = null;
+        if (SchemaCache::hasColumn('bookings', 'partner_id') && SchemaCache::hasTable('b2b_partners')) {
+            $partnerCode = trim((string) ($request->input('partner_code') ?: session('b2b_partner_code', '')));
+            if ($partnerCode !== '') {
+                $b2bPartner = B2bPartner::where('code', strtoupper($partnerCode))
+                    ->where('status', 'active')
+                    ->first();
+            }
+        }
+
+        if ($b2bPartner && $discountAmount == 0.0 && (float) $b2bPartner->guest_discount_pct > 0) {
+            $partnerDiscountPct = max(0.0, min(100.0, (float) $b2bPartner->guest_discount_pct));
+            $discountAmount = round(($originalTotal * $partnerDiscountPct) / 100, 2);
         }
 
         $total = max(0, round($originalTotal - $discountAmount, 2));
@@ -299,7 +330,7 @@ class BookingController extends Controller
             // Save Booking atomically inside transaction
             $booking = DB::transaction(function () use (
                 $ref, $idempotencyKey, $tourId, $tierId, $tour, $tier, $date, $adults, $children, $infants,
-                $name, $email, $phone, $location, $requests, $appliedCoupon, $discountAmount,
+                $name, $email, $phone, $location, $requests, $appliedCoupon, $b2bPartner, $discountAmount,
                 $originalTotal, $subtotal, $addonsTotal, $total, $paymentMethod, $ctx,
                 $isVerified, $selectedAddons, $isCustomBuilder, $customQuoteData, $draftToken
             ) {
@@ -349,8 +380,8 @@ class BookingController extends Controller
                     'coupon_id' => $lockedCoupon ? $lockedCoupon->id : null,
                     'backlink_id' => session('attributed_backlink_id') ?: (request()->hasCookie('dunes_backlink_ref') ? (int) request()->cookie('dunes_backlink_ref') : null),
                     'coupon_code' => $lockedCoupon ? $lockedCoupon->code : null,
-                    'discount_type' => $lockedCoupon ? $lockedCoupon->discount_type : null,
-                    'discount_rate' => $lockedCoupon ? (float) $lockedCoupon->discount_value : 0.00,
+                    'discount_type' => $lockedCoupon ? $lockedCoupon->discount_type : (($b2bPartner && $discountAmount > 0) ? 'percent' : null),
+                    'discount_rate' => $lockedCoupon ? (float) $lockedCoupon->discount_value : (($b2bPartner && $discountAmount > 0) ? (float) $b2bPartner->guest_discount_pct : 0.00),
                     'discount_amount' => $discountAmount,
                     'original_total' => $originalTotal,
                     'subtotal' => $subtotal,
@@ -386,6 +417,15 @@ class BookingController extends Controller
                 ];
                 if ($idempotencyKey !== null && SchemaCache::hasColumn('bookings', 'idempotency_key')) {
                     $bookingPayload['idempotency_key'] = $idempotencyKey;
+                }
+                if (SchemaCache::hasColumn('bookings', 'boarding_token')) {
+                    $bookingPayload['boarding_token'] = Str::random(32);
+                }
+                if ($b2bPartner && SchemaCache::hasColumn('bookings', 'partner_id')) {
+                    $bookingPayload['partner_id'] = $b2bPartner->id;
+                    if (SchemaCache::hasColumn('bookings', 'partner_commission')) {
+                        $bookingPayload['partner_commission'] = $b2bPartner->calculateCommission($total, max(1, $adults + $children));
+                    }
                 }
                 $b = Booking::create($bookingPayload);
 

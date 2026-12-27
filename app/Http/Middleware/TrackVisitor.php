@@ -29,11 +29,20 @@ class TrackVisitor
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // Capture B2B partner referral parameter (?partner=CODE) whenever a session is available
+        if ($request->isMethod('GET') && $request->filled('partner') && $request->hasSession()) {
+            $cleanPartner = strtoupper(trim((string) preg_replace('/[^A-Za-z0-9_-]/', '', (string) $request->query('partner'))));
+            if ($cleanPartner !== '') {
+                $request->session()->put('b2b_partner_code', mb_substr($cleanPartner, 0, 32));
+            }
+        }
+
         // Persist lightweight session attribution only when campaign parameters or an existing session exist
         $hasCampaignParams = $request->filled('gclid')
             || $request->filled('fbclid')
             || $request->filled('utm_source')
-            || $request->filled('utm_campaign');
+            || $request->filled('utm_campaign')
+            || $request->filled('partner');
         $hasExistingSessionCookie = $request->cookies->has((string) config('session.cookie', 'laravel_session'));
 
         if (
@@ -95,7 +104,7 @@ class TrackVisitor
         if ($request->isMethod('GET')
             && $response->getStatusCode() < 400
             && ! $request->ajax()
-            && ! $request->is('admin*', 'api*', 'security/*', 'login', 'login/*', 'register', 'logout', 'up', 'driver/*', '.well-known/*', 'badges/*', 'uploads/*', 'images/*', 'assets/*', 'build/*', 'storage/*', 'booking/*/ticket-pdf', '*/booking/*/ticket-pdf')
+            && ! $request->is('admin*', 'api*', 'security/*', 'login', 'login/*', 'register', 'logout', 'up', 'driver/*', 'driver-sw.js', 'manage-booking*', 'partner/*', 'preview/*', 'booking/*/waiver*', '.well-known/*', 'badges/*', 'uploads/*', 'images/*', 'assets/*', 'build/*', 'storage/*', 'booking/*/ticket-pdf', '*/booking/*/ticket-pdf')
         ) {
             try {
                 // Secondary check for ignored IP
