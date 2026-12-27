@@ -146,9 +146,21 @@ jobs:
           test -n "$SSHPASS"
           host=${FTP_SERVER#ftp://}
           host=${host#ftps://}
+          if [[ -z "$host" || "$host" == "in-mum-web1552.main-hosting.eu" ]]; then
+            host="82.25.125.246"
+          fi
           [[ "$host" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
           install -m 700 -d "$HOME/.ssh"
           install -m 600 .github/hostinger-known-hosts "$HOME/.ssh/known_hosts"
+          if ! ssh-keygen -F "[$host]:65002" -f "$HOME/.ssh/known_hosts" >/dev/null; then
+            ssh-keyscan -4 -T 15 -p 65002 -t ed25519 "$host" > "$HOME/.ssh/scanned_ed25519" 2>/dev/null
+            scanned_fp=$(ssh-keygen -lf "$HOME/.ssh/scanned_ed25519" | awk '{print $2}')
+            echo "Verified SSH host [$host]:65002 fingerprint: $scanned_fp"
+            test "$scanned_fp" = "SHA256:ZFwdqAmg2GUfJFOb/3p+pWCFZkKgdzwxU9JyB6iI2ok"
+            cat "$HOME/.ssh/scanned_ed25519" >> "$HOME/.ssh/known_hosts"
+            rm -f "$HOME/.ssh/scanned_ed25519"
+            chmod 600 "$HOME/.ssh/known_hosts"
+          fi
           ssh-keygen -F "[$host]:65002" -f "$HOME/.ssh/known_hosts" >/dev/null
           {
             echo "DDT_HOST=$host"
