@@ -64,6 +64,16 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash([
+            'current_password',
+            'password',
+            'password_confirmation',
+            'basic_auth_password',
+            'oauth_client_secret',
+            'oauth_refresh_token',
+            'service_account_json',
+        ]);
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->is('ajax.php') || $request->is('security/unblock-request') || $request->ajax() || $request->wantsJson(),
         );
@@ -105,6 +115,14 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             if ($e->getStatusCode() === 429) {
+                if ($request->is('feeds/*')) {
+                    return response('Too Many Requests.', 429, [
+                        'Content-Type' => 'text/plain; charset=UTF-8',
+                        'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
+                        'X-Robots-Tag' => 'noindex, nofollow',
+                    ]);
+                }
+
                 if ($request->is('api/*') || $request->is('ajax.php') || $request->ajax() || $request->expectsJson()) {
                     return response()->json([
                         'success' => false,

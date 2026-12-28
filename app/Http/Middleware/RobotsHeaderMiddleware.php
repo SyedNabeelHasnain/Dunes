@@ -21,6 +21,7 @@ class RobotsHeaderMiddleware
     private const STRICT_NOINDEX_PREFIXES = [
         'api',
         'ajax.php',
+        'feeds/google-ads',
         'thankyou',
         'payment-cancel',
         'checkout',

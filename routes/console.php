@@ -75,3 +75,6 @@ Schedule::command('qa:run-synthetic-tests --prune')->dailyAt('03:55')->timezone(
 
 // Autonomous Intelligent Blog Engine (checks configurable Asia/Dubai schedule slots & daily cap)
 Schedule::command('blog:auto-generate --scheduled')->everyFiveMinutes()->withoutOverlapping(30)->runInBackground();
+
+// Google Ads Customer Match HTTPS Feed Snapshot Refresh & Scheduled Data Manager API v1 Audience Sync
+Schedule::command('google-ads:sync-customer-match --scheduled')->hourly()->timezone('Asia/Dubai')->withoutOverlapping(30)->runInBackground();

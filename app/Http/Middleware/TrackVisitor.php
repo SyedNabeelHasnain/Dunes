@@ -50,7 +50,7 @@ class TrackVisitor
             && ! InternalHttpProbeService::isProbing()
             && $request->isMethod('GET')
             && ! $request->ajax()
-            && ! $request->is('admin*', 'api*', 'login', 'login/*', 'assets/*', 'build/*', 'storage/*', 'images/*', 'uploads/*')
+            && ! $request->is('admin*', 'api*', 'feeds/*', 'login', 'login/*', 'assets/*', 'build/*', 'storage/*', 'images/*', 'uploads/*')
             && ($hasCampaignParams || $hasExistingSessionCookie)
             && $request->hasSession()
         ) {
@@ -104,7 +104,7 @@ class TrackVisitor
         if ($request->isMethod('GET')
             && $response->getStatusCode() < 400
             && ! $request->ajax()
-            && ! $request->is('admin*', 'api*', 'security/*', 'login', 'login/*', 'register', 'logout', 'up', 'driver/*', 'driver-sw.js', 'manage-booking*', 'partner/*', 'preview/*', 'booking/*/waiver*', '.well-known/*', 'badges/*', 'uploads/*', 'images/*', 'assets/*', 'build/*', 'storage/*', 'booking/*/ticket-pdf', '*/booking/*/ticket-pdf')
+            && ! $request->is('admin*', 'api*', 'feeds/*', 'security/*', 'login', 'login/*', 'register', 'logout', 'up', 'driver/*', 'driver-sw.js', 'manage-booking*', 'partner/*', 'preview/*', 'booking/*/waiver*', '.well-known/*', 'badges/*', 'uploads/*', 'images/*', 'assets/*', 'build/*', 'storage/*', 'booking/*/ticket-pdf', '*/booking/*/ticket-pdf')
         ) {
             try {
                 // Secondary check for ignored IP

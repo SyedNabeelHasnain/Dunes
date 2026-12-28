@@ -41,6 +41,7 @@ class LiteSpeedCacheMiddleware
         'unsubscribe*',
         'email/*',
         'driver*',
+        'feeds/google-ads*',
         'security*',
         'api*',
         'ajax.php',

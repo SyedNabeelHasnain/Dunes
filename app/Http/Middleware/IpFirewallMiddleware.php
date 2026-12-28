@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\GoogleAdsDataManagerSyncService;
 use App\Services\Http\InternalHttpProbeService;
 use App\Services\IpSecurityService;
 use App\Services\SyntheticTesting\SyntheticVisitorSession;
@@ -32,6 +33,14 @@ class IpFirewallMiddleware
 
         // Use Laravel's TrustProxies-verified transport IP for security firewall decisions (never spoofable body fields)
         $clientIp = $request->ip() ?: '0.0.0.0';
+
+        // Always allow Google Ads Data Manager's 27 official IPv4 CIDRs on Basic-Auth-guarded Customer Match feeds
+        if ($request->is('feeds/google-ads/*')) {
+            $request->attributes->set('is_analytics_ignored', true);
+            if (GoogleAdsDataManagerSyncService::isGoogleDataManagerIp($clientIp)) {
+                return $next($request);
+            }
+        }
 
         // Always whitelist emergency endpoints so blocked users can appeal and health checks pass
         if ($this->isWhitelistedRoute($request)) {

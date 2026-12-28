@@ -117,6 +117,7 @@ class EnforceAdminRbac
             'admin/crm/customers*' => ['crm.view', 'crm.manage', 'bookings.view', 'bookings.manage'],
             'admin/crm/whatsapp-leads*' => ['crm.manage', 'bookings.manage'],
             'admin/crm/whatsapp-templates*' => ['crm.manage', 'bookings.manage'],
+            'admin/marketing/customer-match/connections*' => ['crm.manage', 'bookings.manage'],
             'admin/marketing/customer-match/suppressions*' => ['crm.manage', 'bookings.manage', 'privacy.manage'],
             'admin/marketing/customer-match*' => ['bookings.view', 'bookings.manage', 'crm.view', 'crm.manage'],
             'admin/partners*' => $isMutation ? ['commerce.manage', 'bookings.manage'] : ['commerce.manage', 'bookings.view', 'bookings.manage', 'crm.view', 'crm.manage'],

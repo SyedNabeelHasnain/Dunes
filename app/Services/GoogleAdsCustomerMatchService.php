@@ -48,6 +48,9 @@ class GoogleAdsCustomerMatchService
     public const VALID_TEMPLATES = [
         'email_phone',
         'full_6col',
+        'manual_multi_key_8col',
+        'multi_key_8col',
+        'data_manager_10col_consent',
         'email_only',
         'phone_only',
     ];
@@ -630,8 +633,17 @@ class GoogleAdsCustomerMatchService
             }
         }
 
-        $firstSha = $first !== null ? hash('sha256', mb_strtolower($first, 'UTF-8')) : null;
-        $lastSha = $last !== null ? hash('sha256', mb_strtolower($last, 'UTF-8')) : null;
+        $firstSha = null;
+        if ($first !== null) {
+            $firstHashNorm = trim((string) preg_replace('/\s+/u', ' ', (string) preg_replace('/[^\p{L}\s]+/u', '', mb_strtolower($first, 'UTF-8'))));
+            $firstSha = $firstHashNorm !== '' ? hash('sha256', $firstHashNorm) : null;
+        }
+
+        $lastSha = null;
+        if ($last !== null) {
+            $lastHashNorm = trim((string) preg_replace('/\s+/u', ' ', (string) preg_replace('/[^\p{L}\s]+/u', '', mb_strtolower($last, 'UTF-8'))));
+            $lastSha = $lastHashNorm !== '' ? hash('sha256', $lastHashNorm) : null;
+        }
 
         return [
             'first_name' => $first,
@@ -872,6 +884,7 @@ class GoogleAdsCustomerMatchService
             $eligibleNodes[] = [
                 'source' => $raw['source'],
                 'source_id' => $raw['source_id'],
+                'converted_booking_id' => $raw['converted_booking_id'] ?? null,
                 'reference' => $raw['reference'],
                 'status' => $raw['status'],
                 'email' => $emailRes['canonical'],
@@ -884,6 +897,8 @@ class GoogleAdsCustomerMatchService
                 'first_name_sha256' => $nameRes['first_name_sha256'],
                 'last_name_sha256' => $nameRes['last_name_sha256'],
                 'country' => $countryIso2,
+                'city' => $this->cleanGeoToken($raw['raw_city'] ?? null),
+                'region' => $this->cleanGeoToken($raw['raw_region'] ?? null),
                 'zip' => $zip,
                 'booking_value' => (float) ($raw['booking_value'] ?? 0.0),
                 'has_gclid' => trim((string) ($raw['gclid'] ?? '')) !== '',
@@ -1045,6 +1060,8 @@ class GoogleAdsCustomerMatchService
         $eeaCount = 0;
         $gclidCount = 0;
         $verifiedCount = 0;
+        $multiEmailCount = 0;
+        $multiPhoneCount = 0;
         $uniqueSourceHits = [
             'booking' => 0,
             'incomplete_booking' => 0,
@@ -1068,6 +1085,12 @@ class GoogleAdsCustomerMatchService
                 $emailOnlyCount++;
             } else {
                 $phoneOnlyCount++;
+            }
+            if (count($c['emails'] ?? []) > 1) {
+                $multiEmailCount++;
+            }
+            if (count($c['phones'] ?? []) > 1) {
+                $multiPhoneCount++;
             }
             if ($c['first_name'] !== null && $c['last_name'] !== null) {
                 $withFullNameCount++;
@@ -1124,6 +1147,8 @@ class GoogleAdsCustomerMatchService
             'eea_count' => $eeaCount,
             'gclid_count' => $gclidCount,
             'verified_count' => $verifiedCount,
+            'multi_email_count' => $multiEmailCount,
+            'multi_phone_count' => $multiPhoneCount,
             'unique_source_hits' => $uniqueSourceHits,
             'match_strength_score' => $matchStrengthScore,
             'google_minimum_met' => $totalEligible >= 100,
@@ -1142,19 +1167,30 @@ class GoogleAdsCustomerMatchService
     }
 
     /**
-     * Format deduplicated contacts into exact Google Ads Customer Match CSV headers & rows.
+     * Format deduplicated contacts into exact Google Ads Customer Match / Data Manager CSV headers & rows.
      *
      * @param  list<array<string, mixed>>  $contacts
+     * @param  array{ad_user_data?: string, ad_personalization?: string}  $consentDefaults
      * @return array{headers: list<string>, rows: list<list<string>>, exported_count: int, email_count: int, phone_count: int, both_count: int}
      */
-    public function buildCsvDataset(array $contacts, string $template = 'email_phone', string $format = 'plain'): array
-    {
+    public function buildCsvDataset(
+        array $contacts,
+        string $template = 'email_phone',
+        string $format = 'plain',
+        array $consentDefaults = []
+    ): array {
         $template = in_array($template, self::VALID_TEMPLATES, true) ? $template : 'email_phone';
         $format = in_array($format, self::VALID_FORMATS, true) ? $format : 'plain';
         $hashed = ($format === 'sha256');
 
+        $adUserDataCsv = $this->mapConsentToCsvLabel($consentDefaults['ad_user_data'] ?? 'CONSENT_GRANTED');
+        $adPersonalizationCsv = $this->mapConsentToCsvLabel($consentDefaults['ad_personalization'] ?? 'CONSENT_GRANTED');
+
         $headers = match ($template) {
             'full_6col' => ['Email', 'Phone', 'First Name', 'Last Name', 'Country', 'Zip'],
+            'manual_multi_key_8col' => ['Email', 'Email', 'Phone', 'Phone', 'First Name', 'Last Name', 'Country', 'Zip'],
+            'multi_key_8col' => ['Email', 'Email 2', 'Phone', 'Phone 2', 'First Name', 'Last Name', 'Country', 'Zip'],
+            'data_manager_10col_consent' => ['Email', 'Email 2', 'Phone', 'Phone 2', 'First Name', 'Last Name', 'Country', 'Zip', 'ad_user_data', 'ad_personalization'],
             'email_only' => ['Email'],
             'phone_only' => ['Phone'],
             default => ['Email', 'Phone'],
@@ -1167,10 +1203,12 @@ class GoogleAdsCustomerMatchService
 
         foreach ($contacts as $contact) {
             $emailVal = $hashed ? (string) ($contact['email_sha256'] ?? '') : (string) ($contact['email'] ?? '');
+            $email2Val = $hashed ? (string) ($contact['secondary_email_sha256'] ?? '') : (string) ($contact['secondary_email'] ?? '');
             $phoneVal = $hashed ? (string) ($contact['phone_sha256'] ?? '') : (string) ($contact['phone'] ?? '');
+            $phone2Val = $hashed ? (string) ($contact['secondary_phone_sha256'] ?? '') : (string) ($contact['secondary_phone'] ?? '');
             $firstVal = $hashed ? (string) ($contact['first_name_sha256'] ?? '') : (string) ($contact['first_name'] ?? '');
             $lastVal = $hashed ? (string) ($contact['last_name_sha256'] ?? '') : (string) ($contact['last_name'] ?? '');
-            // Official Google Ads Spec: Country (ISO-2) and Zip MUST NEVER be hashed!
+            // Official Google Ads Spec: Country (ISO-2), Zip, and Consent columns MUST NEVER be hashed!
             $countryVal = (string) ($contact['country'] ?? '');
             $zipVal = (string) ($contact['zip'] ?? '');
 
@@ -1191,6 +1229,45 @@ class GoogleAdsCustomerMatchService
                     continue;
                 }
                 $rows[] = [$emailVal, $phoneVal, $firstVal, $lastVal, $countryVal, $zipVal];
+                if ($emailVal !== '') {
+                    $emailCount++;
+                }
+                if ($phoneVal !== '') {
+                    $phoneCount++;
+                }
+                if ($emailVal !== '' && $phoneVal !== '') {
+                    $bothCount++;
+                }
+            } elseif ($template === 'multi_key_8col' || $template === 'manual_multi_key_8col') {
+                if ($emailVal === '' && $phoneVal === '') {
+                    continue;
+                }
+                $rows[] = [$emailVal, $email2Val, $phoneVal, $phone2Val, $firstVal, $lastVal, $countryVal, $zipVal];
+                if ($emailVal !== '') {
+                    $emailCount++;
+                }
+                if ($phoneVal !== '') {
+                    $phoneCount++;
+                }
+                if ($emailVal !== '' && $phoneVal !== '') {
+                    $bothCount++;
+                }
+            } elseif ($template === 'data_manager_10col_consent') {
+                if ($emailVal === '' && $phoneVal === '') {
+                    continue;
+                }
+                $rows[] = [
+                    $emailVal,
+                    $email2Val,
+                    $phoneVal,
+                    $phone2Val,
+                    $firstVal,
+                    $lastVal,
+                    $countryVal,
+                    $zipVal,
+                    $adUserDataCsv,
+                    $adPersonalizationCsv,
+                ];
                 if ($emailVal !== '') {
                     $emailCount++;
                 }
@@ -1228,24 +1305,32 @@ class GoogleAdsCustomerMatchService
         ];
     }
 
+    public function mapConsentToCsvLabel(?string $consent): string
+    {
+        return match (strtoupper(trim((string) $consent))) {
+            'CONSENT_GRANTED', 'GRANTED' => 'Granted',
+            'CONSENT_DENIED', 'DENIED' => 'Denied',
+            default => 'Unspecified',
+        };
+    }
+
     /**
-     * Render clean UTF-8 CSV string (strictly NO BOM so Google Ads recognizes column 1 header `Email`/`Phone`).
+     * Render clean RFC 4180 UTF-8 CSV string (strictly NO BOM and no unnecessary quotes around space-separated
+     * Google Ads headers like `First Name` / `Last Name`).
      *
      * @param  list<string>  $headers
      * @param  list<list<string>>  $rows
      */
     public function renderCsvString(array $headers, array $rows): string
     {
-        $handle = fopen('php://temp', 'r+');
-        fputcsv($handle, $headers);
+        $lines = [$this->encodeRfc4180CsvLine($headers)];
         foreach ($rows as $row) {
-            fputcsv($handle, $row);
+            if (is_array($row)) {
+                $lines[] = $this->encodeRfc4180CsvLine($row);
+            }
         }
-        rewind($handle);
-        $csv = (string) stream_get_contents($handle);
-        fclose($handle);
 
-        return $csv;
+        return implode("\n", $lines)."\n";
     }
 
     /**
@@ -1823,16 +1908,30 @@ class GoogleAdsCustomerMatchService
 
         $records = [];
 
-        // 1. Bookings + Incomplete Bookings (Drafts)
+        // 1. Bookings + Incomplete Bookings (Drafts) + Optional Tax Invoice Contact Backfill
         $wantBookings = in_array('booking', $sources, true);
         $wantDrafts = in_array('incomplete_booking', $sources, true);
         if (($wantBookings || $wantDrafts) && SchemaCache::hasTable('bookings')) {
             $hasRequestLogs = SchemaCache::hasTable('request_logs');
+            $hasReqCity = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'city');
+            $hasReqRegion = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'region');
             $hasDeletedAt = SchemaCache::hasColumn('bookings', 'deleted_at');
             $hasGclid = SchemaCache::hasColumn('bookings', 'gclid');
             $hasIpLocation = SchemaCache::hasColumn('bookings', 'ip_location');
             $hasIpAddress = SchemaCache::hasColumn('bookings', 'ip_address');
             $hasIsVerified = SchemaCache::hasColumn('bookings', 'is_verified');
+
+            $taxInvoiceByBookingId = [];
+            if (SchemaCache::hasTable('tax_invoices')) {
+                try {
+                    foreach (DB::table('tax_invoices')->get(['booking_id', 'customer_name', 'customer_email', 'customer_phone']) as $inv) {
+                        if (! empty($inv->booking_id)) {
+                            $taxInvoiceByBookingId[(int) $inv->booking_id] = $inv;
+                        }
+                    }
+                } catch (\Throwable) {
+                }
+            }
 
             $query = DB::table('bookings');
             if ($hasRequestLogs) {
@@ -1876,20 +1975,43 @@ class GoogleAdsCustomerMatchService
             $select[] = $hasGclid ? 'bookings.gclid' : DB::raw('NULL as gclid');
             $select[] = $hasIsVerified ? 'bookings.is_verified' : DB::raw('0 as is_verified');
             $select[] = $hasRequestLogs ? 'request_logs.country as req_country' : DB::raw('NULL as req_country');
+            $select[] = $hasReqCity ? 'request_logs.city as req_city' : DB::raw('NULL as req_city');
+            $select[] = $hasReqRegion ? 'request_logs.region as req_region' : DB::raw('NULL as req_region');
 
             foreach ($query->orderByDesc('bookings.created_at')->get($select) as $row) {
                 $st = strtolower(trim((string) ($row->status ?? 'pending')));
+                $bookingId = (int) $row->id;
+                $inv = $taxInvoiceByBookingId[$bookingId] ?? null;
+
+                $rawName = trim((string) ($row->name ?? ''));
+                if (($rawName === '' || in_array(mb_strtolower($rawName, 'UTF-8'), self::PLACEHOLDER_NAMES, true)) && $inv !== null) {
+                    $rawName = trim((string) ($inv->customer_name ?? '')) ?: $rawName;
+                }
+
+                $rawEmail = trim((string) ($row->email ?? ''));
+                if (($rawEmail === '' || str_ends_with(strtolower($rawEmail), '@guest.local')) && $inv !== null && trim((string) ($inv->customer_email ?? '')) !== '') {
+                    $rawEmail = trim((string) $inv->customer_email);
+                }
+
+                $rawPhone = trim((string) ($row->phone ?? ''));
+                if (($rawPhone === '' || strcasecmp($rawPhone, 'n/a') === 0) && $inv !== null && trim((string) ($inv->customer_phone ?? '')) !== '') {
+                    $rawPhone = trim((string) $inv->customer_phone);
+                }
+
                 $records[] = [
                     'source' => $st === 'draft' ? 'incomplete_booking' : 'booking',
-                    'source_id' => (int) $row->id,
+                    'source_id' => $bookingId,
+                    'converted_booking_id' => null,
                     'reference' => (string) ($row->reference ?? 'BK-'.$row->id),
                     'status' => $st,
-                    'raw_name' => (string) ($row->name ?? ''),
+                    'raw_name' => $rawName,
                     'raw_first_name' => null,
                     'raw_last_name' => null,
-                    'raw_email' => (string) ($row->email ?? ''),
-                    'raw_phone' => (string) ($row->phone ?? ''),
+                    'raw_email' => $rawEmail,
+                    'raw_phone' => $rawPhone,
                     'raw_country' => (string) ($row->req_country ?? ''),
+                    'raw_city' => (string) ($row->req_city ?? ''),
+                    'raw_region' => (string) ($row->req_region ?? ''),
                     'raw_ip_location' => (string) ($row->ip_location ?? ''),
                     'raw_zip' => null,
                     'ip_address' => (string) ($row->ip_address ?? ''),
@@ -1901,15 +2023,20 @@ class GoogleAdsCustomerMatchService
             }
         }
 
-        // 2. WhatsApp Leads (All Statuses)
+        // 2. WhatsApp Leads (All Statuses + CRM Converted Booking Linkage)
         if (in_array('whatsapp_lead', $sources, true) && SchemaCache::hasTable('whatsapp_inquiries')) {
             $hasRequestLogs = SchemaCache::hasTable('request_logs');
+            $hasReqCity = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'city');
+            $hasReqRegion = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'region');
             $hasEmail = SchemaCache::hasColumn('whatsapp_inquiries', 'email');
             $hasCountry = SchemaCache::hasColumn('whatsapp_inquiries', 'country');
+            $hasCity = SchemaCache::hasColumn('whatsapp_inquiries', 'city');
+            $hasRegion = SchemaCache::hasColumn('whatsapp_inquiries', 'region');
             $hasClientIp = SchemaCache::hasColumn('whatsapp_inquiries', 'client_ip');
             $hasStatus = SchemaCache::hasColumn('whatsapp_inquiries', 'status');
             $hasGclid = SchemaCache::hasColumn('whatsapp_inquiries', 'gclid');
             $hasRefCode = SchemaCache::hasColumn('whatsapp_inquiries', 'ref_code');
+            $hasConvertedBookingId = SchemaCache::hasColumn('whatsapp_inquiries', 'converted_booking_id');
 
             $query = DB::table('whatsapp_inquiries');
             if ($hasRequestLogs) {
@@ -1937,10 +2064,15 @@ class GoogleAdsCustomerMatchService
             $select[] = $hasRefCode ? 'whatsapp_inquiries.ref_code' : DB::raw('NULL as ref_code');
             $select[] = $hasEmail ? 'whatsapp_inquiries.email' : DB::raw('NULL as email');
             $select[] = $hasCountry ? 'whatsapp_inquiries.country as wa_country' : DB::raw('NULL as wa_country');
+            $select[] = $hasCity ? 'whatsapp_inquiries.city as wa_city' : DB::raw('NULL as wa_city');
+            $select[] = $hasRegion ? 'whatsapp_inquiries.region as wa_region' : DB::raw('NULL as wa_region');
             $select[] = $hasClientIp ? 'whatsapp_inquiries.client_ip as wa_ip' : DB::raw('NULL as wa_ip');
             $select[] = $hasStatus ? 'whatsapp_inquiries.status' : DB::raw("'new' as status");
             $select[] = $hasGclid ? 'whatsapp_inquiries.gclid' : DB::raw('NULL as gclid');
+            $select[] = $hasConvertedBookingId ? 'whatsapp_inquiries.converted_booking_id' : DB::raw('NULL as converted_booking_id');
             $select[] = $hasRequestLogs ? 'request_logs.country as req_country' : DB::raw('NULL as req_country');
+            $select[] = $hasReqCity ? 'request_logs.city as req_city' : DB::raw('NULL as req_city');
+            $select[] = $hasReqRegion ? 'request_logs.region as req_region' : DB::raw('NULL as req_region');
             $select[] = $hasRequestLogs ? 'request_logs.client_ip as req_ip' : DB::raw('NULL as req_ip');
 
             foreach ($query->orderByDesc('whatsapp_inquiries.created_at')->get($select) as $row) {
@@ -1949,11 +2081,20 @@ class GoogleAdsCustomerMatchService
                 if ($countryVal === '' || strcasecmp($countryVal, 'Unknown') === 0 || strcasecmp($countryVal, 'Not Available') === 0) {
                     $countryVal = (string) ($row->req_country ?? '');
                 }
+                $cityVal = trim((string) ($row->wa_city ?? ''));
+                if ($cityVal === '' || strcasecmp($cityVal, 'Unknown') === 0 || strcasecmp($cityVal, 'Not Available') === 0) {
+                    $cityVal = (string) ($row->req_city ?? '');
+                }
+                $regionVal = trim((string) ($row->wa_region ?? ''));
+                if ($regionVal === '' || strcasecmp($regionVal, 'Unknown') === 0 || strcasecmp($regionVal, 'Not Available') === 0) {
+                    $regionVal = (string) ($row->req_region ?? '');
+                }
                 $ipVal = trim((string) ($row->wa_ip ?? '')) ?: (string) ($row->req_ip ?? '');
 
                 $records[] = [
                     'source' => 'whatsapp_lead',
                     'source_id' => (int) $row->id,
+                    'converted_booking_id' => ! empty($row->converted_booking_id) ? (int) $row->converted_booking_id : null,
                     'reference' => (string) ($row->ref_code ?: 'WA-'.$row->id),
                     'status' => $st,
                     'raw_name' => (string) ($row->name ?? ''),
@@ -1962,6 +2103,8 @@ class GoogleAdsCustomerMatchService
                     'raw_email' => (string) ($row->email ?? ''),
                     'raw_phone' => (string) ($row->phone ?? ''),
                     'raw_country' => $countryVal,
+                    'raw_city' => $cityVal,
+                    'raw_region' => $regionVal,
                     'raw_ip_location' => '',
                     'raw_zip' => null,
                     'ip_address' => $ipVal,
@@ -2108,6 +2251,13 @@ class GoogleAdsCustomerMatchService
 
         $emailIndex = [];
         $phoneIndex = [];
+        $bookingNodeIndex = [];
+
+        foreach ($nodes as $idx => $node) {
+            if (in_array($node['source'], ['booking', 'incomplete_booking'], true) && ! empty($node['source_id'])) {
+                $bookingNodeIndex[(int) $node['source_id']] = $idx;
+            }
+        }
 
         foreach ($nodes as $idx => $node) {
             if ($node['email'] !== null) {
@@ -2124,6 +2274,12 @@ class GoogleAdsCustomerMatchService
                     $union($phoneIndex[$key], $idx);
                 } else {
                     $phoneIndex[$key] = $idx;
+                }
+            }
+            if (! empty($node['converted_booking_id'])) {
+                $targetBookingId = (int) $node['converted_booking_id'];
+                if (isset($bookingNodeIndex[$targetBookingId])) {
+                    $union($bookingNodeIndex[$targetBookingId], $idx);
                 }
             }
         }
@@ -2150,11 +2306,15 @@ class GoogleAdsCustomerMatchService
             $emailSha = null;
             $phone = null;
             $phoneSha = null;
+            $allEmails = [];
+            $allPhones = [];
             $firstName = null;
             $lastName = null;
             $firstNameSha = null;
             $lastNameSha = null;
             $country = null;
+            $city = null;
+            $region = null;
             $zip = null;
 
             $sources = [];
@@ -2169,14 +2329,24 @@ class GoogleAdsCustomerMatchService
             $lastSeen = null;
 
             foreach ($members as $m) {
-                if ($email === null && $m['email'] !== null) {
-                    $email = $m['email'];
-                    $emailDisplay = $m['email_display'];
-                    $emailSha = $m['email_sha256'];
+                if ($m['email'] !== null) {
+                    if ($email === null) {
+                        $email = $m['email'];
+                        $emailDisplay = $m['email_display'];
+                        $emailSha = $m['email_sha256'];
+                    }
+                    if (! isset($allEmails[$m['email']]) && count($allEmails) < 3) {
+                        $allEmails[$m['email']] = (string) $m['email_sha256'];
+                    }
                 }
-                if ($phone === null && $m['phone'] !== null) {
-                    $phone = $m['phone'];
-                    $phoneSha = $m['phone_sha256'];
+                if ($m['phone'] !== null) {
+                    if ($phone === null) {
+                        $phone = $m['phone'];
+                        $phoneSha = $m['phone_sha256'];
+                    }
+                    if (! isset($allPhones[$m['phone']]) && count($allPhones) < 3) {
+                        $allPhones[$m['phone']] = (string) $m['phone_sha256'];
+                    }
                 }
 
                 // Prefer a complete First + Last name over a single token
@@ -2198,6 +2368,12 @@ class GoogleAdsCustomerMatchService
 
                 if ($country === null && $m['country'] !== null) {
                     $country = $m['country'];
+                }
+                if ($city === null && ! empty($m['city'])) {
+                    $city = $m['city'];
+                }
+                if ($region === null && ! empty($m['region'])) {
+                    $region = $m['region'];
                 }
                 if ($zip === null && $m['zip'] !== null) {
                     $zip = $m['zip'];
@@ -2233,6 +2409,11 @@ class GoogleAdsCustomerMatchService
                 }
             }
 
+            $emailKeys = array_keys($allEmails);
+            $emailHashes = array_values($allEmails);
+            $phoneKeys = array_keys($allPhones);
+            $phoneHashes = array_values($allPhones);
+
             $matchTier = ($email !== null && $phone !== null)
                 ? 'high'
                 : ($email !== null ? 'email_only' : 'phone_only');
@@ -2241,13 +2422,23 @@ class GoogleAdsCustomerMatchService
                 'email' => $email,
                 'email_display' => $emailDisplay,
                 'email_sha256' => $emailSha,
+                'emails' => $emailKeys,
+                'emails_sha256' => $emailHashes,
+                'secondary_email' => $emailKeys[1] ?? null,
+                'secondary_email_sha256' => $emailHashes[1] ?? null,
                 'phone' => $phone,
                 'phone_sha256' => $phoneSha,
+                'phones' => $phoneKeys,
+                'phones_sha256' => $phoneHashes,
+                'secondary_phone' => $phoneKeys[1] ?? null,
+                'secondary_phone_sha256' => $phoneHashes[1] ?? null,
                 'first_name' => $firstName,
                 'last_name' => $lastName,
                 'first_name_sha256' => $firstNameSha,
                 'last_name_sha256' => $lastNameSha,
                 'country' => $country,
+                'city' => $city,
+                'region' => $region,
                 'zip' => $zip,
                 'is_eea' => $this->isEeaCountry($country),
                 'match_tier' => $matchTier,
@@ -2286,6 +2477,20 @@ class GoogleAdsCustomerMatchService
         }
 
         return $clean;
+    }
+
+    protected function cleanGeoToken(?string $raw): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+        $clean = trim((string) preg_replace('/[^\p{L}\p{N}\s\.\-]+/u', '', $raw));
+        $clean = trim(ltrim($clean, "-. "));
+        if ($clean === '' || strcasecmp($clean, 'unknown') === 0 || strcasecmp($clean, 'not available') === 0 || strcasecmp($clean, 'n/a') === 0) {
+            return null;
+        }
+
+        return mb_substr($clean, 0, 80);
     }
 
     /**

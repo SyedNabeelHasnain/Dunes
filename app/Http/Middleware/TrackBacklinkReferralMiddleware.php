@@ -18,7 +18,7 @@ class TrackBacklinkReferralMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         // Only inspect genuine external GET requests to public pages (never internal audit probes)
-        if (! InternalHttpProbeService::isProbing() && $request->isMethod('GET') && ! $request->is('admin*', 'api*', 'up', 'build/*', 'assets/*', 'images/*')) {
+        if (! InternalHttpProbeService::isProbing() && $request->isMethod('GET') && ! $request->is('admin*', 'api*', 'feeds/*', 'up', 'build/*', 'assets/*', 'images/*')) {
             try {
                 $this->detectAndAttributeReferral($request);
             } catch (\Throwable $e) {

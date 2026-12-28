@@ -20,8 +20,8 @@ class SetLocale
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Don't run locale prefix logic on admin, api, or ajax routes
-        if ($request->is('admin*') || $request->is('api*') || $request->is('ajax*')) {
+        // Don't run locale prefix logic on admin, api, ajax, or machine feed routes
+        if ($request->is('admin*') || $request->is('api*') || $request->is('ajax*') || $request->is('feeds/*')) {
             App::setLocale('en');
             Carbon::setLocale('en');
             $this->clearLocaleUrlDefault();

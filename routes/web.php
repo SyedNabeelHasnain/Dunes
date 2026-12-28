@@ -51,6 +51,7 @@ use App\Http\Controllers\AjaxGatewayController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\BookingWaiverController;
+use App\Http\Controllers\CustomerMatchFeedController;
 use App\Http\Controllers\DriverPortalController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\GoogleThingsToDoFeedController;
@@ -541,7 +542,7 @@ Route::middleware(['auth', AdminNoCacheMiddleware::class])->prefix('admin')->nam
     Route::post('/campaigns/{id}/send-test', [AdminEmailCampaignController::class, 'sendTest'])->name('campaigns.send-test');
     Route::resource('campaigns', AdminEmailCampaignController::class);
 
-    // ── Google Ads Customer Match, Offline Conversions (OCI) & Meta Audience Hub ──
+    // ── Google Ads Customer Match, Automated Data Manager Sync, OCI & Meta Audience Hub ──
     Route::get('/marketing/customer-match', [AdminCustomerMatchController::class, 'index'])->name('customer-match.index');
     Route::get('/marketing/customer-match/preview-csv', [AdminCustomerMatchController::class, 'previewCsv'])->name('customer-match.preview');
     Route::get('/marketing/customer-match/export', [AdminCustomerMatchController::class, 'exportCsv'])->name('customer-match.export');
@@ -549,7 +550,15 @@ Route::middleware(['auth', AdminNoCacheMiddleware::class])->prefix('admin')->nam
     Route::get('/marketing/customer-match/export-retractions', [AdminCustomerMatchController::class, 'exportOfflineRetractions'])->name('customer-match.export-retractions');
     Route::get('/marketing/customer-match/export-meta', [AdminCustomerMatchController::class, 'exportMetaAudience'])->name('customer-match.export-meta');
     Route::post('/marketing/customer-match/suppressions', [AdminCustomerMatchController::class, 'storeSuppression'])->name('customer-match.suppressions.store');
-    Route::delete('/marketing/customer-match/suppressions/{id}', [AdminCustomerMatchController::class, 'destroySuppression'])->name('customer-match.suppressions.destroy');
+    Route::delete('/marketing/customer-match/suppressions/{id}', [AdminCustomerMatchController::class, 'destroySuppression'])->whereNumber('id')->name('customer-match.suppressions.destroy');
+    Route::post('/marketing/customer-match/connections', [AdminCustomerMatchController::class, 'storeConnection'])->name('customer-match.connections.store');
+    Route::put('/marketing/customer-match/connections/{id}', [AdminCustomerMatchController::class, 'updateConnection'])->whereNumber('id')->name('customer-match.connections.update');
+    Route::post('/marketing/customer-match/connections/{id}/toggle', [AdminCustomerMatchController::class, 'toggleConnection'])->whereNumber('id')->name('customer-match.connections.toggle');
+    Route::post('/marketing/customer-match/connections/{id}/rotate-password', [AdminCustomerMatchController::class, 'rotateConnectionPassword'])->whereNumber('id')->name('customer-match.connections.rotate-password');
+    Route::post('/marketing/customer-match/connections/{id}/test-feed', [AdminCustomerMatchController::class, 'testConnectionFeed'])->whereNumber('id')->name('customer-match.connections.test-feed');
+    Route::post('/marketing/customer-match/connections/{id}/push', [AdminCustomerMatchController::class, 'pushConnectionToApi'])->whereNumber('id')->name('customer-match.connections.push');
+    Route::post('/marketing/customer-match/connections/{id}/check-status', [AdminCustomerMatchController::class, 'checkConnectionApiStatus'])->whereNumber('id')->name('customer-match.connections.check-status');
+    Route::delete('/marketing/customer-match/connections/{id}', [AdminCustomerMatchController::class, 'destroyConnection'])->whereNumber('id')->name('customer-match.connections.destroy');
 
     // ── Tour Inventory, Capacity, Cut-Offs & Dynamic Yield Pricing ──────────
     Route::get('/inventory', [AdminInventoryYieldController::class, 'index'])->name('inventory.index');
@@ -653,6 +662,12 @@ Route::get('/feeds/google-things-to-do/operators.xml', [GoogleThingsToDoFeedCont
 Route::get('/feeds/google-things-to-do/feed.xml', [GoogleThingsToDoFeedController::class, 'unifiedXml'])->name('feeds.gttd.unified');
 Route::get('/feeds/google-things-to-do/feed.json', [GoogleThingsToDoFeedController::class, 'feedJson'])->name('feeds.gttd.json');
 Route::get('/feeds/google-things-to-do/proto.json', [GoogleThingsToDoFeedController::class, 'protoJson'])->name('feeds.gttd.proto');
+
+// ── Google Ads Data Manager Customer Match Authenticated HTTPS CSV Feeds ────
+Route::match(['get', 'head'], '/feeds/google-ads/customer-match/{feedSlug}.csv', [CustomerMatchFeedController::class, 'serve'])
+    ->where('feedSlug', '[A-Za-z0-9_-]{8,96}')
+    ->middleware('throttle:60,1')
+    ->name('feeds.google-ads.customer-match');
 
 // ── RFC 9116 Vulnerability Disclosure & Security Policy ──────────────────────
 Route::get('/.well-known/security.txt', [RedirectAndWellKnownController::class, 'securityTxt'])->name('security.txt');

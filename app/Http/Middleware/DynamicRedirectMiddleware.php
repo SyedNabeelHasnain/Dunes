@@ -29,6 +29,7 @@ class DynamicRedirectMiddleware
         if (
             str_starts_with($path, 'admin') ||
             str_starts_with($path, 'api') ||
+            str_starts_with($path, 'feeds/') ||
             str_starts_with($path, 'build') ||
             str_starts_with($path, 'images') ||
             str_starts_with($path, 'videos') ||

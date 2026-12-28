@@ -134,6 +134,12 @@ class GoogleAdsCustomerMatchNormalizationTest extends TestCase
         $this->assertSame(hash('sha256', 'tariq'), $name['first_name_sha256']);
         $this->assertSame(hash('sha256', 'al mansoori'), $name['last_name_sha256']);
 
+        // Punctuation (apostrophes & hyphens) stripped prior to SHA-256 per Google Data Manager API v1 AddressInfo rule
+        $punctuated = $this->service->normalizeName("Liam O'Brien-Smith");
+        $this->assertSame('Liam', $punctuated['first_name']);
+        $this->assertSame("O'Brien-Smith", $punctuated['last_name']);
+        $this->assertSame(hash('sha256', 'obriensmith'), $punctuated['last_name_sha256']);
+
         // Placeholder names stripped cleanly
         $placeholder = $this->service->normalizeName('Prospective Guest');
         $this->assertNull($placeholder['first_name']);
@@ -201,5 +207,56 @@ class GoogleAdsCustomerMatchNormalizationTest extends TestCase
         $this->assertSame(hash('sha256', 'rashid'), $row[3]);
         $this->assertSame('AE', $row[4], 'Google Ads requires Country ISO-2 to remain UNHASHED even in SHA-256 mode.');
         $this->assertSame('10001', $row[5], 'Google Ads requires Zip to remain UNHASHED even in SHA-256 mode.');
+
+        // 3. Multi-key 10-column Data Manager schema with secondary email/phone + unhashed EU consent columns
+        $multiContacts = [
+            [
+                'email' => 'primary@gmail.com',
+                'email_sha256' => hash('sha256', 'primary@gmail.com'),
+                'secondary_email' => 'work@company.co.uk',
+                'secondary_email_sha256' => hash('sha256', 'work@company.co.uk'),
+                'phone' => '+971504829134',
+                'phone_sha256' => hash('sha256', '+971504829134'),
+                'secondary_phone' => '+447700900412',
+                'secondary_phone_sha256' => hash('sha256', '+447700900412'),
+                'first_name' => 'Oliver',
+                'last_name' => 'Bennett',
+                'first_name_sha256' => hash('sha256', 'oliver'),
+                'last_name_sha256' => hash('sha256', 'bennett'),
+                'country' => 'GB',
+                'zip' => 'SW1A 1AA',
+            ],
+        ];
+
+        $dm10 = $this->service->buildCsvDataset(
+            $multiContacts,
+            'data_manager_10col_consent',
+            'sha256',
+            ['ad_user_data' => 'CONSENT_GRANTED', 'ad_personalization' => 'CONSENT_DENIED']
+        );
+        $this->assertSame(
+            ['Email', 'Email 2', 'Phone', 'Phone 2', 'First Name', 'Last Name', 'Country', 'Zip', 'ad_user_data', 'ad_personalization'],
+            $dm10['headers']
+        );
+        $this->assertCount(10, $dm10['rows'][0]);
+        $this->assertSame(hash('sha256', 'primary@gmail.com'), $dm10['rows'][0][0]);
+        $this->assertSame(hash('sha256', 'work@company.co.uk'), $dm10['rows'][0][1]);
+        $this->assertSame(hash('sha256', '+971504829134'), $dm10['rows'][0][2]);
+        $this->assertSame(hash('sha256', '+447700900412'), $dm10['rows'][0][3]);
+        $this->assertSame('GB', $dm10['rows'][0][6]);
+        $this->assertSame('SW1A 1AA', $dm10['rows'][0][7]);
+        $this->assertSame('Granted', $dm10['rows'][0][8]);
+        $this->assertSame('Denied', $dm10['rows'][0][9]);
+    }
+
+    public function test_google_data_manager_27_ipv4_cidr_allowlist_matching(): void
+    {
+        $this->assertCount(27, \App\Services\GoogleAdsDataManagerSyncService::GOOGLE_DATA_MANAGER_CIDRS);
+        $this->assertTrue(\App\Services\GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('34.53.2.45'));
+        $this->assertTrue(\App\Services\GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('35.243.34.254'));
+        $this->assertTrue(\App\Services\GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('34.127.157.1'));
+        $this->assertFalse(\App\Services\GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('203.0.113.50'));
+        $this->assertFalse(\App\Services\GoogleAdsDataManagerSyncService::isGoogleDataManagerIp(''));
+        $this->assertFalse(\App\Services\GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('not-an-ip'));
     }
 }
