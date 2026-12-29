@@ -67,7 +67,7 @@
                                @keydown.arrow-down.prevent="navigateDown"
                                @keydown.arrow-up.prevent="navigateUp"
                                @keydown.enter="handleEnter($event)"
-                               @keydown.escape.prevent="handleEscape"
+                               @keydown.escape.stop.prevent="handleEscape"
                                class="w-full ps-11 sm:ps-12 pe-28 sm:pe-32 py-3.5 sm:py-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-primary focus:bg-white text-base sm:text-base font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none transition-all shadow-2xs"
                                placeholder="{{ __('ui.nav.search_placeholder') }}"
                                autocomplete="off"

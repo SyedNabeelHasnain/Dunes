@@ -69,6 +69,9 @@ export function attachDialogFocusTrap(container, onEscape) {
     if (!container) return () => {};
     const handleKeydown = (e) => {
         if (e.key === 'Escape') {
+            if (e.defaultPrevented) {
+                return;
+            }
             if (e.target && e.target.id === 'globalSearchModalInput' && e.target.value && e.target.value.trim().length > 0) {
                 return;
             }

@@ -2054,6 +2054,7 @@ const App = {
         nameInp?.addEventListener('input', check);
         phoneInp?.addEventListener('input', check);
         agreeInp?.addEventListener('change', check);
+        check();
     },
 
     initWhatsApp() {
