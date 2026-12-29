@@ -13,6 +13,7 @@
         marketing: false,
         functional: false,
         saving: false,
+        scrollLocked: false,
         preferencesTrigger: null,
         releaseFocusTrap: null,
         init() {
@@ -43,18 +44,27 @@
             this.$nextTick(() => {
                 const dialog = this.$refs.preferencesDialog;
                 if (!this.showPrefs || !dialog) return;
-                dialog.showModal();
-                window.lockBodyScroll();
+                if (!dialog.open) {
+                    dialog.showModal();
+                }
+                if (!this.scrollLocked) {
+                    this.scrollLocked = true;
+                    window.lockBodyScroll();
+                }
+                this.releaseFocusTrap?.();
                 this.releaseFocusTrap = this.$trapDialogFocus(dialog, () => this.closePreferences());
             });
         },
         closePreferences() {
-            if (!this.showPrefs) return;
+            if (!this.showPrefs && !this.scrollLocked && !this.releaseFocusTrap) return;
             const dialog = this.$refs.preferencesDialog;
+            this.releaseFocusTrap?.();
+            this.releaseFocusTrap = null;
             if (dialog?.open) {
-                this.releaseFocusTrap?.();
-                this.releaseFocusTrap = null;
-                dialog.close();
+                try { dialog.close(); } catch (e) {}
+            }
+            if (this.scrollLocked) {
+                this.scrollLocked = false;
                 window.unlockBodyScroll();
             }
             this.showPrefs = false;

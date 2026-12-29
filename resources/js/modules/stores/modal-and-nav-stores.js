@@ -327,7 +327,32 @@ Alpine.store('modal', {
             }
 
             if (id === 'whatsapp' && window.App) {
+                if (data && (data.tourName || data.href)) {
+                    const tourNameInp = document.getElementById('waTourName');
+                    const pageUrlInp = document.getElementById('waPageUrl');
+                    const msgTextInp = document.getElementById('waMessageText');
+                    const tourDisplay = document.getElementById('waTourNameDisplay');
+                    if (tourNameInp && data.tourName) tourNameInp.value = data.tourName;
+                    if (tourDisplay && data.tourName) tourDisplay.textContent = data.tourName;
+                    if (pageUrlInp && !pageUrlInp.value) pageUrlInp.value = window.location.href;
+                    if (msgTextInp && !msgTextInp.value) {
+                        msgTextInp.value = data.tourName
+                            ? `Hello, I would like to inquire about ${data.tourName}.`
+                            : (window.WHATSAPP_PREFILL_MESSAGE || 'Hello, I would like to inquire about Dubai desert safaris.');
+                    }
+                }
+                window.App.initForms?.();
                 window.App.initPhoneInputs?.();
+                window.App.initWhatsAppFormFields?.();
+                setTimeout(() => {
+                    window.App?.initPhoneInputs?.();
+                }, 40);
+            }
+
+            if (id === 'welcome-offer' && window.App) {
+                setTimeout(() => {
+                    window.App?.initPhoneInputs?.();
+                }, 60);
             }
 
             if (id === 'search') {

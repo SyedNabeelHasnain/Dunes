@@ -174,23 +174,28 @@
                         <input type="hidden" name="_dunes_pow" id="contactSecurityPow" value="">
                         <input type="hidden" name="_dunes_telemetry" id="contactSecurityTelemetry" value="">
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                             <div>
-                                {!! renderFloatingInput([
-                                    'type' => 'text',
-                                    'id' => 'name',
-                                    'name' => 'name',
-                                    'label' => __('ui.contact_page.full_name'),
-                                    'placeholder' => __('ui.contact_page.full_name'),
-                                    'autocomplete' => 'name',
-                                    'required' => true,
-                                    'inputAttrs' => ['maxlength' => '80', 'data-form' => 'contact', 'data-field' => 'name']
-                                ]) !!}
+                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-1.5" for="name">
+                                    {{ __('ui.contact_page.full_name') }} <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="rounded-xl bg-white border border-slate-300 shadow-2xs focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+                                    <input type="text"
+                                           id="name"
+                                           name="name"
+                                           maxlength="80"
+                                           placeholder="{{ __('ui.contact_page.full_name') }}"
+                                           autocomplete="name"
+                                           required
+                                           data-form="contact"
+                                           data-field="name"
+                                           class="w-full px-3.5 py-3 rounded-xl bg-transparent text-base sm:text-sm font-semibold text-slate-900 border-0 focus:outline-none placeholder:text-slate-400">
+                                </div>
                             </div>
 
                             <!-- Email Address + Interactive On-Spot OTP Verification (Mirroring Booking Flow) -->
                             <div id="contactEmailSection">
-                                <div class="flex items-center justify-between mb-1">
+                                <div class="flex items-center justify-between mb-1.5">
                                     <label class="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider" for="email">{{ __('ui.contact_page.email_address') }} <span class="text-rose-500">*</span></label>
                                     <span id="contactEmailStatusBadge" class="hidden items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide transition-all"></span>
                                 </div>
@@ -276,40 +281,54 @@
                             </div>
 
                             <div>
-                                {!! renderFloatingInput([
-                                    'type' => 'tel',
-                                    'id' => 'phone',
-                                    'name' => 'phone',
-                                    'label' => __('ui.contact_page.phone_number'),
-                                    'placeholder' => '50 123 4567',
-                                    'autocomplete' => 'tel',
-                                    'wrapperClass' => 'relative rounded-xl phone-field',
-                                    'inputAttrs' => ['data-form' => 'contact', 'data-field' => 'phone']
-                                ]) !!}
+                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-1.5" for="phone">
+                                    {{ __('ui.contact_page.phone_number') }}
+                                </label>
+                                <div class="phone-field rounded-xl bg-white border border-slate-300 shadow-2xs focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+                                    <input type="tel"
+                                           id="phone"
+                                           name="phone"
+                                           placeholder="50 123 4567"
+                                           autocomplete="tel"
+                                           data-form="contact"
+                                           data-field="phone"
+                                           class="w-full py-3 px-3.5 bg-transparent text-base sm:text-sm font-semibold text-slate-900 border-0 focus:outline-none placeholder:text-slate-400">
+                                </div>
                             </div>
                             <div>
-                                {!! renderFloatingInput([
-                                    'type' => 'text',
-                                    'id' => 'subject',
-                                    'name' => 'subject',
-                                    'label' => __('ui.contact_page.subject'),
-                                    'placeholder' => __('ui.contact_page.subject'),
-                                    'autocomplete' => 'off',
-                                    'inputAttrs' => ['maxlength' => '160', 'data-form' => 'contact', 'data-field' => 'subject']
-                                ]) !!}
+                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-1.5" for="subject">
+                                    {{ __('ui.contact_page.subject') }}
+                                </label>
+                                <div class="rounded-xl bg-white border border-slate-300 shadow-2xs focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+                                    <input type="text"
+                                           id="subject"
+                                           name="subject"
+                                           maxlength="160"
+                                           placeholder="{{ __('ui.contact_page.subject') }}"
+                                           autocomplete="off"
+                                           data-form="contact"
+                                           data-field="subject"
+                                           class="w-full px-3.5 py-3 rounded-xl bg-transparent text-base sm:text-sm font-semibold text-slate-900 border-0 focus:outline-none placeholder:text-slate-400">
+                                </div>
                             </div>
                         </div>
 
                         <div>
-                            {!! renderFloatingTextarea([
-                                'id' => 'message',
-                                'name' => 'message',
-                                'label' => __('ui.contact_page.your_message'),
-                                'placeholder' => __('ui.contact_page.your_message'),
-                                'autocomplete' => 'off',
-                                'required' => true,
-                                'inputAttrs' => ['maxlength' => '5000', 'style' => 'height: 140px', 'data-form' => 'contact', 'data-field' => 'message']
-                            ]) !!}
+                            <label class="block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-1.5" for="message">
+                                {{ __('ui.contact_page.your_message') }} <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="rounded-xl bg-white border border-slate-300 shadow-2xs focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+                                <textarea id="message"
+                                          name="message"
+                                          maxlength="5000"
+                                          placeholder="{{ __('ui.contact_page.your_message') }}"
+                                          autocomplete="off"
+                                          required
+                                          style="height: 140px"
+                                          data-form="contact"
+                                          data-field="message"
+                                          class="w-full px-3.5 py-3 rounded-xl bg-transparent text-base sm:text-sm font-semibold text-slate-900 border-0 focus:outline-none placeholder:text-slate-400 resize-y"></textarea>
+                            </div>
                         </div>
 
                         @if(!empty($turnstileEnabled) && !empty($turnstileSiteKey))

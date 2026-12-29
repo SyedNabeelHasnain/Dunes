@@ -1,4 +1,4 @@
-import { escapeHtml } from '../utils/dom.js';
+import { escapeHtml, prefersReducedMotion, trackAnalyticsEvent } from '../utils/dom.js';
 
 export function registerGlobalSearchModal(Alpine) {
 /**

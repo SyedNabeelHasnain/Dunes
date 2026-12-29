@@ -19,7 +19,7 @@
      role="dialog"
      aria-modal="true"
      aria-labelledby="safariMatcherModalLabel"
-     @keydown.escape.window="$store.modal.close()">
+     @keydown.escape.window="if ($store.modal.active === 'safari-matcher') $store.modal.close()">
 
     <!-- Backdrop -->
     <div x-show="$store.modal.active === 'safari-matcher'"

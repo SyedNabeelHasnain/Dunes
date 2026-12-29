@@ -28,7 +28,7 @@
      role="dialog"
      aria-modal="true"
      aria-labelledby="welcomeOfferModalTitle"
-     @keydown.escape.window="$store.modal.close()">
+     @keydown.escape.window="if ($store.modal.active === 'welcome-offer') $store.modal.close()">
 
     <template x-if="$store.modal.active === 'welcome-offer'">
     <div class="contents">

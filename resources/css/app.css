@@ -1132,8 +1132,8 @@ body {
   box-shadow: 0 2px 6px rgba(249, 115, 22, 0.3);
 }
 
-/* Automatically lift floating WhatsApp CTA on mobile when a sticky bottom booking bar is present */
-@media (max-width: 639px) {
+/* Automatically lift floating WhatsApp CTA on mobile & tablet (<1024px, matching lg:hidden) when a sticky bottom booking bar is present */
+@media (max-width: 1023.98px) {
   body:has(.mobile-sticky-bar) #globalWhatsappFloat,
   body:has([aria-label="Tour booking quick bar"]) #globalWhatsappFloat {
     bottom: 5.5rem !important;

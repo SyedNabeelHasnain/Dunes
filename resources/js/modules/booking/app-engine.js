@@ -1,4 +1,4 @@
-import { escapeHtml, lockBodyScroll, unlockBodyScroll, prefersReducedMotion, trackAnalyticsEvent, attachDialogFocusTrap } from '../utils/dom.js';
+import { readLocalStorage, escapeHtml, lockBodyScroll, unlockBodyScroll, prefersReducedMotion, trackAnalyticsEvent, attachDialogFocusTrap } from '../utils/dom.js';
 
 export function createAndRegisterAppEngine(Alpine) {
 // =============================================================================
@@ -751,7 +751,6 @@ const App = {
             const data = JSON.parse(raw.replace(/^\uFEFF+/, '').trim());
 
             if (data.success) {
-                        if (action === 'booking') { form._ddtIdempotencyKey = null; }
                 // If email is already verified in the database, mark it verified immediately without asking for OTP
                 if (data.already_verified || data.verified) {
                     this.markEmailVerified(input);
@@ -2087,7 +2086,7 @@ const App = {
                     : (el.href && !el.href.endsWith('#') && !el.href.startsWith('javascript:') ? el.href : '');
 
                 // Don't intercept purely social share links without target number
-                if (href.includes('wa.me/?text=') || href.includes('whatsapp://send?text=')) return;
+                if (href.includes('wa.me/?text=') || href.includes('whatsapp://send?text=') || href.includes('api.whatsapp.com/send?text=')) return;
 
                 // Verify this is a WhatsApp link or button
                 const isWa = href.includes('wa.me') || href.includes('api.whatsapp.com') || href.includes('whatsapp:') ||
@@ -2269,16 +2268,23 @@ const App = {
         const agreeInp = document.getElementById('waAgreement');
 
         // Pre-fill name and phone if already known from guest session or other forms
+        const storedProspect = (window.DunesProspect && typeof window.DunesProspect.get === 'function')
+            ? window.DunesProspect.get()
+            : null;
         if (nameInp && !nameInp.value) {
             const guestName = document.getElementById('bookingName')?.value
                 || document.getElementById('welcomeName')?.value
-                || readLocalStorage('dunes_guest_name') || '';
+                || readLocalStorage('dunes_guest_name')
+                || storedProspect?.name
+                || '';
             if (guestName) nameInp.value = guestName;
         }
         if (phoneInp && !phoneInp.value) {
             const guestPhone = document.getElementById('bookingPhone')?.value
                 || document.getElementById('welcomePhone')?.value
-                || readLocalStorage('dunes_guest_phone') || '';
+                || readLocalStorage('dunes_guest_phone')
+                || storedProspect?.phone
+                || '';
             if (guestPhone) {
                 if (phoneInp._iti && guestPhone.trim().startsWith('+') && typeof phoneInp._iti.setNumber === 'function') {
                     try { phoneInp._iti.setNumber(guestPhone.trim()); } catch (e) { phoneInp.value = guestPhone; }
@@ -4042,6 +4048,9 @@ const App = {
                     }
 
                     if (data.success) {
+                        if (action === 'booking') {
+                            form._ddtIdempotencyKey = null;
+                        }
                         const targetUrl = data.redirect_url || (data.reference ? ('/thankyou?ref=' + encodeURIComponent(data.reference)) : null);
 
                         // Enhanced Conversions + Meta Advanced Matching User Context + Deduplicated Lead/Checkout Events

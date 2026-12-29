@@ -31,7 +31,7 @@
      role="dialog"
      aria-modal="true"
      aria-labelledby="customSafariModalLabel"
-     @keydown.escape.window="$store.modal.close()">
+     @keydown.escape.window="if ($store.modal.active === 'custom-safari') $store.modal.close()">
 
     <!-- Backdrop -->
     <div x-show="$store.modal.active === 'custom-safari'"

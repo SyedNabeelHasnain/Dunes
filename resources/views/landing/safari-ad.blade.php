@@ -290,7 +290,7 @@
 </section>
 
 <!-- Sticky Mobile Conversion Bar -->
-<div class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2.5 shadow-lg">
+<div x-data x-show="!$store.modal.active && !$store.mobileNav.open" x-cloak class="mobile-sticky-bar lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2.5 shadow-lg pb-safe">
     <div class="grid grid-cols-2 gap-2.5 max-w-md mx-auto">
         <button type="button"
                 class="btn-desert-animated text-white text-xs sm:text-sm font-extrabold rounded-full py-3 px-3 min-h-[44px] cursor-pointer"

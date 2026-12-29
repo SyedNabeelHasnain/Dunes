@@ -23,7 +23,7 @@
      role="dialog"
      aria-modal="true"
      aria-labelledby="whatsappModalLabel"
-     @keydown.escape.window="$store.modal.close()">
+     @keydown.escape.window="if ($store.modal.active === 'whatsapp') $store.modal.close()">
 
     <!-- Backdrop -->
     <div x-show="$store.modal.active === 'whatsapp'"

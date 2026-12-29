@@ -505,7 +505,7 @@
 </section>
 
 <!-- Sticky Mobile Bottom Calculation Bar (visible on screens below lg) -->
-<div x-data x-show="!$store.modal.active && !$store.mobileNav.open" x-cloak class="fixed bottom-0 inset-x-0 bg-slate-950/95 backdrop-blur-md px-4 py-3 border-t border-white/15 shadow-2xl lg:hidden flex items-center justify-between z-40 pb-safe" style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));">
+<div x-data x-show="!$store.modal.active && !$store.mobileNav.open" x-cloak class="mobile-sticky-bar fixed bottom-0 inset-x-0 bg-slate-950/95 backdrop-blur-md px-4 py-3 border-t border-white/15 shadow-2xl lg:hidden flex items-center justify-between z-40 pb-safe" style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));">
     <div>
         <span class="text-slate-400 block text-[9px] uppercase font-bold tracking-wider">Estimated Total</span>
         <div class="text-xl font-black text-amber-400" id="customizerMobileTotalDisplay" data-aed="{{ $pInitialTotal }}">{{ __('ui.common.aed') }} {{ $pInitialTotal }}</div>

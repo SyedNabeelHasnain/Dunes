@@ -261,16 +261,25 @@
             if (this.currentIndex === -1) this.currentIndex = 0;
             this.activeItem = currentList[this.currentIndex] || item;
             this.lightboxOpen = true;
-            document.body.classList.add('overflow-hidden');
+            if (!this._lbScrollLocked) {
+                this._lbScrollLocked = true;
+                if (typeof window.lockBodyScroll === 'function') window.lockBodyScroll();
+                else document.body.classList.add('overflow-hidden');
+            }
             if (push && this.activeItem) {
                 this.updateUrl(this.activeItem.id);
             }
         },
         closeLightbox() {
+            if (!this.lightboxOpen && !this._lbScrollLocked) return;
             this.lightboxOpen = false;
             this.activeItem = null;
             this.copiedShare = false;
-            document.body.classList.remove('overflow-hidden');
+            if (this._lbScrollLocked) {
+                this._lbScrollLocked = false;
+                if (typeof window.unlockBodyScroll === 'function') window.unlockBodyScroll();
+                else document.body.classList.remove('overflow-hidden');
+            }
             this.updateUrl(null);
         },
         nextItem() {
@@ -303,7 +312,7 @@
             }).catch(() => {});
         }
     }"
-    @keydown.escape.window="closeLightbox()"
+    @keydown.escape.window="if (lightboxOpen) closeLightbox()"
     @keydown.arrow-right.window="lightboxOpen && nextItem()"
     @keydown.arrow-left.window="lightboxOpen && prevItem()">
 
@@ -795,6 +804,7 @@
                     <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $settings['site_whatsapp'] ?? '971502456056') }}?text={{ urlencode('Hello Dunes Discovery, I saw your guest gallery photos and want to book a desert safari!') }}" 
                        target="_blank" 
                        rel="noopener"
+                       @click="closeLightbox()"
                        class="w-full py-2.5 px-4 rounded-xl font-bold text-xs text-emerald-400 bg-emerald-950/50 hover:bg-emerald-900/50 border border-emerald-500/30 flex items-center justify-center gap-2 transition-colors">
                         <i class="bi bi-whatsapp text-sm" aria-hidden="true"></i>
                         <span>Chat with Safari Specialist on WhatsApp</span>
@@ -825,7 +835,11 @@
         openModal(v) {
             this.activeVideo = v;
             this.modalOpen = true;
-            document.body.classList.add('overflow-hidden');
+            if (!this._vidScrollLocked) {
+                this._vidScrollLocked = true;
+                if (typeof window.lockBodyScroll === 'function') window.lockBodyScroll();
+                else document.body.classList.add('overflow-hidden');
+            }
             this.$nextTick(() => {
                 const player = this.$refs.galleryReelsPlayer;
                 if (player) {
@@ -835,11 +849,16 @@
             });
         },
         closeModal() {
+            if (!this.modalOpen && !this._vidScrollLocked) return;
             const player = this.$refs.galleryReelsPlayer;
             if (player) { player.pause(); }
             this.modalOpen = false;
             this.activeVideo = null;
-            document.body.classList.remove('overflow-hidden');
+            if (this._vidScrollLocked) {
+                this._vidScrollLocked = false;
+                if (typeof window.unlockBodyScroll === 'function') window.unlockBodyScroll();
+                else document.body.classList.remove('overflow-hidden');
+            }
         },
         scrollReels(delta) {
             const el = this.$refs.reelsTrack;
@@ -981,8 +1000,8 @@
 
         <!-- Modal Container -->
         <div class="relative z-10 w-full max-w-lg sm:max-w-xl md:max-w-2xl bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-slate-800 flex flex-col max-h-[92vh]"
-             @click.outside="closeModal()"
-             @keydown.escape.window="closeModal()">
+             @click.outside="if (modalOpen) closeModal()"
+             @keydown.escape.window="if (modalOpen) closeModal()">
             
             <!-- Video Player -->
             <div class="relative w-full bg-black aspect-9/16 sm:aspect-video flex items-center justify-center max-h-[60vh] overflow-hidden">

@@ -1,6 +1,13 @@
 <?php
 
 use App\Models\Language;
+use App\Models\Review;
+use App\Models\Tour;
+use App\Services\DynamicPricingTokenService;
+use App\Services\ReviewMediaGalleryService;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 
 if (! function_exists('buildHtmlAttrs')) {
     function buildHtmlAttrs(array $attrs = []): string
@@ -53,6 +60,15 @@ if (! function_exists('renderFloatingInput')) {
         }
         if ($required) {
             $inputAttrs['required'] = true;
+        }
+        if ($type === 'tel') {
+            $extLabelAttrs = array_merge($labelAttrs, [
+                'for' => $id,
+                'class' => $opts['labelClass'] ?? 'block text-[11px] font-extrabold text-slate-700 uppercase tracking-wider mb-1.5',
+            ]);
+            $inputAttrs['class'] = $opts['inputClass'] ?? 'w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base sm:text-sm font-semibold text-slate-800 outline-hidden focus:border-primary';
+
+            return '<div><label'.buildHtmlAttrs($extLabelAttrs).'>'.htmlspecialchars($label, ENT_QUOTES, 'UTF-8').'</label><div'.buildHtmlAttrs($wrapperAttrs).'><input'.buildHtmlAttrs($inputAttrs).'></div></div>';
         }
         if ($labelClass !== '') {
             $labelAttrs['class'] = $labelClass;
@@ -122,7 +138,7 @@ if (! function_exists('localized_route')) {
 
         // Non-default locale: if named localized route exists, use it directly
         $localizedName = str_starts_with($name, 'locale.') ? $name : "locale.{$name}";
-        $routes = \Illuminate\Support\Facades\Route::getRoutes();
+        $routes = Route::getRoutes();
         if ($routes && $routes->hasNamedRoute($localizedName)) {
             if (is_array($parameters)) {
                 $params = array_merge(['locale' => $targetLocale], $parameters);
@@ -321,7 +337,7 @@ if (! function_exists('safe_uploaded_image_ext')) {
     /**
      * Determine a safe server-verified image extension from MIME/magic bytes, never raw client filename.
      */
-    function safe_uploaded_image_ext(\Illuminate\Http\UploadedFile $file, string $default = 'jpg'): string
+    function safe_uploaded_image_ext(UploadedFile $file, string $default = 'jpg'): string
     {
         $allowed = ['jpg', 'jpeg', 'png', 'webp', 'avif'];
         $guessed = strtolower((string) ($file->guessExtension() ?: $file->extension() ?: ''));
@@ -497,10 +513,10 @@ if (! function_exists('flush_review_and_social_proof_caches')) {
             'site_home_reviews_feed',
             'site_home_reviews_feed_v2',
             'site_home_first_party_reviews',
-            \App\Models\Review::HOMEPAGE_CACHE_KEY,
-            \App\Models\Review::HOMEPAGE_STATS_CACHE_KEY,
-            \App\Services\ReviewMediaGalleryService::CACHE_KEY_ITEMS,
-            \App\Services\ReviewMediaGalleryService::CACHE_KEY_HOMEPAGE,
+            Review::HOMEPAGE_CACHE_KEY,
+            Review::HOMEPAGE_STATS_CACHE_KEY,
+            ReviewMediaGalleryService::CACHE_KEY_ITEMS,
+            ReviewMediaGalleryService::CACHE_KEY_HOMEPAGE,
             'site_llms_txt',
             'site_llms_full_txt',
             'site_social_proof_feed',
@@ -513,7 +529,7 @@ if (! function_exists('flush_review_and_social_proof_caches')) {
             'site_home_cache',
         ];
         foreach ($keys as $key) {
-            \Illuminate\Support\Facades\Cache::forget($key);
+            Cache::forget($key);
         }
     }
 }
@@ -571,7 +587,7 @@ if (! function_exists('resolve_pricing_tokens')) {
      * Resolve dynamic live pricing variables (e.g. {{min_price}}, {{tier_price:...}}, {{addon_price:...}})
      * against the active database pricing snapshot without mutating persisted CMS records.
      */
-    function resolve_pricing_tokens(?string $text, ?\App\Models\Tour $tour = null, ?string $locale = null): string
+    function resolve_pricing_tokens(?string $text, ?Tour $tour = null, ?string $locale = null): string
     {
         if ($text === null || $text === '') {
             return '';
@@ -582,8 +598,8 @@ if (! function_exists('resolve_pricing_tokens')) {
         }
 
         try {
-            return app(\App\Services\DynamicPricingTokenService::class)->resolve($text, $tour, $locale);
-        } catch (\Throwable) {
+            return app(DynamicPricingTokenService::class)->resolve($text, $tour, $locale);
+        } catch (Throwable) {
             return $text;
         }
     }
@@ -593,11 +609,11 @@ if (! function_exists('pricing_token')) {
     /**
      * Resolve a single dynamic pricing token directly by name (safe inside Blade echo directives).
      */
-    function pricing_token(string $token, ?string $target = null, ?string $fallback = null, ?\App\Models\Tour $tour = null, ?string $locale = null): string
+    function pricing_token(string $token, ?string $target = null, ?string $fallback = null, ?Tour $tour = null, ?string $locale = null): string
     {
         try {
-            return app(\App\Services\DynamicPricingTokenService::class)->resolveToken($token, $target, $fallback, $tour, $locale);
-        } catch (\Throwable) {
+            return app(DynamicPricingTokenService::class)->resolveToken($token, $target, $fallback, $tour, $locale);
+        } catch (Throwable) {
             return (string) ($fallback ?? '');
         }
     }

@@ -16,7 +16,7 @@
      role="dialog"
      aria-modal="true"
      aria-labelledby="exitIntentModalLabel"
-     @keydown.escape.window="$store.modal.close()">
+     @keydown.escape.window="if ($store.modal.active === 'exit-intent') $store.modal.close()">
 
     <!-- Backdrop -->
     <div x-show="$store.modal.active === 'exit-intent'"

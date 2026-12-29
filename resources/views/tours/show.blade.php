@@ -393,7 +393,7 @@
         </div>
     @endif
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full pb-8 sm:pb-10 pt-28 sm:pt-40 lg:pt-44 text-white">
+    <div class="max-w-7xl mx-auto {{ $totalHeroImages >= 2 ? 'px-16 sm:px-20 lg:px-24' : 'px-4 sm:px-6 lg:px-8' }} relative z-10 w-full pb-8 sm:pb-10 pt-28 sm:pt-40 lg:pt-44 text-white">
         <nav aria-label="{{ __('ui.common.breadcrumb') }}" class="mb-4">
             <ol class="flex items-center gap-2 text-xs sm:text-sm text-white/75 flex-wrap">
                 <li><a href="{{ localized_route('home') }}" class="hover:text-white transition-colors">{{ __('ui.nav.home') }}</a></li>
@@ -1278,6 +1278,8 @@
         videos: [],
         activeVideo: null,
         modalOpen: false,
+        _scrollLocked: false,
+        _releaseTrap: null,
         init() {
             const el = document.getElementById('tourVideoReviewsData');
             if (el) { try { this.videos = JSON.parse(el.textContent || '[]'); } catch (e) { this.videos = []; } }
@@ -1286,15 +1288,37 @@
             this.activeVideo = v;
             if (!this.activeVideo) return;
             this.modalOpen = true;
-            document.body.classList.add('overflow-hidden');
+            if (!this._scrollLocked) {
+                this._scrollLocked = true;
+                if (typeof window.lockBodyScroll === 'function') window.lockBodyScroll();
+                else document.body.classList.add('overflow-hidden');
+            }
+            this.$nextTick(() => {
+                const dlg = this.$refs.tourVideoDialog;
+                if (dlg && typeof this.$trapDialogFocus === 'function') {
+                    this._releaseTrap?.();
+                    this._releaseTrap = this.$trapDialogFocus(dlg, () => this.closeModal());
+                }
+            });
         },
         closeModal() {
+            if (!this.modalOpen && !this._scrollLocked) return;
+            const player = this.$refs.tourVideoPlayer;
+            if (player && typeof player.pause === 'function') {
+                try { player.pause(); } catch (e) {}
+            }
+            this._releaseTrap?.();
+            this._releaseTrap = null;
             this.modalOpen = false;
             this.activeVideo = null;
-            document.body.classList.remove('overflow-hidden');
+            if (this._scrollLocked) {
+                this._scrollLocked = false;
+                if (typeof window.unlockBodyScroll === 'function') window.unlockBodyScroll();
+                else document.body.classList.remove('overflow-hidden');
+            }
         }
     }"
-    @keydown.escape.window="closeModal()">
+    @keydown.escape.window="if (modalOpen) closeModal()">
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
@@ -1371,9 +1395,12 @@
 
     <!-- Tour Video Modal Player (Lazy-mounted on open) -->
     <template x-if="modalOpen">
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 select-none bg-slate-950/90 backdrop-blur-md"
+    <div x-ref="tourVideoDialog"
+         tabindex="-1"
+         class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 select-none bg-slate-950/90 backdrop-blur-md focus:outline-none"
          role="dialog" 
          aria-modal="true"
+         @keydown.escape.stop.prevent="closeModal()"
          @click="closeModal()">
         
         <div class="relative z-20 w-full max-w-4xl bg-slate-900 rounded-3xl overflow-hidden border border-white/10 shadow-2xl flex flex-col md:flex-row" 
@@ -1381,7 +1408,7 @@
             
             <div class="relative md:w-3/5 bg-black flex items-center justify-center aspect-16/9 md:aspect-auto min-h-[280px] sm:min-h-[380px]">
                 <template x-if="activeVideo">
-                    <video :src="activeVideo.url" controls autoplay playsinline crossorigin="anonymous" class="w-full h-full object-contain max-h-[75vh]">
+                    <video x-ref="tourVideoPlayer" :src="activeVideo.url" controls autoplay playsinline crossorigin="anonymous" class="w-full h-full object-contain max-h-[75vh]">
                         <track kind="captions" srclang="en" label="English" :src="activeVideo.captions_url || ('/video-captions/' + encodeURIComponent(activeVideo.id || '') + '.vtt')" default>
                     </video>
                 </template>
@@ -1443,6 +1470,8 @@
         reportedBroken: {},
         activeItem: null,
         lightboxOpen: false,
+        _scrollLocked: false,
+        _releaseTrap: null,
         currentIndex: 0,
         touchStartX: 0,
         init() {
@@ -1454,12 +1483,30 @@
             if (this.currentIndex === -1) this.currentIndex = 0;
             this.activeItem = this.items[this.currentIndex] || item;
             this.lightboxOpen = true;
-            document.body.classList.add('overflow-hidden');
+            if (!this._scrollLocked) {
+                this._scrollLocked = true;
+                if (typeof window.lockBodyScroll === 'function') window.lockBodyScroll();
+                else document.body.classList.add('overflow-hidden');
+            }
+            this.$nextTick(() => {
+                const dlg = this.$refs.tourLightboxDialog;
+                if (dlg && typeof this.$trapDialogFocus === 'function') {
+                    this._releaseTrap?.();
+                    this._releaseTrap = this.$trapDialogFocus(dlg, () => this.closeLightbox());
+                }
+            });
         },
         closeLightbox() {
+            if (!this.lightboxOpen && !this._scrollLocked) return;
+            this._releaseTrap?.();
+            this._releaseTrap = null;
             this.lightboxOpen = false;
             this.activeItem = null;
-            document.body.classList.remove('overflow-hidden');
+            if (this._scrollLocked) {
+                this._scrollLocked = false;
+                if (typeof window.unlockBodyScroll === 'function') window.unlockBodyScroll();
+                else document.body.classList.remove('overflow-hidden');
+            }
         },
         nextItem() {
             if (!this.items.length) {
@@ -1498,7 +1545,7 @@
             }).catch(() => {});
         }
     }"
-    @keydown.escape.window="closeLightbox()"
+    @keydown.escape.window="if (lightboxOpen) closeLightbox()"
     @keydown.arrow-right.window="lightboxOpen && nextItem()"
     @keydown.arrow-left.window="lightboxOpen && prevItem()">
 
@@ -1584,7 +1631,10 @@
 
     <!-- Tour Lightbox Modal (Lazy-mounted on open) -->
     <template x-if="lightboxOpen">
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 select-none"
+    <div x-ref="tourLightboxDialog"
+         tabindex="-1"
+         class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 select-none focus:outline-none"
+         @keydown.escape.stop.prevent="closeLightbox()"
          @touchstart.passive="touchStartX = $event.changedTouches[0].screenX"
          @touchend.passive="const diff = $event.changedTouches[0].screenX - touchStartX; if (diff > 45) prevItem(); else if (diff < -45) nextItem();"
          role="dialog"

@@ -8,12 +8,12 @@
 <!-- Floating Comparison Bar (Sticky Bottom Pill — Lazy-mounted inner pill when items > 0) -->
 <div id="compareFloatingBar"
      x-data="{}"
-     x-show="$store.compare.items && $store.compare.items.length > 0"
+     x-show="$store.compare.items && $store.compare.items.length > 0 && !$store.modal.active && !$store.mobileNav.open"
      x-cloak
      style="display: none;"
-     class="fixed bottom-20 sm:bottom-6 inset-x-0 mx-auto z-40 mb-safe max-w-[94%] w-fit transition-all">
+     class="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-30 mb-safe max-w-[94%] w-fit pointer-events-none transition-all">
     <template x-if="$store.compare.items && $store.compare.items.length > 0">
-    <div class="flex items-center gap-3 px-4 py-2.5 rounded-full shadow-2xl bg-slate-950/95 border border-primary backdrop-blur-md">
+    <div class="pointer-events-auto flex items-center gap-3 px-4 py-2.5 rounded-full shadow-2xl bg-slate-950/95 border border-primary backdrop-blur-md">
         <div class="flex items-center -space-x-2 rtl:space-x-reverse" id="compareThumbBubbles"></div>
         <div class="text-white text-xs font-bold pe-2 border-e border-slate-700 hidden sm:block">
             <span id="compareCountLabel" x-text="$store.compare.items ? $store.compare.items.length : 0">0</span>/3
@@ -47,7 +47,7 @@
      role="dialog"
      aria-modal="true"
      aria-labelledby="compareDrawerTitle"
-     @keydown.escape.window="$store.modal.close()">
+     @keydown.escape.window="if ($store.modal.active === 'compare') $store.modal.close()">
 
     <!-- Backdrop -->
     <div x-show="$store.modal.active === 'compare'"

@@ -943,11 +943,12 @@
     <!-- Core Web Vitals Real-User Monitoring (RUM) Beacon -->
     <script defer src="{{ asset('assets/js/dunes-rum.js') }}?v={{ @filemtime(public_path('assets/js/dunes-rum.js')) ?: '20261202' }}"></script>
 
-    <!-- Persistent Floating WhatsApp Action Button (Auto-lifts above mobile sticky booking bars) -->
+    <!-- Persistent Floating WhatsApp Action Button (Auto-lifts above mobile/tablet sticky booking bars, hides while modal/drawer open) -->
     <a href="https://wa.me/{{ preg_replace('/[^0-9]/','',$waPhone) }}?text={{ urlencode(($settings['whatsapp_prefill_message'] ?? '') !== '' ? $settings['whatsapp_prefill_message'] : 'Hi Dunes Discovery! I would like to inquire about booking a Dubai Desert Safari.') }}"
        target="_blank"
        rel="noopener"
        id="globalWhatsappFloat"
+       x-show="!$store.modal.active && !$store.mobileNav.open"
        class="whatsapp-floating-btn fixed bottom-5 end-4 sm:end-5 z-40 flex items-center justify-center gap-2.5 min-w-[48px] min-h-[48px] px-3.5 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 group cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
        aria-label="Chat with Safari Concierge on WhatsApp"
        data-action="whatsapp">

@@ -16,7 +16,7 @@
      role="dialog" 
      aria-modal="true"
      aria-labelledby="bookingModalTitle"
-     @keydown.escape.window="$store.modal.close()">
+     @keydown.escape.window="if ($store.modal.active === 'booking') $store.modal.close()">
 
     <!-- Backdrop -->
     <div x-show="$store.modal.active === 'booking'"
