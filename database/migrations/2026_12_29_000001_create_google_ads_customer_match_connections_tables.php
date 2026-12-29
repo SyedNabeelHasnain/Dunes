@@ -13,13 +13,13 @@ return new class extends Migration
             Schema::create('google_ads_customer_match_connections', function (Blueprint $table) {
                 $table->id();
                 $table->string('name', 140);
-                $table->string('google_ads_customer_id', 32)->index();
+                $table->string('google_ads_customer_id', 32);
                 $table->string('google_ads_account_name', 140)->nullable();
                 $table->string('login_customer_id', 32)->nullable();
                 $table->string('audience_list_name', 160)->nullable();
                 $table->string('product_destination_id', 64)->nullable();
-                $table->string('sync_mode', 24)->default('https_pull')->index(); // https_pull | api_push | hybrid
-                $table->string('feed_slug', 80)->unique();
+                $table->string('sync_mode', 24)->default('https_pull'); // https_pull | api_push | hybrid
+                $table->string('feed_slug', 80);
                 $table->string('basic_auth_username', 80);
                 $table->text('basic_auth_password_encrypted')->nullable();
                 $table->boolean('restrict_to_google_cidrs')->default(false);
@@ -37,7 +37,7 @@ return new class extends Migration
                 $table->boolean('auto_sync_enabled')->default(true);
                 $table->string('sync_frequency', 24)->default('daily'); // hourly | every_6_hours | daily | weekly | manual
                 $table->boolean('auto_push_removals')->default(true);
-                $table->boolean('is_active')->default(true)->index();
+                $table->boolean('is_active')->default(true);
                 $table->timestamp('last_pulled_at')->nullable();
                 $table->string('last_pulled_ip', 64)->nullable();
                 $table->boolean('last_pulled_from_google_cidr')->default(false);
@@ -54,15 +54,20 @@ return new class extends Migration
                 $table->unsignedInteger('total_push_count')->default(0);
                 $table->unsignedBigInteger('created_by')->nullable();
                 $table->timestamps();
+
+                $table->index('google_ads_customer_id', 'gads_cm_conn_cust_id_idx');
+                $table->index('sync_mode', 'gads_cm_conn_sync_mode_idx');
+                $table->unique('feed_slug', 'gads_cm_conn_feed_slug_uq');
+                $table->index('is_active', 'gads_cm_conn_active_idx');
             });
         }
 
         if (! Schema::hasTable('google_ads_customer_match_sync_logs')) {
             Schema::create('google_ads_customer_match_sync_logs', function (Blueprint $table) {
                 $table->id();
-                $table->unsignedBigInteger('connection_id')->nullable()->index();
-                $table->string('direction', 24)->index();
-                $table->string('status', 24)->index();
+                $table->unsignedBigInteger('connection_id')->nullable();
+                $table->string('direction', 24);
+                $table->string('status', 24);
                 $table->unsignedSmallInteger('http_status')->default(200);
                 $table->unsignedInteger('records_total')->default(0);
                 $table->unsignedInteger('email_count')->default(0);
@@ -80,7 +85,12 @@ return new class extends Migration
                 $table->string('message', 500)->nullable();
                 $table->json('diagnostics_json')->nullable();
                 $table->unsignedBigInteger('triggered_by')->nullable();
-                $table->timestamp('created_at')->useCurrent()->index();
+                $table->timestamp('created_at')->useCurrent();
+
+                $table->index('connection_id', 'gads_cm_logs_conn_id_idx');
+                $table->index('direction', 'gads_cm_logs_dir_idx');
+                $table->index('status', 'gads_cm_logs_status_idx');
+                $table->index('created_at', 'gads_cm_logs_created_idx');
             });
         }
 

@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class GoogleAdsDataManagerSyncTest extends TestCase
@@ -51,6 +52,18 @@ class GoogleAdsDataManagerSyncTest extends TestCase
 
     public function test_converted_booking_linkage_multi_identifier_retention_and_tax_invoice_backfill(): void
     {
+        foreach (['google_ads_customer_match_connections', 'google_ads_customer_match_sync_logs'] as $tableName) {
+            $this->assertLessThanOrEqual(64, strlen($tableName));
+            foreach (Schema::getIndexes($tableName) as $idx) {
+                $idxName = (string) ($idx['name'] ?? '');
+                $this->assertLessThanOrEqual(
+                    64,
+                    strlen($idxName),
+                    "MySQL 8.0 limits index names to 64 chars; '{$idxName}' on '{$tableName}' is ".strlen($idxName).' chars.'
+                );
+            }
+        }
+
         // Guest 1: Submitted WhatsApp lead with UK mobile ONLY, then admin converted to Booking where guest gave UAE tourist SIM + work email
         $booking1 = Booking::create([
             'reference' => 'DDT-CONV-101',

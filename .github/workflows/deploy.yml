@@ -108,6 +108,7 @@ jobs:
             tests/Feature/MultiLanguageArchitectureTest.php \
             tests/Feature/AuditWaveRemediationVerificationTest.php \
             tests/Feature/GoogleAdsCustomerMatchTest.php \
+            tests/Feature/GoogleAdsDataManagerSyncTest.php \
             tests/Feature/EnterpriseTomsWaves1And2Test.php \
             tests/Feature/EnterpriseTomsWaves3And4Test.php
 
