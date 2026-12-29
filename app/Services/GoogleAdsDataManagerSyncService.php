@@ -51,6 +51,8 @@ class GoogleAdsDataManagerSyncService
         'CONSENT_STATUS_UNSPECIFIED',
     ];
 
+    public const DEFAULT_HTTPS_CSV_TEMPLATE = 'data_manager_9col_ip';
+
     /**
      * All 27 official IPv4 CIDR ranges used by Google Ads Data Manager ("Use HTTPS as a data source").
      *
@@ -152,7 +154,7 @@ class GoogleAdsDataManagerSyncService
                 'feed_slug' => GoogleAdsCustomerMatchConnection::generateFeedSlug('239-224-5533'),
                 'basic_auth_username' => 'ddt_gads_2392245533',
                 'restrict_to_google_cidrs' => false,
-                'csv_template' => 'full_6col',
+                'csv_template' => self::DEFAULT_HTTPS_CSV_TEMPLATE,
                 'csv_format' => 'plain',
                 'filters_json' => [
                     'sources' => ['booking', 'incomplete_booking', 'whatsapp_lead'],
@@ -274,7 +276,7 @@ class GoogleAdsDataManagerSyncService
      *   sample_rows: list<list<string>>,
      *   contacts: list<array<string, mixed>>,
      *   stats: array<string, mixed>,
-     *   csv_stats: array{exported_count: int, email_count: int, phone_count: int, both_count: int}
+     *   csv_stats: array{exported_count: int, email_count: int, phone_count: int, both_count: int, ip_count: int}
      * }
      */
     public function buildConnectionFeedPayload(GoogleAdsCustomerMatchConnection $connection): array
@@ -284,7 +286,7 @@ class GoogleAdsDataManagerSyncService
 
         $template = in_array($connection->csv_template, GoogleAdsCustomerMatchService::VALID_TEMPLATES, true)
             ? $connection->csv_template
-            : 'full_6col';
+            : self::DEFAULT_HTTPS_CSV_TEMPLATE;
         $format = in_array($connection->csv_format, GoogleAdsCustomerMatchService::VALID_FORMATS, true)
             ? $connection->csv_format
             : 'plain';
@@ -315,6 +317,7 @@ class GoogleAdsDataManagerSyncService
                 'email_count' => $csvData['email_count'],
                 'phone_count' => $csvData['phone_count'],
                 'both_count' => $csvData['both_count'],
+                'ip_count' => $csvData['ip_count'] ?? 0,
             ],
         ];
     }
@@ -439,11 +442,51 @@ class GoogleAdsDataManagerSyncService
                 continue;
             }
 
-            $member = [
-                'userData' => [
-                    'userIdentifiers' => $identifiers,
-                ],
-            ];
+            $ipDataEntries = [];
+            if (! $this->customerMatch->isIpMatchingRestrictedCountry($regionCode !== '' ? $regionCode : null)) {
+                $candidateWindows = ! empty($contact['ip_windows']) && is_array($contact['ip_windows'])
+                    ? $contact['ip_windows']
+                    : (! empty($contact['ip_address']) ? [[
+                        'ip_address' => $contact['ip_address'],
+                        'first_timestamp' => $contact['first_ip_timestamp'] ?? null,
+                        'last_timestamp' => $contact['last_ip_timestamp'] ?? null,
+                    ]] : []);
+
+                foreach ($candidateWindows as $win) {
+                    $cleanIp = $this->customerMatch->normalizePublicIp((string) ($win['ip_address'] ?? ''));
+                    if ($cleanIp === null) {
+                        continue;
+                    }
+                    $ipEntry = ['ipAddress' => $cleanIp];
+                    $startTs = $this->customerMatch->normalizeInteractionTimestamp($win['first_timestamp'] ?? null);
+                    $endTs = $this->customerMatch->normalizeInteractionTimestamp($win['last_timestamp'] ?? null);
+                    if ($startTs !== null && $endTs !== null && strcmp($startTs, $endTs) > 0) {
+                        [$startTs, $endTs] = [$endTs, $startTs];
+                    }
+                    if ($startTs !== null) {
+                        $ipEntry['observeStartTime'] = $startTs;
+                    }
+                    if ($endTs !== null) {
+                        $ipEntry['observeEndTime'] = $endTs;
+                    }
+                    $ipDataEntries[] = $ipEntry;
+                }
+            }
+
+            $member = $ipDataEntries !== []
+                ? [
+                    'compositeData' => [
+                        'userData' => [
+                            'userIdentifiers' => $identifiers,
+                        ],
+                        'ipData' => $ipDataEntries,
+                    ],
+                ]
+                : [
+                    'userData' => [
+                        'userIdentifiers' => $identifiers,
+                    ],
+                ];
 
             if ($includeConsent) {
                 $member['consent'] = [

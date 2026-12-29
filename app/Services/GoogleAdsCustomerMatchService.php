@@ -43,14 +43,16 @@ class GoogleAdsCustomerMatchService
         'whatsapp_lead',
     ];
 
-    public const VALID_FORMATS = ['plain', 'sha256'];
+    public const VALID_FORMATS = ['plain', 'sha256', 'sha256_base64'];
 
     public const VALID_TEMPLATES = [
         'email_phone',
         'full_6col',
+        'data_manager_9col_ip',
         'manual_multi_key_8col',
         'multi_key_8col',
         'data_manager_10col_consent',
+        'data_manager_13col_full',
         'email_only',
         'phone_only',
     ];
@@ -107,6 +109,17 @@ class GoogleAdsCustomerMatchService
         'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR',
         'DE', 'GR', 'HU', 'IS', 'IE', 'IT', 'LV', 'LI', 'LT', 'LU',
         'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'GB',
+    ];
+
+    /**
+     * Countries where Google Ads Customer Match explicitly prohibits IP address & IP timestamp matching:
+     * European Economic Area (EEA), United Kingdom (GB), and Switzerland (CH).
+     */
+    public const IP_MATCHING_RESTRICTED_ISO2 = [
+        'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR',
+        'DE', 'GR', 'HU', 'IS', 'IE', 'IT', 'LV', 'LI', 'LT', 'LU',
+        'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE',
+        'GB', 'CH',
     ];
 
     /**
@@ -717,6 +730,163 @@ class GoogleAdsCustomerMatchService
         return $iso2 !== null && in_array(strtoupper($iso2), self::EEA_ISO2, true);
     }
 
+    /**
+     * Whether Google Ads Customer Match prohibits IP & interaction timestamp signals for this country
+     * (EEA + United Kingdom GB + Switzerland CH).
+     */
+    public function isIpMatchingRestrictedCountry(?string $iso2): bool
+    {
+        return $iso2 !== null && in_array(strtoupper($iso2), self::IP_MATCHING_RESTRICTED_ISO2, true);
+    }
+
+    /**
+     * Strictly normalize & validate a globally routable public IPv4 or IPv6 address for Google Ads Customer Match.
+     *
+     * Rejects loopback, RFC 1918 private, RFC 6598 CGNAT (100.64.0.0/10), link-local, multicast,
+     * RFC 5737 / RFC 3849 documentation test blocks (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 2001:db8::/32),
+     * RFC 2544 benchmark (198.18.0.0/15), and Google Ads Data Manager's own 27 crawler CIDRs.
+     */
+    public function normalizePublicIp(?string $raw): ?string
+    {
+        $clean = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', '', (string) $raw));
+        if ($clean === '') {
+            return null;
+        }
+
+        // If a proxy chain was stored ("clientIp, proxyIp"), evaluate left-to-right for the client's public IP
+        if (str_contains($clean, ',')) {
+            foreach (explode(',', $clean) as $part) {
+                $resolved = $this->normalizePublicIp($part);
+                if ($resolved !== null) {
+                    return $resolved;
+                }
+            }
+
+            return null;
+        }
+
+        if (in_array(strtolower($clean), ['n/a', 'na', 'null', 'none', 'unknown', 'not available', '0.0.0.0', '::', '::1'], true)) {
+            return null;
+        }
+
+        // Strip bracketed IPv6 with optional port: [2001:4860:4860::8888]:443 -> 2001:4860:4860::8888
+        if (str_starts_with($clean, '[')) {
+            $closeBracket = strpos($clean, ']');
+            if ($closeBracket === false) {
+                return null;
+            }
+            $clean = substr($clean, 1, $closeBracket - 1);
+        } elseif (substr_count($clean, ':') === 1 && str_contains($clean, '.')) {
+            // Strip accidental :port on IPv4: 94.200.12.34:54321 -> 94.200.12.34
+            [$ipPart] = explode(':', $clean, 2);
+            $clean = trim($ipPart);
+        }
+
+        // Strip IPv6 zone index (%eth0) if present
+        if (str_contains($clean, '%')) {
+            [$clean] = explode('%', $clean, 2);
+        }
+
+        if (filter_var($clean, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            $packed = @inet_pton($clean);
+            if ($packed === false || strlen($packed) !== 16) {
+                return null;
+            }
+
+            // Unwrap IPv4-mapped IPv6 (::ffff:a.b.c.d) and validate via strict IPv4 rules
+            if (substr($packed, 0, 12) === str_repeat("\x00", 10)."\xff\xff") {
+                $mappedIpv4 = @inet_ntop(substr($packed, 12, 4));
+
+                return is_string($mappedIpv4) ? $this->normalizePublicIp($mappedIpv4) : null;
+            }
+
+            if (! filter_var($clean, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                return null;
+            }
+
+            // Reject RFC 3849 IPv6 Documentation range (2001:db8::/32) & RFC 6666 Discard-Only (100::/64)
+            if (substr($packed, 0, 4) === "\x20\x01\x0d\xb8" || substr($packed, 0, 8) === "\x01\x00\x00\x00\x00\x00\x00\x00") {
+                return null;
+            }
+
+            $canonicalV6 = @inet_ntop($packed);
+
+            return is_string($canonicalV6) ? strtolower($canonicalV6) : null;
+        }
+
+        if (! filter_var($clean, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return null;
+        }
+
+        $ipLong = ip2long($clean);
+        if ($ipLong === false) {
+            return null;
+        }
+
+        // Additional non-public IANA IPv4 blocks not covered by PHP's FILTER_FLAG_NO_RES_RANGE
+        $excludedIpv4Cidrs = [
+            ['100.64.0.0', 10],   // RFC 6598 Shared Carrier-Grade NAT
+            ['192.0.0.0', 24],    // RFC 6890 IETF Protocol Assignments
+            ['192.0.2.0', 24],    // RFC 5737 Documentation TEST-NET-1
+            ['198.18.0.0', 15],   // RFC 2544 Network Interconnect Benchmark
+            ['198.51.100.0', 24], // RFC 5737 Documentation TEST-NET-2
+            ['203.0.113.0', 24],  // RFC 5737 Documentation TEST-NET-3
+        ];
+
+        foreach ($excludedIpv4Cidrs as [$subnet, $bits]) {
+            $subnetLong = ip2long($subnet);
+            if ($subnetLong === false) {
+                continue;
+            }
+            $mask = (-1 << (32 - $bits));
+            if (($ipLong & $mask) === ($subnetLong & $mask)) {
+                return null;
+            }
+        }
+
+        if (GoogleAdsDataManagerSyncService::isGoogleDataManagerIp($clean)) {
+            return null;
+        }
+
+        return $clean;
+    }
+
+    /**
+     * Parse and validate a raw interaction timestamp into canonical UTC RFC 3339 / ISO 8601 (`YYYY-MM-DDTHH:MM:SSZ`)
+     * accepted by Google Ads Data Manager (`Multiple formats with time zone` & `google.protobuf.Timestamp`).
+     */
+    public function normalizeInteractionTimestamp(mixed $raw, ?Carbon $nowUtc = null): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+
+        $str = trim((string) $raw);
+        if ($str === '' || str_starts_with($str, '0000-00-00') || in_array(strtolower($str), ['n/a', 'null', 'none'], true)) {
+            return null;
+        }
+
+        try {
+            $dt = ($raw instanceof Carbon) ? $raw->copy()->utc() : Carbon::parse($str, 'UTC')->utc();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        $refNow = ($nowUtc ?? Carbon::now('UTC'))->copy()->utc();
+
+        // Reject bogus pre-2020 epoch/default dates or far-future corrupted timestamps (> 10 minutes ahead)
+        if ($dt->year < 2020 || $dt->greaterThan($refNow->copy()->addMinutes(10))) {
+            return null;
+        }
+
+        // Clamp minor server clock drift (<= 10 minutes) so Google never rejects a future timestamp
+        if ($dt->greaterThan($refNow)) {
+            $dt = $refNow;
+        }
+
+        return $dt->format('Y-m-d\TH:i:s\Z');
+    }
+
     public function maskIdentifier(string $type, string $normalizedValue): string
     {
         if ($type === 'email' && str_contains($normalizedValue, '@')) {
@@ -880,6 +1050,7 @@ class GoogleAdsCustomerMatchService
             $nameRes = $this->normalizeName($raw['raw_name'], $raw['raw_first_name'], $raw['raw_last_name']);
             $countryIso2 = $this->normalizeCountryToIso2($raw['raw_country'], $raw['raw_ip_location'], $phoneRes['country_iso']);
             $zip = $this->normalizeZip($raw['raw_zip']);
+            [$nodePublicIp, $nodeIpFirstAt, $nodeIpLastAt] = $this->resolveRecordIpObservation($raw);
 
             $eligibleNodes[] = [
                 'source' => $raw['source'],
@@ -900,6 +1071,9 @@ class GoogleAdsCustomerMatchService
                 'city' => $this->cleanGeoToken($raw['raw_city'] ?? null),
                 'region' => $this->cleanGeoToken($raw['raw_region'] ?? null),
                 'zip' => $zip,
+                'public_ip' => $nodePublicIp,
+                'ip_first_at' => $nodeIpFirstAt,
+                'ip_last_at' => $nodeIpLastAt,
                 'booking_value' => (float) ($raw['booking_value'] ?? 0.0),
                 'has_gclid' => trim((string) ($raw['gclid'] ?? '')) !== '',
                 'is_verified' => (bool) ($raw['is_verified'] ?? false),
@@ -1057,6 +1231,9 @@ class GoogleAdsCustomerMatchService
         $withFullNameCount = 0;
         $withCountryCount = 0;
         $withCompleteAddressCount = 0;
+        $withIpCount = 0;
+        $withIpWindowCount = 0;
+        $ipRestrictedCount = 0;
         $eeaCount = 0;
         $gclidCount = 0;
         $verifiedCount = 0;
@@ -1101,6 +1278,15 @@ class GoogleAdsCustomerMatchService
             if ($c['first_name'] !== null && $c['last_name'] !== null && $c['country'] !== null && $c['zip'] !== null) {
                 $withCompleteAddressCount++;
             }
+            if (! empty($c['ip_address'])) {
+                $withIpCount++;
+                if (! empty($c['first_ip_timestamp']) && ! empty($c['last_ip_timestamp']) && $c['first_ip_timestamp'] !== $c['last_ip_timestamp']) {
+                    $withIpWindowCount++;
+                }
+            }
+            if (! empty($c['is_ip_restricted'])) {
+                $ipRestrictedCount++;
+            }
             if ($c['is_eea']) {
                 $eeaCount++;
             }
@@ -1144,6 +1330,9 @@ class GoogleAdsCustomerMatchService
             'with_full_name_count' => $withFullNameCount,
             'with_country_count' => $withCountryCount,
             'with_complete_address_count' => $withCompleteAddressCount,
+            'with_ip_count' => $withIpCount,
+            'with_ip_window_count' => $withIpWindowCount,
+            'ip_restricted_count' => $ipRestrictedCount,
             'eea_count' => $eeaCount,
             'gclid_count' => $gclidCount,
             'verified_count' => $verifiedCount,
@@ -1171,7 +1360,7 @@ class GoogleAdsCustomerMatchService
      *
      * @param  list<array<string, mixed>>  $contacts
      * @param  array{ad_user_data?: string, ad_personalization?: string}  $consentDefaults
-     * @return array{headers: list<string>, rows: list<list<string>>, exported_count: int, email_count: int, phone_count: int, both_count: int}
+     * @return array{headers: list<string>, rows: list<list<string>>, exported_count: int, email_count: int, phone_count: int, both_count: int, ip_count: int}
      */
     public function buildCsvDataset(
         array $contacts,
@@ -1181,16 +1370,41 @@ class GoogleAdsCustomerMatchService
     ): array {
         $template = in_array($template, self::VALID_TEMPLATES, true) ? $template : 'email_phone';
         $format = in_array($format, self::VALID_FORMATS, true) ? $format : 'plain';
-        $hashed = ($format === 'sha256');
 
         $adUserDataCsv = $this->mapConsentToCsvLabel($consentDefaults['ad_user_data'] ?? 'CONSENT_GRANTED');
         $adPersonalizationCsv = $this->mapConsentToCsvLabel($consentDefaults['ad_personalization'] ?? 'CONSENT_GRANTED');
 
         $headers = match ($template) {
             'full_6col' => ['Email', 'Phone', 'First Name', 'Last Name', 'Country', 'Zip'],
+            'data_manager_9col_ip' => [
+                'Email',
+                'Phone',
+                'First Name',
+                'Last Name',
+                'Country',
+                'Zip',
+                'IP Address',
+                'First Timestamp From IP Address',
+                'Last Timestamp From IP Address',
+            ],
             'manual_multi_key_8col' => ['Email', 'Email', 'Phone', 'Phone', 'First Name', 'Last Name', 'Country', 'Zip'],
             'multi_key_8col' => ['Email', 'Email 2', 'Phone', 'Phone 2', 'First Name', 'Last Name', 'Country', 'Zip'],
             'data_manager_10col_consent' => ['Email', 'Email 2', 'Phone', 'Phone 2', 'First Name', 'Last Name', 'Country', 'Zip', 'ad_user_data', 'ad_personalization'],
+            'data_manager_13col_full' => [
+                'Email',
+                'Email 2',
+                'Phone',
+                'Phone 2',
+                'First Name',
+                'Last Name',
+                'Country',
+                'Zip',
+                'IP Address',
+                'First Timestamp From IP Address',
+                'Last Timestamp From IP Address',
+                'ad_user_data',
+                'ad_personalization',
+            ],
             'email_only' => ['Email'],
             'phone_only' => ['Phone'],
             default => ['Email', 'Phone'],
@@ -1200,17 +1414,45 @@ class GoogleAdsCustomerMatchService
         $emailCount = 0;
         $phoneCount = 0;
         $bothCount = 0;
+        $ipCount = 0;
 
         foreach ($contacts as $contact) {
-            $emailVal = $hashed ? (string) ($contact['email_sha256'] ?? '') : (string) ($contact['email'] ?? '');
-            $email2Val = $hashed ? (string) ($contact['secondary_email_sha256'] ?? '') : (string) ($contact['secondary_email'] ?? '');
-            $phoneVal = $hashed ? (string) ($contact['phone_sha256'] ?? '') : (string) ($contact['phone'] ?? '');
-            $phone2Val = $hashed ? (string) ($contact['secondary_phone_sha256'] ?? '') : (string) ($contact['secondary_phone'] ?? '');
-            $firstVal = $hashed ? (string) ($contact['first_name_sha256'] ?? '') : (string) ($contact['first_name'] ?? '');
-            $lastVal = $hashed ? (string) ($contact['last_name_sha256'] ?? '') : (string) ($contact['last_name'] ?? '');
-            // Official Google Ads Spec: Country (ISO-2), Zip, and Consent columns MUST NEVER be hashed!
+            $emailVal = $this->encodePiiField($contact['email'] ?? null, $contact['email_sha256'] ?? null, $format);
+            $email2Val = $this->encodePiiField($contact['secondary_email'] ?? null, $contact['secondary_email_sha256'] ?? null, $format);
+            $phoneVal = $this->encodePiiField($contact['phone'] ?? null, $contact['phone_sha256'] ?? null, $format);
+            $phone2Val = $this->encodePiiField($contact['secondary_phone'] ?? null, $contact['secondary_phone_sha256'] ?? null, $format);
+            $firstVal = $this->encodePiiField($contact['first_name'] ?? null, $contact['first_name_sha256'] ?? null, $format);
+            $lastVal = $this->encodePiiField($contact['last_name'] ?? null, $contact['last_name_sha256'] ?? null, $format);
+
+            // Official Google Ads Spec: Country (ISO-2), Zip, IP Address, IP Timestamps, and Consent MUST NEVER be hashed!
             $countryVal = (string) ($contact['country'] ?? '');
             $zipVal = (string) ($contact['zip'] ?? '');
+
+            // Enforce Google Ads IP & Timestamp co-presence + EEA/UK/Switzerland (CH) restriction even on ad-hoc contact arrays
+            $ipVal = '';
+            $firstIpTsVal = '';
+            $lastIpTsVal = '';
+            if (! $this->isIpMatchingRestrictedCountry($countryVal !== '' ? $countryVal : null)) {
+                $cleanIp = $this->normalizePublicIp(isset($contact['ip_address']) ? (string) $contact['ip_address'] : null);
+                if ($cleanIp !== null) {
+                    $ipVal = $cleanIp;
+                    $tsStart = $this->normalizeInteractionTimestamp($contact['first_ip_timestamp'] ?? null);
+                    $tsEnd = $this->normalizeInteractionTimestamp($contact['last_ip_timestamp'] ?? null);
+                    if ($tsStart !== null && $tsEnd !== null) {
+                        if (strcmp($tsStart, $tsEnd) > 0) {
+                            [$tsStart, $tsEnd] = [$tsEnd, $tsStart];
+                        }
+                        $firstIpTsVal = $tsStart;
+                        $lastIpTsVal = $tsEnd;
+                    } elseif ($tsStart !== null) {
+                        $firstIpTsVal = $tsStart;
+                        $lastIpTsVal = $tsStart;
+                    } elseif ($tsEnd !== null) {
+                        $firstIpTsVal = $tsEnd;
+                        $lastIpTsVal = $tsEnd;
+                    }
+                }
+            }
 
             if ($template === 'email_only') {
                 if ($emailVal === '') {
@@ -1237,6 +1479,33 @@ class GoogleAdsCustomerMatchService
                 }
                 if ($emailVal !== '' && $phoneVal !== '') {
                     $bothCount++;
+                }
+            } elseif ($template === 'data_manager_9col_ip') {
+                if ($emailVal === '' && $phoneVal === '') {
+                    continue;
+                }
+                $rows[] = [
+                    $emailVal,
+                    $phoneVal,
+                    $firstVal,
+                    $lastVal,
+                    $countryVal,
+                    $zipVal,
+                    $ipVal,
+                    $firstIpTsVal,
+                    $lastIpTsVal,
+                ];
+                if ($emailVal !== '') {
+                    $emailCount++;
+                }
+                if ($phoneVal !== '') {
+                    $phoneCount++;
+                }
+                if ($emailVal !== '' && $phoneVal !== '') {
+                    $bothCount++;
+                }
+                if ($ipVal !== '') {
+                    $ipCount++;
                 }
             } elseif ($template === 'multi_key_8col' || $template === 'manual_multi_key_8col') {
                 if ($emailVal === '' && $phoneVal === '') {
@@ -1277,6 +1546,37 @@ class GoogleAdsCustomerMatchService
                 if ($emailVal !== '' && $phoneVal !== '') {
                     $bothCount++;
                 }
+            } elseif ($template === 'data_manager_13col_full') {
+                if ($emailVal === '' && $phoneVal === '') {
+                    continue;
+                }
+                $rows[] = [
+                    $emailVal,
+                    $email2Val,
+                    $phoneVal,
+                    $phone2Val,
+                    $firstVal,
+                    $lastVal,
+                    $countryVal,
+                    $zipVal,
+                    $ipVal,
+                    $firstIpTsVal,
+                    $lastIpTsVal,
+                    $adUserDataCsv,
+                    $adPersonalizationCsv,
+                ];
+                if ($emailVal !== '') {
+                    $emailCount++;
+                }
+                if ($phoneVal !== '') {
+                    $phoneCount++;
+                }
+                if ($emailVal !== '' && $phoneVal !== '') {
+                    $bothCount++;
+                }
+                if ($ipVal !== '') {
+                    $ipCount++;
+                }
             } else {
                 // email_phone (Recommended Google Ads Contact Info Upload)
                 if ($emailVal === '' && $phoneVal === '') {
@@ -1302,7 +1602,31 @@ class GoogleAdsCustomerMatchService
             'email_count' => $emailCount,
             'phone_count' => $phoneCount,
             'both_count' => $bothCount,
+            'ip_count' => $ipCount,
         ];
+    }
+
+    /**
+     * Encode a normalized PII field as Plain UTF-8, SHA-256 (Hex), or SHA-256 (Base64).
+     */
+    protected function encodePiiField(?string $plainValue, ?string $hexSha256, string $format): string
+    {
+        if ($format === 'plain') {
+            return (string) ($plainValue ?? '');
+        }
+
+        $hex = strtolower(trim((string) ($hexSha256 ?? '')));
+        if ($hex === '' || ! preg_match('/\A[a-f0-9]{64}\z/', $hex)) {
+            return '';
+        }
+
+        if ($format === 'sha256_base64') {
+            $binary = hex2bin($hex);
+
+            return $binary !== false ? base64_encode($binary) : '';
+        }
+
+        return $hex;
     }
 
     public function mapConsentToCsvLabel(?string $consent): string
@@ -1697,7 +2021,7 @@ class GoogleAdsCustomerMatchService
     public function buildMetaCustomAudienceDataset(array $contacts, string $format = 'plain'): array
     {
         $format = in_array($format, self::VALID_FORMATS, true) ? $format : 'plain';
-        $hashed = ($format === 'sha256');
+        $hashed = in_array($format, ['sha256', 'sha256_base64'], true);
         $headers = self::META_AUDIENCE_HEADERS;
 
         $rows = [];
@@ -1908,13 +2232,56 @@ class GoogleAdsCustomerMatchService
 
         $records = [];
 
+        $hasRequestLogs = SchemaCache::hasTable('request_logs');
+        $hasReqCity = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'city');
+        $hasReqRegion = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'region');
+        $hasReqIp = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'client_ip');
+        $hasReqTs = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'request_timestamp');
+        $hasReqSessStart = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'session_start_time');
+        $hasReqSessEnd = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'session_end_time');
+        $hasReqFormLoad = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'form_load_timestamp');
+        $hasReqFormSub = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'form_submit_timestamp');
+        $hasReqSessDur = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'session_duration_seconds');
+        $hasReqSessId = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'session_id');
+
+        $appendRequestLogSelects = static function (array &$select) use (
+            $hasRequestLogs,
+            $hasReqCity,
+            $hasReqRegion,
+            $hasReqIp,
+            $hasReqTs,
+            $hasReqSessStart,
+            $hasReqSessEnd,
+            $hasReqFormLoad,
+            $hasReqFormSub,
+            $hasReqSessDur,
+            $hasReqSessId
+        ): void {
+            $select[] = $hasRequestLogs ? 'request_logs.country as req_country' : DB::raw('NULL as req_country');
+            $select[] = $hasReqCity ? 'request_logs.city as req_city' : DB::raw('NULL as req_city');
+            $select[] = $hasReqRegion ? 'request_logs.region as req_region' : DB::raw('NULL as req_region');
+            $select[] = $hasReqIp ? 'request_logs.client_ip as req_ip' : DB::raw('NULL as req_ip');
+            $select[] = $hasReqTs ? 'request_logs.request_timestamp as req_ts' : DB::raw('NULL as req_ts');
+            $select[] = $hasReqSessStart ? 'request_logs.session_start_time as req_sess_start' : DB::raw('NULL as req_sess_start');
+            $select[] = $hasReqSessEnd ? 'request_logs.session_end_time as req_sess_end' : DB::raw('NULL as req_sess_end');
+            $select[] = $hasReqFormLoad ? 'request_logs.form_load_timestamp as req_form_load' : DB::raw('NULL as req_form_load');
+            $select[] = $hasReqFormSub ? 'request_logs.form_submit_timestamp as req_form_sub' : DB::raw('NULL as req_form_sub');
+            $select[] = $hasReqSessDur ? 'request_logs.session_duration_seconds as req_sess_dur' : DB::raw('0 as req_sess_dur');
+            $select[] = $hasReqSessId ? 'request_logs.session_id as req_session_id' : DB::raw('NULL as req_session_id');
+        };
+
+        $extractReqTimestamps = static fn (object $row): array => array_values(array_filter([
+            (string) ($row->req_sess_start ?? ''),
+            (string) ($row->req_form_load ?? ''),
+            (string) ($row->req_form_sub ?? ''),
+            (string) ($row->req_ts ?? ''),
+            (string) ($row->req_sess_end ?? ''),
+        ], static fn (string $v): bool => trim($v) !== ''));
+
         // 1. Bookings + Incomplete Bookings (Drafts) + Optional Tax Invoice Contact Backfill
         $wantBookings = in_array('booking', $sources, true);
         $wantDrafts = in_array('incomplete_booking', $sources, true);
         if (($wantBookings || $wantDrafts) && SchemaCache::hasTable('bookings')) {
-            $hasRequestLogs = SchemaCache::hasTable('request_logs');
-            $hasReqCity = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'city');
-            $hasReqRegion = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'region');
             $hasDeletedAt = SchemaCache::hasColumn('bookings', 'deleted_at');
             $hasGclid = SchemaCache::hasColumn('bookings', 'gclid');
             $hasIpLocation = SchemaCache::hasColumn('bookings', 'ip_location');
@@ -1974,9 +2341,7 @@ class GoogleAdsCustomerMatchService
             $select[] = $hasIpAddress ? 'bookings.ip_address' : DB::raw('NULL as ip_address');
             $select[] = $hasGclid ? 'bookings.gclid' : DB::raw('NULL as gclid');
             $select[] = $hasIsVerified ? 'bookings.is_verified' : DB::raw('0 as is_verified');
-            $select[] = $hasRequestLogs ? 'request_logs.country as req_country' : DB::raw('NULL as req_country');
-            $select[] = $hasReqCity ? 'request_logs.city as req_city' : DB::raw('NULL as req_city');
-            $select[] = $hasReqRegion ? 'request_logs.region as req_region' : DB::raw('NULL as req_region');
+            $appendRequestLogSelects($select);
 
             foreach ($query->orderByDesc('bookings.created_at')->get($select) as $row) {
                 $st = strtolower(trim((string) ($row->status ?? 'pending')));
@@ -1998,6 +2363,8 @@ class GoogleAdsCustomerMatchService
                     $rawPhone = trim((string) $inv->customer_phone);
                 }
 
+                $primaryIp = trim((string) ($row->ip_address ?? '')) ?: trim((string) ($row->req_ip ?? ''));
+
                 $records[] = [
                     'source' => $st === 'draft' ? 'incomplete_booking' : 'booking',
                     'source_id' => $bookingId,
@@ -2014,20 +2381,25 @@ class GoogleAdsCustomerMatchService
                     'raw_region' => (string) ($row->req_region ?? ''),
                     'raw_ip_location' => (string) ($row->ip_location ?? ''),
                     'raw_zip' => null,
-                    'ip_address' => (string) ($row->ip_address ?? ''),
+                    'ip_address' => $primaryIp,
+                    'record_ip' => trim((string) ($row->ip_address ?? '')),
+                    'req_ip' => trim((string) ($row->req_ip ?? '')),
+                    'req_timestamps' => $extractReqTimestamps($row),
+                    'req_ts' => trim((string) ($row->req_ts ?? '')),
+                    'req_session_duration' => (int) ($row->req_sess_dur ?? 0),
+                    'session_duration_seconds' => 0,
+                    'session_id' => trim((string) ($row->req_session_id ?? '')),
                     'gclid' => (string) ($row->gclid ?? ''),
                     'booking_value' => $st === 'draft' ? 0.0 : (float) ($row->total ?? 0.0),
                     'is_verified' => (bool) ($row->is_verified ?? false),
                     'created_at' => (string) ($row->created_at ?? ''),
+                    'subscribed_at' => '',
                 ];
             }
         }
 
         // 2. WhatsApp Leads (All Statuses + CRM Converted Booking Linkage)
         if (in_array('whatsapp_lead', $sources, true) && SchemaCache::hasTable('whatsapp_inquiries')) {
-            $hasRequestLogs = SchemaCache::hasTable('request_logs');
-            $hasReqCity = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'city');
-            $hasReqRegion = $hasRequestLogs && SchemaCache::hasColumn('request_logs', 'region');
             $hasEmail = SchemaCache::hasColumn('whatsapp_inquiries', 'email');
             $hasCountry = SchemaCache::hasColumn('whatsapp_inquiries', 'country');
             $hasCity = SchemaCache::hasColumn('whatsapp_inquiries', 'city');
@@ -2037,6 +2409,7 @@ class GoogleAdsCustomerMatchService
             $hasGclid = SchemaCache::hasColumn('whatsapp_inquiries', 'gclid');
             $hasRefCode = SchemaCache::hasColumn('whatsapp_inquiries', 'ref_code');
             $hasConvertedBookingId = SchemaCache::hasColumn('whatsapp_inquiries', 'converted_booking_id');
+            $hasWaSessDur = SchemaCache::hasColumn('whatsapp_inquiries', 'session_duration_seconds');
 
             $query = DB::table('whatsapp_inquiries');
             if ($hasRequestLogs) {
@@ -2070,10 +2443,8 @@ class GoogleAdsCustomerMatchService
             $select[] = $hasStatus ? 'whatsapp_inquiries.status' : DB::raw("'new' as status");
             $select[] = $hasGclid ? 'whatsapp_inquiries.gclid' : DB::raw('NULL as gclid');
             $select[] = $hasConvertedBookingId ? 'whatsapp_inquiries.converted_booking_id' : DB::raw('NULL as converted_booking_id');
-            $select[] = $hasRequestLogs ? 'request_logs.country as req_country' : DB::raw('NULL as req_country');
-            $select[] = $hasReqCity ? 'request_logs.city as req_city' : DB::raw('NULL as req_city');
-            $select[] = $hasReqRegion ? 'request_logs.region as req_region' : DB::raw('NULL as req_region');
-            $select[] = $hasRequestLogs ? 'request_logs.client_ip as req_ip' : DB::raw('NULL as req_ip');
+            $select[] = $hasWaSessDur ? 'whatsapp_inquiries.session_duration_seconds as wa_sess_dur' : DB::raw('0 as wa_sess_dur');
+            $appendRequestLogSelects($select);
 
             foreach ($query->orderByDesc('whatsapp_inquiries.created_at')->get($select) as $row) {
                 $st = strtolower(trim((string) ($row->status ?? 'new'))) ?: 'new';
@@ -2089,7 +2460,7 @@ class GoogleAdsCustomerMatchService
                 if ($regionVal === '' || strcasecmp($regionVal, 'Unknown') === 0 || strcasecmp($regionVal, 'Not Available') === 0) {
                     $regionVal = (string) ($row->req_region ?? '');
                 }
-                $ipVal = trim((string) ($row->wa_ip ?? '')) ?: (string) ($row->req_ip ?? '');
+                $ipVal = trim((string) ($row->wa_ip ?? '')) ?: trim((string) ($row->req_ip ?? ''));
 
                 $records[] = [
                     'source' => 'whatsapp_lead',
@@ -2108,17 +2479,24 @@ class GoogleAdsCustomerMatchService
                     'raw_ip_location' => '',
                     'raw_zip' => null,
                     'ip_address' => $ipVal,
+                    'record_ip' => trim((string) ($row->wa_ip ?? '')),
+                    'req_ip' => trim((string) ($row->req_ip ?? '')),
+                    'req_timestamps' => $extractReqTimestamps($row),
+                    'req_ts' => trim((string) ($row->req_ts ?? '')),
+                    'req_session_duration' => (int) ($row->req_sess_dur ?? 0),
+                    'session_duration_seconds' => (int) ($row->wa_sess_dur ?? 0),
+                    'session_id' => trim((string) ($row->req_session_id ?? '')),
                     'gclid' => (string) ($row->gclid ?? ''),
                     'booking_value' => 0.0,
                     'is_verified' => false,
                     'created_at' => (string) ($row->created_at ?? ''),
+                    'subscribed_at' => '',
                 ];
             }
         }
 
         // 3. Optional Clean Contact Inquiries (Non-Spam)
         if (in_array('contact_inquiry', $sources, true) && SchemaCache::hasTable('contacts')) {
-            $hasRequestLogs = SchemaCache::hasTable('request_logs');
             $hasIsSpam = SchemaCache::hasColumn('contacts', 'is_spam');
             $hasDeletedAt = SchemaCache::hasColumn('contacts', 'deleted_at');
             $hasGclid = SchemaCache::hasColumn('contacts', 'gclid');
@@ -2155,9 +2533,11 @@ class GoogleAdsCustomerMatchService
                 'contacts.created_at',
             ];
             $select[] = $hasGclid ? 'contacts.gclid' : DB::raw('NULL as gclid');
-            $select[] = $hasRequestLogs ? 'request_logs.country as req_country' : DB::raw('NULL as req_country');
+            $appendRequestLogSelects($select);
 
             foreach ($query->orderByDesc('contacts.created_at')->get($select) as $row) {
+                $primaryIp = trim((string) ($row->ip_address ?? '')) ?: trim((string) ($row->req_ip ?? ''));
+
                 $records[] = [
                     'source' => 'contact_inquiry',
                     'source_id' => (int) $row->id,
@@ -2169,13 +2549,23 @@ class GoogleAdsCustomerMatchService
                     'raw_email' => (string) ($row->email ?? ''),
                     'raw_phone' => (string) ($row->phone ?? ''),
                     'raw_country' => (string) ($row->req_country ?? ''),
+                    'raw_city' => (string) ($row->req_city ?? ''),
+                    'raw_region' => (string) ($row->req_region ?? ''),
                     'raw_ip_location' => '',
                     'raw_zip' => null,
-                    'ip_address' => (string) ($row->ip_address ?? ''),
+                    'ip_address' => $primaryIp,
+                    'record_ip' => trim((string) ($row->ip_address ?? '')),
+                    'req_ip' => trim((string) ($row->req_ip ?? '')),
+                    'req_timestamps' => $extractReqTimestamps($row),
+                    'req_ts' => trim((string) ($row->req_ts ?? '')),
+                    'req_session_duration' => (int) ($row->req_sess_dur ?? 0),
+                    'session_duration_seconds' => 0,
+                    'session_id' => trim((string) ($row->req_session_id ?? '')),
                     'gclid' => (string) ($row->gclid ?? ''),
                     'booking_value' => 0.0,
                     'is_verified' => (bool) ($row->is_verified ?? false),
                     'created_at' => (string) ($row->created_at ?? ''),
+                    'subscribed_at' => '',
                 ];
             }
         }
@@ -2191,6 +2581,8 @@ class GoogleAdsCustomerMatchService
             }
 
             foreach ($query->orderByDesc('created_at')->get() as $sub) {
+                $subIp = trim((string) ($sub->ip_address ?? ''));
+
                 $records[] = [
                     'source' => 'subscriber',
                     'source_id' => (int) $sub->id,
@@ -2204,16 +2596,237 @@ class GoogleAdsCustomerMatchService
                     'raw_country' => (string) ($sub->country ?? ''),
                     'raw_ip_location' => '',
                     'raw_zip' => null,
-                    'ip_address' => (string) ($sub->ip_address ?? ''),
+                    'ip_address' => $subIp,
+                    'record_ip' => $subIp,
+                    'req_ip' => '',
+                    'req_timestamps' => [],
+                    'req_ts' => '',
+                    'req_session_duration' => 0,
+                    'session_duration_seconds' => 0,
+                    'session_id' => '',
                     'gclid' => '',
                     'booking_value' => 0.0,
                     'is_verified' => true,
                     'created_at' => $sub->created_at ? $sub->created_at->toDateTimeString() : '',
+                    'subscribed_at' => $sub->subscribed_at ? $sub->subscribed_at->toDateTimeString() : '',
                 ];
             }
         }
 
+        return $this->enrichRecordsWithSessionRecordings($records);
+    }
+
+    /**
+     * Bulk-enrich raw records with matched `visitor_session_recordings` interaction windows (`started_at`, `last_event_at`)
+     * via `session_id` or `gclid` in chunked queries (zero N+1 queries, SQLite 999-param safe).
+     *
+     * @param  list<array<string, mixed>>  $records
+     * @return list<array<string, mixed>>
+     */
+    protected function enrichRecordsWithSessionRecordings(array $records): array
+    {
+        if ($records === [] || ! SchemaCache::hasTable('visitor_session_recordings')) {
+            return $records;
+        }
+
+        $hasSessionId = SchemaCache::hasColumn('visitor_session_recordings', 'session_id');
+        $hasGclid = SchemaCache::hasColumn('visitor_session_recordings', 'gclid');
+        $hasClientIp = SchemaCache::hasColumn('visitor_session_recordings', 'client_ip');
+        $hasStartedAt = SchemaCache::hasColumn('visitor_session_recordings', 'started_at');
+        $hasLastEventAt = SchemaCache::hasColumn('visitor_session_recordings', 'last_event_at');
+        $hasDuration = SchemaCache::hasColumn('visitor_session_recordings', 'duration_seconds');
+
+        if (! $hasClientIp || (! $hasSessionId && ! $hasGclid)) {
+            return $records;
+        }
+
+        $sessionIds = [];
+        $gclids = [];
+        foreach ($records as $r) {
+            $sid = trim((string) ($r['session_id'] ?? ''));
+            if ($sid !== '') {
+                $sessionIds[$sid] = true;
+            }
+            $gc = trim((string) ($r['gclid'] ?? ''));
+            if ($gc !== '' && ! in_array(strtolower($gc), ['n/a', 'null', 'none', 'not available'], true)) {
+                $gclids[$gc] = true;
+            }
+        }
+
+        if ($sessionIds === [] && $gclids === []) {
+            return $records;
+        }
+
+        $bySessionId = [];
+        $byGclid = [];
+
+        $select = ['client_ip', 'created_at'];
+        $select[] = $hasSessionId ? 'session_id' : DB::raw('NULL as session_id');
+        $select[] = $hasGclid ? 'gclid' : DB::raw('NULL as gclid');
+        $select[] = $hasStartedAt ? 'started_at' : DB::raw('NULL as started_at');
+        $select[] = $hasLastEventAt ? 'last_event_at' : DB::raw('NULL as last_event_at');
+        $select[] = $hasDuration ? 'duration_seconds' : DB::raw('0 as duration_seconds');
+
+        try {
+            if ($hasSessionId && $sessionIds !== []) {
+                foreach (array_chunk(array_keys($sessionIds), 400) as $chunk) {
+                    foreach (DB::table('visitor_session_recordings')->whereIn('session_id', $chunk)->get($select) as $rec) {
+                        $sid = trim((string) ($rec->session_id ?? ''));
+                        if ($sid !== '') {
+                            $bySessionId[$sid][] = $rec;
+                        }
+                    }
+                }
+            }
+
+            if ($hasGclid && $gclids !== []) {
+                foreach (array_chunk(array_keys($gclids), 400) as $chunk) {
+                    foreach (DB::table('visitor_session_recordings')->whereIn('gclid', $chunk)->get($select) as $rec) {
+                        $gc = trim((string) ($rec->gclid ?? ''));
+                        if ($gc !== '') {
+                            $byGclid[$gc][] = $rec;
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::debug('GoogleAdsCustomerMatchService session recording enrichment skipped', ['error' => $e->getMessage()]);
+
+            return $records;
+        }
+
+        foreach ($records as &$r) {
+            $matched = [];
+            $sid = trim((string) ($r['session_id'] ?? ''));
+            if ($sid !== '' && isset($bySessionId[$sid])) {
+                foreach ($bySessionId[$sid] as $rec) {
+                    $matched[] = $rec;
+                }
+            }
+            $gc = trim((string) ($r['gclid'] ?? ''));
+            if ($gc !== '' && isset($byGclid[$gc])) {
+                foreach ($byGclid[$gc] as $rec) {
+                    $matched[] = $rec;
+                }
+            }
+            if ($matched !== []) {
+                $r['session_recordings'] = $matched;
+                if (trim((string) ($r['ip_address'] ?? '')) === '') {
+                    foreach ($matched as $rec) {
+                        $recIp = trim((string) ($rec->client_ip ?? ''));
+                        if ($recIp !== '') {
+                            $r['ip_address'] = $recIp;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        unset($r);
+
         return $records;
+    }
+
+    /**
+     * Resolve the record's validated public IP address and its exact observed `[first_at, last_at]` UTC RFC 3339 window.
+     *
+     * Never emits timestamps without a valid public IP, and never mixes timestamps captured from a different IP.
+     *
+     * @param  array<string, mixed>  $raw
+     * @return array{0: ?string, 1: ?string, 2: ?string}
+     */
+    protected function resolveRecordIpObservation(array $raw): array
+    {
+        $recordIp = $this->normalizePublicIp(isset($raw['record_ip']) ? (string) $raw['record_ip'] : null);
+        $reqIp = $this->normalizePublicIp(isset($raw['req_ip']) ? (string) $raw['req_ip'] : null);
+        $fallbackIp = $this->normalizePublicIp(isset($raw['ip_address']) ? (string) $raw['ip_address'] : null);
+
+        $publicIp = $recordIp ?? $reqIp ?? $fallbackIp;
+
+        if ($publicIp === null && ! empty($raw['session_recordings']) && is_array($raw['session_recordings'])) {
+            foreach ($raw['session_recordings'] as $rec) {
+                $candidate = $this->normalizePublicIp((string) ($rec->client_ip ?? ''));
+                if ($candidate !== null) {
+                    $publicIp = $candidate;
+                    break;
+                }
+            }
+        }
+
+        if ($publicIp === null) {
+            return [null, null, null];
+        }
+
+        $nowUtc = Carbon::now('UTC');
+        $candidates = [];
+
+        $pushCandidate = function (mixed $ts) use (&$candidates, $nowUtc): ?string {
+            $iso = $this->normalizeInteractionTimestamp($ts, $nowUtc);
+            if ($iso !== null) {
+                $candidates[$iso] = true;
+            }
+
+            return $iso;
+        };
+
+        // 1. Direct record creation / subscription timestamp (when record IP is empty or matches $publicIp)
+        if ($recordIp === null || $recordIp === $publicIp) {
+            $createdIso = $pushCandidate($raw['created_at'] ?? null);
+            $pushCandidate($raw['subscribed_at'] ?? null);
+
+            $waDuration = (int) ($raw['session_duration_seconds'] ?? 0);
+            if ($createdIso !== null && $waDuration > 0) {
+                $boundedSeconds = min($waDuration, 86400);
+                $pushCandidate(Carbon::parse($createdIso, 'UTC')->subSeconds($boundedSeconds));
+            }
+        }
+
+        // 2. Linked RequestLog session & form interaction timestamps (strictly when RequestLog IP is empty or matches $publicIp)
+        if ($reqIp === null || $reqIp === $publicIp) {
+            foreach (($raw['req_timestamps'] ?? []) as $reqTs) {
+                $pushCandidate($reqTs);
+            }
+
+            $reqDuration = (int) ($raw['req_session_duration'] ?? 0);
+            $reqAnchorIso = $this->normalizeInteractionTimestamp($raw['req_ts'] ?? null, $nowUtc);
+            if ($reqAnchorIso !== null && $reqDuration > 0) {
+                $pushCandidate(Carbon::parse($reqAnchorIso, 'UTC')->subSeconds(min($reqDuration, 86400)));
+            }
+        }
+
+        // 3. Matched VisitorSessionRecording start & last_event timestamps (strictly when recording IP matches $publicIp)
+        if (! empty($raw['session_recordings']) && is_array($raw['session_recordings'])) {
+            foreach ($raw['session_recordings'] as $rec) {
+                $recPublicIp = $this->normalizePublicIp((string) ($rec->client_ip ?? ''));
+                if ($recPublicIp !== $publicIp) {
+                    continue;
+                }
+                $startedIso = $pushCandidate($rec->started_at ?? null);
+                $lastEvtIso = $pushCandidate($rec->last_event_at ?? null);
+                $recCreatedIso = ($startedIso === null && $lastEvtIso === null)
+                    ? $pushCandidate($rec->created_at ?? null)
+                    : null;
+
+                $recDur = (int) ($rec->duration_seconds ?? 0);
+                $anchor = $lastEvtIso ?? $recCreatedIso;
+                if ($anchor !== null && $recDur > 0) {
+                    $pushCandidate(Carbon::parse($anchor, 'UTC')->subSeconds(min($recDur, 86400)));
+                }
+            }
+        }
+
+        if ($candidates === []) {
+            return [$publicIp, null, null];
+        }
+
+        $timestamps = array_keys($candidates);
+        sort($timestamps, SORT_STRING);
+
+        return [
+            $publicIp,
+            $timestamps[0],
+            $timestamps[count($timestamps) - 1],
+        ];
     }
 
     /**
@@ -2327,6 +2940,7 @@ class GoogleAdsCustomerMatchService
             $isSuppressed = false;
             $firstSeen = null;
             $lastSeen = null;
+            $ipWindowsByIp = [];
 
             foreach ($members as $m) {
                 if ($m['email'] !== null) {
@@ -2379,6 +2993,32 @@ class GoogleAdsCustomerMatchService
                     $zip = $m['zip'];
                 }
 
+                // Aggregate interaction windows strictly per unique public IP address
+                $memberIp = $m['public_ip'] ?? null;
+                if ($memberIp !== null && $memberIp !== '') {
+                    $mFirst = $m['ip_first_at'] ?? null;
+                    $mLast = $m['ip_last_at'] ?? null;
+                    if (! isset($ipWindowsByIp[$memberIp])) {
+                        $ipWindowsByIp[$memberIp] = [
+                            'ip' => $memberIp,
+                            'first_at' => $mFirst,
+                            'last_at' => $mLast,
+                            'best_priority' => (int) ($m['priority'] ?? 0),
+                        ];
+                    } else {
+                        if ($mFirst !== null && ($ipWindowsByIp[$memberIp]['first_at'] === null || strcmp($mFirst, $ipWindowsByIp[$memberIp]['first_at']) < 0)) {
+                            $ipWindowsByIp[$memberIp]['first_at'] = $mFirst;
+                        }
+                        if ($mLast !== null && ($ipWindowsByIp[$memberIp]['last_at'] === null || strcmp($mLast, $ipWindowsByIp[$memberIp]['last_at']) > 0)) {
+                            $ipWindowsByIp[$memberIp]['last_at'] = $mLast;
+                        }
+                        $ipWindowsByIp[$memberIp]['best_priority'] = max(
+                            $ipWindowsByIp[$memberIp]['best_priority'],
+                            (int) ($m['priority'] ?? 0)
+                        );
+                    }
+                }
+
                 $sources[$m['source']] = true;
                 if ($m['status'] !== '') {
                     $statuses[$m['status']] = true;
@@ -2414,6 +3054,47 @@ class GoogleAdsCustomerMatchService
             $phoneKeys = array_keys($allPhones);
             $phoneHashes = array_values($allPhones);
 
+            // Enforce Google Ads IP matching regional restriction (EEA + UK GB + Switzerland CH)
+            $isIpRestricted = $this->isIpMatchingRestrictedCountry($country);
+            $ipAddress = null;
+            $firstIpTimestamp = null;
+            $lastIpTimestamp = null;
+            $resolvedIpWindows = [];
+
+            if (! $isIpRestricted && $ipWindowsByIp !== []) {
+                $windowList = array_values($ipWindowsByIp);
+                usort($windowList, static function (array $a, array $b): int {
+                    $cmp = strcmp((string) ($b['last_at'] ?? ''), (string) ($a['last_at'] ?? ''));
+                    if ($cmp !== 0) {
+                        return $cmp;
+                    }
+
+                    return ((int) $b['best_priority']) <=> ((int) $a['best_priority']);
+                });
+
+                foreach (array_slice($windowList, 0, 3) as $win) {
+                    $wFirst = $win['first_at'];
+                    $wLast = $win['last_at'];
+                    if ($wFirst !== null && $wLast !== null && strcmp($wFirst, $wLast) > 0) {
+                        [$wFirst, $wLast] = [$wLast, $wFirst];
+                    } elseif ($wFirst !== null && $wLast === null) {
+                        $wLast = $wFirst;
+                    } elseif ($wLast !== null && $wFirst === null) {
+                        $wFirst = $wLast;
+                    }
+
+                    $resolvedIpWindows[] = [
+                        'ip_address' => $win['ip'],
+                        'first_timestamp' => $wFirst,
+                        'last_timestamp' => $wLast,
+                    ];
+                }
+
+                $ipAddress = $resolvedIpWindows[0]['ip_address'];
+                $firstIpTimestamp = $resolvedIpWindows[0]['first_timestamp'];
+                $lastIpTimestamp = $resolvedIpWindows[0]['last_timestamp'];
+            }
+
             $matchTier = ($email !== null && $phone !== null)
                 ? 'high'
                 : ($email !== null ? 'email_only' : 'phone_only');
@@ -2440,7 +3121,12 @@ class GoogleAdsCustomerMatchService
                 'city' => $city,
                 'region' => $region,
                 'zip' => $zip,
+                'ip_address' => $ipAddress,
+                'first_ip_timestamp' => $firstIpTimestamp,
+                'last_ip_timestamp' => $lastIpTimestamp,
+                'ip_windows' => $resolvedIpWindows,
                 'is_eea' => $this->isEeaCountry($country),
+                'is_ip_restricted' => $isIpRestricted && $ipWindowsByIp !== [],
                 'match_tier' => $matchTier,
                 'primary_source' => $members[0]['source'],
                 'sources' => array_keys($sources),
@@ -2485,7 +3171,7 @@ class GoogleAdsCustomerMatchService
             return null;
         }
         $clean = trim((string) preg_replace('/[^\p{L}\p{N}\s\.\-]+/u', '', $raw));
-        $clean = trim(ltrim($clean, "-. "));
+        $clean = trim(ltrim($clean, '-. '));
         if ($clean === '' || strcasecmp($clean, 'unknown') === 0 || strcasecmp($clean, 'not available') === 0 || strcasecmp($clean, 'n/a') === 0) {
             return null;
         }

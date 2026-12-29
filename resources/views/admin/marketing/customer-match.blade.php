@@ -12,6 +12,8 @@
         'subscriber' => ['label' => 'Subscribers', 'badge' => 'bg-slate-100 text-slate-700 border-slate-200'],
     ];
     $templateLabels = [
+        'data_manager_9col_ip' => 'Data Manager 9-Col + IP & Timestamps (Email,Phone,Name,Country,Zip,IP,First/Last TS)',
+        'data_manager_13col_full' => 'Data Manager 13-Col All Signals (Multi-Key + IP/Timestamps + EU Consent)',
         'full_6col' => 'Full 6-Col (Email,Phone,First Name,Last Name,Country,Zip)',
         'manual_multi_key_8col' => 'Manual Multi-Key 8-Col (Email,Email,Phone,Phone,...)',
         'multi_key_8col' => 'Data Manager Multi-Key 8-Col (Email,Email 2,Phone,Phone 2,...)',
@@ -59,7 +61,7 @@
             'sync_mode' => $conn->sync_mode ?: 'https_pull',
             'basic_auth_username' => $conn->basic_auth_username ?? '',
             'restrict_to_google_cidrs' => (bool) $conn->restrict_to_google_cidrs,
-            'csv_template' => $conn->csv_template ?: 'full_6col',
+            'csv_template' => $conn->csv_template ?: 'data_manager_9col_ip',
             'csv_format' => $conn->csv_format ?: 'plain',
             'default_ad_user_data_consent' => $conn->default_ad_user_data_consent ?: 'CONSENT_GRANTED',
             'default_ad_personalization_consent' => $conn->default_ad_personalization_consent ?: 'CONSENT_GRANTED',
@@ -117,7 +119,7 @@
              basic_auth_username: 'ddt_gads_2392245533',
              basic_auth_password: '',
              restrict_to_google_cidrs: false,
-             csv_template: 'full_6col',
+             csv_template: 'data_manager_9col_ip',
              csv_format: 'plain',
              default_ad_user_data_consent: 'CONSENT_GRANTED',
              default_ad_personalization_consent: 'CONSENT_GRANTED',
@@ -178,7 +180,7 @@
                  basic_auth_username: 'ddt_gads_2392245533',
                  basic_auth_password: '',
                  restrict_to_google_cidrs: false,
-                 csv_template: 'full_6col',
+                 csv_template: 'data_manager_9col_ip',
                  csv_format: 'plain',
                  default_ad_user_data_consent: 'CONSENT_GRANTED',
                  default_ad_personalization_consent: 'CONSENT_GRANTED',
@@ -284,7 +286,9 @@
 
         <div class="flex flex-wrap items-center gap-2 bg-white border border-slate-200/90 rounded-2xl p-2 shadow-xs">
             <select id="cmExportTemplate" name="export_template" x-model="exportTemplate" aria-label="Google Ads CSV Template" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 outline-hidden focus:border-primary">
-                <option value="email_phone">Email,Phone (Recommended — Zero Warnings)</option>
+                <option value="email_phone">Email,Phone (Recommended Manual — Zero Warnings)</option>
+                <option value="data_manager_9col_ip">Data Manager 9-Col (+IP Address &amp; First/Last Timestamps)</option>
+                <option value="data_manager_13col_full">Data Manager 13-Col (Multi-Key + IP/Timestamps + EU Consent)</option>
                 <option value="full_6col">Full 6-Col (Email,Phone,First Name,Last Name,Country,Zip)</option>
                 <option value="manual_multi_key_8col">Manual Multi-Key 8-Col (Email,Email,Phone,Phone,...)</option>
                 <option value="multi_key_8col">Data Manager Multi-Key 8-Col (+Email 2, +Phone 2)</option>
@@ -293,8 +297,9 @@
                 <option value="phone_only">Phone Only (E.164)</option>
             </select>
             <select id="cmExportFormat" name="export_format" x-model="exportFormat" aria-label="CSV Encoding Format" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 outline-hidden focus:border-primary">
-                <option value="plain">Plain Text (Google Ads UI Auto-Hashes)</option>
-                <option value="sha256">Pre-Hashed SHA-256 (Hex · Country/Zip Plain)</option>
+                <option value="plain">Plain Text (Google Smart Hash)</option>
+                <option value="sha256">Pre-Hashed SHA-256 (Hex · Country/Zip/IP Plain)</option>
+                <option value="sha256_base64">Pre-Hashed SHA-256 (Base64 · Country/Zip/IP Plain)</option>
             </select>
             <button type="button" @click="openPreview()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs transition cursor-pointer">
                 <i class="bi bi-eye"></i> Preview CSV
@@ -412,8 +417,8 @@
                 <p>Open the <strong>Data Sources &amp; Auto-Sync</strong> tab below and copy-paste your dedicated <code>https://.../customer-match/*.csv</code> URL, <strong>Username</strong>, and <strong>Password</strong> into Google Ads.</p>
             </div>
             <div class="p-3 rounded-xl bg-white border border-slate-200/80">
-                <div class="font-black text-blue-700 mb-1">3. Smart-Hash Field Mapping</div>
-                <p>Google Data Manager automatically maps <code>Email</code>, <code>Phone</code>, <code>First Name</code>, <code>Last Name</code>, <code>Country</code>, and <code>Zip</code> and applies Google <strong>Smart hash (SHA-256)</strong> automatically.</p>
+                <div class="font-black text-blue-700 mb-1">3. 9-Field Smart-Hash Mapping</div>
+                <p>Maps all 9 Google Data Manager fields: <code>Email</code>, <code>Phone</code>, <code>IP Address</code>, <code>First Name</code>, <code>Last Name</code>, <code>Country</code>, <code>Zip</code>, and <code>First/Last Timestamp From IP Address</code> (EEA/UK/CH IPs auto-omitted).</p>
             </div>
             <div class="p-3 rounded-xl bg-white border border-slate-200/80">
                 <div class="font-black text-blue-700 mb-1">4. Set Daily Automated Schedule</div>
@@ -472,7 +477,7 @@
                 <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100"><i class="bi bi-speedometer2"></i></span>
             </div>
             <div class="text-2xl font-black text-emerald-700">{{ $stats['match_strength_score'] }}<span class="text-sm font-bold text-slate-400">/100</span></div>
-            <div class="text-[11px] text-slate-500 mt-1">GCLID clicks: <strong class="text-slate-700">{{ number_format($stats['gclid_count']) }}</strong> · ISO Country: {{ number_format($stats['with_country_count']) }}</div>
+            <div class="text-[11px] text-slate-500 mt-1">GCLID: <strong class="text-slate-700">{{ number_format($stats['gclid_count']) }}</strong> · Public IP: <strong class="text-slate-700">{{ number_format($stats['with_ip_count'] ?? 0) }}</strong> · ISO: {{ number_format($stats['with_country_count']) }}</div>
         </div>
     </div>
 
@@ -780,6 +785,15 @@
                                         @endif
                                     @else
                                         <span class="text-slate-400">—</span>
+                                    @endif
+                                    @if(!empty($c['ip_address']))
+                                        <div class="text-[10px] font-mono text-slate-500 mt-1" title="First: {{ $c['first_ip_timestamp'] ?? '—' }} · Last: {{ $c['last_ip_timestamp'] ?? '—' }}">
+                                            <i class="bi bi-globe2 text-blue-500"></i> {{ $c['ip_address'] }}
+                                        </div>
+                                    @elseif(!empty($c['is_ip_restricted']))
+                                        <div class="text-[10px] text-amber-700 mt-1" title="IP & timestamps automatically omitted per Google EEA/UK/Switzerland policy">
+                                            IP omitted (EEA/UK/CH)
+                                        </div>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3">
@@ -1430,7 +1444,7 @@
                                 HTTP 200 OK · <strong x-text="feedTestData.exported_count"></strong> Unique Contacts
                             </span>
                             <span class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 font-bold">
-                                Dual Key: <strong x-text="feedTestData.both_count"></strong> · Email: <strong x-text="feedTestData.email_count"></strong> · Phone: <strong x-text="feedTestData.phone_count"></strong>
+                                Dual Key: <strong x-text="feedTestData.both_count"></strong> · Email: <strong x-text="feedTestData.email_count"></strong> · Phone: <strong x-text="feedTestData.phone_count"></strong> · IP Signal: <strong x-text="feedTestData.ip_count ?? 0"></strong>
                             </span>
                             <span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-bold">
                                 Size: <strong x-text="feedTestData.byte_length"></strong> bytes · UTF-8 (No BOM)
@@ -1514,6 +1528,8 @@
                             <div class="md:col-span-5">
                                 <label for="connCsvTemplate" class="block text-[11px] font-bold text-slate-700 mb-1">CSV Column Schema *</label>
                                 <select id="connCsvTemplate" name="csv_template" x-model="connForm.csv_template" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 bg-white">
+                                    <option value="data_manager_9col_ip">Data Manager 9-Col + IP &amp; Timestamps (Recommended for HTTPS)</option>
+                                    <option value="data_manager_13col_full">Data Manager 13-Col All Signals (Multi-Key + IP/Timestamps + EU Consent)</option>
                                     <option value="full_6col">Full 6-Col (Email,Phone,First Name,Last Name,Country,Zip)</option>
                                     <option value="multi_key_8col">Data Manager Multi-Key 8-Col (+Email 2 &amp; Phone 2)</option>
                                     <option value="data_manager_10col_consent">Data Manager 10-Col (Multi-Key + EU Consent)</option>
@@ -1528,6 +1544,7 @@
                                 <select id="connCsvFormat" name="csv_format" x-model="connForm.csv_format" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 bg-white">
                                     <option value="plain">Plain UTF-8 (Google Smart Hash)</option>
                                     <option value="sha256">Pre-Hashed SHA-256 (Hex)</option>
+                                    <option value="sha256_base64">Pre-Hashed SHA-256 (Base64)</option>
                                 </select>
                             </div>
                             <div class="md:col-span-2">

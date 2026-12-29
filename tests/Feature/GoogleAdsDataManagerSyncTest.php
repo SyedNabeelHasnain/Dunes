@@ -6,10 +6,12 @@ use App\Models\Booking;
 use App\Models\GoogleAdsCustomerMatchConnection;
 use App\Models\GoogleAdsCustomerMatchSyncLog;
 use App\Models\IpRule;
+use App\Models\RequestLog;
 use App\Models\Setting;
 use App\Models\TaxInvoice;
 use App\Models\Tour;
 use App\Models\User;
+use App\Models\VisitorSessionRecording;
 use App\Models\WhatsappInquiry;
 use App\Services\GoogleAdsCustomerMatchService;
 use App\Services\GoogleAdsDataManagerSyncService;
@@ -148,8 +150,34 @@ class GoogleAdsDataManagerSyncTest extends TestCase
 
     public function test_https_data_source_feed_basic_auth_head_cidr_firewall_bypass_and_rbac_secret_isolation(): void
     {
-        Booking::create([
+        $sessionStart = now('UTC')->subHours(3)->startOfSecond();
+        $bookingCreated = $sessionStart->copy()->addMinutes(12);
+
+        $aminaReqLog = RequestLog::create([
+            'entity_type' => 'booking',
+            'form_name' => 'Safari Checkout',
+            'request_timestamp' => $bookingCreated,
+            'session_start_time' => $sessionStart,
+            'form_submit_timestamp' => $bookingCreated,
+            'client_ip' => '94.200.15.88',
+            'country' => 'United Arab Emirates',
+            'session_id' => 'sess_amina_001',
+        ]);
+
+        VisitorSessionRecording::create([
+            'session_id' => 'sess_amina_001',
+            'client_ip' => '94.200.15.88',
+            'country' => 'AE',
+            'city' => 'Dubai',
+            'started_at' => $sessionStart->copy()->subMinutes(2),
+            'last_event_at' => $bookingCreated->copy()->addMinutes(3),
+            'duration_seconds' => 1020,
+            'events_count' => 45,
+        ]);
+
+        $aminaBooking = Booking::create([
             'reference' => 'DDT-HTTPS-1',
+            'request_log_id' => $aminaReqLog->id,
             'tour_id' => $this->safariTour->id,
             'tour_name' => $this->safariTour->name,
             'tour_date' => now()->addDays(2)->toDateString(),
@@ -159,15 +187,33 @@ class GoogleAdsDataManagerSyncTest extends TestCase
             'subtotal' => 198,
             'total' => 198,
             'status' => 'confirmed',
+            'ip_address' => '94.200.15.88',
             'ip_location' => 'Dubai, United Arab Emirates',
         ]);
+        $aminaBooking->forceFill(['created_at' => $bookingCreated, 'updated_at' => $bookingCreated])->saveQuietly();
 
+        // UK (EEA/GB) guest with public IP -> must appear in CSV with Email/Phone/Country, but IP & timestamps MUST be omitted!
         WhatsappInquiry::create([
             'ref_code' => 'WA-HTTPS-2',
             'name' => 'Khalid Al Zaabi',
             'phone' => '0558812349',
             'tour_name' => $this->safariTour->name,
             'status' => 'new',
+            'client_ip' => '192.168.1.25', // Non-public LAN IP -> omitted cleanly with empty timestamps
+            'created_at' => $bookingCreated->copy()->subMinutes(5),
+        ]);
+
+        WhatsappInquiry::create([
+            'ref_code' => 'WA-HTTPS-CH',
+            'name' => 'Lukas Meyer',
+            'phone' => '+41791234567',
+            'email' => 'lukas.meyer@zurich-guest.ch',
+            'country' => 'Switzerland',
+            'client_ip' => '178.197.224.19', // Valid Swiss public IP -> must be omitted by CH policy!
+            'session_duration_seconds' => 180,
+            'tour_name' => $this->safariTour->name,
+            'status' => 'new',
+            'created_at' => $bookingCreated->copy()->subMinutes(10),
         ]);
 
         // 1. Opening Hub as Super Admin auto-provisions the primary 239-224-5533 HTTPS Data Source once
@@ -249,20 +295,33 @@ class GoogleAdsDataManagerSyncTest extends TestCase
         $csvBody = $csvResp->getContent();
         $this->assertStringStartsNotWith("\xEF\xBB\xBF", $csvBody);
         $lines = array_values(array_filter(preg_split('/\r\n|\r|\n/', trim($csvBody))));
-        $this->assertSame('Email,Phone,First Name,Last Name,Country,Zip', $lines[0]);
-        $this->assertCount(3, $lines, 'Expected header + 2 unique deduplicated contacts.');
-        $this->assertStringContainsString('aminarashid@gmail.com,+971504829134,Amina,Rashid,AE,', $csvBody);
-        $this->assertStringContainsString(',+971558812349,Khalid,Al Zaabi,AE,', $csvBody);
+        $this->assertSame(
+            'Email,Phone,First Name,Last Name,Country,Zip,IP Address,First Timestamp From IP Address,Last Timestamp From IP Address',
+            $lines[0]
+        );
+        $this->assertCount(4, $lines, 'Expected header + 3 unique deduplicated contacts.');
 
-        // Every row has exact 6-column count parity with header
+        $expectedFirstTs = $sessionStart->copy()->subMinutes(2)->format('Y-m-d\TH:i:s\Z');
+        $expectedLastTs = $bookingCreated->copy()->addMinutes(3)->format('Y-m-d\TH:i:s\Z');
+        $this->assertStringContainsString(
+            "aminarashid@gmail.com,+971504829134,Amina,Rashid,AE,,94.200.15.88,{$expectedFirstTs},{$expectedLastTs}",
+            $csvBody
+        );
+        $this->assertStringContainsString(',+971558812349,Khalid,Al Zaabi,AE,,,,', $csvBody);
+        // Swiss (CH) contact keeps Email/Phone/Name/CH but strictly omits IP & timestamps
+        $this->assertStringContainsString('lukas.meyer@zurich-guest.ch,+41791234567,Lukas,Meyer,CH,,,,', $csvBody);
+        $this->assertStringNotContainsString('178.197.224.19', $csvBody);
+
+        // Every row has exact 9-column count parity with header
         foreach ($lines as $line) {
-            $this->assertCount(6, str_getcsv($line));
+            $this->assertCount(9, str_getcsv($line));
         }
 
         // Connection telemetry & sync log updated accurately
         $conn->refresh();
+        $this->assertSame('data_manager_9col_ip', $conn->csv_template);
         $this->assertSame(1, $conn->total_pull_count);
-        $this->assertSame(2, $conn->last_synced_count);
+        $this->assertSame(3, $conn->last_synced_count);
         $this->assertTrue($conn->last_pulled_from_google_cidr);
         $this->assertSame('34.53.2.88', $conn->last_pulled_ip);
 
@@ -390,6 +449,32 @@ class GoogleAdsDataManagerSyncTest extends TestCase
         $this->assertCount(2, $identifiers);
         $this->assertSame(hash('sha256', 'sarah.m@emirates-vip.ae'), $identifiers[0]['emailAddress']);
         $this->assertSame(hash('sha256', '+971504829134'), $identifiers[1]['phoneNumber']);
+
+        // Verify Data Manager API v1 CompositeData + IpData structure when public IP is available (and stripped for CH)
+        $apiMembersWithIp = app(GoogleAdsDataManagerSyncService::class)->buildDataManagerApiMembers([
+            [
+                'email_sha256' => hash('sha256', 'vip@dubai-guest.ae'),
+                'phone_sha256' => hash('sha256', '+971509988776'),
+                'country' => 'AE',
+                'ip_address' => '94.200.15.88',
+                'first_ip_timestamp' => '2026-12-20T10:00:00Z',
+                'last_ip_timestamp' => '2026-12-20T10:15:00Z',
+            ],
+            [
+                'email_sha256' => hash('sha256', 'vip@zurich-guest.ch'),
+                'country' => 'CH',
+                'ip_address' => '178.197.224.10',
+                'first_ip_timestamp' => '2026-12-20T09:00:00Z',
+                'last_ip_timestamp' => '2026-12-20T09:05:00Z',
+            ],
+        ], $conn, true);
+
+        $this->assertArrayHasKey('compositeData', $apiMembersWithIp[0]);
+        $this->assertSame('94.200.15.88', $apiMembersWithIp[0]['compositeData']['ipData'][0]['ipAddress']);
+        $this->assertSame('2026-12-20T10:00:00Z', $apiMembersWithIp[0]['compositeData']['ipData'][0]['observeStartTime']);
+        $this->assertSame('2026-12-20T10:15:00Z', $apiMembersWithIp[0]['compositeData']['ipData'][0]['observeEndTime']);
+        $this->assertArrayHasKey('userData', $apiMembersWithIp[1], 'Swiss (CH) member must omit ipData and emit pure userData.');
+        $this->assertArrayNotHasKey('compositeData', $apiMembersWithIp[1]);
 
         $conn->refresh();
         $this->assertSame('req-dunes-ingest-001', $conn->last_request_id);

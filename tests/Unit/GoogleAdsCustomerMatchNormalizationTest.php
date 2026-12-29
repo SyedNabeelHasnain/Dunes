@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Services\GoogleAdsCustomerMatchService;
+use App\Services\GoogleAdsDataManagerSyncService;
 use Tests\TestCase;
 
 class GoogleAdsCustomerMatchNormalizationTest extends TestCase
@@ -251,12 +252,154 @@ class GoogleAdsCustomerMatchNormalizationTest extends TestCase
 
     public function test_google_data_manager_27_ipv4_cidr_allowlist_matching(): void
     {
-        $this->assertCount(27, \App\Services\GoogleAdsDataManagerSyncService::GOOGLE_DATA_MANAGER_CIDRS);
-        $this->assertTrue(\App\Services\GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('34.53.2.45'));
-        $this->assertTrue(\App\Services\GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('35.243.34.254'));
-        $this->assertTrue(\App\Services\GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('34.127.157.1'));
-        $this->assertFalse(\App\Services\GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('203.0.113.50'));
-        $this->assertFalse(\App\Services\GoogleAdsDataManagerSyncService::isGoogleDataManagerIp(''));
-        $this->assertFalse(\App\Services\GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('not-an-ip'));
+        $this->assertCount(27, GoogleAdsDataManagerSyncService::GOOGLE_DATA_MANAGER_CIDRS);
+        $this->assertTrue(GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('34.53.2.45'));
+        $this->assertTrue(GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('35.243.34.254'));
+        $this->assertTrue(GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('34.127.157.1'));
+        $this->assertFalse(GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('203.0.113.50'));
+        $this->assertFalse(GoogleAdsDataManagerSyncService::isGoogleDataManagerIp(''));
+        $this->assertFalse(GoogleAdsDataManagerSyncService::isGoogleDataManagerIp('not-an-ip'));
+    }
+
+    public function test_public_ip_timestamp_and_9col_data_manager_csv_with_eea_uk_ch_policy(): void
+    {
+        // Valid public IPv4 & IPv6 normalization (including proxy chains, :port suffixes, and IPv4-mapped IPv6)
+        $this->assertSame('94.200.12.34', $this->service->normalizePublicIp('94.200.12.34'));
+        $this->assertSame('94.200.12.34', $this->service->normalizePublicIp('94.200.12.34:54321'));
+        $this->assertSame('94.200.12.34', $this->service->normalizePublicIp('10.0.0.5, 94.200.12.34, 172.16.0.1'));
+        $this->assertSame('94.200.12.34', $this->service->normalizePublicIp('::ffff:94.200.12.34'));
+        $this->assertSame('2001:4860:4860::8888', $this->service->normalizePublicIp('[2001:4860:4860:0000:0000:0000:0000:8888]:443'));
+
+        // Rejected non-public, private, CGNAT, documentation TEST-NET, loopback, and Google Data Manager crawler IPs
+        foreach ([
+            '',
+            'N/A',
+            '0.0.0.0',
+            '127.0.0.1',
+            '::ffff:127.0.0.1',
+            '10.0.0.1',
+            '172.16.5.4',
+            '192.168.1.1',
+            '100.64.0.1',       // RFC 6598 Carrier-Grade NAT
+            '100.127.255.254',  // RFC 6598 Carrier-Grade NAT upper bound
+            '169.254.1.1',
+            '192.0.2.10',       // TEST-NET-1
+            '198.51.100.42',    // TEST-NET-2
+            '203.0.113.55',     // TEST-NET-3
+            '34.53.2.88',       // Google Ads Data Manager crawler CIDR
+            '::1',
+            'fe80::1',
+            'fc00::1',
+            '2001:db8::1',      // IPv6 documentation block
+        ] as $badIp) {
+            $this->assertNull($this->service->normalizePublicIp($badIp), "Expected non-public IP '{$badIp}' to be rejected.");
+        }
+
+        // Regional IP restriction covers EEA + UK (GB) + Switzerland (CH), while allowing UAE (AE), KSA (SA), US
+        $this->assertTrue($this->service->isIpMatchingRestrictedCountry('CH'));
+        $this->assertTrue($this->service->isIpMatchingRestrictedCountry('GB'));
+        $this->assertTrue($this->service->isIpMatchingRestrictedCountry('DE'));
+        $this->assertFalse($this->service->isIpMatchingRestrictedCountry('AE'));
+        $this->assertFalse($this->service->isIpMatchingRestrictedCountry('SA'));
+        $this->assertFalse($this->service->isIpMatchingRestrictedCountry('US'));
+
+        // Timestamp normalization outputs canonical UTC RFC 3339 / ISO 8601
+        $this->assertSame('2026-12-20T14:05:30Z', $this->service->normalizeInteractionTimestamp('2026-12-20 14:05:30'));
+        $this->assertNull($this->service->normalizeInteractionTimestamp('1970-01-01 00:00:00'));
+        $this->assertNull($this->service->normalizeInteractionTimestamp('0000-00-00 00:00:00'));
+        $this->assertNull($this->service->normalizeInteractionTimestamp('2099-01-01T00:00:00Z'));
+
+        // 9-Column Data Manager schema:
+        //  1) UAE contact keeps unhashed IP & chronological UTC timestamps even in sha256_base64 mode
+        //  2) Swiss (CH) contact keeps Email/Phone/Name/Country/Zip while IP & timestamps are stripped
+        //  3) Contact without valid IP NEVER emits orphan timestamps
+        $contacts = [
+            [
+                'email' => 'guest@gmail.com',
+                'email_sha256' => hash('sha256', 'guest@gmail.com'),
+                'phone' => '+971504829134',
+                'phone_sha256' => hash('sha256', '+971504829134'),
+                'first_name' => 'Amina',
+                'last_name' => 'Rashid',
+                'first_name_sha256' => hash('sha256', 'amina'),
+                'last_name_sha256' => hash('sha256', 'rashid'),
+                'country' => 'AE',
+                'zip' => '',
+                'ip_address' => '94.200.12.34',
+                'first_ip_timestamp' => '2026-12-20T10:00:00Z',
+                'last_ip_timestamp' => '2026-12-20T10:12:45Z',
+            ],
+            [
+                'email' => 'zurich@swiss-corp.ch',
+                'email_sha256' => hash('sha256', 'zurich@swiss-corp.ch'),
+                'phone' => '+41791234567',
+                'phone_sha256' => hash('sha256', '+41791234567'),
+                'first_name' => 'Lukas',
+                'last_name' => 'Meyer',
+                'first_name_sha256' => hash('sha256', 'lukas'),
+                'last_name_sha256' => hash('sha256', 'meyer'),
+                'country' => 'CH',
+                'zip' => '8001',
+                'ip_address' => '178.197.224.10',
+                'first_ip_timestamp' => '2026-12-20T09:00:00Z',
+                'last_ip_timestamp' => '2026-12-20T09:05:00Z',
+            ],
+            [
+                'email' => 'noip@emirates.ae',
+                'email_sha256' => hash('sha256', 'noip@emirates.ae'),
+                'phone' => null,
+                'phone_sha256' => null,
+                'first_name' => 'Omar',
+                'last_name' => 'Nasser',
+                'first_name_sha256' => hash('sha256', 'omar'),
+                'last_name_sha256' => hash('sha256', 'nasser'),
+                'country' => 'AE',
+                'zip' => '',
+                'ip_address' => '192.168.1.50', // Private IP -> rejected -> timestamps must also become ''
+                'first_ip_timestamp' => '2026-12-20T11:00:00Z',
+                'last_ip_timestamp' => '2026-12-20T11:05:00Z',
+            ],
+        ];
+
+        $dm9Plain = $this->service->buildCsvDataset($contacts, 'data_manager_9col_ip', 'plain');
+        $this->assertSame([
+            'Email',
+            'Phone',
+            'First Name',
+            'Last Name',
+            'Country',
+            'Zip',
+            'IP Address',
+            'First Timestamp From IP Address',
+            'Last Timestamp From IP Address',
+        ], $dm9Plain['headers']);
+        $this->assertSame(1, $dm9Plain['ip_count']);
+
+        // Row 0 (AE): IP + both UTC timestamps present
+        $this->assertSame('94.200.12.34', $dm9Plain['rows'][0][6]);
+        $this->assertSame('2026-12-20T10:00:00Z', $dm9Plain['rows'][0][7]);
+        $this->assertSame('2026-12-20T10:12:45Z', $dm9Plain['rows'][0][8]);
+
+        // Row 1 (CH - Switzerland): Email/Phone/Country/Zip kept, IP & timestamps blanked per policy
+        $this->assertSame('zurich@swiss-corp.ch', $dm9Plain['rows'][1][0]);
+        $this->assertSame('CH', $dm9Plain['rows'][1][4]);
+        $this->assertSame('8001', $dm9Plain['rows'][1][5]);
+        $this->assertSame('', $dm9Plain['rows'][1][6]);
+        $this->assertSame('', $dm9Plain['rows'][1][7]);
+        $this->assertSame('', $dm9Plain['rows'][1][8]);
+
+        // Row 2 (Private IP rejected): Zero orphan timestamps emitted
+        $this->assertSame('', $dm9Plain['rows'][2][6]);
+        $this->assertSame('', $dm9Plain['rows'][2][7]);
+        $this->assertSame('', $dm9Plain['rows'][2][8]);
+
+        // Verify SHA256 (Base64) encoding hashes PII to 44-char Base64 while keeping Country, Zip, IP, and Timestamps unhashed!
+        $dm9B64 = $this->service->buildCsvDataset($contacts, 'data_manager_9col_ip', 'sha256_base64');
+        $expectedEmailB64 = base64_encode(hash('sha256', 'guest@gmail.com', true));
+        $this->assertSame($expectedEmailB64, $dm9B64['rows'][0][0]);
+        $this->assertSame('AE', $dm9B64['rows'][0][4]);
+        $this->assertSame('94.200.12.34', $dm9B64['rows'][0][6]);
+        $this->assertSame('2026-12-20T10:00:00Z', $dm9B64['rows'][0][7]);
+        $this->assertSame('2026-12-20T10:12:45Z', $dm9B64['rows'][0][8]);
     }
 }
