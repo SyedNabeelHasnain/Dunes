@@ -285,14 +285,7 @@
                                     {{ __('ui.contact_page.phone_number') }}
                                 </label>
                                 <div class="phone-field rounded-xl bg-white border border-slate-300 shadow-2xs focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
-                                    <input type="tel"
-                                           id="phone"
-                                           name="phone"
-                                           placeholder="50 123 4567"
-                                           autocomplete="tel"
-                                           data-form="contact"
-                                           data-field="phone"
-                                           class="w-full py-3 px-3.5 bg-transparent text-base sm:text-sm font-semibold text-slate-900 border-0 focus:outline-none placeholder:text-slate-400">
+                                    <input type="tel" id="phone" name="phone" placeholder="50 123 4567" autocomplete="tel" data-form="contact" data-field="phone" class="w-full py-3 px-3.5 bg-transparent text-base sm:text-sm font-semibold text-slate-900 border-0 focus:outline-none placeholder:text-slate-400">
                                 </div>
                             </div>
                             <div>
