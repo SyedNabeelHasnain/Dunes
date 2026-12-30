@@ -4,6 +4,23 @@
 
 @section('content')
 <div class="max-w-3xl mx-auto space-y-6">
+    @if(\Illuminate\Support\Facades\Route::has('admin.whatsapp-cloud.index'))
+    <div class="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50/70 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+        <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg shrink-0">
+                <i class="bi bi-robot"></i>
+            </div>
+            <div>
+                <div class="text-xs font-black text-slate-900">Meta WhatsApp Business Cloud API (v25.0) &amp; Auto-Responder</div>
+                <p class="text-[11px] text-slate-600 mt-0.5">Configure your dedicated Meta Cloud API number for direct messaging, 24/7 inbound auto-replies, PDF ticket delivery &amp; two-way inbox — while keeping your <code>wa.me</code> mobile click-to-chat number below completely untouched.</p>
+            </div>
+        </div>
+        <a href="{{ route('admin.whatsapp-cloud.index') }}" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">
+            <i class="bi bi-whatsapp"></i> Open Cloud API Hub
+        </a>
+    </div>
+    @endif
+
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
         <div class="bg-slate-50/80 border-b border-slate-200/80 p-5 px-6">
             <h1 class="text-lg font-black text-slate-900 flex items-center gap-2">

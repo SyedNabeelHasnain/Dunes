@@ -6,6 +6,7 @@ use App\Mail\AbandonedBookingRecoveryMail;
 use App\Models\Booking;
 use App\Services\EmailMarketingService;
 use App\Services\SettingsService;
+use App\Services\WhatsApp\WhatsappAutomationService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -106,6 +107,12 @@ class RecoverAbandonedBookingsCommand extends Command
                 $existingRequests = $booking->special_requests ?? '';
                 $updatedRequests = trim($existingRequests."\n[RECOVERY_DISPATCHED ".now()->toIso8601String().']');
                 $booking->update(['special_requests' => $updatedRequests]);
+
+                try {
+                    app(WhatsappAutomationService::class)->triggerForAbandonedCheckout($booking);
+                } catch (\Throwable $waEx) {
+                    Log::warning("WhatsApp Cloud API abandoned recovery skipped for #{$booking->reference}: ".$waEx->getMessage());
+                }
 
                 $count++;
                 $this->info("Dispatched recovery invitation to: {$booking->email} (Ref: #{$booking->reference})");

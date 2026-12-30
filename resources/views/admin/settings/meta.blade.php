@@ -8,8 +8,29 @@
     $browserReady = (bool) ($diag['ready_browser'] ?? false);
     $capiReady = (bool) ($diag['ready_capi'] ?? false);
     $consentMode = $settings['meta_pixel_consent_mode'] ?? ($diag['consent_mode'] ?? 'consent_aware');
-    $graphVersion = $settings['meta_graph_version'] ?? ($diag['graph_version'] ?? 'v24.0');
+    $graphVersion = $settings['meta_graph_version'] ?? ($diag['graph_version'] ?? 'v25.0');
 @endphp
+
+<!-- Meta WhatsApp Business Cloud API Quick Bridge Banner -->
+@if(\Illuminate\Support\Facades\Route::has('admin.whatsapp-cloud.index'))
+<div class="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-teal-50/70 to-white px-5 py-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+    <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg shrink-0 shadow-xs">
+            <i class="bi bi-whatsapp"></i>
+        </div>
+        <div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-black text-slate-900">Meta WhatsApp Business Cloud API (Graph v25.0) &amp; Auto-Responder Hub</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">Universal Multi-Company CRUD</span>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-0.5">Connect your Meta Business WABA, Phone Number ID &amp; Permanent System User Token to run 24/7 inbound auto-responders, two-way live inbox, PDF ticket delivery, and automated lifecycle alerts.</p>
+        </div>
+    </div>
+    <a href="{{ route('admin.whatsapp-cloud.index') }}" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition shrink-0">
+        <i class="bi bi-chat-dots-fill"></i> Open WhatsApp Cloud Hub
+    </a>
+</div>
+@endif
 
 <!-- Live Pixel & CAPI Health Banner -->
 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -179,8 +200,8 @@
                     <div>
                         <label for="meta_graph_version" class="block text-xs font-bold text-slate-700 mb-1.5">Meta Graph API Version</label>
                         <select name="meta_graph_version" id="meta_graph_version" class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 outline-hidden focus:border-primary focus:ring-1 focus:ring-primary">
-                            @foreach(['v24.0', 'v23.0', 'v22.0', 'v21.0'] as $ver)
-                                <option value="{{ $ver }}" {{ $graphVersion === $ver ? 'selected' : '' }}>{{ $ver }}{{ $ver === 'v24.0' ? ' (Latest Recommended)' : '' }}</option>
+                            @foreach(['v25.0', 'v24.0', 'v23.0', 'v22.0', 'v21.0'] as $ver)
+                                <option value="{{ $ver }}" {{ $graphVersion === $ver ? 'selected' : '' }}>{{ $ver }}{{ $ver === 'v25.0' ? ' (Latest Recommended)' : '' }}</option>
                             @endforeach
                         </select>
                         <div class="mt-1 text-[11px] text-slate-500">Graph API endpoint version used for CAPI.</div>

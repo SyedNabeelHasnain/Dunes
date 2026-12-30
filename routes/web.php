@@ -45,6 +45,7 @@ use App\Http\Controllers\Admin\AdminTranslationSettingController;
 use App\Http\Controllers\Admin\AdminVehicleController;
 use App\Http\Controllers\Admin\AdminVideoReviewController;
 use App\Http\Controllers\Admin\AdminWebhookApiController;
+use App\Http\Controllers\Admin\AdminWhatsappCloudController;
 use App\Http\Controllers\Admin\AdminWhatsappController;
 use App\Http\Controllers\Admin\AdminWikiController;
 use App\Http\Controllers\AjaxGatewayController;
@@ -310,6 +311,30 @@ Route::middleware(['auth', AdminNoCacheMiddleware::class])->prefix('admin')->nam
     Route::get('/whatsapp/leads', [AdminWhatsappController::class, 'index'])->name('whatsapp.leads.alias');
     Route::get('/whatsapp-settings', [AdminWhatsappController::class, 'settings'])->name('whatsapp.settings');
     Route::post('/whatsapp-settings/update', [AdminWhatsappController::class, 'updateSettings'])->name('whatsapp.settings.update');
+
+    // ── Universal Meta WhatsApp Business Cloud API (v25.0) Hub, Inbox & Automations ──
+    Route::get('/whatsapp-cloud', [AdminWhatsappCloudController::class, 'index'])->name('whatsapp-cloud.index');
+    Route::post('/whatsapp-cloud/accounts', [AdminWhatsappCloudController::class, 'storeAccount'])->name('whatsapp-cloud.accounts.store');
+    Route::put('/whatsapp-cloud/accounts/{id}', [AdminWhatsappCloudController::class, 'updateAccount'])->whereNumber('id')->name('whatsapp-cloud.accounts.update');
+    Route::post('/whatsapp-cloud/accounts/{id}/toggle', [AdminWhatsappCloudController::class, 'toggleAccount'])->whereNumber('id')->name('whatsapp-cloud.accounts.toggle');
+    Route::post('/whatsapp-cloud/accounts/{id}/set-default', [AdminWhatsappCloudController::class, 'setDefaultAccount'])->whereNumber('id')->name('whatsapp-cloud.accounts.set-default');
+    Route::post('/whatsapp-cloud/accounts/{id}/test', [AdminWhatsappCloudController::class, 'testAccountHealth'])->whereNumber('id')->name('whatsapp-cloud.accounts.test');
+    Route::post('/whatsapp-cloud/accounts/{id}/rotate-verify-token', [AdminWhatsappCloudController::class, 'rotateVerifyToken'])->whereNumber('id')->name('whatsapp-cloud.accounts.rotate-verify-token');
+    Route::delete('/whatsapp-cloud/accounts/{id}', [AdminWhatsappCloudController::class, 'destroyAccount'])->whereNumber('id')->name('whatsapp-cloud.accounts.destroy');
+    Route::post('/whatsapp-cloud/templates/sync', [AdminWhatsappCloudController::class, 'syncTemplates'])->name('whatsapp-cloud.templates.sync');
+    Route::post('/whatsapp-cloud/templates', [AdminWhatsappCloudController::class, 'storeTemplate'])->name('whatsapp-cloud.templates.store');
+    Route::put('/whatsapp-cloud/templates/{id}', [AdminWhatsappCloudController::class, 'updateTemplate'])->whereNumber('id')->name('whatsapp-cloud.templates.update');
+    Route::post('/whatsapp-cloud/templates/{id}/submit', [AdminWhatsappCloudController::class, 'submitTemplate'])->whereNumber('id')->name('whatsapp-cloud.templates.submit');
+    Route::delete('/whatsapp-cloud/templates/{id}', [AdminWhatsappCloudController::class, 'destroyTemplate'])->whereNumber('id')->name('whatsapp-cloud.templates.destroy');
+    Route::post('/whatsapp-cloud/automations/seed-starters', [AdminWhatsappCloudController::class, 'seedStarterRules'])->name('whatsapp-cloud.automations.seed');
+    Route::post('/whatsapp-cloud/automations', [AdminWhatsappCloudController::class, 'storeRule'])->name('whatsapp-cloud.automations.store');
+    Route::put('/whatsapp-cloud/automations/{id}', [AdminWhatsappCloudController::class, 'updateRule'])->whereNumber('id')->name('whatsapp-cloud.automations.update');
+    Route::post('/whatsapp-cloud/automations/{id}/toggle', [AdminWhatsappCloudController::class, 'toggleRule'])->whereNumber('id')->name('whatsapp-cloud.automations.toggle');
+    Route::delete('/whatsapp-cloud/automations/{id}', [AdminWhatsappCloudController::class, 'destroyRule'])->whereNumber('id')->name('whatsapp-cloud.automations.destroy');
+    Route::get('/whatsapp-cloud/inbox/{id}', [AdminWhatsappCloudController::class, 'showConversation'])->whereNumber('id')->name('whatsapp-cloud.inbox.show');
+    Route::post('/whatsapp-cloud/inbox/{id}/status', [AdminWhatsappCloudController::class, 'updateConversationStatus'])->whereNumber('id')->name('whatsapp-cloud.inbox.status');
+    Route::post('/whatsapp-cloud/inbox/{id}/toggle-opt-out', [AdminWhatsappCloudController::class, 'toggleConversationOptOut'])->whereNumber('id')->name('whatsapp-cloud.inbox.toggle-opt-out');
+    Route::post('/whatsapp-cloud/send', [AdminWhatsappCloudController::class, 'sendMessage'])->name('whatsapp-cloud.send');
 
     // FAQs, Reviews, and Inquiries
     Route::resource('faqs', AdminFaqController::class)->except(['create', 'show', 'edit']);

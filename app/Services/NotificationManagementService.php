@@ -17,6 +17,7 @@ use App\Services\Mail\SmtpDiagnosticService;
 use App\Services\Security\ContactSpamGuardService;
 use App\Services\Security\SafeUrlValidator;
 use App\Services\SyntheticTesting\SyntheticVisitorSession;
+use App\Services\WhatsApp\WhatsappAutomationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -270,6 +271,15 @@ class NotificationManagementService
             'traffic_channel' => $booking->traffic_channel ?: 'Direct',
             'created_at' => now()->toIso8601String(),
         ]);
+
+        // 5. Meta WhatsApp Business Cloud API Confirmation + PDF Ticket Voucher & Staff Alert (if active)
+        if ($type !== 'booking_cancelled') {
+            try {
+                app(WhatsappAutomationService::class)->triggerForBookingConfirmed($booking);
+            } catch (\Throwable $e) {
+                Log::warning("WhatsApp Cloud API booking confirmation skipped for #{$booking->reference}: ".$e->getMessage());
+            }
+        }
 
         return $result;
     }

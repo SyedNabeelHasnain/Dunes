@@ -72,6 +72,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'oauth_client_secret',
             'oauth_refresh_token',
             'service_account_json',
+            'meta_app_secret',
+            'access_token',
+            'webhook_verify_token',
+            'meta_access_token',
+            'meta_capi_token',
         ]);
 
         $exceptions->shouldRenderJsonWhen(

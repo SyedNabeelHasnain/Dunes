@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 
 class MetaCapiService
 {
-    public const DEFAULT_GRAPH_VERSION = 'v24.0';
+    public const DEFAULT_GRAPH_VERSION = 'v25.0';
 
     /**
      * Check if Meta browser + server CAPI integrations are active.
@@ -29,7 +29,7 @@ class MetaCapiService
     }
 
     /**
-     * Resolve configured Meta Graph API version (defaults to v24.0).
+     * Resolve configured Meta Graph API version (defaults to v25.0).
      */
     public function resolveGraphVersion(): string
     {

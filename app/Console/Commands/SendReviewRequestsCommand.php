@@ -6,6 +6,7 @@ use App\Mail\ReviewRequestMail;
 use App\Models\Booking;
 use App\Services\EmailMarketingService;
 use App\Services\SettingsService;
+use App\Services\WhatsApp\WhatsappAutomationService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -72,6 +73,12 @@ class SendReviewRequestsCommand extends Command
                 $booking->update([
                     'special_requests' => trim($notes."\n[REVIEW_REQUESTED: ".now()->toIso8601String().']'),
                 ]);
+
+                try {
+                    app(WhatsappAutomationService::class)->triggerForReviewRequest($booking);
+                } catch (\Throwable $waEx) {
+                    Log::warning("WhatsApp Cloud API review request skipped for #{$booking->reference}: ".$waEx->getMessage());
+                }
 
                 $count++;
                 $this->info("Dispatched review invitation to: {$booking->email} (Ref: #{$booking->reference})");

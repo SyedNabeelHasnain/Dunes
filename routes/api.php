@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\CouponController;
 use App\Http\Controllers\Api\CronWebhookController;
 use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\McpServerController;
+use App\Http\Controllers\Api\MetaWhatsappWebhookController;
 use App\Http\Controllers\Api\OctoApiController;
 use App\Http\Controllers\Api\SessionTelemetryController;
 use App\Http\Controllers\Api\SyndicationController;
@@ -58,6 +59,12 @@ Route::prefix('v1')->group(function () {
     // Ziina Payment Webhook (throttled against DoS and aliased)
     Route::post('/ziina/webhook', [ZiinaWebhookController::class, 'handleWebhook'])->middleware('throttle:60,1');
     Route::post('/webhooks/ziina', [ZiinaWebhookController::class, 'handleWebhook'])->middleware('throttle:60,1');
+
+    // Meta WhatsApp Business Cloud API Webhook Receiver (GET challenge + POST HMAC-SHA256 signed events)
+    Route::get('/webhooks/meta/whatsapp', [MetaWhatsappWebhookController::class, 'verify'])->middleware('throttle:60,1')->name('api.webhooks.meta.whatsapp.verify');
+    Route::post('/webhooks/meta/whatsapp', [MetaWhatsappWebhookController::class, 'receive'])->middleware('throttle:120,1')->name('api.webhooks.meta.whatsapp.receive');
+    Route::get('/webhooks/meta/whatsapp/{accountSlug}', [MetaWhatsappWebhookController::class, 'verify'])->where('accountSlug', '[A-Za-z0-9_-]{2,80}')->middleware('throttle:60,1')->name('api.webhooks.meta.whatsapp.account.verify');
+    Route::post('/webhooks/meta/whatsapp/{accountSlug}', [MetaWhatsappWebhookController::class, 'receive'])->where('accountSlug', '[A-Za-z0-9_-]{2,80}')->middleware('throttle:120,1')->name('api.webhooks.meta.whatsapp.account.receive');
 
     // Contact submission
     Route::post('/contact/submit', [PageController::class, 'submitContact'])->middleware('throttle:6,1');

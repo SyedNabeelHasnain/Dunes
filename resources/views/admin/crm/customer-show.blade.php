@@ -23,11 +23,18 @@
             </a>
             <span class="text-xs font-mono text-slate-400">Cluster #{{ $customer['cluster_key'] }}</span>
         </div>
-        @if($customer['wa_url'])
-            <a href="{{ $customer['wa_url'] }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">
-                <i class="bi bi-whatsapp"></i> Open Direct WhatsApp Chat
-            </a>
-        @endif
+        <div class="flex flex-wrap items-center gap-2">
+            @if(!empty($customer['phone']) && \Illuminate\Support\Facades\Route::has('admin.whatsapp-cloud.index'))
+                <a href="{{ route('admin.whatsapp-cloud.index', ['tab' => 'inbox', 'compose_phone' => $customer['phone'], 'compose_name' => $customer['display_name']]) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold shadow-2xs">
+                    <i class="bi bi-chat-dots-fill"></i> Send via WhatsApp Cloud API
+                </a>
+            @endif
+            @if($customer['wa_url'])
+                <a href="{{ $customer['wa_url'] }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">
+                    <i class="bi bi-whatsapp"></i> Open Direct WhatsApp Chat
+                </a>
+            @endif
+        </div>
     </div>
 
     @if(session('success'))

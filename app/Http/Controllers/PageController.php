@@ -2,9 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\ContactAcknowledgement;
-use App\Mail\ContactNotification;
-use App\Mail\WhatsappLeadNotification;
 use App\Models\Booking;
 use App\Models\Contact;
 use App\Models\Faq;
@@ -12,13 +9,18 @@ use App\Models\FaqAssignment;
 use App\Models\Review;
 use App\Models\VerifiedEmail;
 use App\Models\WhatsappInquiry;
+use App\Services\Analytics\Ga4MeasurementProtocolService;
+use App\Services\MetaCapiService;
+use App\Services\NotificationManagementService;
+use App\Services\Security\ContactSpamGuardService;
+use App\Services\Security\SvgSanitizer;
 use App\Services\SettingsService;
 use App\Services\VisitorTrackerService;
+use App\Services\WhatsApp\WhatsappAutomationService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 class PageController extends Controller
 {
@@ -90,7 +92,7 @@ class PageController extends Controller
         $canonical = localized_route('contact');
         $pageRobots = ! empty($request->query()) ? 'noindex, follow' : 'index, follow';
 
-        $spamGuard = app(\App\Services\Security\ContactSpamGuardService::class);
+        $spamGuard = app(ContactSpamGuardService::class);
         $contactSecurityChallenge = $spamGuard->issueChallengeToken('contact');
         $turnstileEnabled = $settings->get('turnstile_enabled', '0') === '1'
             && trim((string) $settings->get('turnstile_site_key', '')) !== '';
@@ -116,7 +118,7 @@ class PageController extends Controller
      */
     public function issueContactSecurityToken(Request $request): JsonResponse
     {
-        $spamGuard = app(\App\Services\Security\ContactSpamGuardService::class);
+        $spamGuard = app(ContactSpamGuardService::class);
         $challenge = $spamGuard->issueChallengeToken('contact');
 
         return response()->json([
@@ -171,7 +173,7 @@ class PageController extends Controller
     {
         // Execute complete ordered 6-layer Anti-Spam & Email OTP Guard FIRST so oversized phishing/bot
         // payloads are always scored, logged in spam_events, and auto-blocked in IP Firewall.
-        $spamGuard = app(\App\Services\Security\ContactSpamGuardService::class);
+        $spamGuard = app(ContactSpamGuardService::class);
         $evaluation = $spamGuard->evaluateContactSubmission($request);
 
         if ($evaluation['verdict'] === 'block') {
@@ -227,7 +229,7 @@ class PageController extends Controller
 
         try {
             // Save contact record with full attribution & anti-spam telemetry context
-            $trafficChannel = $request->input('traffic_channel') ?? ($ctx['traffic_channel'] ?? \App\Services\VisitorTrackerService::determineChannel($ctx['utm_source'] ?? null, $ctx['utm_medium'] ?? null, $ctx['gclid'] ?? null, $ctx['fbclid'] ?? null, $ctx['referrer_url'] ?? null));
+            $trafficChannel = $request->input('traffic_channel') ?? ($ctx['traffic_channel'] ?? VisitorTrackerService::determineChannel($ctx['utm_source'] ?? null, $ctx['utm_medium'] ?? null, $ctx['gclid'] ?? null, $ctx['fbclid'] ?? null, $ctx['referrer_url'] ?? null));
 
             $contact = Contact::create([
                 'name' => $name,
@@ -266,13 +268,13 @@ class PageController extends Controller
             // NEVER dispatch outbound emails, webhooks, or ad conversions for quarantined spam inquiries
             if (! $isQuarantined) {
                 try {
-                    app(\App\Services\NotificationManagementService::class)->notifyContactInquiry($contact);
+                    app(NotificationManagementService::class)->notifyContactInquiry($contact);
                 } catch (\Throwable $e) {
                     Log::error('Failed to send contact emails: '.$e->getMessage());
                 }
 
                 try {
-                    app(\App\Services\MetaCapiService::class)->dispatchEvent('Lead', [
+                    app(MetaCapiService::class)->dispatchEvent('Lead', [
                         'event_id' => $contactEventId,
                         'email' => $contact->email,
                         'phone' => $contact->phone,
@@ -288,7 +290,7 @@ class PageController extends Controller
                             'value' => 0.00,
                         ],
                     ]);
-                    app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('contact_form_submit', [
+                    app(Ga4MeasurementProtocolService::class)->dispatchEvent('contact_form_submit', [
                         'form_name' => 'contact_form',
                         'currency' => 'AED',
                         'value' => 0.00,
@@ -319,7 +321,7 @@ class PageController extends Controller
     /**
      * Log WhatsApp Inquiry Click.
      */
-    public function logWhatsapp(Request $request): JsonResponse|\Illuminate\Http\RedirectResponse
+    public function logWhatsapp(Request $request): JsonResponse|RedirectResponse
     {
         $request->validate([
             'phone' => ['nullable', 'string', 'max:50', 'regex:/^([\+]?[0-9\s\-\(\)\.]{5,25}|N\/A)?$/i'],
@@ -620,15 +622,22 @@ class PageController extends Controller
 
             // Send Admin Email Notification
             try {
-                app(\App\Services\NotificationManagementService::class)->notifyWhatsappLead($inquiry);
+                app(NotificationManagementService::class)->notifyWhatsappLead($inquiry);
             } catch (\Throwable $e) {
                 Log::error('Failed to send WhatsApp lead email: '.$e->getMessage());
+            }
+
+            // Trigger Meta WhatsApp Business Cloud API Automated Guest Acknowledgement & Staff Alert (if active)
+            try {
+                app(WhatsappAutomationService::class)->triggerForWebsiteWhatsappLead($inquiry);
+            } catch (\Throwable $e) {
+                Log::warning('WhatsApp Cloud API lead automation skipped: '.$e->getMessage());
             }
 
             $clientWaEventId = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $request->input('event_id', ''));
             $waEventId = $clientWaEventId !== '' ? substr($clientWaEventId, 0, 64) : 'LEAD-WA-'.$inquiry->id;
             try {
-                app(\App\Services\MetaCapiService::class)->dispatchEvent('Contact', [
+                app(MetaCapiService::class)->dispatchEvent('Contact', [
                     'event_id' => $waEventId,
                     'email' => $inquiry->email ?: null,
                     'phone' => ($inquiry->phone && $inquiry->phone !== 'N/A') ? $inquiry->phone : null,
@@ -644,7 +653,7 @@ class PageController extends Controller
                         'value' => 0.00,
                     ],
                 ]);
-                app(\App\Services\Analytics\Ga4MeasurementProtocolService::class)->dispatchEvent('generate_lead', [
+                app(Ga4MeasurementProtocolService::class)->dispatchEvent('generate_lead', [
                     'form_name' => 'whatsapp_inquiry',
                     'method' => 'whatsapp',
                     'currency' => 'AED',
@@ -802,7 +811,7 @@ class PageController extends Controller
                     $realPath = $photoFile->getRealPath();
                     $ext = safe_uploaded_image_ext($photoFile, 'jpg');
                     if ($realPath && is_file($realPath)) {
-                        \App\Services\Security\SvgSanitizer::assertNoScriptPolyglot($realPath, $ext);
+                        SvgSanitizer::assertNoScriptPolyglot($realPath, $ext);
                         if ($ext !== 'avif' && @getimagesize($realPath) === false) {
                             continue;
                         }
@@ -836,7 +845,7 @@ class PageController extends Controller
         flush_review_and_social_proof_caches();
 
         try {
-            app(\App\Services\NotificationManagementService::class)->notifyCustomerReview($review, $booking, 'review');
+            app(NotificationManagementService::class)->notifyCustomerReview($review, $booking, 'review');
         } catch (\Throwable $e) {
             Log::error('Failed to send customer review notification: '.$e->getMessage());
         }
@@ -889,7 +898,7 @@ class PageController extends Controller
                     'review_text' => $feedback,
                     'status' => 'pending',
                 ]);
-                app(\App\Services\NotificationManagementService::class)->notifyCustomerReview($feedbackReview, $booking, 'feedback');
+                app(NotificationManagementService::class)->notifyCustomerReview($feedbackReview, $booking, 'feedback');
             } catch (\Throwable $e) {
                 Log::error('Failed to send guest feedback notification: '.$e->getMessage());
             }

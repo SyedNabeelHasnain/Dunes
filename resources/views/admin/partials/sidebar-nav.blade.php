@@ -7,7 +7,7 @@
     $isBookingsGroup = request()->routeIs('admin.bookings.*') || request()->routeIs('admin.pricing.*') || request()->routeIs('admin.finance.*');
     $isOperationsGroup = request()->routeIs('admin.operations.*') || request()->routeIs('admin.drivers.*') || request()->routeIs('admin.vehicles.*');
     $isCatalogGroup = request()->routeIs('admin.tours.*') || request()->routeIs('admin.addons.*') || request()->routeIs('admin.tiers.*') || request()->routeIs('admin.tour-badges.*') || request()->routeIs('admin.inventory.*');
-    $isCommunicationsGroup = request()->routeIs('admin.inquiries.*') || request()->routeIs('admin.whatsapp.*') || request()->routeIs('admin.reviews.*') || request()->routeIs('admin.video-reviews.*') || request()->routeIs('admin.crm.*');
+    $isCommunicationsGroup = request()->routeIs('admin.inquiries.*') || request()->routeIs('admin.whatsapp.*') || request()->routeIs('admin.whatsapp-cloud.*') || request()->routeIs('admin.reviews.*') || request()->routeIs('admin.video-reviews.*') || request()->routeIs('admin.crm.*');
     $isMarketingGroup = request()->routeIs('admin.coupons.*') || request()->routeIs('admin.subscribers.*') || request()->routeIs('admin.subscriber-groups.*') || request()->routeIs('admin.email-templates.*') || request()->routeIs('admin.campaigns.*') || request()->routeIs('admin.backlinks.*') || request()->routeIs('admin.customer-match.*') || request()->routeIs('admin.partners.*');
     $isContentGroup = request()->routeIs('admin.blogs.*') || request()->routeIs('admin.blog-categories.*') || request()->routeIs('admin.blog-automation.*') || request()->routeIs('admin.wiki.*') || request()->routeIs('admin.pages.*') || request()->routeIs('admin.menus.*') || request()->routeIs('admin.faqs.*') || request()->routeIs('admin.legal.*');
     $isSettingsGroup = request()->routeIs('admin.settings.*') && ! request()->routeIs('admin.settings.privacy*');
@@ -456,7 +456,7 @@
             </div>
             <div @if(!$isMobile) x-show="!$store.admin.sidebarCollapsed" @endif class="flex items-center gap-1.5 shrink-0">
                 @php
-                    $unreadCommCount = ($sidebarCounts['new_inquiries'] ?? 0) + ($sidebarCounts['unread_whatsapp'] ?? 0);
+                    $unreadCommCount = ($sidebarCounts['new_inquiries'] ?? 0) + ($sidebarCounts['unread_whatsapp'] ?? 0) + ($sidebarCounts['unread_whatsapp_cloud'] ?? 0);
                 @endphp
                 @if($unreadCommCount > 0)
                     <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-white animate-pulse">
@@ -510,6 +510,24 @@
                     </span>
                 @endif
             </a>
+
+            <!-- Meta WhatsApp Business Cloud API & Two-Way Inbox -->
+            @if(\Illuminate\Support\Facades\Route::has('admin.whatsapp-cloud.index') && $canAny(['crm.view', 'crm.manage', 'bookings.view', 'bookings.manage', 'security.manage']))
+            <a href="{{ route('admin.whatsapp-cloud.index') }}" 
+               class="relative flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition {{ request()->routeIs('admin.whatsapp-cloud.*') ? 'bg-emerald-500/20 text-emerald-300 font-semibold ring-1 ring-emerald-500/40' : 'text-slate-400 hover:text-white hover:bg-slate-900/60' }}">
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('admin.whatsapp-cloud.*') ? 'bg-emerald-400' : 'bg-slate-600' }}"></span>
+                    <span>WhatsApp Cloud API</span>
+                </div>
+                @if(($sidebarCounts['unread_whatsapp_cloud'] ?? 0) > 0)
+                    <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-500 text-white animate-pulse">
+                        {{ $sidebarCounts['unread_whatsapp_cloud'] }}
+                    </span>
+                @else
+                    <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">API</span>
+                @endif
+            </a>
+            @endif
 
             <!-- Customer Reviews -->
             <a href="{{ route('admin.reviews.index') }}" 

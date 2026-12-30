@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 class IpFirewallMiddleware
 {
     protected IpSecurityService $ipSecurity;
+
     protected VisitorTrackerService $tracker;
 
     public function __construct(IpSecurityService $ipSecurity, VisitorTrackerService $tracker)
@@ -40,6 +41,13 @@ class IpFirewallMiddleware
             if (GoogleAdsDataManagerSyncService::isGoogleDataManagerIp($clientIp)) {
                 return $next($request);
             }
+        }
+
+        // Always allow Meta WhatsApp Cloud API webhooks (protected by verify token + X-Hub-Signature-256 HMAC)
+        if ($request->is('api/v1/webhooks/meta/whatsapp', 'api/v1/webhooks/meta/whatsapp/*')) {
+            $request->attributes->set('is_analytics_ignored', true);
+
+            return $next($request);
         }
 
         // Always whitelist emergency endpoints so blocked users can appeal and health checks pass
@@ -88,6 +96,8 @@ class IpFirewallMiddleware
             'security/unblock-request',
             'up',
             'api/v1/cron/*',
+            'api/v1/webhooks/meta/whatsapp',
+            'api/v1/webhooks/meta/whatsapp/*',
             'robots.txt',
             '.well-known/*'
         );

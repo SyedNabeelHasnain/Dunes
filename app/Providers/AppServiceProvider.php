@@ -9,6 +9,8 @@ use App\Models\Language;
 use App\Models\Review;
 use App\Models\Tour;
 use App\Models\UnblockRequest;
+use App\Models\WhatsappBusinessAccount;
+use App\Models\WhatsappConversation;
 use App\Models\WhatsappInquiry;
 use App\Observers\BlogPostObserver;
 use App\Observers\TourObserver;
@@ -181,11 +183,25 @@ class AppServiceProvider extends ServiceProvider
                     } catch (\Throwable $ex) {
                     }
 
+                    $unreadWhatsappCloud = 0;
+                    $whatsappCloudActive = false;
+                    try {
+                        if (SchemaCache::hasTable('whatsapp_conversations')) {
+                            $unreadWhatsappCloud = (int) WhatsappConversation::where('unread_count', '>', 0)->sum('unread_count');
+                        }
+                        if (SchemaCache::hasTable('whatsapp_business_accounts')) {
+                            $whatsappCloudActive = WhatsappBusinessAccount::where('is_active', true)->exists();
+                        }
+                    } catch (\Throwable $ex) {
+                    }
+
                     return [
                         'pending_bookings' => $pendingBookings,
                         'draft_bookings' => $draftBookings,
                         'new_inquiries' => $newInquiries,
                         'unread_whatsapp' => $unreadWhatsapp,
+                        'unread_whatsapp_cloud' => $unreadWhatsappCloud,
+                        'whatsapp_cloud_active' => $whatsappCloudActive,
                         'pending_reviews' => $pendingReviews,
                         'pending_appeals' => $pendingAppeals,
                     ];
@@ -197,6 +213,8 @@ class AppServiceProvider extends ServiceProvider
                     'draft_bookings' => 0,
                     'new_inquiries' => 0,
                     'unread_whatsapp' => 0,
+                    'unread_whatsapp_cloud' => 0,
+                    'whatsapp_cloud_active' => false,
                     'pending_reviews' => 0,
                     'pending_appeals' => 0,
                 ]);

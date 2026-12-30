@@ -93,7 +93,7 @@ return [
     ],
 
     'meta' => [
-        'graph_version' => env('META_GRAPH_VERSION', 'v21.0'),
+        'graph_version' => env('META_GRAPH_VERSION', 'v25.0'),
     ],
 
     'admin' => [

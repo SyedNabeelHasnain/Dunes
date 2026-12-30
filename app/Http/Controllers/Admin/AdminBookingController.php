@@ -26,6 +26,7 @@ use App\Services\Mail\SmtpDiagnosticService;
 use App\Services\NotificationManagementService;
 use App\Services\QrCodeService;
 use App\Services\SettingsService;
+use App\Services\WhatsApp\WhatsappAutomationService;
 use App\Services\ZiinaPaymentService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -1197,6 +1198,7 @@ class AdminBookingController extends Controller
         }
 
         $oldStatus = $booking->status;
+        $oldDriverId = $booking->driver_id;
 
         $updateData = [
             'status' => $request->input('status'),
@@ -1330,6 +1332,22 @@ class AdminBookingController extends Controller
                 }
             } catch (\Throwable $e) {
                 \Log::error('Failed to send booking status change email: '.$e->getMessage());
+            }
+
+            if ($booking->status === 'confirmed') {
+                try {
+                    app(WhatsappAutomationService::class)->triggerForBookingConfirmed($booking);
+                } catch (\Throwable $e) {
+                    Log::warning("WhatsApp Cloud API booking confirmation skipped for #{$booking->reference}: ".$e->getMessage());
+                }
+            }
+        }
+
+        if ($booking->driver_id && (int) $booking->driver_id !== (int) $oldDriverId) {
+            try {
+                app(WhatsappAutomationService::class)->triggerForDriverAssigned($booking);
+            } catch (\Throwable $e) {
+                Log::warning("WhatsApp Cloud API driver assignment alert skipped for #{$booking->reference}: ".$e->getMessage());
             }
         }
 
@@ -1507,10 +1525,23 @@ class AdminBookingController extends Controller
             $text = "Hello {$booking->name}, please use this link to complete your payment for booking #{$booking->reference}: {$intent['redirect_url']}";
             $whatsappUrl = 'https://wa.me/'.$phone.'?text='.urlencode($text);
 
+            $cloudApiSent = false;
+            try {
+                $cloudResult = app(WhatsappAutomationService::class)
+                    ->triggerForPaymentLink($booking, $intent['redirect_url'], $amount);
+                $cloudApiSent = (bool) ($cloudResult['dispatched'] ?? false);
+            } catch (\Throwable $e) {
+                Log::warning("WhatsApp Cloud API direct payment link skipped for #{$booking->reference}: ".$e->getMessage());
+            }
+
             return response()->json([
                 'success' => true,
-                'message' => 'Link created. Redirecting to WhatsApp...',
-                'redirect_url' => $whatsappUrl,
+                'cloud_api_sent' => $cloudApiSent,
+                'message' => $cloudApiSent
+                    ? 'Payment link created and delivered directly via WhatsApp Business Cloud API!'
+                    : 'Link created. Redirecting to WhatsApp...',
+                'redirect_url' => $cloudApiSent ? null : $whatsappUrl,
+                'whatsapp_fallback_url' => $whatsappUrl,
                 'payment' => [
                     'created_at' => $payment->created_at->format('Y-m-d H:i'),
                     'amount' => number_format($amount),

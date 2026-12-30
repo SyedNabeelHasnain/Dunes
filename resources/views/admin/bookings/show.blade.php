@@ -38,6 +38,11 @@
                     <i class="bi bi-send"></i> Resend Email
                 </button>
             @endif
+            @if(!empty($booking->phone) && \Illuminate\Support\Facades\Route::has('admin.whatsapp-cloud.index'))
+                <a href="{{ route('admin.whatsapp-cloud.index', ['tab' => 'inbox', 'compose_phone' => $booking->phone, 'compose_name' => $booking->name, 'booking_id' => $booking->id]) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 text-xs font-bold shadow-2xs transition-all" title="Send direct WhatsApp Cloud API message or PDF Ticket Voucher">
+                    <i class="bi bi-whatsapp"></i> WhatsApp Cloud API
+                </a>
+            @endif
             @if($booking->status === 'pending')
                 <form action="{{ route('admin.bookings.update', $booking->id) }}" method="POST" class="inline">
                     @csrf

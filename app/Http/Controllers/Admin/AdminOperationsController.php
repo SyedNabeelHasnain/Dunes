@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Driver;
 use App\Models\Vehicle;
+use App\Services\WhatsApp\WhatsappAutomationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class AdminOperationsController extends Controller
 {
@@ -142,6 +144,7 @@ class AdminOperationsController extends Controller
             }
         }
 
+        $oldDriverId = $booking->driver_id;
         $booking->driver_id = $driverId ?: null;
         $booking->vehicle_id = $vehicleId ?: null;
         if ($request->has('pickup_time_slot') || $request->has('pickup_time')) {
@@ -179,6 +182,14 @@ class AdminOperationsController extends Controller
         }
 
         $booking->save();
+
+        if ($booking->driver_id && (int) $booking->driver_id !== (int) $oldDriverId) {
+            try {
+                app(WhatsappAutomationService::class)->triggerForDriverAssigned($booking);
+            } catch (\Throwable $e) {
+                Log::warning("WhatsApp Cloud API driver dispatch alert skipped for #{$booking->reference}: ".$e->getMessage());
+            }
+        }
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -230,6 +241,13 @@ class AdminOperationsController extends Controller
             $cleanNotes = preg_replace('/\[DISPATCH:.*?\]/s', '', $booking->special_requests ?: '');
             $booking->special_requests = trim($cleanNotes."\n[DISPATCH: ".implode(' | ', $driverInfo).']');
             $booking->save();
+
+            try {
+                app(WhatsappAutomationService::class)->triggerForDriverAssigned($booking);
+            } catch (\Throwable $e) {
+                Log::warning("WhatsApp Cloud API batch driver alert skipped for #{$booking->reference}: ".$e->getMessage());
+            }
+
             $count++;
         }
 
@@ -335,8 +353,9 @@ class AdminOperationsController extends Controller
 
         $assignedCount = 0;
         $unassignedRemaining = 0;
+        $newlyAssignedBookings = [];
 
-        DB::transaction(function () use ($clusters, &$driverState, &$assignedCount, &$unassignedRemaining): void {
+        DB::transaction(function () use ($clusters, &$driverState, &$assignedCount, &$unassignedRemaining, &$newlyAssignedBookings): void {
             foreach ($clusters as $clusterItems) {
                 foreach ($clusterItems as $booking) {
                     $pax = max(1, (int) $booking->adults + (int) $booking->children);
@@ -439,9 +458,18 @@ class AdminOperationsController extends Controller
                     }
 
                     $assignedCount++;
+                    $newlyAssignedBookings[] = $booking;
                 }
             }
         });
+
+        foreach ($newlyAssignedBookings as $assignedBooking) {
+            try {
+                app(WhatsappAutomationService::class)->triggerForDriverAssigned($assignedBooking);
+            } catch (\Throwable $e) {
+                Log::warning("WhatsApp Cloud API auto-dispatch alert skipped for #{$assignedBooking->reference}: ".$e->getMessage());
+            }
+        }
 
         $message = "Smart Auto-Dispatch assigned {$assignedCount} booking(s) for {$selectedDate}.";
         if ($unassignedRemaining > 0) {

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Booking;
 use App\Services\EmailMarketingService;
 use App\Services\SettingsService;
+use App\Services\WhatsApp\WhatsappAutomationService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -110,6 +111,12 @@ class SendPickupRemindersCommand extends Command
 
                 $booking->pickup_reminder_sent_at = now();
                 $booking->save();
+
+                try {
+                    app(WhatsappAutomationService::class)->triggerForPickupReminder($booking, $manageUrl, $waiverUrl);
+                } catch (\Throwable $waEx) {
+                    Log::warning("WhatsApp Cloud API pickup reminder skipped for #{$booking->reference}: ".$waEx->getMessage());
+                }
 
                 $sentCount++;
                 $this->info("Sent pickup reminder to {$email} (Ref: #{$booking->reference})");
