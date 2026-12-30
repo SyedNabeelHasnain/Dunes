@@ -7,9 +7,10 @@
     $tab = $activeTab ?? 'inbox';
     $hasComposePrefill = ! empty($composePrefill['phone'] ?? '');
     $dayLabels = [0 => 'Sun', 1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat'];
+    $tplCatalogJson = \Illuminate\Support\Js::from($templatesCatalog ?? []);
 @endphp
 
-<div class="space-y-6" x-data="{ showQuickCompose: {{ $hasComposePrefill ? 'true' : 'false' }}, sendMode: '{{ $activeConversation && $activeConversation->hasOpenServiceWindow() && ! $hasComposePrefill ? 'text' : ($approvedTemplates->isNotEmpty() ? 'template' : 'text') }}', quickSendMode: '{{ $approvedTemplates->isNotEmpty() ? 'template' : 'text' }}', editAccountId: null, editRuleId: null }">
+<div class="space-y-6" x-data="{ showQuickCompose: {{ $hasComposePrefill ? 'true' : 'false' }}, sendMode: '{{ $activeConversation && $activeConversation->hasOpenServiceWindow() && ! $hasComposePrefill ? 'text' : ($approvedTemplates->isNotEmpty() ? 'template' : 'text') }}', quickSendMode: '{{ $approvedTemplates->isNotEmpty() ? 'template' : 'text' }}', quickTplId: '', replyTplId: '', templatesCatalog: {{ $tplCatalogJson }}, getTpl(id) { return id && this.templatesCatalog[String(id)] ? this.templatesCatalog[String(id)] : null; }, editAccountId: null, editRuleId: null }">
 
     <!-- Top Header & Actions -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -151,28 +152,53 @@
             </div>
 
             <div x-show="quickSendMode === 'template'" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                <div>
-                    <label for="qs_template_id" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Select Meta Template *</label>
-                    <select name="template_id" id="qs_template_id" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-hidden focus:border-emerald-500">
-                        <option value="">-- Choose Approved Template --</option>
-                        @foreach($templates as $tpl)
-                            <option value="{{ $tpl->id }}">[{{ $tpl->status }}] {{ $tpl->name }} ({{ $tpl->language }}) · {{ $tpl->category }}{{ $tpl->header_format === 'DOCUMENT' ? ' · PDF Header' : '' }}</option>
-                        @endforeach
-                    </select>
+                <div class="space-y-2.5">
+                    <div>
+                        <label for="qs_template_id" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Select Meta Template *</label>
+                        <select name="template_id" id="qs_template_id" x-model="quickTplId" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-hidden focus:border-emerald-500">
+                            <option value="">-- Choose Approved Template --</option>
+                            @foreach($templates as $tpl)
+                                <option value="{{ $tpl->id }}">[{{ $tpl->status }}] {{ $tpl->name }} ({{ $tpl->language }}) · {{ $tpl->category }}{{ $tpl->header_format === 'DOCUMENT' ? ' · PDF Header' : '' }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <template x-if="getTpl(quickTplId)">
+                        <div class="rounded-xl bg-white border border-slate-200 p-3 text-[11px] text-slate-700 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="font-black uppercase text-[10px] text-slate-400">Live Template Preview</span>
+                                <span x-show="getTpl(quickTplId).header_format === 'DOCUMENT'" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">DOCUMENT / PDF Header</span>
+                            </div>
+                            <p class="whitespace-pre-line leading-relaxed" x-text="getTpl(quickTplId).body_text"></p>
+                        </div>
+                    </template>
                     @if(! empty($composePrefill['booking_id']))
-                        <label class="inline-flex items-center gap-2 mt-2.5 text-xs font-bold text-slate-700 cursor-pointer">
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
                             <input type="checkbox" name="attach_booking_voucher_pdf" id="qs_attach_pdf" value="1" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
                             <span>Attach live Booking #{{ $composePrefill['booking_id'] }} PDF Ticket Voucher (requires DOCUMENT header)</span>
                         </label>
                     @endif
                 </div>
-                <div class="grid grid-cols-2 gap-2">
-                    @for($p = 1; $p <= 4; $p++)
-                        <div>
-                            <label for="qs_param_{{ $p }}" class="block text-[10px] font-bold text-slate-500 mb-1">Variable &#123;&#123;{{ $p }}&#125;&#125;</label>
-                            <input type="text" name="template_params[]" id="qs_param_{{ $p }}" placeholder="Value for &#123;&#123;{{ $p }}&#125;&#125;" class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-hidden focus:border-emerald-500">
+                <div>
+                    <template x-if="getTpl(quickTplId) && getTpl(quickTplId).indices.length > 0">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <template x-for="idx in getTpl(quickTplId).indices" :key="'qs_var_' + idx">
+                                <div>
+                                    <label :for="'qs_param_' + idx" class="block text-[10px] font-bold text-slate-500 mb-1" x-text="'Variable {' + '{' + idx + '}' + '}'"></label>
+                                    <input type="text" name="template_params[]" :id="'qs_param_' + idx" :placeholder="'Value for {' + '{' + idx + '}' + '}'" required class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-hidden focus:border-emerald-500">
+                                </div>
+                            </template>
                         </div>
-                    @endfor
+                    </template>
+                    <template x-if="!getTpl(quickTplId)">
+                        <div class="h-full flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-white/60 p-4 text-[11px] text-slate-400 text-center">
+                            Select a Meta template to inspect its body and fill its exact dynamic variables.
+                        </div>
+                    </template>
+                    <template x-if="getTpl(quickTplId) && getTpl(quickTplId).indices.length === 0">
+                        <div class="h-full flex items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-[11px] font-semibold text-emerald-700 text-center">
+                            This template requires zero dynamic variables — ready to send immediately.
+                        </div>
+                    </template>
                 </div>
             </div>
 
@@ -410,25 +436,30 @@
 
                     <div x-show="sendMode === 'template'" class="space-y-2">
                         <label for="reply_template_id" class="sr-only">Template</label>
-                        <select name="template_id" id="reply_template_id" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800">
+                        <select name="template_id" id="reply_template_id" x-model="replyTplId" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800">
                             <option value="">-- Select Meta Template --</option>
                             @foreach($templates as $tpl)
                                 <option value="{{ $tpl->id }}">[{{ $tpl->status }}] {{ $tpl->name }} ({{ $tpl->language }})</option>
                             @endforeach
                         </select>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            @for($p = 1; $p <= 4; $p++)
-                                <input type="text" name="template_params[]" id="reply_param_{{ $p }}" aria-label="Template parameter {{ $p }}" placeholder="Param &#123;&#123;{{ $p }}&#125;&#125;" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs">
-                            @endfor
-                        </div>
+                        <template x-if="getTpl(replyTplId)">
+                            <div class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] text-slate-600 whitespace-pre-line" x-text="getTpl(replyTplId).body_text"></div>
+                        </template>
+                        <template x-if="getTpl(replyTplId) && getTpl(replyTplId).indices.length > 0">
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <template x-for="idx in getTpl(replyTplId).indices" :key="'reply_var_' + idx">
+                                    <input type="text" name="template_params[]" :id="'reply_param_' + idx" :aria-label="'Template parameter ' + idx" :placeholder="'Param {' + '{' + idx + '}' + '}'" required class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs">
+                                </template>
+                            </div>
+                        </template>
                     </div>
 
                     <div x-show="sendMode !== 'template'" class="space-y-2">
                         <label for="reply_message_body" class="sr-only">Reply message</label>
                         <textarea name="message_body" id="reply_message_body" rows="2" placeholder="{{ $activeConversation->hasOpenServiceWindow() ? 'Write a live WhatsApp reply...' : '24h window closed — switch to Approved Template tab above to re-engage this customer.' }}" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 outline-hidden focus:border-emerald-500"></textarea>
                         <div x-show="sendMode === 'interactive_buttons'">
-                            <label for="reply_quick_buttons" class="sr-only">Quick-reply buttons</label>
-                            <input type="text" name="quick_reply_buttons" id="reply_quick_buttons" placeholder="Buttons (use Quick Send drawer for multi-line buttons)" class="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs">
+                            <label for="reply_quick_buttons" class="sr-only">Quick-reply buttons (one per line, max 3)</label>
+                            <textarea name="quick_reply_buttons" id="reply_quick_buttons" rows="2" placeholder="One button label per line (max 3 buttons, max 20 chars each)" class="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs"></textarea>
                         </div>
                     </div>
 
@@ -674,6 +705,10 @@
                                 <label class="inline-flex items-center gap-1.5">
                                     <input type="hidden" name="auto_mark_read" value="0">
                                     <input type="checkbox" name="auto_mark_read" value="1" {{ $acc->auto_mark_read ? 'checked' : '' }} class="rounded border-slate-300 text-emerald-600"> Auto-Send Read Receipts
+                                </label>
+                                <label class="inline-flex items-center gap-1.5">
+                                    <input type="hidden" name="is_sandbox" value="0">
+                                    <input type="checkbox" name="is_sandbox" value="1" {{ $acc->is_sandbox ? 'checked' : '' }} class="rounded border-slate-300 text-amber-600"> Sandbox / Test Number
                                 </label>
                             </div>
                             <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Save Account Changes</button>

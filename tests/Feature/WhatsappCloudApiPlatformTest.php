@@ -716,4 +716,103 @@ class WhatsappCloudApiPlatformTest extends TestCase
         Setting::setVal('meta_graph_version', 'v24.0');
         $this->assertSame('v24.0', $capi->resolveGraphVersion());
     }
+
+    public function test_manual_send_records_staff_sender_cascade_deletes_cleanly_and_paused_webhook_records_inbound(): void
+    {
+        Mail::fake();
+        $admin = $this->makeUser('super_admin');
+        $account = $this->createCloudAccount(['_app_secret' => 'paused_webhook_secret']);
+
+        $tpl = WhatsappCloudTemplate::create([
+            'account_id' => $account->id,
+            'name' => 'direct_agent_ping',
+            'language' => 'en_US',
+            'category' => 'UTILITY',
+            'status' => 'APPROVED',
+            'header_format' => 'NONE',
+            'body_text' => 'Hi {{1}}, your advisor is ready!',
+            'is_active' => true,
+        ]);
+
+        $rule = WhatsappAutomationRule::create([
+            'account_id' => $account->id,
+            'name' => 'Linked Template Rule',
+            'slug' => 'linked-tpl-rule',
+            'direction' => 'outbound',
+            'trigger_event' => 'website_whatsapp_lead',
+            'response_mode' => 'template',
+            'template_id' => $tpl->id,
+            'is_active' => true,
+        ]);
+
+        Http::fake([
+            'https://graph.facebook.com/v25.0/554433221100998/messages' => Http::response([
+                'messaging_product' => 'whatsapp',
+                'messages' => [['id' => 'wamid.MANUAL_AGENT_001']],
+            ], 200),
+        ]);
+
+        // 1. Direct manual template send from Admin CMS records exact staff user `sent_by`!
+        $this->actingAs($admin)->postJson(route('admin.whatsapp-cloud.send'), [
+            'account_id' => $account->id,
+            'recipient_phone' => '+971508889900',
+            'customer_name' => 'Nadia Direct',
+            'send_mode' => 'template',
+            'template_id' => $tpl->id,
+            'template_params' => ['Nadia'],
+        ])->assertOk()->assertJsonPath('success', true);
+
+        $this->assertDatabaseHas('whatsapp_messages', [
+            'meta_message_id' => 'wamid.MANUAL_AGENT_001',
+            'sent_by' => $admin->id,
+            'is_automated' => 0,
+        ]);
+
+        // 2. Pause account: unified webhook still returns 200 & records inbound message without outbound auto-reply
+        $account->update(['is_active' => false]);
+        $inboundBody = json_encode([
+            'object' => 'whatsapp_business_account',
+            'entry' => [[
+                'id' => $account->waba_id,
+                'changes' => [[
+                    'field' => 'messages',
+                    'value' => [
+                        'metadata' => ['phone_number_id' => $account->phone_number_id],
+                        'messages' => [[
+                            'from' => '971508889900',
+                            'id' => 'wamid.PAUSED_INBOUND_001',
+                            'timestamp' => (string) now()->timestamp,
+                            'type' => 'text',
+                            'text' => ['body' => 'Hello while paused'],
+                        ]],
+                    ],
+                ]],
+            ]],
+        ]);
+        $this->call('POST', '/api/v1/webhooks/meta/whatsapp', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', (string) $inboundBody, 'paused_webhook_secret'),
+        ], $inboundBody)->assertOk()->assertSeeText('EVENT_RECEIVED');
+
+        $this->assertDatabaseHas('whatsapp_messages', [
+            'meta_message_id' => 'wamid.PAUSED_INBOUND_001',
+            'direction' => 'inbound',
+        ]);
+
+        // 3. Deleting template safely pauses & detaches linked automation rule
+        $this->actingAs($admin)->delete(route('admin.whatsapp-cloud.templates.destroy', $tpl->id))->assertRedirect();
+        $rule->refresh();
+        $this->assertNull($rule->template_id);
+        $this->assertFalse($rule->is_active);
+
+        // 4. Deleting account cleans up all child conversations, messages, templates & detaches rules
+        $this->actingAs($admin)->delete(route('admin.whatsapp-cloud.accounts.destroy', $account->id))->assertRedirect();
+        $this->assertSame(0, WhatsappBusinessAccount::where('id', $account->id)->count());
+        $this->assertSame(0, WhatsappConversation::where('account_id', $account->id)->count());
+        $this->assertSame(0, WhatsappMessage::where('account_id', $account->id)->count());
+        $this->assertSame(0, WhatsappCloudTemplate::where('account_id', $account->id)->count());
+        $rule->refresh();
+        $this->assertNull($rule->account_id);
+        $this->assertFalse($rule->is_active);
+    }
 }

@@ -68,6 +68,7 @@ class AdminWhatsappCloudController extends Controller
                 'activeTab' => 'accounts',
                 'accounts' => collect(),
                 'templates' => collect(),
+                'templatesCatalog' => [],
                 'approvedTemplates' => collect(),
                 'rules' => collect(),
                 'conversations' => collect(),
@@ -122,6 +123,19 @@ class AdminWhatsappCloudController extends Controller
             ->get();
 
         $approvedTemplates = $templates->filter(fn (WhatsappCloudTemplate $t) => $t->isApproved() && $t->is_active)->values();
+
+        $templatesCatalog = $templates->mapWithKeys(fn (WhatsappCloudTemplate $t): array => [
+            (string) $t->id => [
+                'id' => (int) $t->id,
+                'name' => (string) $t->name,
+                'language' => (string) $t->language,
+                'status' => (string) $t->status,
+                'category' => (string) $t->category,
+                'header_format' => (string) $t->header_format,
+                'body_text' => (string) $t->body_text,
+                'indices' => $t->bodyVariableIndices(),
+            ],
+        ])->all();
 
         $rules = WhatsappAutomationRule::query()
             ->with(['account:id,name', 'template:id,name,language,status,header_format'])
@@ -204,6 +218,7 @@ class AdminWhatsappCloudController extends Controller
             'activeTab' => $activeTab,
             'accounts' => $accounts,
             'templates' => $templates,
+            'templatesCatalog' => $templatesCatalog,
             'approvedTemplates' => $approvedTemplates,
             'rules' => $rules,
             'conversations' => $conversations,
@@ -387,7 +402,25 @@ class AdminWhatsappCloudController extends Controller
         $wasDefault = (bool) $account->is_default;
 
         DB::transaction(function () use ($account, $wasDefault): void {
+            $accountId = (int) $account->id;
+            $templateIds = WhatsappCloudTemplate::where('account_id', $accountId)->pluck('id')->all();
+
+            if ($templateIds !== []) {
+                WhatsappAutomationRule::whereIn('template_id', $templateIds)->update([
+                    'template_id' => null,
+                    'is_active' => false,
+                ]);
+            }
+            WhatsappAutomationRule::where('account_id', $accountId)->update([
+                'account_id' => null,
+                'is_active' => false,
+            ]);
+
+            WhatsappMessage::where('account_id', $accountId)->delete();
+            WhatsappConversation::where('account_id', $accountId)->delete();
+            WhatsappCloudTemplate::where('account_id', $accountId)->delete();
             $account->delete();
+
             if ($wasDefault) {
                 $next = WhatsappBusinessAccount::orderByDesc('is_active')->orderBy('id')->first();
                 $next?->update(['is_default' => true]);
@@ -395,11 +428,11 @@ class AdminWhatsappCloudController extends Controller
         });
 
         Cache::forget('admin_sidebar_counts');
-        $this->logAudit('whatsapp_cloud', 'account_deleted', "account:{$id}", "Deleted WhatsApp Cloud API account '{$name}'.");
+        $this->logAudit('whatsapp_cloud', 'account_deleted', "account:{$id}", "Deleted WhatsApp Cloud API account '{$name}' and associated templates/threads.");
 
         return redirect()
             ->route('admin.whatsapp-cloud.index', ['tab' => 'accounts'])
-            ->with('success', "Deleted WhatsApp Cloud API account '{$name}'.");
+            ->with('success', "Deleted WhatsApp Cloud API account '{$name}' and cleaned up all linked templates and threads.");
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -528,11 +561,18 @@ class AdminWhatsappCloudController extends Controller
     {
         $template = WhatsappCloudTemplate::findOrFail($id);
         $name = $template->name;
-        $template->delete();
+
+        DB::transaction(function () use ($template): void {
+            WhatsappAutomationRule::where('template_id', $template->id)->update([
+                'template_id' => null,
+                'is_active' => false,
+            ]);
+            $template->delete();
+        });
 
         return redirect()
             ->route('admin.whatsapp-cloud.index', ['tab' => 'templates'])
-            ->with('success', "Removed template '{$name}' from CMS catalog.");
+            ->with('success', "Removed template '{$name}' from CMS catalog (any automation rules using it were safely paused).");
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -773,7 +813,7 @@ class AdminWhatsappCloudController extends Controller
             'customer_name' => $validated['customer_name'] ?? $conversation?->customer_name,
             'booking_id' => ! empty($validated['booking_id']) ? (int) $validated['booking_id'] : $conversation?->booking_id,
             'whatsapp_inquiry_id' => ! empty($validated['whatsapp_inquiry_id']) ? (int) $validated['whatsapp_inquiry_id'] : $conversation?->whatsapp_inquiry_id,
-            'sent_by_user_id' => Auth::id(),
+            'sent_by' => Auth::id(),
             'is_automated' => false,
             'related_type' => ! empty($validated['booking_id']) ? 'booking' : (! empty($validated['whatsapp_inquiry_id']) ? 'whatsapp_inquiry' : 'manual'),
             'related_id' => ! empty($validated['booking_id']) ? (int) $validated['booking_id'] : (! empty($validated['whatsapp_inquiry_id']) ? (int) $validated['whatsapp_inquiry_id'] : null),

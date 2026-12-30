@@ -144,7 +144,7 @@ class MetaWhatsappWebhookController extends Controller
         if ($phoneNumberId !== '') {
             $byPhone = WhatsappBusinessAccount::query()
                 ->where('phone_number_id', $phoneNumberId)
-                ->where('is_active', true)
+                ->orderByDesc('is_active')
                 ->first();
             if ($byPhone) {
                 return $byPhone;
@@ -153,10 +153,13 @@ class MetaWhatsappWebhookController extends Controller
 
         $wabaId = (string) ($payload['entry'][0]['id'] ?? '');
         if ($wabaId !== '') {
-            return WhatsappBusinessAccount::query()
+            $byWaba = WhatsappBusinessAccount::query()
                 ->where('waba_id', $wabaId)
-                ->where('is_active', true)
+                ->orderByDesc('is_active')
                 ->first();
+            if ($byWaba) {
+                return $byWaba;
+            }
         }
 
         return null;

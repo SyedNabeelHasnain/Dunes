@@ -30,7 +30,7 @@
                             <div class="flex text-amber-400 text-[10px]">
                                 <i class="bi bi-star-fill" aria-hidden="true"></i>
                             </div>
-                            <span class="text-[10px] text-slate-600 font-semibold hidden xl:inline">Google</span>
+                            <span class="text-[10px] text-slate-600 font-semibold hidden 2xl:inline">Google</span>
                         </a>
 
                         <!-- TripAdvisor Reviews Badge -->
@@ -46,13 +46,13 @@
                             <div class="flex text-emerald-600 text-[10px]">
                                 <i class="bi bi-star-fill" aria-hidden="true"></i>
                             </div>
-                            <span class="text-[10px] text-slate-600 font-semibold hidden xl:inline">TripAdvisor</span>
+                            <span class="text-[10px] text-slate-600 font-semibold hidden 2xl:inline">TripAdvisor</span>
                         </a>
                     </div>
                 </div>
 
                 <!-- Desktop Nav Links (Dynamic from CMS, with tours dropdown support) -->
-                <ul class="hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-semibold text-slate-700">
+                <ul class="hidden lg:flex items-center gap-0.5 xl:gap-1 text-sm font-semibold text-slate-700">
                     @if($headerMenuItems->count() > 0)
                         @foreach($headerMenuItems as $mItem)
                             @php
@@ -187,7 +187,7 @@
                 </ul>
 
                 <!-- Desktop Right Actions (Hidden on mobile/tablet) -->
-                <div class="hidden lg:flex items-center gap-2 xl:gap-3">
+                <div class="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0">
                     <button type="button" class="w-9 h-9 rounded-full bg-white border border-slate-200/90 shadow-2xs flex items-center justify-center text-slate-600 hover:text-primary hover:border-primary/50 transition-all cursor-pointer" @click="$store.modal.open('search')" title="{{ __('ui.nav.search') }}" aria-label="{{ __('ui.nav.search') }}">
                         <i class="bi bi-search text-xs" aria-hidden="true"></i>
                     </button>

@@ -836,7 +836,7 @@ class WhatsappCloudApiService
             'payload_json' => $payload,
             'status' => 'queued',
             'automation_rule_id' => $meta['automation_rule_id'] ?? null,
-            'sent_by' => $meta['sent_by'] ?? null,
+            'sent_by' => $meta['sent_by'] ?? $meta['sent_by_user_id'] ?? null,
             'is_automated' => (bool) ($meta['is_automated'] ?? false),
             'related_type' => $meta['related_type'] ?? null,
             'related_id' => isset($meta['related_id']) ? (int) $meta['related_id'] : null,
